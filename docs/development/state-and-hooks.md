@@ -1,0 +1,389 @@
+# 状態管理・カスタムフック設計
+
+**更新日**: 2026-04-09
+
+---
+
+## 1. 状態管理の方針
+
+Momentio ではグローバルな状態管理ライブラリ（Redux / Zustand など）を使用しない。
+状態は以下の優先順位で管理する。
+
+| 優先順位 | 手段 | 対象 |
+|---------|------|------|
+| 1 | `useState` | ページ・コンポーネント内のローカル状態 |
+| 2 | カスタムフック | 複数コンポーネントをまたぐ状態・ロジック |
+| 3 | React Context | 認証状態など、アプリ全体で参照される状態 |
+
+### Context を使う基準
+
+- ページをまたいで参照されるが、URL に乗せるほどではない
+- Props のバケツリレーが3階層以上になる場合
+
+---
+
+## 2. カスタムフックの設計
+
+### 基本構造
+
+カスタムフックは以下のルールに従って実装する。
+
+- `useState` には常に型パラメータをつける（`string` / `boolean` / `number` などの単純な型も省略しない）
+- フックの戻り値型は型エイリアスで定義して明示する
+- 複数の状態をまとめる場合は `State` 型エイリアスを使う
+
+```ts
+// components/pages/Summary/list/hooks/useFetchSummary.ts
+import { useState, useEffect, useCallback } from 'react'
+import { fetchSummary } from '@/api/summary'
+import type { Summary } from '@/models/summary'
+
+// 状態をまとめる型エイリアス
+type State = {
+  data: Summary | null
+  isLoading: boolean
+  error: string | null
+}
+
+// フックの戻り値型エイリアス
+type UseFetchSummaryReturn = State & {
+  refresh: () => void
+}
+
+export const useFetchSummary = (): UseFetchSummaryReturn => {
+  const [state, setState] = useState<State>({
+    data: null,
+    isLoading: true,
+    error: null,
+  })
+  const [trigger, setTrigger] = useState<number>(0)
+
+  const refresh = useCallback((): void => setTrigger((n) => n + 1), [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const load = async (): Promise<void> => {
+      try {
+        const data = await fetchSummary()
+        if (!cancelled) setState({ data, isLoading: false, error: null })
+      } catch {
+        if (!cancelled) setState({ data: null, isLoading: false, error: 'データの取得に失敗しました' })
+      }
+    }
+    load()
+
+    return () => { cancelled = true }
+  }, [trigger])
+
+  return { ...state, refresh }
+}
+```
+
+### フックの命名規則
+
+| 種別 | プレフィックス | 例 |
+|------|--------------|-----|
+| データ取得 | `useFetch` | `useFetchTasks`, `useFetchSummary` |
+| データ作成 | `useCreate` | `useCreateTask`, `useCreateGoal` |
+| データ更新 | `useUpdate` | `useUpdateTask`, `useUpdateWeeklyReview` |
+| データ削除 | `useDelete` | `useDeleteTask` |
+| UI 状態管理 | `use` + 動詞/名詞 | `useModal`, `useFilter`, `useToggle` |
+
+### フックの配置場所
+
+| 種別 | 配置場所 |
+|------|---------|
+| 特定ページ専用 | `components/pages/{Domain}/list/hooks/` または `detail/hooks/` |
+| 複数ページをまたいで使うもの | `components/pages/` 外（現状はアプリ全体で該当なし） |
+
+### フックに持たせるもの・持たせないもの
+
+| 持たせるもの | 持たせないもの |
+|-------------|--------------|
+| API 呼び出し・状態管理 | JSX・レンダリングロジック |
+| エラー・ローディング状態 | スタイル・クラス名 |
+| コールバック関数の定義 | DOM への直接操作 |
+
+---
+
+## 3. API 関数の書き方
+
+API 関数は `api/` に配置し、フックから呼び出す。コンポーネントから直接呼ばない。
+
+```ts
+// api/tasks.ts
+import client from '@/lib/client'
+import { API_ROUTES } from '@/constants/apiRoutes'
+import type { Task } from '@/models/task'
+
+// 戻り値の型を必ず明示する
+export const fetchTasks = async (goalId: number): Promise<Task[]> => {
+  const { data } = await client.get(API_ROUTES.TASK.GOAL_TASKS(goalId))
+  return data.tasks
+}
+
+export const createTask = async (
+  goalId: number,
+  input: { title: string; priority: string },
+): Promise<Task> => {
+  const { data } = await client.post(API_ROUTES.TASK.GOAL_TASKS(goalId), input)
+  return data.task
+}
+```
+
+### API 関数のルール
+
+- 1関数 = 1エンドポイント
+- 戻り値の型は必ず明示する
+- snake_case のレスポンスは関数内で camelCase に変換する
+- エラーハンドリングは呼び出し元（フック）で行う
+
+### エラーハンドリングパターン
+
+```ts
+// フック側でエラーをキャッチする
+try {
+  const result = await fetchTasks(goalId)
+  setTasks(result)
+} catch {
+  setError('タスクの取得に失敗しました')
+} finally {
+  setIsLoading(false)
+}
+```
+
+---
+
+## 4. 非同期処理のパターン
+
+### ローディング・エラー状態の管理
+
+状態を個別に管理するより、`State` 型にまとめて `setState` で一括更新する方が整合性を保ちやすい。
+
+```ts
+// 推奨: State 型にまとめて管理する
+type State = {
+  tasks: Task[]
+  isLoading: boolean
+  error: string | null
+}
+
+const [state, setState] = useState<State>({
+  tasks: [],
+  isLoading: true,
+  error: null,
+})
+
+// 更新時は部分的に上書きする
+setState((prev) => ({ ...prev, isLoading: false, tasks: result }))
+
+// 個別に管理するパターンも可（状態が少ない場合）
+const [isOpen, setIsOpen] = useState<boolean>(false)
+const [selectedId, setSelectedId] = useState<number | null>(null)
+```
+
+### 楽観的更新（optimistic update）
+
+即座な UI 反応が必要な場合のみ使用する。
+
+```ts
+const handleComplete = async (taskId: number) => {
+  // 先に UI を更新
+  setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status: 'done' } : t))
+
+  try {
+    await completeTask(taskId)
+  } catch {
+    // 失敗したらロールバック
+    setTasks(originalTasks)
+    showToast.error('タスクの完了に失敗しました')
+  }
+}
+```
+
+### 並列リクエスト
+
+```ts
+// 依存関係のない複数の API 呼び出しは Promise.all でまとめる
+const [tasks, goals] = await Promise.all([
+  fetchTasks(goalId),
+  fetchGoals(),
+])
+```
+
+---
+
+## 5. useEffect のベストプラクティス
+
+プロジェクトの ESLint は `react-hooks/set-state-in-effect` / `react-hooks/exhaustive-deps` / `react-hooks/rules-of-hooks` を有効化している。lint エラーを頻発させないため、以下のルールに従って書くこと。
+
+### 5.1 useEffect は「外部システムとの同期」のときだけ使う
+
+useEffect は **React と外部システム（DOM / API / タイマー / subscription など）を同期する** ためのもの。以下の用途には使わない。
+
+| 使うべきでない | 代わりに |
+|---|---|
+| props / state から別の state を計算する | `useMemo` または描画時に計算する |
+| イベントに応じて state を更新する | イベントハンドラの中で直接 `setState` |
+| 初回マウント時だけ走るロジック | 本当に副作用なら useEffect。値の導出ならコンポーネント本体 |
+| 子の変更を親に知らせる | 子からコールバックを呼ぶ |
+
+### 5.2 ❌ してはいけないパターン
+
+#### （A）effect の中で同期的に setState を呼ぶ
+
+```ts
+// ❌ react-hooks/set-state-in-effect エラー
+useEffect(() => {
+  setState((prev) => ({ ...prev, isLoading: true }))
+  fetchData().then((data) => setState({ data, isLoading: false }))
+}, [trigger])
+```
+
+**理由**: cascading render（連鎖的な再描画）を引き起こし、パフォーマンスを劣化させる。
+
+**修正方針**:
+- 初期値で表現できるものは `useState` の初期値にする（例: `isLoading: true`）
+- 非同期完了後の `setState` は `if (!cancelled)` でガードした上で OK
+- effect 内の「同期的な」 `setState` は基本的に書かない
+
+```ts
+// ✅ 初期値で isLoading: true を表現し、effect 内の同期 setState をなくす
+const [state, setState] = useState<State>({ data: null, isLoading: true, error: null })
+
+useEffect(() => {
+  let cancelled = false
+  fetchData()
+    .then((data) => {
+      if (!cancelled) setState({ data, isLoading: false, error: null })
+    })
+    .catch(() => {
+      if (!cancelled) setState({ data: null, isLoading: false, error: '取得に失敗しました' })
+    })
+  return () => { cancelled = true }
+}, [trigger])
+```
+
+#### （B）依存配列を省略 / 嘘をつく
+
+```ts
+// ❌ exhaustive-deps エラー: taskId を使っているのに依存配列が空
+useEffect(() => {
+  fetchTask(taskId).then(setTask)
+}, [])
+```
+
+```ts
+// ❌ 「1 回だけ走らせたい」ために依存を嘘にするのも NG
+useEffect(() => {
+  loadInitialData()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [])
+```
+
+**修正方針**: effect で参照する値はすべて依存配列に入れる。「1 回だけ」にしたいなら、その値が変わらない構造にリファクタする（例: `useCallback` で関数を安定化させる）。
+
+#### （C）イベント用ロジックを effect に入れる
+
+```ts
+// ❌ ボタンクリックで走るべき処理を effect に入れている
+useEffect(() => {
+  if (shouldSubmit) {
+    submitForm()
+    setShouldSubmit(false)
+  }
+}, [shouldSubmit])
+```
+
+**修正方針**: クリックハンドラの中で直接 `submitForm()` を呼ぶ。`shouldSubmit` state 自体を消す。
+
+#### （D）props から state を導出するために effect を使う
+
+```ts
+// ❌ props が変わるたびに 2 回再描画される
+useEffect(() => {
+  setFullName(`${firstName} ${lastName}`)
+}, [firstName, lastName])
+```
+
+```ts
+// ✅ 描画時に直接計算する
+const fullName = `${firstName} ${lastName}`
+```
+
+### 5.3 ✅ 推奨パターン
+
+#### データ取得フック（キャンセル対応込み）
+
+```ts
+type State = {
+  data: Data | null
+  isLoading: boolean
+  error: string | null
+}
+
+export const useFetchData = (id: number) => {
+  // isLoading の初期値を true にして effect 内の同期 setState を避ける
+  const [state, setState] = useState<State>({ data: null, isLoading: true, error: null })
+  const [trigger, setTrigger] = useState(0)
+
+  const refresh = useCallback(() => setTrigger((n) => n + 1), [])
+
+  useEffect(() => {
+    // StrictMode の二重実行や ID 切り替え時の競合を防ぐためにキャンセルフラグを置く
+    let cancelled = false
+
+    fetchData(id)
+      .then((data) => {
+        if (!cancelled) setState({ data, isLoading: false, error: null })
+      })
+      .catch(() => {
+        if (!cancelled) setState({ data: null, isLoading: false, error: '取得に失敗しました' })
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [id, trigger]) // 参照する値は漏れなく依存配列へ
+
+  return { ...state, refresh }
+}
+```
+
+#### 最新値を安全に参照したいとき（ref パターン）
+
+effect / コールバックから「最新の state」を参照したいだけのケースでは、state を依存配列に入れて effect を再実行するのではなく、ref にミラーしてから参照する。
+
+```ts
+const dataRef = useRef(data)
+useEffect(() => {
+  dataRef.current = data
+}, [data])
+
+// 別の effect やコールバックでは依存にしないで dataRef.current を読む
+```
+
+#### DOM イベントの購読
+
+```ts
+useEffect(() => {
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') onClose()
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}, [onClose])
+```
+
+### 5.4 チェックリスト
+
+新しい useEffect を書いたら、commit 前に以下を確認する。
+
+- [ ] その処理は本当に「外部システムとの同期」か？（props 由来の計算なら useMemo / 描画時計算にする）
+- [ ] 初期 state で表現できる値を effect 内で同期 setState していないか？
+- [ ] effect 内で参照しているすべての値が依存配列に入っているか？
+- [ ] 依存配列の値が頻繁に変わって無限ループにならないか？（ならないなら useCallback / useMemo で安定化）
+- [ ] 非同期処理がある場合、アンマウント / 依存更新時にキャンセル or ガードしているか？
+- [ ] クリーンアップ関数で購読解除・タイマー解除・AbortController.abort() をしているか？
+- [ ] ESLint の `react-hooks/*` 警告を `eslint-disable` で抑えていないか？

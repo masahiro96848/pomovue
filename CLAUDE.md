@@ -55,6 +55,10 @@ Issue は https://github.com/masahiro96848/momentio-web/issues で管理する�
 | ドキュメント | 内容 |
 | --- | --- |
 | [`docs/development/frontend-architecture.md`](docs/development/frontend-architecture.md) | フロントエンドアーキテクチャ |
+| [`docs/development/coding-standards.md`](docs/development/coding-standards.md) | コーディング規約 |
+| [`docs/development/state-and-hooks.md`](docs/development/state-and-hooks.md) | 状態管理・カスタムフック設計 |
+| [`docs/development/design-system.md`](docs/development/design-system.md) | デザインシステム |
+| [`docs/development/testing.md`](docs/development/testing.md) | テスト方針 |
 | [`docs/development/screens.md`](docs/development/screens.md) | 画面仕様・ユーザーフロー |
 
 ### バックエンド開発（momentio-api リポジトリ）
@@ -136,28 +140,13 @@ npm run typecheck    # TypeScript 型チェック（要追加）
 
 ## コーディング規約
 
-### コンポーネント設計
-
 - Server Components をデフォルトとし、インタラクションが必要な場合のみ `"use client"` を使用
 - 機能ごとに `features/` にモジュールを分割
 - 共通 UI は `components/ui/` に配置（shadcn/ui ベース）
-
-### 命名規則
-
-| 対象 | 規則 | 例 |
-|------|------|-----|
-| コンポーネント | PascalCase | `TimerCard.tsx` |
-| フック | camelCase（use 接頭辞） | `useTimer.ts` |
-| ユーティリティ | camelCase | `formatTime.ts` |
-| 型定義 | PascalCase | `TimeEntry.ts` |
-| 定数 | UPPER_SNAKE_CASE | `API_ROUTES` |
-| ディレクトリ | kebab-case | `time-entries/` |
-
-### スタイル
-
-- Tailwind CSS のユーティリティクラスを使用
-- カスタム CSS は原則不要（Tailwind で対応）
+- Tailwind CSS のユーティリティクラスを使用（カスタム CSS は原則不要）
 - レスポンシブ対応: モバイルファーストで `sm:` `md:` `lg:` を使用
+
+詳細な命名規則・型注釈・import 順序・コメント規約は [`docs/development/coding-standards.md`](docs/development/coding-standards.md) を参照。
 
 ---
 
