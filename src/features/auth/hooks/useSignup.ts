@@ -4,25 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { signup } from "@/features/auth/api";
 import { useAuth } from "@/hooks/useAuth";
-
-const signupSchema = z
-  .object({
-    email: z.string().email("メールアドレスの形式が正しくありません"),
-    password: z.string().min(8, "パスワードは8文字以上で入力してください"),
-    passwordConfirmation: z
-      .string()
-      .min(1, "パスワード（確認）を入力してください"),
-  })
-  .refine((data) => data.password === data.passwordConfirmation, {
-    message: "パスワードが一致しません",
-    path: ["passwordConfirmation"],
-  });
-
-export type SignupFormData = z.infer<typeof signupSchema>;
+import { signupSchema, type SignupFormData } from "@/schemas/auth";
 
 export const useSignup = () => {
   const router = useRouter();

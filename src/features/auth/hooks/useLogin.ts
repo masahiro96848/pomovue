@@ -4,17 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { login } from "@/features/auth/api";
 import { useAuth } from "@/hooks/useAuth";
-
-const loginSchema = z.object({
-  email: z.string().email("メールアドレスの形式が正しくありません"),
-  password: z.string().min(1, "パスワードを入力してください"),
-});
-
-export type LoginFormData = z.infer<typeof loginSchema>;
+import { loginSchema, type LoginFormData } from "@/schemas/auth";
 
 export const useLogin = () => {
   const router = useRouter();
