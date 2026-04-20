@@ -114,24 +114,6 @@ src/
 
 ---
 
-## 画面一覧
-
-| 画面名 | パス | 認証要否 |
-| -------------- | ------------- | -------- |
-| ランディング | `/` | 不要 |
-| ログイン | `/login` | 不要 |
-| 新規登録 | `/signup` | 不要 |
-| ダッシュボード | `/dashboard` | 必須 |
-| フォーカス | `/focus` | 必須 |
-| カレンダー | `/calendar` | 必須 |
-| ゴール一覧 | `/goals` | 必須 |
-| ゴール詳細 | `/goals/[id]` | 必須 |
-| 週次レビュー | `/reviews` | 必須 |
-| インサイト | `/insights` | 必須 |
-| 設定 | `/settings` | 必須 |
-
----
-
 ## 開発コマンド
 
 ```bash
@@ -156,18 +138,6 @@ npm run dev
 | Rails API | http://localhost:3000 |
 | Next.js | http://localhost:5173 |
 | PostgreSQL | localhost:54320 |
-
----
-
-## コーディング規約
-
-- Server Components をデフォルトとし、インタラクションが必要な場合のみ `"use client"` を使用
-- 機能ごとに `features/` にモジュールを分割
-- 共通 UI は `components/ui/` に配置（shadcn/ui ベース）
-- Tailwind CSS のユーティリティクラスを使用（カスタム CSS は原則不要）
-- レスポンシブ対応: モバイルファーストで `sm:` `md:` `lg:` を使用
-
-詳細な命名規則・型注釈・import 順序・コメント規約は [`docs/development/coding-standards.md`](docs/development/coding-standards.md) を参照。
 
 ---
 
