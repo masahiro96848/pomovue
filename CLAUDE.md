@@ -35,7 +35,39 @@
 | **`momentio-web`（このリポジトリ）** | Next.js フロントエンド |
 
 Issue は https://github.com/masahiro96848/momentio-web/issues で管理する。
-プロダクト全体の PRD・戦略書は `momentio-api` リポジトリの `docs/` を参照。
+
+---
+
+## ドキュメント参照
+
+| ドキュメント | 内容 |
+| --- | --- |
+| [`docs/product-requirements.md`](docs/product-requirements.md) | プロダクト要求仕様書（PRD） |
+| [`docs/product-strategy.md`](docs/product-strategy.md) | プロダクト戦略書 |
+| [`docs/system-architecture.md`](docs/system-architecture.md) | アーキテクチャ設計書 |
+| [`docs/data-model.md`](docs/data-model.md) | データモデル定義書・ER図 |
+| [`docs/infrastructure.md`](docs/infrastructure.md) | インフラ設計書 |
+| [`docs/frontend-architecture.md`](docs/frontend-architecture.md) | フロントエンドアーキテクチャ |
+| [`docs/guidelines.md`](docs/guidelines.md) | 開発ガイドライン |
+| [`docs/screens.md`](docs/screens.md) | 画面仕様・ユーザーフロー |
+
+### バックエンド開発（momentio-api リポジトリ）
+
+バックエンドの開発ガイドライン・コーディング規約は [momentio-api](https://github.com/masahiro96848/momentio-api) の `docs/` を参照。
+
+---
+
+## ドキュメント更新ルール
+
+**コードを変更した場合、必ず関連する docs ファイルも更新すること。**
+
+| 変更内容 | 更新するドキュメント |
+| --- | --- |
+| 新機能の追加 | `docs/product-requirements.md` |
+| API エンドポイントの追加・変更 | `docs/system-architecture.md` |
+| 技術スタック・アーキテクチャの変更 | `docs/system-architecture.md` |
+| フロントエンドアーキテクチャの変更 | `docs/frontend-architecture.md` |
+| 画面仕様の変更 | `docs/screens.md` |
 
 ---
 
