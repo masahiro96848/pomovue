@@ -35,10 +35,7 @@ export const BrandPanel = ({ title, subtitle }: Props) => {
 
         <ul className="space-y-4">
           {features.map((f) => (
-            <li
-              key={f}
-              className="flex items-center gap-3 text-lg text-white/90"
-            >
+            <li key={f} className="flex items-center gap-3 text-lg text-white/90">
               <PiCheckCircleDuotone className="size-6 shrink-0 text-white" />
               {f}
             </li>
@@ -46,9 +43,7 @@ export const BrandPanel = ({ title, subtitle }: Props) => {
         </ul>
       </div>
 
-      <p className="relative z-10 text-xs text-white/30">
-        © 2026 Momentio. All rights reserved.
-      </p>
+      <p className="relative z-10 text-xs text-white/30">© 2026 Momentio. All rights reserved.</p>
     </div>
   );
 };

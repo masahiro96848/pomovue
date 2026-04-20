@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 
+import { BrandLogo } from "@/components/shared/BrandLogo";
+import { BrandPanel } from "@/components/shared/BrandPanel";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { BrandLogo } from "@/components/shared/BrandLogo";
-import { BrandPanel } from "@/components/shared/BrandPanel";
 import { useSignup } from "@/features/auth/hooks/useSignup";
 
 export const SignupForm = () => {
@@ -42,18 +42,13 @@ export const SignupForm = () => {
 
         <div className="w-full max-w-sm space-y-8">
           <div className="space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight">
-              アカウント作成
-            </h2>
+            <h2 className="text-3xl font-bold tracking-tight">アカウント作成</h2>
             <p className="text-muted-foreground text-base">
               メールアドレスだけ。30 秒で、振り返りが始まります。
             </p>
           </div>
 
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="flex flex-col gap-5"
-          >
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <Label htmlFor="email" className="text-sm font-semibold">
                 メールアドレス
@@ -66,11 +61,7 @@ export const SignupForm = () => {
                 className="h-12 text-base"
                 {...register("email")}
               />
-              {errors.email && (
-                <p className="text-destructive text-sm">
-                  {errors.email.message}
-                </p>
-              )}
+              {errors.email && <p className="text-destructive text-sm">{errors.email.message}</p>}
             </div>
 
             <div className="flex flex-col gap-2">
@@ -86,17 +77,12 @@ export const SignupForm = () => {
                 {...register("password")}
               />
               {errors.password && (
-                <p className="text-destructive text-sm">
-                  {errors.password.message}
-                </p>
+                <p className="text-destructive text-sm">{errors.password.message}</p>
               )}
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label
-                htmlFor="passwordConfirmation"
-                className="text-sm font-semibold"
-              >
+              <Label htmlFor="passwordConfirmation" className="text-sm font-semibold">
                 パスワード（確認）
               </Label>
               <Input
@@ -108,9 +94,7 @@ export const SignupForm = () => {
                 {...register("passwordConfirmation")}
               />
               {errors.passwordConfirmation && (
-                <p className="text-destructive text-sm">
-                  {errors.passwordConfirmation.message}
-                </p>
+                <p className="text-destructive text-sm">{errors.passwordConfirmation.message}</p>
               )}
             </div>
 
@@ -125,10 +109,7 @@ export const SignupForm = () => {
 
           <p className="text-muted-foreground text-center text-sm">
             すでにアカウントをお持ちの方は{" "}
-            <Link
-              href="/login"
-              className="text-primary font-semibold hover:underline"
-            >
+            <Link href="/login" className="text-primary font-semibold hover:underline">
               ログイン
             </Link>
           </p>

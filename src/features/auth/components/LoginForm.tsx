@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 
+import { BrandLogo } from "@/components/shared/BrandLogo";
+import { BrandPanel } from "@/components/shared/BrandPanel";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { BrandLogo } from "@/components/shared/BrandLogo";
-import { BrandPanel } from "@/components/shared/BrandPanel";
 import { useLogin } from "@/features/auth/hooks/useLogin";
 
 export const LoginForm = () => {
@@ -43,18 +43,13 @@ export const LoginForm = () => {
 
         <div className="w-full max-w-sm space-y-8">
           <div className="space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight">
-              おかえりなさい
-            </h2>
+            <h2 className="text-3xl font-bold tracking-tight">おかえりなさい</h2>
             <p className="text-muted-foreground text-base">
               先週のあなたが、ちゃんとここに残っています。
             </p>
           </div>
 
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="flex flex-col gap-5"
-          >
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <Label htmlFor="email" className="text-sm font-semibold">
                 メールアドレス
@@ -67,11 +62,7 @@ export const LoginForm = () => {
                 className="h-12 text-base"
                 {...register("email")}
               />
-              {errors.email && (
-                <p className="text-destructive text-sm">
-                  {errors.email.message}
-                </p>
-              )}
+              {errors.email && <p className="text-destructive text-sm">{errors.email.message}</p>}
             </div>
 
             <div className="flex flex-col gap-2">
@@ -87,9 +78,7 @@ export const LoginForm = () => {
                 {...register("password")}
               />
               {errors.password && (
-                <p className="text-destructive text-sm">
-                  {errors.password.message}
-                </p>
+                <p className="text-destructive text-sm">{errors.password.message}</p>
               )}
             </div>
 
@@ -104,10 +93,7 @@ export const LoginForm = () => {
 
           <p className="text-muted-foreground text-center text-sm">
             アカウントをお持ちでない方は{" "}
-            <Link
-              href="/signup"
-              className="text-primary font-semibold hover:underline"
-            >
+            <Link href="/signup" className="text-primary font-semibold hover:underline">
               新規登録
             </Link>
           </p>

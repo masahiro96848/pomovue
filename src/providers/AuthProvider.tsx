@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createContext, useEffect, useRef, useState } from "react";
 
 import { getMe, logout } from "@/features/auth/api";
+
 import type { User } from "@/types/user";
 
 export type AuthContextValue = {

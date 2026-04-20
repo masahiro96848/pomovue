@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, M_PLUS_Rounded_1c } from "next/font/google";
 import { Toaster } from "sonner";
+
+import type { Metadata } from "next";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -34,7 +35,7 @@ export default function RootLayout({
       lang="ja"
       className={`${plusJakartaSans.variable} ${mPlusRounded1c.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-background text-foreground">
+      <body className="bg-background text-foreground min-h-full">
         {children}
         <Toaster position="top-right" richColors closeButton />
       </body>

@@ -9,11 +9,9 @@
 
 @theme {
   --font-sans:
-    "Plus Jakarta Sans", "M PLUS Rounded 1c", ui-sans-serif, system-ui,
-    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-    "Noto Color Emoji";
-  --font-brand:
-    "M PLUS Rounded 1c", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
+    "Plus Jakarta Sans", "M PLUS Rounded 1c", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-brand: "M PLUS Rounded 1c", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
 }
 
 .font-brand {

@@ -28,10 +28,7 @@ export const DashboardContent = () => {
         <p>ようこそ、{user.name || user.email} さん</p>
         <p className="text-sm">ID: {user.id}</p>
       </div>
-      <button
-        onClick={signOut}
-        className="text-destructive text-sm hover:underline"
-      >
+      <button onClick={signOut} className="text-destructive text-sm hover:underline">
         ログアウト
       </button>
     </div>

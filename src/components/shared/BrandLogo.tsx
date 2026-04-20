@@ -13,10 +13,7 @@ type BrandWordmarkProps = {
   className?: string;
 };
 
-export const BrandWordmark = ({
-  size = "md",
-  className = "",
-}: BrandWordmarkProps) => (
+export const BrandWordmark = ({ size = "md", className = "" }: BrandWordmarkProps) => (
   <span
     className={`font-brand leading-none ${WORDMARK_SIZE[size]} ${className}`}
     style={{ fontWeight: 900 }}
