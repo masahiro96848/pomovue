@@ -34,6 +34,7 @@ export default function RootLayout({
     <html
       lang="ja"
       className={`${plusJakartaSans.variable} ${mPlusRounded1c.variable} h-full antialiased`}
+      style={{ colorScheme: "light" }}
     >
       <body className="bg-background text-foreground min-h-full">
         {children}
