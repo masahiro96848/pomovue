@@ -1,15 +1,17 @@
-# CLAUDE.md
+# CLAUDE.md — momentio-web（フロントエンド）
 
 必ず日本語で回答してください。
 
 @AGENTS.md
+@../backend/CLAUDE.md
 
 ---
 
 ## セキュリティルール
 
 - **`.env*` ファイル（`.env.example` を除く）を絶対に読み込まないこと**
-  - 環境変数の値（API キー・シークレット等）をコンテキストに取り込まない
+  - `Read` / `cat` / `head` / `grep` 等で `.env`、`.env.development`、`.env.production`、`.env.local` の中身を参照してはならない
+  - 環境変数の値（API キー・シークレット・パスワード等）をコンテキストに取り込まない
   - 環境変数のキー名を確認したい場合は `.env.example` のみ参照すること
 - **シークレット情報をコード・コミットメッセージ・PR 本文に含めないこと**
 
@@ -29,10 +31,10 @@
 
 ### リポジトリ構成
 
-| リポジトリ | 説明 |
-|-----------|------|
-| `momentio-api` | Rails バックエンド API |
-| **`momentio-web`（このリポジトリ）** | Next.js フロントエンド |
+| リポジトリ | パス | 説明 |
+|-----------|------|------|
+| momentio-api | `../backend/` | Rails 8 API / PostgreSQL |
+| **momentio-web（このリポジトリ）** | `../frontend/` | Next.js 16 (App Router) / TypeScript / Tailwind CSS v4 |
 
 Issue は https://github.com/masahiro96848/momentio-web/issues で管理する。
 
@@ -61,9 +63,9 @@ Issue は https://github.com/masahiro96848/momentio-web/issues で管理する�
 | [`docs/development/testing.md`](docs/development/testing.md) | テスト方針 |
 | [`docs/development/screens.md`](docs/development/screens.md) | 画面仕様・ユーザーフロー |
 
-### バックエンド開発（momentio-api リポジトリ）
+### バックエンド開発
 
-バックエンドの開発ガイドライン・コーディング規約は [momentio-api](https://github.com/masahiro96848/momentio-api) の `docs/` を参照。
+バックエンドの開発ガイドライン・コーディング規約は `../backend/docs/` を参照。
 
 ---
 
@@ -111,30 +113,46 @@ src/
 
 ## 画面一覧
 
-| 画面名         | パス          | 認証要否 |
+| 画面名 | パス | 認証要否 |
 | -------------- | ------------- | -------- |
-| ランディング   | `/`           | 不要     |
-| ログイン       | `/login`      | 不要     |
-| 新規登録       | `/signup`     | 不要     |
-| ダッシュボード | `/dashboard`  | 必須     |
-| フォーカス     | `/focus`      | 必須     |
-| カレンダー     | `/calendar`   | 必須     |
-| ゴール一覧     | `/goals`      | 必須     |
-| ゴール詳細     | `/goals/[id]` | 必須     |
-| 週次レビュー   | `/reviews`    | 必須     |
-| インサイト     | `/insights`   | 必須     |
-| 設定           | `/settings`   | 必須     |
+| ランディング | `/` | 不要 |
+| ログイン | `/login` | 不要 |
+| 新規登録 | `/signup` | 不要 |
+| ダッシュボード | `/dashboard` | 必須 |
+| フォーカス | `/focus` | 必須 |
+| カレンダー | `/calendar` | 必須 |
+| ゴール一覧 | `/goals` | 必須 |
+| ゴール詳細 | `/goals/[id]` | 必須 |
+| 週次レビュー | `/reviews` | 必須 |
+| インサイト | `/insights` | 必須 |
+| 設定 | `/settings` | 必須 |
 
 ---
 
 ## 開発コマンド
 
 ```bash
-npm run dev          # 開発サーバー起動（http://localhost:3000）
+npm run dev          # 開発サーバー起動（http://localhost:5173）
 npm run build        # プロダクションビルド
 npm run lint         # ESLint チェック
-npm run typecheck    # TypeScript 型チェック（要追加）
+npm run typecheck    # TypeScript 型チェック
 ```
+
+### 開発時の起動
+
+```bash
+# ターミナル1: バックエンド（momentio/backend/）
+docker compose up
+
+# ターミナル2: フロントエンド（momentio/frontend/）
+npm run dev
+```
+
+| サービス | URL |
+|---------|-----|
+| Rails API | http://localhost:3000 |
+| Next.js | http://localhost:5173 |
+| PostgreSQL | localhost:54320 |
 
 ---
 
@@ -150,7 +168,20 @@ npm run typecheck    # TypeScript 型チェック（要追加）
 
 ---
 
-## 環境変数
+## クイックリファレンス
+
+### 認証
+
+- JWT は httpOnly Cookie（`_momentio_{env}`）で管理
+- フロントエンドはトークンを直接扱わない
+- `ApplicationController` が `before_action :authenticate_user!` を全体適用
+- 認証不要なアクションは `skip_before_action :authenticate_user!` で明示的に除外
+
+### ブランチ命名
+
+`phase{nn}/issue-{番号}-{説明}`（例: `phase01/issue-66-tasks-table`）
+
+### 環境変数
 
 `.env.example`:
 
