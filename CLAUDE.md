@@ -42,15 +42,18 @@ Issue は https://github.com/masahiro96848/momentio-web/issues で管理する�
 
 ## ドキュメント参照
 
-### overview/ — プロダクト仕様・BE/FE 共通ルール
+### overview/ — プロダクト共通仕様（momentio-api で一元管理）
+
+プロダクト仕様・戦略・アーキテクチャ・インフラは `../backend/docs/overview/` で一元管理。
+修正時はバックエンドリポジトリの該当ファイルを直接編集すること。
 
 | ドキュメント | 内容 |
 | --- | --- |
-| [`docs/overview/product-requirements.md`](docs/overview/product-requirements.md) | プロダクト要求仕様書（PRD） |
-| [`docs/overview/product-strategy.md`](docs/overview/product-strategy.md) | プロダクト戦略書 |
-| [`docs/overview/system-architecture.md`](docs/overview/system-architecture.md) | アーキテクチャ設計書 |
-| [`docs/overview/infrastructure.md`](docs/overview/infrastructure.md) | インフラ設計書 |
-| [`docs/overview/guidelines.md`](docs/overview/guidelines.md) | 開発ガイドライン（ブランチ・コミット・PR） |
+| [`../backend/docs/overview/product-requirements.md`](../backend/docs/overview/product-requirements.md) | プロダクト要求仕様書（PRD） |
+| [`../backend/docs/overview/product-strategy.md`](../backend/docs/overview/product-strategy.md) | プロダクト戦略書 |
+| [`../backend/docs/overview/system-architecture.md`](../backend/docs/overview/system-architecture.md) | アーキテクチャ設計書 |
+| [`../backend/docs/overview/infrastructure.md`](../backend/docs/overview/infrastructure.md) | インフラ設計書 |
+| [`../backend/docs/overview/guidelines.md`](../backend/docs/overview/guidelines.md) | 開発ガイドライン（ブランチ・コミット・PR） |
 
 ### development/ — フロントエンド開発
 
@@ -75,9 +78,9 @@ Issue は https://github.com/masahiro96848/momentio-web/issues で管理する�
 
 | 変更内容 | 更新するドキュメント |
 | --- | --- |
-| 新機能の追加 | `docs/overview/product-requirements.md` |
-| API エンドポイントの追加・変更 | `docs/overview/system-architecture.md` |
-| 技術スタック・アーキテクチャの変更 | `docs/overview/system-architecture.md` |
+| 新機能の追加 | `../backend/docs/overview/product-requirements.md` |
+| API エンドポイントの追加・変更 | `../backend/docs/overview/system-architecture.md` |
+| 技術スタック・アーキテクチャの変更 | `../backend/docs/overview/system-architecture.md` |
 | フロントエンドアーキテクチャの変更 | `docs/development/frontend-architecture.md` |
 | 画面仕様の変更 | `docs/development/screens.md` |
 
