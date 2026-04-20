@@ -40,16 +40,22 @@ Issue は https://github.com/masahiro96848/momentio-web/issues で管理する�
 
 ## ドキュメント参照
 
+### overview/ — プロダクト仕様・BE/FE 共通ルール
+
 | ドキュメント | 内容 |
 | --- | --- |
-| [`docs/product-requirements.md`](docs/product-requirements.md) | プロダクト要求仕様書（PRD） |
-| [`docs/product-strategy.md`](docs/product-strategy.md) | プロダクト戦略書 |
-| [`docs/system-architecture.md`](docs/system-architecture.md) | アーキテクチャ設計書 |
-| [`docs/data-model.md`](docs/data-model.md) | データモデル定義書・ER図 |
-| [`docs/infrastructure.md`](docs/infrastructure.md) | インフラ設計書 |
-| [`docs/frontend-architecture.md`](docs/frontend-architecture.md) | フロントエンドアーキテクチャ |
-| [`docs/guidelines.md`](docs/guidelines.md) | 開発ガイドライン |
-| [`docs/screens.md`](docs/screens.md) | 画面仕様・ユーザーフロー |
+| [`docs/overview/product-requirements.md`](docs/overview/product-requirements.md) | プロダクト要求仕様書（PRD） |
+| [`docs/overview/product-strategy.md`](docs/overview/product-strategy.md) | プロダクト戦略書 |
+| [`docs/overview/system-architecture.md`](docs/overview/system-architecture.md) | アーキテクチャ設計書 |
+| [`docs/overview/infrastructure.md`](docs/overview/infrastructure.md) | インフラ設計書 |
+| [`docs/overview/guidelines.md`](docs/overview/guidelines.md) | 開発ガイドライン（ブランチ・コミット・PR） |
+
+### development/ — フロントエンド開発
+
+| ドキュメント | 内容 |
+| --- | --- |
+| [`docs/development/frontend-architecture.md`](docs/development/frontend-architecture.md) | フロントエンドアーキテクチャ |
+| [`docs/development/screens.md`](docs/development/screens.md) | 画面仕様・ユーザーフロー |
 
 ### バックエンド開発（momentio-api リポジトリ）
 
@@ -63,11 +69,11 @@ Issue は https://github.com/masahiro96848/momentio-web/issues で管理する�
 
 | 変更内容 | 更新するドキュメント |
 | --- | --- |
-| 新機能の追加 | `docs/product-requirements.md` |
-| API エンドポイントの追加・変更 | `docs/system-architecture.md` |
-| 技術スタック・アーキテクチャの変更 | `docs/system-architecture.md` |
-| フロントエンドアーキテクチャの変更 | `docs/frontend-architecture.md` |
-| 画面仕様の変更 | `docs/screens.md` |
+| 新機能の追加 | `docs/overview/product-requirements.md` |
+| API エンドポイントの追加・変更 | `docs/overview/system-architecture.md` |
+| 技術スタック・アーキテクチャの変更 | `docs/overview/system-architecture.md` |
+| フロントエンドアーキテクチャの変更 | `docs/development/frontend-architecture.md` |
+| 画面仕様の変更 | `docs/development/screens.md` |
 
 ---
 
