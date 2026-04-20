@@ -1,26 +1,182 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Momentio Design System — "Warm Orange"
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+  --font-sans:
+    "Plus Jakarta Sans", "M PLUS Rounded 1c", ui-sans-serif, system-ui,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji";
+  --font-brand:
+    "M PLUS Rounded 1c", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
+}
+
+.font-brand {
+  font-family: var(--font-brand);
+  letter-spacing: -0.02em;
+}
+
+/* ─── カラートークン（Light Mode） ─────────────────────────────────────── */
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: oklch(0.985 0.012 85);
+  --foreground: oklch(0.17 0.025 260);
+
+  --card: oklch(0.995 0.006 85);
+  --card-foreground: oklch(0.17 0.025 260);
+
+  --popover: oklch(0.995 0.006 85);
+  --popover-foreground: oklch(0.17 0.025 260);
+
+  --primary: oklch(0.705 0.188 45);
+  --primary-foreground: oklch(0.99 0.006 85);
+
+  --secondary: oklch(0.94 0.014 80);
+  --secondary-foreground: oklch(0.17 0.025 260);
+
+  --muted: oklch(0.945 0.013 80);
+  --muted-foreground: oklch(0.5 0.018 80);
+
+  --accent: oklch(0.94 0.014 80);
+  --accent-foreground: oklch(0.17 0.025 260);
+
+  --destructive: oklch(0.58 0.18 22);
+
+  --border: oklch(0.91 0.014 80);
+  --input: oklch(0.91 0.014 80);
+
+  --ring: oklch(0.635 0.21 42);
+
+  --radius: 0.625rem;
 }
+
+/* ─── カラートークン（Dark Mode） ──────────────────────────────────────── */
+
+.dark {
+  --background: oklch(0.2 0.018 260);
+  --foreground: oklch(0.96 0.01 85);
+
+  --card: oklch(0.25 0.018 260);
+  --card-foreground: oklch(0.96 0.01 85);
+
+  --popover: oklch(0.25 0.018 260);
+  --popover-foreground: oklch(0.96 0.01 85);
+
+  --primary: oklch(0.75 0.17 52);
+  --primary-foreground: oklch(0.2 0.018 260);
+
+  --secondary: oklch(0.3 0.018 260);
+  --secondary-foreground: oklch(0.96 0.01 85);
+
+  --muted: oklch(0.3 0.018 260);
+  --muted-foreground: oklch(0.72 0.015 80);
+
+  --accent: oklch(0.3 0.018 260);
+  --accent-foreground: oklch(0.96 0.01 85);
+
+  --destructive: oklch(0.66 0.16 30);
+
+  --border: oklch(0.3 0.018 260);
+  --input: oklch(0.3 0.018 260);
+
+  --ring: oklch(0.75 0.17 52);
+}
+
+/* ─── Tailwind テーママッピング ─────────────────────────────────────────── */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ─── ベースレイヤー ───────────────────────────────────────────────────── */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ─── コンポーネントレイヤー ────────────────────────────────────────────── */
+
+@layer components {
+  .card-elevated {
+    @apply border-border bg-card rounded-xl border;
+  }
+  .card-interactive {
+    @apply border-border bg-card rounded-xl border transition-colors duration-150;
+  }
+  .card-interactive:hover {
+    background-color: var(--muted);
+    opacity: 0.7;
+  }
+}
+
+/* ─── アクセシビリティ ─────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── スクロールバー ───────────────────────────────────────────────────── */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
 }
