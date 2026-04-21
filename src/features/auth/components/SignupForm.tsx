@@ -7,8 +7,6 @@ import { BrandPanel } from "@/components/shared/BrandPanel";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { AuthDivider } from "@/features/auth/components/AuthDivider";
-import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton";
 import { useSignup } from "@/features/auth/hooks/useSignup";
 
 export const SignupForm = () => {
@@ -108,9 +106,6 @@ export const SignupForm = () => {
               {isSubmitting ? "登録中..." : "アカウントを作成"}
             </Button>
           </form>
-
-          <AuthDivider />
-          <GoogleAuthButton label="Google で登録" />
 
           <p className="text-muted-foreground text-center text-sm">
             すでにアカウントをお持ちの方は{" "}

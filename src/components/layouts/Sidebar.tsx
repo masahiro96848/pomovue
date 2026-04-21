@@ -8,6 +8,7 @@ import { PiSignOutBold, PiSidebarSimpleDuotone } from "react-icons/pi";
 import { BrandWordmark } from "@/components/shared/BrandLogo";
 import { sidebarNavGroups } from "@/constants/navigation";
 import { useAuth } from "@/hooks/useAuth";
+import { getUserDisplayName, getUserInitial } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "sidebar-collapsed";
@@ -35,9 +36,8 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
     });
   };
 
-  const avatarFallback = user?.name
-    ? user.name.charAt(0).toUpperCase()
-    : (user?.email?.charAt(0).toUpperCase() ?? "U");
+  const displayName = getUserDisplayName(user);
+  const avatarFallback = getUserInitial(user);
 
   return (
     <aside
@@ -101,7 +101,7 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
           <div className="flex flex-col items-center gap-2">
             <div
               className="bg-muted text-foreground flex size-8 items-center justify-center rounded-full text-xs font-medium"
-              title={user?.name ?? user?.email ?? ""}
+              title={displayName}
             >
               {avatarFallback}
             </div>
@@ -120,9 +120,7 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
               {avatarFallback}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-medium">
-                {user?.name ?? user?.email ?? ""}
-              </span>
+              <span className="truncate text-sm font-medium">{displayName}</span>
               <span className="text-muted-foreground truncate text-xs">{user?.email ?? ""}</span>
             </div>
             <button

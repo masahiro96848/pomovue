@@ -7,13 +7,9 @@ import { BrandPanel } from "@/components/shared/BrandPanel";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { AuthDivider } from "@/features/auth/components/AuthDivider";
-import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton";
 import { useLogin } from "@/features/auth/hooks/useLogin";
-import { useOAuthError } from "@/features/auth/hooks/useOAuthError";
 
 export const LoginForm = () => {
-  useOAuthError();
   const { form, onSubmit } = useLogin();
   const {
     register,
@@ -94,9 +90,6 @@ export const LoginForm = () => {
               {isSubmitting ? "ログイン中..." : "ログイン"}
             </Button>
           </form>
-
-          <AuthDivider />
-          <GoogleAuthButton label="Google でログイン" />
 
           <p className="text-muted-foreground text-center text-sm">
             アカウントをお持ちでない方は{" "}
