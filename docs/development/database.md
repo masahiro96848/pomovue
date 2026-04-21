@@ -59,3 +59,29 @@ make db-deploy                     # 本番適用（CI/CD 用）
 | Prisma フィールド | camelCase | `userId`, `createdAt` |
 
 `@@map()` / `@map()` で DB 側は snake_case、Prisma 側は camelCase を維持する。
+
+---
+
+## シードデータ
+
+開発用のダミーデータを `prisma/seed.ts` で管理する。
+
+```bash
+make db-seed     # シードデータを投入する
+make db-reset    # DB リセット + マイグレーション再適用 + シード投入
+```
+
+### シードデータの内容
+
+| モデル | 件数 | 内容 |
+|--------|------|------|
+| User | 1 | 開発ユーザー（dev@example.com） |
+| Goal | 3 | 仕事・個人開発・健康 |
+| Milestone | 2 | Q2 目標・MVP リリース |
+| Task | 11 | 各ゴールに todo / in_progress / done 混在 |
+| TimeEntry | 7 | 直近1週間分のポモドーロ・手動記録 |
+| WeeklyReview | 1 | 週次レビューサンプル |
+
+### 冪等性
+
+全レコードは固定 UUID で `upsert` しているため、何度実行してもエラーにならない。
