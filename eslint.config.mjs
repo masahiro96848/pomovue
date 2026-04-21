@@ -29,12 +29,23 @@ const eslintConfig = defineConfig([
         "warn",
         { prefer: "type-imports", fixStyle: "separate-type-imports" },
       ],
-      // import 並び順: 外部 → 内部(@/) → 相対 → 型
+      // import 並び順: 外部 → 内部(@*/) → 相対 → 型
       "import/order": [
         "warn",
         {
           groups: [["builtin", "external"], ["internal"], ["parent", "sibling", "index"], ["type"]],
-          pathGroups: [{ pattern: "@/**", group: "internal", position: "before" }],
+          pathGroups: [
+            { pattern: "@components/**", group: "internal", position: "before" },
+            { pattern: "@constants/**", group: "internal", position: "before" },
+            { pattern: "@features/**", group: "internal", position: "before" },
+            { pattern: "@hooks/**", group: "internal", position: "before" },
+            { pattern: "@lib/**", group: "internal", position: "before" },
+            { pattern: "@providers/**", group: "internal", position: "before" },
+            { pattern: "@repositories/**", group: "internal", position: "before" },
+            { pattern: "@schemas/**", group: "internal", position: "before" },
+            { pattern: "@services/**", group: "internal", position: "before" },
+            { pattern: "@/**", group: "internal", position: "before" },
+          ],
           pathGroupsExcludedImportTypes: ["type"],
           "newlines-between": "always",
           alphabetize: { order: "asc", caseInsensitive: true },

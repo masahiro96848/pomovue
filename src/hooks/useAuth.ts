@@ -2,9 +2,9 @@
 
 import { useContext } from "react";
 
-import { AuthContext } from "@/providers/AuthProvider";
+import { AuthContext } from "@providers/AuthProvider";
 
-import type { AuthContextValue } from "@/providers/AuthProvider";
+import type { AuthContextValue } from "@providers/AuthProvider";
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
