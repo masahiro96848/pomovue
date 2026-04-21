@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
-import { AppError } from "@/lib/errors";
+import { AppError } from "@lib/errors";
 
-import type { AppErrorCode } from "@/lib/errors";
+import type { AppErrorCode } from "@lib/errors";
 
 type ErrorResponseBody = {
   error: {

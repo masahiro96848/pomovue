@@ -1,7 +1,8 @@
 "use client";
 
-import { useAuth } from "@/hooks/useAuth";
-import { getUserDisplayName } from "@/lib/auth";
+import { useAuth } from "@hooks/useAuth";
+
+import { getUserDisplayName } from "@lib/auth";
 
 export const DashboardContent = () => {
   const { user } = useAuth();

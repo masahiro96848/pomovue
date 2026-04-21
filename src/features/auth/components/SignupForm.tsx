@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 
-import { BrandLogo } from "@/components/shared/BrandLogo";
-import { BrandPanel } from "@/components/shared/BrandPanel";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
-import { useSignup } from "@/features/auth/hooks/useSignup";
+import { BrandLogo } from "@components/shared/BrandLogo";
+import { BrandPanel } from "@components/shared/BrandPanel";
+import { Button } from "@components/ui/Button";
+import { Input } from "@components/ui/Input";
+import { Label } from "@components/ui/Label";
+
+import { useSignup } from "@features/auth/hooks/useSignup";
 
 export const SignupForm = () => {
   const { form, onSubmit } = useSignup();

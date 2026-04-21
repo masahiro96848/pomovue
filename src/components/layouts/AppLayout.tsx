@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PiListBold } from "react-icons/pi";
 
-import { BrandLogo } from "@/components/shared/BrandLogo";
+import { BrandLogo } from "@components/shared/BrandLogo";
 
 import { Sidebar } from "./Sidebar";
 

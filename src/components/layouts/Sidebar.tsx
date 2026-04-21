@@ -5,11 +5,14 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { PiSignOutBold, PiSidebarSimpleDuotone } from "react-icons/pi";
 
-import { BrandWordmark } from "@/components/shared/BrandLogo";
-import { sidebarNavGroups } from "@/constants/navigation";
-import { useAuth } from "@/hooks/useAuth";
-import { getUserDisplayName, getUserInitial } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { BrandWordmark } from "@components/shared/BrandLogo";
+
+import { sidebarNavGroups } from "@constants/navigation";
+
+import { useAuth } from "@hooks/useAuth";
+
+import { getUserDisplayName, getUserInitial } from "@lib/auth";
+import { cn } from "@lib/utils";
 
 const STORAGE_KEY = "sidebar-collapsed";
 

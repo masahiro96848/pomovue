@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { signup } from "@/features/auth/api";
-import { signupSchema } from "@/schemas/auth";
+import { signup } from "@features/auth/api";
 
-import type { SignupFormData } from "@/schemas/auth";
+import { signupSchema } from "@schemas/auth";
+
+import type { SignupFormData } from "@schemas/auth";
 
 export const useSignup = () => {
   const router = useRouter();
