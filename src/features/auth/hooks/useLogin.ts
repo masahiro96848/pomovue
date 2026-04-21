@@ -6,12 +6,12 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { login } from "@/features/auth/api";
-import { useAuth } from "@/hooks/useAuth";
-import { loginSchema, type LoginFormData } from "@/schemas/auth";
+import { loginSchema } from "@/schemas/auth";
+
+import type { LoginFormData } from "@/schemas/auth";
 
 export const useLogin = () => {
   const router = useRouter();
-  const { setUser } = useAuth();
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -19,10 +19,10 @@ export const useLogin = () => {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      const res = await login(data);
-      setUser(res.user);
+      await login(data);
       toast.success("ログインしました");
       router.push("/dashboard");
+      router.refresh();
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "ログインに失敗しました";
       toast.error(message);

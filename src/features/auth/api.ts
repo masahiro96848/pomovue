@@ -1,12 +1,8 @@
-import { api } from "@/lib/client";
-import { toUser, type User, type UserApiResponse } from "@/types/user";
-
-const AUTH = "/api/v1/auth";
+import { createClient } from "@/lib/supabase/client";
 
 export type SignupInput = {
   email: string;
   password: string;
-  passwordConfirmation: string;
 };
 
 export type LoginInput = {
@@ -14,40 +10,20 @@ export type LoginInput = {
   password: string;
 };
 
-type AuthApiResponse = {
-  user: UserApiResponse;
-};
-
-export type AuthResponse = {
-  user: User;
-};
-
-export const signup = async (input: SignupInput): Promise<AuthResponse> => {
-  const data = await api.post<AuthApiResponse>(`${AUTH}/sign_up`, {
-    user: {
-      email: input.email,
-      password: input.password,
-      password_confirmation: input.passwordConfirmation,
-    },
+export const signup = async (input: SignupInput) => {
+  const supabase = createClient();
+  const { error } = await supabase.auth.signUp({
+    email: input.email,
+    password: input.password,
   });
-  return { user: toUser(data.user) };
+  if (error) throw new Error(error.message);
 };
 
-export const login = async (input: LoginInput): Promise<AuthResponse> => {
-  const data = await api.post<AuthApiResponse>(`${AUTH}/sign_in`, {
-    user: {
-      email: input.email,
-      password: input.password,
-    },
+export const login = async (input: LoginInput) => {
+  const supabase = createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: input.email,
+    password: input.password,
   });
-  return { user: toUser(data.user) };
-};
-
-export const getMe = async (): Promise<AuthResponse> => {
-  const data = await api.get<{ user: UserApiResponse }>("/api/v1/me");
-  return { user: toUser(data.user) };
-};
-
-export const logout = async (): Promise<void> => {
-  await api.delete(`${AUTH}/sign_out`);
+  if (error) throw new Error(error.message);
 };
