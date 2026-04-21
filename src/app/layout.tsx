@@ -19,8 +19,8 @@ const mPlusRounded1c = M_PLUS_Rounded_1c({
 
 export const metadata: Metadata = {
   title: {
-    default: "Momentio",
-    template: "%s | Momentio",
+    default: "Pomovue",
+    template: "%s | Pomovue",
   },
   description: "毎週、少しずつ、時間の使い方がうまくなる。",
 };

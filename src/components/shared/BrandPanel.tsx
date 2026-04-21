@@ -43,7 +43,7 @@ export const BrandPanel = ({ title, subtitle }: Props) => {
         </ul>
       </div>
 
-      <p className="relative z-10 text-xs text-white/30">© 2026 Momentio. All rights reserved.</p>
+      <p className="relative z-10 text-xs text-white/30">© 2026 Pomovue. All rights reserved.</p>
     </div>
   );
 };
