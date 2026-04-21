@@ -1,6 +1,6 @@
 # 開発ガイドライン
 
-**更新日**: 2026-03-14
+**更新日**: 2026-04-21
 
 ---
 
@@ -29,13 +29,13 @@ phase04/issue-122-production-deploy
 
 ### フェーズ定義
 
-| フェーズ  | 内容                                                                              |
-| --------- | --------------------------------------------------------------------------------- |
-| `phase01` | バックエンド API 基盤（DB テーブル・CRUD API・認証関連 API）                      |
-| `phase02` | フロントエンド API 接続（モーダル実装・モックデータ置き換え・空/ローディング UI） |
-| `phase03` | 機能拡充（統計 API・ダッシュボード API・ランディングページ）                      |
-| `phase04` | 本番デプロイ・インフラ（Vercel + Cloud Run + Neon・Sentry）                       |
-| `phase05` | 発展機能（オンボーディング・ヒートマップ・振り返り・アニメーション）              |
+| フェーズ  | 内容                                                         |
+| --------- | ------------------------------------------------------------ |
+| `phase01` | 基盤構築（認証・共通レイアウト・DB セットアップ）            |
+| `phase02` | フルスタック基盤（Supabase Auth・Prisma・API Routes・CI 整備）|
+| `phase03` | 機能実装（ゴール・タスク・タイマー・週次レビュー）          |
+| `phase04` | 本番デプロイ・インフラ（Vercel・Supabase）                  |
+| `phase05` | 発展機能（オンボーディング・ヒートマップ・アニメーション）  |
 
 > フェーズは並行して進めず、`phase01` → `phase02` の順に完了させていく。
 > ただし `phase03` 以降は前フェーズの完了を待たず着手可能な場合もある。
@@ -51,14 +51,7 @@ phase04/issue-122-production-deploy
 
 ## 2. コーディング規約
 
-### バックエンド（Ruby / Rails）
-
-- `rubocop-rails-omakase` をベースとした RuboCop ルールに従う
-- コントローラは薄く保ち、ビジネスロジックは Service / Concern に切り出す
-- API は `api/v1/` 以下にバージョニングして配置する
-- `before_action :authenticate_user!` を ApplicationController でデフォルト適用し、認証不要のアクションだけ `skip_before_action` する
-
-### フロントエンド（TypeScript / React）
+### フロントエンド（TypeScript / Next.js）
 
 - `noImplicitAny` を有効にし、`any` 型を使用しない
 - コンポーネントは関数コンポーネント + Hooks で記述する
@@ -69,9 +62,8 @@ phase04/issue-122-production-deploy
   // OK
   export const fetchTasks = async () => { ... }
   ```
-- ページコンポーネント（`routes/`）は薄いラッパーとし、ロジックは `features/{feature}/hooks/` に集約する
+- ページコンポーネント（`app/`）は薄いラッパーとし、ロジックは `features/{feature}/hooks/` に集約する
 - shadcn/ui の UI コンポーネントは `components/ui/` に配置し、直接編集する（ラップしない）
-- API パスは `constants/apiRoutes.ts` の `API_ROUTES` で一元管理し、直書きしない
 
 ### コードフォーマット（Prettier）
 
@@ -85,28 +77,6 @@ phase04/issue-122-production-deploy
 | `singleQuote`   | `false` | ダブルクォート使用    |
 | `trailingComma` | `"all"` | 末尾カンマあり        |
 
-**揃え用スペースは入れない**（Prettier が整形するため差分が生じる）
-
-```ts
-// NG：揃えるために余分なスペースを入れる
-const [title, setTitle] = useState('')
-const [priority, setPriority] = useState<string | null>(null)
-
-const config = {
-  high: { label: '高' },
-  medium: { label: '中' },
-}
-
-// OK：Prettier の出力に合わせる
-const [title, setTitle] = useState('')
-const [priority, setPriority] = useState<string | null>(null)
-
-const config = {
-  high: { label: '高' },
-  medium: { label: '中' },
-}
-```
-
 ---
 
 ## 3. ディレクトリ・ファイル配置ルール
@@ -114,8 +84,8 @@ const config = {
 ### 新機能を追加するとき
 
 ```
-frontend/app/features/{feature}/
-  api.ts       ← API 呼び出し関数（API_ROUTES を使用）
+src/features/{feature}/
+  api.ts       ← API 呼び出し関数
   types.ts     ← 型定義
   hooks/       ← カスタムフック（useXxx.ts）
   components/  ← UI コンポーネント（XxxForm.tsx など）
@@ -123,54 +93,35 @@ frontend/app/features/{feature}/
 
 ### 新しいページを追加するとき
 
-1. `frontend/app/routes/{page}.tsx` にページコンポーネントを作成（薄いラッパー）
-2. `frontend/app/routes.ts` にルートを登録
-   - 認証必須 → `RequireAuth` レイアウト下に配置
-   - 未認証専用 → `GuestOnly` レイアウト下に配置
+1. `src/app/(app)/{page}/page.tsx` にページコンポーネントを作成（薄いラッパー）
+2. 認証必須 → `(app)` グループ配下に配置（middleware で保護）
+3. 未認証専用 → `(public)` グループ配下に配置
 
-### 新しい API エンドポイントを追加するとき
+### 新しい API Route を追加するとき
 
-1. `api-server/app/controllers/api/v1/` にコントローラを作成
-2. `api-server/config/routes.rb` にルートを追加
-3. `frontend/app/constants/apiRoutes.ts` の `API_ROUTES` にパス定数を追加
-4. `frontend/app/api/{domain}/` に API 関数を追加
-5. `docs/features/{feature}-management.md` の API 仕様を更新
+1. `src/app/api/{resource}/route.ts` に Route Handler を作成
+2. `docs/development/api-routes.md` のエンドポイント一覧を更新
 
 ---
 
 ## 4. 開発コマンド
 
 ```bash
-# Docker 起動（前提）
-docker compose up -d
-
-# バックエンド
-docker compose exec backend bundle exec rspec         # テスト全体
-docker compose exec backend bundle exec rspec spec/models/user_spec.rb  # 単一ファイル
-docker compose exec backend bundle exec rubocop       # Lint
-docker compose exec backend bundle exec rubocop -A    # 自動修正
-docker compose exec backend rails db:migrate          # マイグレーション
-
-# フロントエンド
-docker compose exec frontend npm run typecheck        # 型チェック
-docker compose exec frontend npm run lint             # ESLint 自動修正 + Prettier 整形（両方まとめて実行）
-docker compose exec frontend npm run lint:check       # チェックのみ（修正なし・CI 用）
+npm run dev          # 開発サーバー起動（http://localhost:5173）
+npm run build        # プロダクションビルド
+npm run typecheck    # 型チェック
+npm run lint         # ESLint 自動修正 + Prettier 整形
+npm run lint:check   # チェックのみ（CI 用）
+make help            # Makefile コマンド一覧（DB 操作等）
 ```
 
 ---
 
-## 5. 仕様駆動開発フロー
-
-1. **仕様を書く** — 実装前に `docs/features/{feature}-management.md` を作成する
-2. **レビュー** — 仕様を確認し、実装方針を確定する
-3. **実装** — 仕様に従ってコードを書く
-4. **ドキュメントを更新** — 仕様変更が生じた場合はドキュメントも更新する
-
----
-
-## 6. PR・コミット規約
+## 5. PR・コミット規約
 
 ### コミットメッセージ
+
+[Conventional Commits](https://www.conventionalcommits.org/) に準拠する。
 
 ```
 {type}: {説明}
@@ -182,56 +133,37 @@ docker compose exec frontend npm run lint:check       # チェックのみ（修
 | `fix`      | バグ修正                         |
 | `refactor` | リファクタリング（挙動変更なし） |
 | `docs`     | ドキュメントのみの変更           |
-| `test`     | テスト・Factory の追加・修正     |
-| `db`       | マイグレーション・スキーマ変更   |
+| `test`     | テストの追加・修正               |
 | `chore`    | 雑務（依存更新・設定変更など）   |
+| `style`    | コードスタイルの変更             |
+| `perf`     | パフォーマンス改善               |
+| `ci`       | CI 設定の変更                    |
+| `build`    | ビルドシステムの変更             |
+| `db`       | マイグレーション・スキーマ変更   |
 
 ---
 
 ### コミット粒度
 
-**1コミット = 1つの論理的な変更単位** を原則とする。
-「何を変えたか」が1行で説明できる粒度が目安。
+**1 コミット = 1 つの論理的な変更単位** を原則とする。
+「何を変えたか」が 1 行で説明できる粒度が目安。
 
----
-
-#### バックエンド：新テーブルを追加する場合
-
-| #   | コミット内容                                          | type   |
-| --- | ----------------------------------------------------- | ------ |
-| 1   | マイグレーションファイル + schema.rb の更新           | `db`   |
-| 2   | モデルファイル（バリデーション・スコープ）            | `feat` |
-| 3   | 既存モデルへのアソシエーション追加（`has_many` など） | `feat` |
-| 4   | Factory の追加                                        | `test` |
-| 5   | モデルのユニットテスト                                | `test` |
-
-#### バックエンド：CRUD API を実装する場合
-
-| #   | コミット内容                                       | type   |
-| --- | -------------------------------------------------- | ------ |
-| 1   | ルーティング（`routes.rb`）の追加                  | `feat` |
-| 2   | コントローラ（index / show）                       | `feat` |
-| 3   | コントローラ（create / update / destroy）          | `feat` |
-| 4   | リクエストスペック（正常系）                       | `test` |
-| 5   | リクエストスペック（異常系・バリデーションエラー） | `test` |
-
-> アクションが少ない場合は index+show / create+update+destroy をまとめても可。
-> ただし「一覧・詳細」と「作成・更新・削除」は関心が異なるため分けることを推奨。
-
-#### フロントエンド：新機能を実装する場合
+#### フルスタック（Next.js）：新機能を実装する場合
 
 | #   | コミット内容                                     | type   |
 | --- | ------------------------------------------------ | ------ |
-| 1   | 型定義（`types.ts`）                             | `feat` |
-| 2   | API 関数（`api.ts`）と `API_ROUTES` への定数追加 | `feat` |
-| 3   | カスタムフック（`useXxx.ts`）                    | `feat` |
-| 4   | 表示系コンポーネント（一覧・カードなど）         | `feat` |
-| 5   | 入力系コンポーネント（フォーム・モーダルなど）   | `feat` |
-| 6   | ページコンポーネントへの組み込み                 | `feat` |
+| 1   | Prisma スキーマ変更 + マイグレーション           | `db`   |
+| 2   | Zod バリデーションスキーマ                       | `feat` |
+| 3   | API Route（GET / POST）                          | `feat` |
+| 4   | API Route（PATCH / DELETE）                      | `feat` |
+| 5   | 型定義 + API 関数（`features/{feature}/api.ts`） | `feat` |
+| 6   | カスタムフック（`useXxx.ts`）                    | `feat` |
+| 7   | 表示系コンポーネント（一覧・カードなど）         | `feat` |
+| 8   | 入力系コンポーネント（フォーム・モーダルなど）   | `feat` |
+| 9   | ページコンポーネントへの組み込み                 | `feat` |
+| 10  | テスト                                           | `test` |
 
 > コンポーネントが複数ある場合は「一覧系」「フォーム系」のように関心ごとに分けてコミットする。
-
----
 
 #### NG 例（まとめすぎ）
 
@@ -245,15 +177,49 @@ feat: tasks テーブル・モデル・テスト・API・フロントエンド�
 
 ```
 db:   tasks テーブルを追加する
-feat: Task モデルを追加する（バリデーション・スコープ）
-feat: User モデルに has_many :tasks を追加する
-test: Task モデルの Factory を追加する
-test: Task モデルのユニットテストを追加する
-feat: tasks ルーティングを追加する
-feat: TasksController の一覧・詳細アクションを実装する
-feat: TasksController の作成・更新・削除アクションを実装する
-test: TasksController のリクエストスペックを追加する（正常系）
-test: TasksController のリクエストスペックを追加する（異常系）
+feat: Task の Zod バリデーションスキーマを追加する
+feat: Tasks API Route（一覧・詳細）を実装する
+feat: Tasks API Route（作成・更新・削除）を実装する
+feat: Task の型定義と API 関数を追加する
+feat: useTask フックを実装する
+feat: タスク一覧コンポーネントを実装する
+feat: タスク作成フォームを実装する
+feat: タスクページに組み込む
+test: Tasks API Route のテストを追加する
+```
+
+---
+
+### PR サイズのルール
+
+| 指標 | 目安 | 理由 |
+|------|------|------|
+| 変更ファイル数 | **10 ファイル以下** | 一覧で全体を把握できる |
+| 差分行数 | **300 行以下** | 15〜30 分でレビュー可能 |
+| コミット数 | **1〜5 コミット** | 流れが追いやすい |
+
+> `package-lock.json` や自動生成ファイルは集計から除外して判断する。
+
+### 1 PR = 1 つの関心事
+
+```
+良い例:
+  PR 1: feat: Task の Repository 層を実装する
+  PR 2: feat: Task の API Route を実装する
+  PR 3: feat: タスクページの UI を実装する
+
+悪い例:
+  PR 1: feat: Task の API + UI + テスト全部（50 ファイル、1000 行）
+```
+
+### 大きな機能の分割パターン
+
+```
+機能実装（例: フォーカスページ）:
+  PR 1: Prisma スキーマ + Zod バリデーション + API Route（GET）
+  PR 2: API Route（POST / PATCH / DELETE）+ テスト
+  PR 3: フロントエンド UI（コンポーネント + hooks）
+  PR 4: フロントエンド接続（api.ts + 画面統合）
 ```
 
 ---
@@ -261,44 +227,27 @@ test: TasksController のリクエストスペックを追加する（異常系�
 ### PR
 
 - タイトルはコミットメッセージと同形式（例: `feat: tasks テーブルを作成する (#66)`）
-- 機能変更を伴う PR には `docs/features/` の仕様書 or 更新を含める
+- 機能変更を伴う PR には関連ドキュメントの更新を含める
 - 1 PR = 1 Issue を原則とし、複数 Issue をまたぐ変更は PR を分割する
 - **PR 本文に必ず `Closes #Issue番号` を記載する**（マージ時に Issue が自動クローズされる）
 
 #### PR 本文テンプレート
 
 ```markdown
-## 概要
-
-{Issue の概要を1〜2行で説明}
-
-## 課題
-
-Closes #{Issue番号}
-
-## 対応内容
-
+## Summary
 - {変更点1}
 - {変更点2}
 
-## 期待される動作
-
+## Test plan
 - [ ] {確認項目1}
 - [ ] {確認項目2}
 
-## スクリーンショット
-
-<!-- UI の変更がある場合は画像を貼ってください。変更がない場合は削除してください。-->
-
 ## 動作確認
-
 - [ ] ローカルで動作確認済み
-- [ ] lint が通ることを確認済み（`npm run lint`）
+- [ ] lint が通ることを確認済み（`npm run lint:check`）
 - [ ] 型チェックが通ることを確認済み（`npm run typecheck`）
 
-## 補足事項
-
-<!-- 実装の判断背景・懸念点・今後の課題などがあれば記載してください。なければ削除してください。-->
+Closes #{Issue番号}
 ```
 
 #### `Closes` キーワード一覧
