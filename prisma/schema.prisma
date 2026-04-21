@@ -1,0 +1,202 @@
+// =============================================================
+// Momentio — Prisma Schema
+// DB: Supabase PostgreSQL
+// =============================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================
+// Enums
+// =============================================================
+
+enum GoalStatus {
+  active
+  completed
+  archived
+}
+
+enum MilestoneStatus {
+  open
+  closed
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  done
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+}
+
+enum Mood {
+  great
+  good
+  normal
+  tired
+  tough
+}
+
+enum FocusLevel {
+  high
+  medium
+  low
+}
+
+enum SessionType {
+  pomodoro
+  manual
+}
+
+// =============================================================
+// Models
+// =============================================================
+
+/// Supabase Auth の auth.users とトリガーで同期される
+model User {
+  id       String @id @db.Uuid // auth.users.id と一致
+  email    String @unique
+  name     String @default("") @db.VarChar(50)
+  timezone String @default("Asia/Tokyo")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  goals         Goal[]
+  tasks         Task[]
+  weeklyReviews WeeklyReview[]
+  timeEntries   TimeEntry[]
+
+  @@map("users")
+}
+
+model Goal {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  name        String     @db.VarChar(100)
+  description String?    @db.Text
+  color       String?    @db.VarChar(20)
+  status      GoalStatus @default(active)
+  startDate   DateTime?  @map("start_date") @db.Date
+  endDate     DateTime?  @map("end_date") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestones  Milestone[]
+  tasks       Task[]
+  timeEntries TimeEntry[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("goals")
+}
+
+model Milestone {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  goalId      String          @map("goal_id") @db.Uuid
+  title       String          @db.VarChar(100)
+  description String?         @db.Text
+  status      MilestoneStatus @default(open)
+  startDate   DateTime?       @map("start_date") @db.Date
+  endDate     DateTime?       @map("end_date") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  goal  Goal   @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  @@index([goalId])
+  @@index([status])
+  @@map("milestones")
+}
+
+model Task {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  goalId         String        @map("goal_id") @db.Uuid
+  milestoneId    String?       @map("milestone_id") @db.Uuid
+  title          String        @db.VarChar(200)
+  description    String?       @db.Text
+  status         TaskStatus    @default(todo)
+  priority       TaskPriority?
+  category       String?       @db.VarChar(50)
+  deadline       DateTime?     @db.Date
+  addedToTodayAt DateTime?     @map("added_to_today_at")
+  completedAt    DateTime?     @map("completed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal        Goal        @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  milestone   Milestone?  @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  timeEntries TimeEntry[]
+
+  @@index([userId])
+  @@index([goalId])
+  @@index([milestoneId])
+  @@index([status])
+  @@index([priority])
+  @@index([userId, addedToTodayAt])
+  @@index([userId, completedAt])
+  @@map("tasks")
+}
+
+/// ポモドーロ / 手動記録の時間エントリ
+model TimeEntry {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String      @map("user_id") @db.Uuid
+  taskId          String      @map("task_id") @db.Uuid
+  goalId          String      @map("goal_id") @db.Uuid
+  startedAt       DateTime    @map("started_at")
+  endedAt         DateTime    @map("ended_at")
+  durationMinutes Int         @map("duration_minutes")
+  focusLevel      FocusLevel  @map("focus_level")
+  sessionType     SessionType @map("session_type")
+  completed       Boolean     @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([taskId])
+  @@index([goalId])
+  @@index([userId, startedAt])
+  @@map("time_entries")
+}
+
+/// 週次レビュー（月曜に自動生成）
+model WeeklyReview {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  weekStartDate      DateTime @map("week_start_date") @db.Date
+  completedTaskCount Int      @default(0) @map("completed_task_count")
+  mood               Mood?
+  reflection         String?  @db.VarChar(2000)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStartDate])
+  @@index([userId])
+  @@map("weekly_reviews")
+}
