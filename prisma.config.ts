@@ -9,6 +9,6 @@ export default defineConfig({
   datasource: {
     // CLI（migrate / generate）: 直接接続（5432）
     // Prisma Client のランタイムもこの URL を参照する
-    url: process.env["DIRECT_URL"],
+    url: process.env["DIRECT_URL"] ?? "",
   },
 });
