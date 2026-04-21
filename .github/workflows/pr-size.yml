@@ -1,0 +1,102 @@
+name: PR Size Check
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  pr-size:
+    name: PR Size
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check PR size
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              per_page: 100,
+            });
+
+            // lock ファイルや自動生成ファイルを除外して集計
+            const IGNORE_PATTERNS = [
+              /^package-lock\.json$/,
+              /^src\/generated\//,
+              /\.lock$/,
+            ];
+
+            const targetFiles = files.filter(
+              (f) => !IGNORE_PATTERNS.some((p) => p.test(f.filename))
+            );
+
+            const fileCount = targetFiles.length;
+            const additions = targetFiles.reduce((sum, f) => sum + f.additions, 0);
+            const deletions = targetFiles.reduce((sum, f) => sum + f.deletions, 0);
+            const diffLines = additions + deletions;
+
+            const warnings = [];
+
+            if (fileCount > 10) {
+              warnings.push(
+                `- **変更ファイル数: ${fileCount} ファイル**（目安: 10 ファイル以下）`
+              );
+            }
+
+            if (diffLines > 300) {
+              warnings.push(
+                `- **差分行数: +${additions} / -${deletions}（計 ${diffLines} 行）**（目安: 300 行以下）`
+              );
+            }
+
+            if (warnings.length === 0) {
+              console.log(`PR size OK: ${fileCount} files, ${diffLines} lines`);
+              return;
+            }
+
+            const body = [
+              `## ⚠️ PR サイズ警告`,
+              ``,
+              ...warnings,
+              ``,
+              `> PR が大きいとレビュー品質が下がり、コンフリクトも起きやすくなります。`,
+              `> 可能であれば、関心事ごとに PR を分割することを検討してください。`,
+              `>`,
+              `> 参考: [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md)`,
+            ].join('\n');
+
+            // 既存の警告コメントを探して更新 or 新規作成
+            const BOT_MARKER = '## ⚠️ PR サイズ警告';
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const existing = comments.find(
+              (c) => c.user.type === 'Bot' && c.body.includes(BOT_MARKER)
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
