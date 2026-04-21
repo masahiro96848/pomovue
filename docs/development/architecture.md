@@ -117,7 +117,7 @@ src/
 | | カレンダーのインタラクション |
 | | 音声再生（環境音） |
 
-### Momentio での適用
+### Pomovue での適用
 
 ```
 app/(app)/dashboard/page.tsx        → Server Component（データフェッチ）
@@ -143,7 +143,7 @@ app/(app)/reviews/page.tsx          → Server Component（レビュー一覧取
 
 ### Rails API との通信パターン
 
-Momentio はバックエンドが別リポジトリ（Rails API）なので、`fetch` でHTTP通信する。
+Pomovue はバックエンドが別リポジトリ（Rails API）なので、`fetch` でHTTP通信する。
 
 ```typescript
 // src/lib/api-client.ts

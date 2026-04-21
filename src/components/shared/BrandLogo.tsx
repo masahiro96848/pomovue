@@ -18,7 +18,7 @@ export const BrandWordmark = ({ size = "md", className = "" }: BrandWordmarkProp
     className={`font-brand leading-none ${WORDMARK_SIZE[size]} ${className}`}
     style={{ fontWeight: 900 }}
   >
-    Momentio
+    Pomovue
   </span>
 );
 
@@ -42,7 +42,7 @@ export const BrandLogo = ({
       <Link
         href="/"
         className={`inline-flex items-center ${colorClass} ${className}`}
-        aria-label="Momentio ホーム"
+        aria-label="Pomovue ホーム"
       >
         <BrandWordmark size={size} />
       </Link>
