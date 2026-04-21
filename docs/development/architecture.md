@@ -104,7 +104,51 @@ src/
 
 ---
 
-## 2. Server Components vs Client Components
+## 2. レイヤー境界ルール
+
+`eslint-plugin-boundaries` でレイヤー間の依存方向を静的に検査する。
+
+### レイヤー定義
+
+| レイヤー | パス | 役割 |
+|---------|------|------|
+| app-pages | `src/app/**/page.tsx`, `layout.tsx` | ルーティング・ページ表示 |
+| api-routes | `src/app/api/**` | API エンドポイント |
+| features | `src/features/**` | 機能モジュール（UI + フック） |
+| services | `src/services/**` | ビジネスロジック |
+| repositories | `src/repositories/**` | データアクセス（Prisma） |
+| schemas | `src/schemas/**` | Zod バリデーションスキーマ |
+| components | `src/components/**` | 共通 UI コンポーネント |
+| hooks | `src/hooks/**` | 共通カスタムフック |
+| providers | `src/providers/**` | Context Provider |
+| lib | `src/lib/**` | ユーティリティ・インフラ |
+| types | `src/types/**` | グローバル型定義 |
+| constants | `src/constants/**` | 定数 |
+
+### 依存方向ルール
+
+```
+features → API Routes → services → repositories → Prisma
+             ↓             ↓            ↓
+          schemas        schemas      schemas
+             ↓             ↓
+            lib           lib
+```
+
+| from | disallow | 理由 |
+|------|----------|------|
+| features | services, repositories | API Route 経由でアクセスする |
+| api-routes | repositories | services 経由でアクセスする |
+| repositories | services, features, api-routes, components, hooks, providers | Prisma と schemas のみ参照 |
+| services | features, api-routes, components, hooks, providers | repositories, schemas, lib のみ参照 |
+
+### 除外
+
+`src/test/**` と `src/generated/**` はルールの対象外。
+
+---
+
+## 3. Server Components vs Client Components
 
 ### 判断基準
 
@@ -139,7 +183,7 @@ app/(app)/reviews/page.tsx          → Server Component（レビュー一覧取
 
 ---
 
-## 3. データフェッチ戦略
+## 4. データフェッチ戦略
 
 ### Rails API との通信パターン
 
@@ -214,7 +258,7 @@ export function useTimer() {
 
 ---
 
-## 4. 認証
+## 5. 認証
 
 ### 方針
 
@@ -264,7 +308,7 @@ export default async function AppLayout({
 
 ---
 
-## 5. 状態管理
+## 6. 状態管理
 
 ### 方針: 最小限の状態管理
 
@@ -281,7 +325,7 @@ export default async function AppLayout({
 
 ---
 
-## 6. スタイリング
+## 7. スタイリング
 
 ### Tailwind CSS v4 + shadcn/ui
 
@@ -306,7 +350,7 @@ CSS 変数で管理し、ダークモード対応を見据える。
 
 ---
 
-## 7. エラーハンドリング
+## 8. エラーハンドリング
 
 ### ルートレベル
 
@@ -334,7 +378,7 @@ export class ApiError extends Error {
 
 ---
 
-## 8. パフォーマンス
+## 9. パフォーマンス
 
 | 施策 | 実装 |
 |------|------|
@@ -345,7 +389,7 @@ export class ApiError extends Error {
 
 ---
 
-## 9. 推奨ライブラリ
+## 10. 推奨ライブラリ
 
 | カテゴリ | ライブラリ | 用途 |
 |---------|-----------|------|
