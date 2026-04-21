@@ -20,6 +20,17 @@ src/
 │   │   │   └── page.tsx
 │   │   └── signup/
 │   │       └── page.tsx
+│   ├── api/v1/                   # API Routes（REST エンドポイント）
+│   │   ├── auth/
+│   │   │   ├── _lib/             # ドメイン固有の service
+│   │   │   ├── signup/route.ts
+│   │   │   ├── login/route.ts
+│   │   │   └── logout/route.ts
+│   │   ├── goals/
+│   │   │   ├── _lib/             # goal-service, goal-repository
+│   │   │   ├── route.ts
+│   │   │   └── [id]/route.ts
+│   │   └── ...                   # tasks, time-entries, weekly-reviews
 │   └── (app)/                    # 認証必須ページ（Route Group）
 │       ├── layout.tsx            # サイドバー + ヘッダー付きレイアウト
 │       ├── dashboard/
