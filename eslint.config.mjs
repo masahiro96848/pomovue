@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
 
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "eslint.config.mjs"]),
+  globalIgnores([".next/**", "out/**", "build/**", "src/generated/**", "next-env.d.ts", "eslint.config.mjs"]),
 
   // TypeScript + Import ルール
   {

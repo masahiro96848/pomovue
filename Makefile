@@ -5,7 +5,9 @@
 # =============================================================
 
 .PHONY: dev build start lint lint-check typecheck format format-check \
-        test test-watch coverage setup help
+        test test-watch coverage setup help \
+        db-migrate db-migrate-create db-migrate-reset db-migrate-status \
+        db-rollback db-push db-pull db-generate db-studio db-seed
 
 # -------------------------------------------------------------
 # 【開発】
@@ -53,6 +55,45 @@ coverage:     ## カバレッジレポートを生成する
 	npm run coverage
 
 # -------------------------------------------------------------
+# 【データベース（Prisma）】
+# -------------------------------------------------------------
+
+db-migrate:        ## マイグレーションを実行する（NAME= でマイグレーション名を指定）
+	npx prisma migrate dev $(if $(NAME),--name $(NAME),)
+
+db-migrate-create: ## マイグレーション SQL だけ生成する（適用しない）（NAME= 必須）
+	npx prisma migrate dev --create-only --name $(NAME)
+
+db-migrate-status: ## マイグレーションの適用状況を確認する
+	npx prisma migrate status
+
+db-migrate-reset:  ## DB をリセットして全マイグレーションを再適用する（⚠ データ全削除）
+	npx prisma migrate reset
+
+db-rollback:       ## 直前のマイグレーションをロールバックする（マイグレーション SQL を編集後に再適用）
+	npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --script > prisma/rollback.sql
+	@echo "prisma/rollback.sql を確認して手動で適用してください"
+	@echo "または make db-migrate-reset で全リセットできます"
+
+db-push:           ## schema.prisma を DB に直接反映する（マイグレーション不要の開発用）
+	npx prisma db push
+
+db-pull:           ## 既存 DB のスキーマを schema.prisma に取り込む
+	npx prisma db pull
+
+db-generate:       ## Prisma Client を再生成する
+	npx prisma generate
+
+db-studio:         ## Prisma Studio を起動する（GUI で DB を確認・編集）
+	npx prisma studio
+
+db-seed:           ## シードデータを投入する
+	npx prisma db seed
+
+db-deploy:         ## マイグレーションを本番環境に適用する（CI/CD 用）
+	npx prisma migrate deploy
+
+# -------------------------------------------------------------
 # 【セットアップ】
 # -------------------------------------------------------------
 
@@ -75,6 +116,9 @@ help:         ## 使用可能なコマンド一覧を表示する
 	@echo ""
 	@echo "【テスト】"
 	@grep -E '^(test|test-watch|coverage):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
+	@echo ""
+	@echo "【データベース（Prisma）】"
+	@grep -E '^db-' Makefile | sed 's/:.*## /\t/'
 	@echo ""
 	@echo "【セットアップ】"
 	@grep -E '^(setup):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
