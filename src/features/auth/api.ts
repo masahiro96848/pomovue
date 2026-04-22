@@ -1,4 +1,18 @@
-import { createClient } from "@lib/supabase/client";
+type ApiErrorResponse = {
+  error: {
+    code: string;
+    message: string;
+  };
+};
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = (await response.json()) as ApiErrorResponse;
+    throw new Error(body.error.message);
+  }
+  const json = (await response.json()) as { data: T };
+  return json.data;
+}
 
 export type SignupInput = {
   email: string;
@@ -11,19 +25,26 @@ export type LoginInput = {
 };
 
 export const signup = async (input: SignupInput) => {
-  const supabase = createClient();
-  const { error } = await supabase.auth.signUp({
-    email: input.email,
-    password: input.password,
+  const response = await fetch("/api/v1/auth/signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
   });
-  if (error) throw new Error(error.message);
+  return handleResponse<{ id: string; email: string }>(response);
 };
 
 export const login = async (input: LoginInput) => {
-  const supabase = createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: input.email,
-    password: input.password,
+  const response = await fetch("/api/v1/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
   });
-  if (error) throw new Error(error.message);
+  return handleResponse<{ id: string; email: string }>(response);
+};
+
+export const logout = async () => {
+  const response = await fetch("/api/v1/auth/logout", {
+    method: "POST",
+  });
+  return handleResponse<{ message: string }>(response);
 };

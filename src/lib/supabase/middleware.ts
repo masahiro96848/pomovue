@@ -33,6 +33,12 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isPublicPath = PUBLIC_PATHS.includes(pathname);
+  const isApiRoute = pathname.startsWith("/api/");
+
+  // API Route はミドルウェアでリダイレクトしない（各 Route 内で認証チェック）
+  if (isApiRoute) {
+    return supabaseResponse;
+  }
 
   // 未認証ユーザーが保護ページにアクセス → ログインへ
   if (!user && !isPublicPath) {
