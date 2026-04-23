@@ -498,9 +498,9 @@ server.use(
 
 | シナリオ | テストを書くか |
 |----------|--------------|
-| 新しいスキーマを追加する | **必ず書く**（TDD: テストを先に書く） |
-| `lib/` にユーティリティを追加する | **必ず書く**（TDD: テストを先に書く） |
-| `_logic/` にロジックを切り出す | **必ず書く**（TDD: テストを先に書く） |
+| 新しいスキーマを追加する | **必ず書く**（正常系・異常系） |
+| `lib/` にユーティリティを追加する | **必ず書く**（正常系・異常系） |
+| `_logic/` にロジックを切り出す | **必ず書く**（正常系・異常系） |
 | 新しいフックを追加する | **必ず書く**（正常系・異常系） |
 | 既存ロジックをリファクタリングする | **書いてから移動する** |
 | フォーム・インタラクションのある UI を追加する | **書く** |
@@ -521,13 +521,11 @@ server.use(
 ## 10. テスト実行コマンド
 
 ```bash
-npm run test          # ウォッチモード（開発中）— TDD ではこれを常時起動
+npm run test          # ウォッチモード（開発中）
 npm run test:ci       # CI 用（1回実行）
 npm run test:watch    # ウォッチモード（明示的）
 npm run coverage      # カバレッジレポート生成
 ```
-
-**TDD 開発中は `npm run test` のウォッチモードを常時起動する。** ファイル保存のたびに関連テストが自動実行され、Red→Green のフィードバックが秒単位で得られる。
 
 ---
 
@@ -562,163 +560,7 @@ export default defineConfig({
 
 | フェーズ | 内容 |
 |----------|------|
-| **現在** | スキーマ・ユーティリティのユニットテスト（TDD） |
+| **現在** | スキーマ・ユーティリティのユニットテスト |
 | **次フェーズ** | CI カバレッジ閾値の設定（lib: 90% / schemas: 90%） |
 | **将来** | Playwright による E2E テスト（ログイン・重要ユーザーフロー） |
 
----
-
-## 13. TDD ワークフロー
-
-### 概要
-
-`schemas/`・`lib/`・`_logic/` の 3 レイヤーで TDD（テスト駆動開発）を採用する。目的はテストを増やすことではなく、**テストを先に書くことで仕様を明確にし、最小限の実装に集中する**こと。
-
-### TDD 適用対象
-
-| レイヤー | TDD | 理由 |
-|---------|-----|------|
-| `schemas/` | **必須** | 入出力が明確。Red→Green が最速で回る |
-| `lib/` | **必須** | 純粋関数。仕様をテストで書くのが自然 |
-| `app/api/*/_logic/` | **必須** | Route から切り出した時点でテストを書く |
-| `features/hooks` | 任意 | MSW セットアップが重い。複雑なロジックがある場合のみ |
-| `components/` / `app/` | 適用しない | UI はテストファーストのコスパが悪い |
-
-### Red → Green → Refactor サイクル
-
-```
-1. [Red]      テストを 1 つ書く → 実行して失敗を確認
-2. [Green]    テストを通す最小限の実装を書く
-3. [Refactor] テストが緑のまま実装を整理する
-4. → 次のテストケースへ
-```
-
-**1 サイクルの粒度は小さく保つ。** 1 つの `it()` を追加 → 実装 → 次の `it()` へ。
-
-### テストケース設計チェックリスト
-
-新しいスキーマ・関数を書く前に、以下の 3 パターンでテストケースを洗い出す。
-
-| パターン | 観点 | 例（createTaskSchema） |
-|---------|------|----------------------|
-| **正常系** | 有効な入力 → 成功 | 必須フィールドのみ / 全フィールド指定 |
-| **異常系** | 不正な入力 → 適切なエラー | title 空 / goalId が UUID でない |
-| **境界値** | エッジケース | title 200 文字（OK）/ 201 文字（NG） |
-
-全パターン網羅ではなく **「壊れたら困るパスだけ」** に絞る。`.refine()` を使うスキーマはフィールド間の依存があるため必ずテストする。
-
-### 導入対象テスト一覧（現時点）
-
-| ファイル | テスト対象 | 注目ポイント |
-|---------|-----------|------------|
-| `schemas/auth.test.ts` | loginSchema, signupSchema | signupSchema の `.refine()`（パスワード一致） |
-| `schemas/task.test.ts` | createTaskSchema, updateTaskSchema | title の min/max、UUID バリデーション |
-| `schemas/settings.test.ts` | updateProfileSchema, changePasswordSchema | changePasswordSchema の `.refine()`（パスワード一致） |
-| `schemas/goal.test.ts` | createGoalSchema, updateGoalSchema | name の min/max、日付フォーマット |
-| `schemas/time-entry.test.ts` | createTimeEntrySchema | enum + datetime + 数値（min: 1） |
-| `schemas/weekly-review.test.ts` | updateWeeklyReviewSchema | enum バリデーション、文字数上限 |
-| `lib/errors.test.ts` | AppError | code → HTTP ステータスのマッピング |
-| ~~`lib/utils.test.ts`~~ | ~~cn()~~ | **対応済み** |
-
-### TDD 実践例: Schema を追加する場合
-
-**課題**: `createTaskSchema` に `estimatedMinutes`（見積もり時間）を追加する
-
-#### Step 1: Red — テストを先に書く
-
-```ts
-// schemas/task.test.ts に追加
-describe("createTaskSchema - estimatedMinutes", () => {
-  it("1〜480 の整数を受け付ける", () => {
-    const result = createTaskSchema.safeParse({ ...validInput, estimatedMinutes: 25 });
-    expect(result.success).toBe(true);
-  });
-
-  it("0 以下はエラーを返す", () => {
-    const result = createTaskSchema.safeParse({ ...validInput, estimatedMinutes: 0 });
-    expect(result.success).toBe(false);
-  });
-
-  it("未指定でも受け付ける（optional）", () => {
-    const result = createTaskSchema.safeParse(validInput);
-    expect(result.success).toBe(true);
-  });
-});
-```
-
-```bash
-npm run test  # → 3 件 FAIL（Red）
-```
-
-#### Step 2: Green — 最小限の実装
-
-```ts
-// schemas/task.ts
-export const createTaskSchema = z.object({
-  // ...既存フィールド
-  estimatedMinutes: z.number().int().min(1).max(480).optional(),
-});
-```
-
-```bash
-npm run test  # → 3 件 PASS（Green）
-```
-
-#### Step 3: Refactor — 必要ならメッセージを追加
-
-```ts
-estimatedMinutes: z
-  .number()
-  .int("整数で入力してください")
-  .min(1, "1分以上で入力してください")
-  .max(480, "480分以内で入力してください")
-  .optional(),
-```
-
-```bash
-npm run test  # → 3 件 PASS のまま（Refactor 完了）
-```
-
-### TDD 実践例: ユーティリティ関数を追加する場合
-
-**課題**: `formatDuration(minutes: number): string` を `lib/` に追加する
-
-#### Step 1: Red
-
-```ts
-// lib/utils.test.ts に追加
-describe("formatDuration", () => {
-  it("60 未満は「Xm」形式で返す", () => {
-    expect(formatDuration(25)).toBe("25m");
-  });
-
-  it("60 以上は「Xh Ym」形式で返す", () => {
-    expect(formatDuration(90)).toBe("1h 30m");
-  });
-
-  it("ちょうど 60 分は「1h」で返す", () => {
-    expect(formatDuration(60)).toBe("1h");
-  });
-
-  it("0 分は「0m」で返す", () => {
-    expect(formatDuration(0)).toBe("0m");
-  });
-});
-```
-
-#### Step 2: Green
-
-```ts
-// lib/utils.ts に追加
-export function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}m`;
-}
-```
-
-#### Step 3: Refactor
-
-この場合はリファクタリング不要。次の機能へ進む。
