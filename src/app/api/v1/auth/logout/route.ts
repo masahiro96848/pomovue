@@ -1,6 +1,6 @@
 import { handleApiError, successResponse } from "@lib/api-response";
 
-import { logoutUser } from "../_lib/auth-service";
+import { logoutUser } from "../_logic/auth-service";
 
 export async function POST() {
   try {
