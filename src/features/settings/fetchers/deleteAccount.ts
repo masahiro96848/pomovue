@@ -1,3 +1,5 @@
+import { API_ROUTES } from "@constants/api-routes";
+
 type ApiErrorResponse = {
   error: {
     code: string;
@@ -6,7 +8,7 @@ type ApiErrorResponse = {
 };
 
 export async function deleteAccount(): Promise<void> {
-  const response = await fetch("/api/v1/settings/account", {
+  const response = await fetch(API_ROUTES.settings.account, {
     method: "DELETE",
   });
 

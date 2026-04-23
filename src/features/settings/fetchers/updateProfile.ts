@@ -1,3 +1,5 @@
+import { API_ROUTES } from "@constants/api-routes";
+
 type ApiErrorResponse = {
   error: {
     code: string;
@@ -6,7 +8,7 @@ type ApiErrorResponse = {
 };
 
 export async function updateProfile(input: { name: string }): Promise<void> {
-  const response = await fetch("/api/v1/settings/profile", {
+  const response = await fetch(API_ROUTES.settings.profile, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

@@ -289,6 +289,94 @@ describe("AppError", () => {
 });
 ```
 
+#### API Route（Route Handler テスト）
+
+Route Handler 関数を直接 import し、`Request` を渡して `Response` を検証する。Supabase / Prisma は `vi.mock()` でモックする。
+
+**フック・コンポーネントでは msw を使うが、API Route は `vi.mock()` を使う。** サーバーサイドで直接 import しているため msw は使えない。
+
+```ts
+import { GET, PATCH } from "./route";
+import { createClient } from "@lib/supabase/server";
+import { prisma } from "@lib/prisma";
+
+vi.mock("@lib/supabase/server", () => ({
+  createClient: vi.fn(),
+}));
+
+vi.mock("@lib/prisma", () => ({
+  prisma: {
+    user: { findUnique: vi.fn(), update: vi.fn() },
+  },
+}));
+
+// 認証モックヘルパー
+function mockAuth(user: { id: string; email: string } | null) {
+  const mockSupabase = {
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user } }),
+      updateUser: vi.fn().mockResolvedValue({ error: null }),
+    },
+  };
+  vi.mocked(createClient).mockResolvedValue(mockSupabase as any);
+  return mockSupabase;
+}
+
+describe("GET /api/v1/settings/profile", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("認証済みユーザーのプロフィールを返す", async () => {
+    mockAuth({ id: "user-1", email: "test@example.com" });
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-1", email: "test@example.com", name: "テスト太郎",
+      timezone: "Asia/Tokyo", createdAt: new Date("2026-01-01"),
+    } as any);
+
+    const res = await GET();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.data.name).toBe("テスト太郎");
+  });
+
+  it("未認証の場合 401 を返す", async () => {
+    mockAuth(null);
+    const res = await GET();
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("PATCH /api/v1/settings/profile", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("バリデーションエラーの場合 422 を返す", async () => {
+    mockAuth({ id: "user-1", email: "test@example.com" });
+
+    const req = new Request("http://localhost/api/v1/settings/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ name: "" }),
+    });
+    const res = await PATCH(req);
+
+    expect(res.status).toBe(422);
+  });
+});
+```
+
+**テストケースの基本パターン（API Route）:**
+
+| パターン | ステータス | 例 |
+|---------|----------|-----|
+| 正常系 | 200 / 201 | 認証済み + 有効なデータ |
+| 未認証 | 401 | Supabase getUser が null |
+| バリデーションエラー | 422 | Schema の safeParse 失敗 |
+| Not Found | 404 | DB にレコードが存在しない |
+| ビジネスロジックエラー | 400 | パスワード不一致など |
+
 #### フック（MSW + renderHook）
 
 ```ts

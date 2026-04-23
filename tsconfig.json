@@ -32,7 +32,8 @@
       "@providers/*": ["./src/providers/*"],
       "@repositories/*": ["./src/repositories/*"],
       "@schemas/*": ["./src/schemas/*"],
-      "@services/*": ["./src/services/*"]
+      "@services/*": ["./src/services/*"],
+      "@test/*": ["./src/test/*"]
     }
   },
   "include": [
