@@ -1,0 +1,318 @@
+"use client";
+
+import { createContext, useCallback, useEffect, useRef, useState } from "react";
+
+import { createTimeEntry } from "./fetchers/createTimeEntry";
+
+import type { CreateTimeEntryInput } from "@schemas/time-entry";
+
+const WORK_DURATION = 25 * 60;
+const SHORT_BREAK_DURATION = 5 * 60;
+const LONG_BREAK_DURATION = 15 * 60;
+const SESSIONS_BEFORE_LONG_BREAK = 4;
+const STORAGE_KEY = "pomovue:pomodoro";
+
+type Status = "idle" | "working" | "short_break" | "long_break";
+
+type PomodoroState = {
+  status: Status;
+  taskId: string | null;
+  taskTitle: string;
+  goalId: string | null;
+  goalColor: string | null;
+  timeRemaining: number;
+  totalDuration: number;
+  sessionCount: number;
+  startedAt: string | null;
+};
+
+type PomodoroTask = {
+  id: string;
+  title: string;
+  goalId: string | null;
+  goalColor: string | null;
+};
+
+export type PomodoroContextValue = {
+  state: PomodoroState;
+  isPaused: boolean;
+  showCompletionModal: boolean;
+  startPomodoro: (task: PomodoroTask) => void;
+  pausePomodoro: () => void;
+  resumePomodoro: () => void;
+  skipBreak: () => void;
+  stopPomodoro: () => void;
+  completeSession: (focusLevel: "high" | "medium" | "low") => void;
+  dismissCompletionModal: () => void;
+};
+
+const initialState: PomodoroState = {
+  status: "idle",
+  taskId: null,
+  taskTitle: "",
+  goalId: null,
+  goalColor: null,
+  timeRemaining: 0,
+  totalDuration: 0,
+  sessionCount: 0,
+  startedAt: null,
+};
+
+export const PomodoroContext = createContext<PomodoroContextValue | null>(null);
+
+function loadState(): PomodoroState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return null;
+    return JSON.parse(stored) as PomodoroState;
+  } catch {
+    return null;
+  }
+}
+
+function saveState(state: PomodoroState) {
+  if (typeof window === "undefined") return;
+  if (state.status === "idle") {
+    localStorage.removeItem(STORAGE_KEY);
+  } else {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+}
+
+function recalculateTimeRemaining(state: PomodoroState): number {
+  if (!state.startedAt) return state.timeRemaining;
+  const elapsed = Math.floor((Date.now() - new Date(state.startedAt).getTime()) / 1000);
+  return Math.max(0, state.totalDuration - elapsed);
+}
+
+export function PomodoroProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<PomodoroState>(() => {
+    const saved = loadState();
+    if (saved && saved.status !== "idle") {
+      const remaining = recalculateTimeRemaining(saved);
+      if (remaining > 0) {
+        return { ...saved, timeRemaining: remaining };
+      } else if (saved.status === "working") {
+        return { ...saved, timeRemaining: 0 };
+      }
+    }
+    return initialState;
+  });
+  const [isPaused, setIsPaused] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(() => {
+    const saved = loadState();
+    if (saved && saved.status === "working") {
+      const remaining = recalculateTimeRemaining(saved);
+      return remaining <= 0;
+    }
+    return false;
+  });
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sessionStartRef = useRef<string | null>(null);
+
+  // Persist state changes
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  // Recalculate on tab focus
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !isPaused) {
+        setState((prev) => {
+          if (prev.status === "idle" || !prev.startedAt) return prev;
+          const remaining = recalculateTimeRemaining(prev);
+          if (remaining <= 0) {
+            return { ...prev, timeRemaining: 0 };
+          }
+          return { ...prev, timeRemaining: remaining };
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [isPaused]);
+
+  // Ref to track pending zero-transition, checked in interval
+  const pendingZeroRef = useRef(false);
+
+  // Timer interval — handles countdown and zero-transition
+  useEffect(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
+    if (state.status === "idle" || isPaused) return;
+
+    // Check for pending zero on initial mount (restored state with timeRemaining=0)
+    if (state.timeRemaining === 0) {
+      pendingZeroRef.current = true;
+    }
+
+    intervalRef.current = setInterval(() => {
+      setState((prev) => {
+        const next = prev.timeRemaining <= 1 ? 0 : prev.timeRemaining - 1;
+        if (next === 0 && prev.timeRemaining > 0) {
+          pendingZeroRef.current = true;
+        }
+        return { ...prev, timeRemaining: next };
+      });
+
+      // Handle zero-transition outside of setState
+      if (pendingZeroRef.current) {
+        pendingZeroRef.current = false;
+        setState((prev) => {
+          if (prev.timeRemaining !== 0 || prev.status === "idle") return prev;
+
+          if (prev.status === "working") {
+            setShowCompletionModal(true);
+            return prev;
+          }
+
+          if (prev.status === "short_break" || prev.status === "long_break") {
+            const now = new Date().toISOString();
+            sessionStartRef.current = now;
+            return {
+              ...prev,
+              status: "working",
+              timeRemaining: WORK_DURATION,
+              totalDuration: WORK_DURATION,
+              startedAt: now,
+            };
+          }
+
+          return prev;
+        });
+      }
+    }, 1000);
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [state.status, isPaused]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const startPomodoro = useCallback((task: PomodoroTask) => {
+    const now = new Date().toISOString();
+    sessionStartRef.current = now;
+    setState({
+      status: "working",
+      taskId: task.id,
+      taskTitle: task.title,
+      goalId: task.goalId,
+      goalColor: task.goalColor,
+      timeRemaining: WORK_DURATION,
+      totalDuration: WORK_DURATION,
+      sessionCount: 0,
+      startedAt: now,
+    });
+    setIsPaused(false);
+    setShowCompletionModal(false);
+  }, []);
+
+  const pausePomodoro = useCallback(() => {
+    setIsPaused(true);
+    setState((prev) => ({ ...prev, startedAt: null }));
+  }, []);
+
+  const resumePomodoro = useCallback(() => {
+    const now = new Date();
+    const resumeAt = new Date(now.getTime() - (state.totalDuration - state.timeRemaining) * 1000);
+    setState((prev) => ({ ...prev, startedAt: resumeAt.toISOString() }));
+    setIsPaused(false);
+  }, [state.totalDuration, state.timeRemaining]);
+
+  const skipBreak = useCallback(() => {
+    if (state.status !== "short_break" && state.status !== "long_break") return;
+    const now = new Date().toISOString();
+    sessionStartRef.current = now;
+    setState((prev) => ({
+      ...prev,
+      status: "working",
+      timeRemaining: WORK_DURATION,
+      totalDuration: WORK_DURATION,
+      startedAt: now,
+    }));
+  }, [state.status]);
+
+  const stopPomodoro = useCallback(() => {
+    setState(initialState);
+    setIsPaused(false);
+    setShowCompletionModal(false);
+    sessionStartRef.current = null;
+  }, []);
+
+  const completeSession = useCallback(
+    async (focusLevel: "high" | "medium" | "low") => {
+      const newCount = state.sessionCount + 1;
+      const endedAt = new Date().toISOString();
+      const startedAt =
+        sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
+
+      // Create time entry
+      if (state.taskId) {
+        const entry: CreateTimeEntryInput = {
+          taskId: state.taskId,
+          goalId: state.goalId ?? undefined,
+          startedAt,
+          endedAt,
+          durationMinutes: 25,
+          focusLevel,
+          sessionType: "pomodoro",
+          completed: true,
+        };
+        try {
+          await createTimeEntry(entry);
+        } catch {
+          // Silently fail — user can see it in the UI later
+        }
+      }
+
+      setShowCompletionModal(false);
+
+      // Determine next break
+      const isLongBreak = newCount >= SESSIONS_BEFORE_LONG_BREAK;
+      const breakDuration = isLongBreak ? LONG_BREAK_DURATION : SHORT_BREAK_DURATION;
+      const breakStatus: Status = isLongBreak ? "long_break" : "short_break";
+      const now = new Date().toISOString();
+
+      setState((prev) => ({
+        ...prev,
+        status: breakStatus,
+        timeRemaining: breakDuration,
+        totalDuration: breakDuration,
+        sessionCount: isLongBreak ? 0 : newCount,
+        startedAt: now,
+      }));
+      sessionStartRef.current = null;
+    },
+    [state.sessionCount, state.taskId, state.goalId],
+  );
+
+  const dismissCompletionModal = useCallback(() => {
+    setShowCompletionModal(false);
+  }, []);
+
+  return (
+    <PomodoroContext.Provider
+      value={{
+        state,
+        isPaused,
+        showCompletionModal,
+        startPomodoro,
+        pausePomodoro,
+        resumePomodoro,
+        skipBreak,
+        stopPomodoro,
+        completeSession,
+        dismissCompletionModal,
+      }}
+    >
+      {children}
+    </PomodoroContext.Provider>
+  );
+}

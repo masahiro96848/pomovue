@@ -1,6 +1,6 @@
 # コーディング規約
 
-**更新日**: 2026-04-20
+**更新日**: 2026-04-24
 
 ---
 
@@ -204,19 +204,60 @@ const task = {
 }
 ```
 
-### ドメイン定数の使用
+### ドメイン定数の使用（マジックナンバー排除）
 
-ステータス・優先度・カラーコードなどのドメイン値は **文字列リテラルをハードコードしない**。
-`constants/` または `features/{domain}/` 内に `as const` で定義し、インポートして使用する。
+ステータス・カラーコード・設定値・D&D ID などの **ドメイン値はハードコードしない**。
+`constants/` または `features/{domain}/constants.ts` に `as const` で定義し、インポートして使用する。
+
+#### 定数化すべきもの
+
+| 種別 | 例 | 定数名の例 |
+|------|-----|-----------|
+| ステータス文字列 | `"todo"`, `"done"`, `"in_progress"` | `TASK_STATUS.TODO` |
+| ドロップゾーン ID | `"col:today"`, `"day:"` | `DROP_ID.TODAY`, `DROP_ID.dayPrefix` |
+| デフォルトカラー | `"#94a3b8"` | `DEFAULT_GOAL_COLOR` |
+| UI 設定値（数値） | センサーの distance / delay | `DRAG_SENSOR.POINTER_DISTANCE` |
+| ビジネスロジック値 | 表示日数 `3` | `DASHBOARD.FUTURE_DAYS` |
+| ラベルマップ | 曜日の日英名 | `DAY_LABELS_EN`, `DAY_LABELS_JA` |
+
+#### 定数化しないもの（過剰な抽象化を避ける）
+
+| 種別 | 理由 |
+|------|------|
+| Tailwind CSS クラス名 | CSS 設計の範疇 |
+| SVG パスデータ | UI コンポーネントの内部詳細 |
+| `setHours(0, 0, 0, 0)` | 標準的な JS パターン |
+| `padStart(2, "0")` | 標準的なフォーマットパターン |
+| `getMonth() + 1` | JS Date API の仕様 |
+| スケルトンのカード数 | レイアウト固有の値 |
+| TypeScript 型リテラルで保護された値 | 型チェックで安全性が担保済み |
+
+#### コード例
 
 ```ts
-// NG: 文字列リテラルのハードコード
+// NG: マジックナンバー・文字列リテラルのハードコード
 const isDone = task.status === "done";
+const goalColor = task.goal?.color ?? "#94a3b8";
+const date = task.scheduledDate?.slice(0, 10);
+useSensor(PointerSensor, { activationConstraint: { distance: 5 } });
 
-// OK: 定数を使用
-import { TASK_STATUS } from "@/constants/task";
+// OK: 定数・ユーティリティを使用
+import { TASK_STATUS, DEFAULT_GOAL_COLOR, DRAG_SENSOR, extractDateStr } from "../constants";
+
 const isDone = task.status === TASK_STATUS.DONE;
+const goalColor = task.goal?.color ?? DEFAULT_GOAL_COLOR;
+const date = extractDateStr(task.scheduledDate);
+useSensor(PointerSensor, { activationConstraint: { distance: DRAG_SENSOR.POINTER_DISTANCE } });
 ```
+
+#### 定数ファイルの配置ルール
+
+| スコープ | 配置先 | 例 |
+|---------|--------|-----|
+| アプリ全体で共通 | `src/constants/` | `api-routes.ts` |
+| feature 内で閉じる | `src/features/{domain}/constants.ts` | `features/dashboard/constants.ts` |
+
+繰り返し使われるパターン（`.slice(0, 10)` で日付抽出など）は、定数ファイル内にユーティリティ関数として定義してよい。
 
 ### import の順序
 

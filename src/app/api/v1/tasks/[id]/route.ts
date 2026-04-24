@@ -48,12 +48,20 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
     }
 
-    const dateFields = new Set(["deadline"]);
+    const dateFields = new Set(["deadline", "scheduledDate"]);
+    const datetimeFields = new Set(["addedToTodayAt", "scheduledStartTime", "scheduledEndTime"]);
     const updateData: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(parsed.data)) {
       if (value !== undefined) {
-        updateData[key] =
-          dateFields.has(key) && typeof value === "string" ? new Date(value) : value;
+        if (value === null) {
+          updateData[key] = null;
+        } else if (dateFields.has(key) && typeof value === "string") {
+          updateData[key] = new Date(value);
+        } else if (datetimeFields.has(key) && typeof value === "string") {
+          updateData[key] = new Date(value);
+        } else {
+          updateData[key] = value;
+        }
       }
     }
 

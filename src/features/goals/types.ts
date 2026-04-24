@@ -24,7 +24,7 @@ export type Milestone = {
 
 export type Task = {
   id: string;
-  goalId: string;
+  goalId: string | null;
   milestoneId: string | null;
   title: string;
   description: string | null;
@@ -32,6 +32,12 @@ export type Task = {
   priority: "low" | "medium" | "high" | null;
   category: string | null;
   deadline: string | null;
+  scheduledDate: string | null;
+  scheduledStartTime: string | null;
+  scheduledEndTime: string | null;
+  estimatedPomodoros: number | null;
+  addedToTodayAt: string | null;
+  completedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };

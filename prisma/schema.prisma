@@ -126,7 +126,7 @@ model Milestone {
 model Task {
   id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId         String        @map("user_id") @db.Uuid
-  goalId         String        @map("goal_id") @db.Uuid
+  goalId         String?       @map("goal_id") @db.Uuid
   milestoneId    String?       @map("milestone_id") @db.Uuid
   title          String        @db.VarChar(200)
   description    String?       @db.Text
@@ -134,14 +134,18 @@ model Task {
   priority       TaskPriority?
   category       String?       @db.VarChar(50)
   deadline       DateTime?     @db.Date
-  addedToTodayAt DateTime?     @map("added_to_today_at")
-  completedAt    DateTime?     @map("completed_at")
+  scheduledDate      DateTime?  @map("scheduled_date") @db.Date
+  scheduledStartTime DateTime?  @map("scheduled_start_time")
+  scheduledEndTime   DateTime?  @map("scheduled_end_time")
+  estimatedPomodoros Int?       @map("estimated_pomodoros")
+  addedToTodayAt     DateTime?  @map("added_to_today_at")
+  completedAt        DateTime?  @map("completed_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal        Goal        @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  goal        Goal?       @relation(fields: [goalId], references: [id], onDelete: Cascade)
   milestone   Milestone?  @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   timeEntries TimeEntry[]
 
@@ -152,6 +156,8 @@ model Task {
   @@index([priority])
   @@index([userId, addedToTodayAt])
   @@index([userId, completedAt])
+  @@index([userId, scheduledDate])
+  @@index([userId, scheduledDate, scheduledStartTime])
   @@map("tasks")
 }
 
@@ -160,7 +166,7 @@ model TimeEntry {
   id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId          String      @map("user_id") @db.Uuid
   taskId          String      @map("task_id") @db.Uuid
-  goalId          String      @map("goal_id") @db.Uuid
+  goalId          String?     @map("goal_id") @db.Uuid
   startedAt       DateTime    @map("started_at")
   endedAt         DateTime    @map("ended_at")
   durationMinutes Int         @map("duration_minutes")
@@ -173,7 +179,7 @@ model TimeEntry {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  goal Goal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([taskId])
