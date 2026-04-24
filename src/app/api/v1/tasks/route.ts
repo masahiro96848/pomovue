@@ -1,0 +1,73 @@
+import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { prisma } from "@lib/prisma";
+import { createClient } from "@lib/supabase/server";
+
+import { createTaskSchema } from "@schemas/task";
+
+export async function GET(req: Request) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return errorResponse("unauthorized", "認証が必要です");
+
+    const { searchParams } = new URL(req.url);
+    const goalId = searchParams.get("goalId");
+    if (!goalId) return errorResponse("validation_error", "goalId は必須です", 422);
+
+    const goal = await prisma.goal.findUnique({
+      where: { id: goalId, userId: user.id },
+    });
+    if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
+
+    const tasks = await prisma.task.findMany({
+      where: { goalId, userId: user.id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return successResponse(tasks);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return errorResponse("unauthorized", "認証が必要です");
+
+    const body = await req.json();
+    const parsed = createTaskSchema.safeParse(body);
+    if (!parsed.success) {
+      return errorResponse("validation_error", "入力内容に誤りがあります", 422);
+    }
+
+    const { goalId, milestoneId, title, description, priority, category, deadline } = parsed.data;
+
+    const goal = await prisma.goal.findUnique({
+      where: { id: goalId, userId: user.id },
+    });
+    if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
+
+    const task = await prisma.task.create({
+      data: {
+        userId: user.id,
+        goalId,
+        title,
+        ...(milestoneId != null && { milestoneId }),
+        ...(description != null && { description }),
+        ...(priority != null && { priority }),
+        ...(category != null && { category }),
+        ...(deadline != null && { deadline: new Date(deadline) }),
+      },
+    });
+
+    return successResponse(task, 201);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
