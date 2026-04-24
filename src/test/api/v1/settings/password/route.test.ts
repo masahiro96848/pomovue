@@ -1,8 +1,9 @@
 import { API_ROUTES } from "@constants/api-routes";
-import { createRequest } from "@test/utils/create-request";
-import { mockAuth } from "@test/utils/mock-auth";
 
 import { PATCH } from "@/app/api/v1/settings/password/route";
+
+import { createRequest } from "@test/utils/create-request";
+import { mockAuth } from "@test/utils/mock-auth";
 
 vi.mock("@lib/supabase/server", () => ({
   createClient: vi.fn(),
