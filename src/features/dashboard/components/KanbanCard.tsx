@@ -19,6 +19,8 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
     id: task.id,
   });
 
+  const goalColor = task.goal?.color ?? "#94a3b8";
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -29,7 +31,7 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
       <div
         ref={setNodeRef}
         style={style}
-        className="border-primary/30 bg-primary/5 rounded-lg border-2 border-dashed p-3"
+        className="border-primary/30 bg-primary/5 rounded-xl border-2 border-dashed p-3"
       >
         <p className="text-sm font-medium opacity-0">{task.title}</p>
       </div>
@@ -41,14 +43,18 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      style={{
+        ...style,
+        borderLeftWidth: "3px",
+        borderLeftColor: goalColor,
+      }}
       {...attributes}
       {...listeners}
       onClick={() => onEdit(task)}
-      className={`cursor-grab rounded-lg border p-3 shadow-sm transition-colors active:cursor-grabbing ${
+      className={`cursor-grab rounded-xl border p-3 transition-all duration-200 active:cursor-grabbing ${
         isDone
-          ? "bg-emerald-50/50 hover:bg-emerald-50/80 dark:bg-emerald-950/20 dark:hover:bg-emerald-950/30"
-          : "bg-card hover:bg-muted/50"
+          ? "bg-gradient-to-r from-emerald-50/60 to-emerald-50/20 shadow-sm hover:shadow-md dark:from-emerald-950/30 dark:to-emerald-950/10"
+          : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md"
       }`}
     >
       <div className="flex items-start gap-2">
@@ -58,10 +64,10 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
             e.stopPropagation();
             onToggleStatus(task.id);
           }}
-          className={`mt-0.5 flex size-4 flex-shrink-0 items-center justify-center rounded-full border transition-colors ${
+          className={`mt-0.5 flex size-5 flex-shrink-0 items-center justify-center rounded-full border-2 transition-all ${
             isDone
-              ? "border-primary bg-primary text-primary-foreground hover:bg-primary/80"
-              : "border-muted-foreground/40 hover:border-primary hover:bg-primary/10"
+              ? "border-emerald-500 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30 hover:bg-emerald-600"
+              : "border-muted-foreground/30 hover:border-primary hover:bg-primary/10 hover:shadow-sm"
           }`}
           aria-label={isDone ? "未完了に戻す" : "完了にする"}
         >
@@ -75,7 +81,7 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
               viewBox="0 0 10 10"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -87,28 +93,33 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
           {task.goal && (
             <div className="mb-1 flex items-center gap-1.5">
               <span
-                className="inline-block size-2 flex-shrink-0 rounded-full"
-                style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
+                className="inline-block size-2.5 flex-shrink-0 rounded-full shadow-sm"
+                style={{
+                  backgroundColor: goalColor,
+                  boxShadow: `0 0 6px ${goalColor}40`,
+                }}
               />
-              <span className="text-muted-foreground truncate text-xs">{task.goal.name}</span>
+              <span className="text-muted-foreground truncate text-xs font-medium">
+                {task.goal.name}
+              </span>
             </div>
           )}
           <p
-            className={`text-sm leading-snug font-medium ${isDone ? "text-muted-foreground line-through" : "text-foreground"}`}
+            className={`text-sm leading-snug font-semibold ${isDone ? "text-muted-foreground line-through" : "text-foreground"}`}
           >
             {task.title}
           </p>
           {task.description && (
             <p className="text-muted-foreground/70 mt-1 truncate text-xs">{task.description}</p>
           )}
-          <div className="mt-1.5 flex items-center gap-1.5">
+          <div className="mt-2 flex items-center gap-1.5">
             {task.priority && (
               <span
-                className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${
+                className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-bold ${
                   task.priority === "high"
-                    ? "bg-destructive/10 text-destructive"
+                    ? "bg-red-500/15 text-red-600"
                     : task.priority === "medium"
-                      ? "bg-amber-500/10 text-amber-600"
+                      ? "bg-amber-500/15 text-amber-600"
                       : "bg-muted text-muted-foreground"
                 }`}
               >
@@ -117,8 +128,8 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
             )}
             <span className="flex-1" />
             {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-              <span className="text-muted-foreground flex items-center gap-0.5 text-xs">
-                <span className="text-orange-500">&#x1F345;</span>
+              <span className="flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-xs font-bold text-orange-600">
+                <span>&#x1F345;</span>
                 {task.estimatedPomodoros
                   ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
                   : task.pomodoroCount}

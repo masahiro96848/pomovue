@@ -65,8 +65,8 @@ function CurrentTimeLine() {
   return (
     <div className="pointer-events-none absolute right-0 left-0 z-20" style={{ top: `${top}px` }}>
       <div className="relative flex items-center">
-        <div className="bg-destructive size-2 rounded-full" />
-        <div className="bg-destructive h-px flex-1" />
+        <div className="size-3 rounded-full bg-red-500 shadow-md ring-2 shadow-red-500/40 ring-red-400/30" />
+        <div className="h-[2px] flex-1 bg-gradient-to-r from-red-500 to-red-400/50" />
       </div>
     </div>
   );
@@ -171,7 +171,7 @@ export function CalendarTimeGrid({
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto">
       {/* Header */}
-      <div className="border-border bg-card sticky top-0 z-10 flex border-b">
+      <div className="border-border/50 sticky top-0 z-10 flex border-b bg-white">
         {/* Time gutter */}
         <div className="w-14 flex-shrink-0" />
         {/* Day columns */}
@@ -181,16 +181,24 @@ export function CalendarTimeGrid({
           return (
             <div
               key={key}
-              className={`border-border flex-1 border-l py-2 text-center ${
-                today ? "bg-primary/5" : ""
+              className={`border-border/50 flex-1 border-l py-2.5 text-center ${
+                today ? "from-primary/10 to-primary/5 bg-gradient-to-b" : ""
               }`}
             >
-              <span className="text-muted-foreground text-xs">{DAY_LABELS[key]}</span>
               <span
-                className={`ml-1 text-xs font-medium ${today ? "text-primary" : "text-foreground"}`}
+                className={`text-xs ${today ? "text-primary font-semibold" : "text-muted-foreground"}`}
               >
-                {dateStr ? formatHeaderDate(dateStr) : ""}
+                {DAY_LABELS[key]}
               </span>
+              {today ? (
+                <span className="bg-primary shadow-primary/30 ml-1.5 inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                  {dateStr ? formatHeaderDate(dateStr) : ""}
+                </span>
+              ) : (
+                <span className="text-foreground ml-1 text-xs font-medium">
+                  {dateStr ? formatHeaderDate(dateStr) : ""}
+                </span>
+              )}
             </div>
           );
         })}
@@ -243,7 +251,7 @@ export function CalendarTimeGrid({
           return (
             <div
               key={key}
-              className={`border-border relative flex-1 border-l ${today ? "bg-primary/5" : ""}`}
+              className={`border-border/50 relative flex-1 border-l ${today ? "bg-orange-50/40" : "bg-white"}`}
             >
               {/* Hour grid lines */}
               {HOURS.map((hour) => (

@@ -11,46 +11,43 @@ export function TodayProgressSummary({ completed, total, pomodoros }: Props) {
   const percentage = Math.round((completed / total) * 100);
 
   return (
-    <div className="flex items-center gap-3">
-      {/* Progress bar + text */}
-      <div className="flex items-center gap-2">
-        <span className="text-muted-foreground text-sm">
-          {completed}/{total} 完了
+    <div className="border-border/60 bg-card flex items-center gap-3 rounded-xl border px-4 py-2 shadow-sm">
+      <div className="flex items-center gap-2.5">
+        <span className="text-foreground text-sm font-bold">
+          {completed}/{total}
         </span>
-        <div className="bg-muted h-2 w-20 overflow-hidden rounded-full">
+        <div className="bg-muted h-2.5 w-24 overflow-hidden rounded-full">
           <div
             className={`h-full rounded-full transition-all duration-500 ${
-              allDone ? "bg-emerald-500" : "bg-primary"
+              allDone ? "bg-emerald-500" : "bg-gradient-to-r from-orange-400 to-amber-400"
             }`}
             style={{ width: `${percentage}%` }}
           />
         </div>
       </div>
 
-      {/* Pomodoro count */}
       {pomodoros > 0 && (
-        <span className="text-muted-foreground flex items-center gap-0.5 text-sm">
-          <span className="text-orange-500">&#x1F345;</span>
+        <span className="flex items-center gap-1 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-sm font-bold text-orange-600">
+          <span>&#x1F345;</span>
           {pomodoros}
         </span>
       )}
 
-      {/* All done indicator */}
       {allDone && (
-        <span className="flex items-center gap-1 text-sm font-medium text-emerald-600">
+        <span className="flex items-center gap-1 text-sm font-bold text-emerald-600">
           <svg
-            width="14"
-            height="14"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.5"
+            strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
             <path d="M20 6L9 17l-5-5" />
           </svg>
-          All Done!
+          Complete!
         </span>
       )}
     </div>

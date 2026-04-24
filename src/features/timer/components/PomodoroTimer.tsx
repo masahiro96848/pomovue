@@ -10,11 +10,13 @@ function formatTime(seconds: number): string {
 
 function SessionDots({ count, total }: { count: number; total: number }) {
   return (
-    <span className="flex items-center gap-0.5">
+    <span className="flex items-center gap-1">
       {Array.from({ length: total }, (_, i) => (
         <span
           key={i}
-          className={`inline-block size-1.5 rounded-full ${i < count ? "bg-primary" : "bg-muted-foreground/30"}`}
+          className={`inline-block size-2 rounded-full transition-all ${
+            i < count ? "bg-white shadow-sm shadow-white/50" : "bg-white/30"
+          }`}
         />
       ))}
     </span>
@@ -29,20 +31,26 @@ export function PomodoroTimer() {
   const isBreak = state.status === "short_break" || state.status === "long_break";
 
   return (
-    <div className="bg-card flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm">
+    <div
+      className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm shadow-lg ${
+        isBreak
+          ? "bg-gradient-to-r from-teal-500 to-emerald-400 shadow-teal-500/25"
+          : "bg-gradient-to-r from-red-500 to-orange-400 shadow-red-500/25"
+      }`}
+    >
       {/* Goal color dot + task title */}
       {state.goalColor && (
         <span
-          className="inline-block size-2.5 shrink-0 rounded-full"
+          className="inline-block size-2.5 shrink-0 rounded-full ring-2 ring-white/40"
           style={{ backgroundColor: state.goalColor }}
         />
       )}
-      <span className="text-foreground max-w-[120px] truncate text-xs font-medium">
+      <span className="max-w-[120px] truncate text-xs font-semibold text-white">
         {isBreak ? (state.status === "long_break" ? "長い休憩" : "休憩中") : state.taskTitle}
       </span>
 
       {/* Timer */}
-      <span className="text-foreground font-mono text-sm font-bold tabular-nums">
+      <span className="font-mono text-base font-black text-white tabular-nums drop-shadow-sm">
         {formatTime(state.timeRemaining)}
       </span>
 
@@ -55,7 +63,7 @@ export function PomodoroTimer() {
           <button
             type="button"
             onClick={skipBreak}
-            className="text-muted-foreground hover:text-foreground p-0.5 transition-colors"
+            className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
             title="休憩をスキップ"
           >
             <svg
@@ -76,7 +84,7 @@ export function PomodoroTimer() {
           <button
             type="button"
             onClick={resumePomodoro}
-            className="text-muted-foreground hover:text-foreground p-0.5 transition-colors"
+            className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
             title="再開"
           >
             <svg
@@ -96,7 +104,7 @@ export function PomodoroTimer() {
           <button
             type="button"
             onClick={pausePomodoro}
-            className="text-muted-foreground hover:text-foreground p-0.5 transition-colors"
+            className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
             title="一時停止"
           >
             <svg
@@ -117,7 +125,7 @@ export function PomodoroTimer() {
         <button
           type="button"
           onClick={stopPomodoro}
-          className="text-muted-foreground hover:text-destructive p-0.5 transition-colors"
+          className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
           title="停止"
         >
           <svg

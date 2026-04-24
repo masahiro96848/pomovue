@@ -54,10 +54,10 @@ export function CalendarTimeBlock({ task, style, onClick }: Props) {
       {...attributes}
       {...listeners}
       onClick={() => onClick(task)}
-      className={`absolute right-1 left-1 cursor-grab overflow-hidden rounded-md border px-2 py-1 text-left transition-colors active:cursor-grabbing ${
+      className={`absolute right-1 left-1 cursor-grab overflow-hidden rounded-lg border px-2 py-1 text-left transition-all duration-200 active:cursor-grabbing ${
         isDone
-          ? "border-border bg-emerald-50/40 opacity-60 dark:bg-emerald-950/20"
-          : "bg-card hover:bg-muted/50 border-border shadow-sm"
+          ? "border-emerald-200/60 bg-gradient-to-r from-emerald-50/60 to-emerald-50/20 dark:border-emerald-800/40 dark:from-emerald-950/30 dark:to-emerald-950/10"
+          : "border-border/60 bg-card shadow-md shadow-black/5 hover:shadow-lg hover:shadow-black/10"
       }`}
     >
       <div className="flex items-start justify-between gap-1">

@@ -9,11 +9,11 @@ type Props = {
 
 export function ViewToggle({ viewMode, onChange }: Props) {
   return (
-    <div className="bg-muted inline-flex rounded-lg p-1">
+    <div className="bg-muted inline-flex rounded-xl p-1">
       <button
         type="button"
         onClick={() => onChange("board")}
-        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all ${
           viewMode === "board"
             ? "bg-card text-foreground shadow-sm"
             : "text-muted-foreground hover:text-foreground"
@@ -39,7 +39,7 @@ export function ViewToggle({ viewMode, onChange }: Props) {
       <button
         type="button"
         onClick={() => onChange("calendar")}
-        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all ${
           viewMode === "calendar"
             ? "bg-card text-foreground shadow-sm"
             : "text-muted-foreground hover:text-foreground"
