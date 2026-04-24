@@ -2,83 +2,37 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 
-import { CalendarTimeBlock } from "./CalendarTimeBlock";
-import { END_HOUR, HOUR_HEIGHT, START_HOUR } from "../hooks/useCalendarGrid";
+import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
 
-import type { CalendarBlockStyle } from "../hooks/useCalendarGrid";
 import type { DashboardTask } from "../types";
 
-type DayColumn = {
+type FutureDay = {
   dateStr: string;
   label: string;
   dayLabel: string;
-  isToday: boolean;
+  isWeekend?: boolean;
 };
 
 type Props = {
-  days: DayColumn[];
-  scheduledTasks: DashboardTask[];
-  dateOnlyTasks: DashboardTask[];
-  getBlockStyle: (task: DashboardTask) => CalendarBlockStyle | null;
+  todayTasks: DashboardTask[];
+  doneTasks: DashboardTask[];
+  futureDays: FutureDay[];
+  futureTasksByDate: Map<string, DashboardTask[]>;
   onEditTask: (task: DashboardTask) => void;
+  onToggleStatus: (taskId: string) => void;
+  onAddTask: () => void;
 };
 
-const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i);
-const SLOT_HEIGHT = HOUR_HEIGHT / 2;
-const TOTAL_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
-
-function CurrentTimeLine() {
-  const [now, setNow] = useState(new Date());
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-
-  const hours = now.getHours();
-  const minutes = now.getMinutes();
-
-  if (hours < START_HOUR || hours >= END_HOUR) return null;
-
-  const totalMinutes = (hours - START_HOUR) * 60 + minutes;
-  const top = (totalMinutes / 60) * HOUR_HEIGHT;
-
-  return (
-    <div className="pointer-events-none absolute right-0 left-0 z-20" style={{ top: `${top}px` }}>
-      <div className="relative flex items-center">
-        <div className="size-3 rounded-full bg-red-500 shadow-md ring-2 shadow-red-500/40 ring-red-400/30" />
-        <div className="h-[2px] flex-1 bg-gradient-to-r from-red-500 to-red-400/50" />
-      </div>
-    </div>
-  );
-}
-
-function TimeSlotDropZone({ dateStr, slotIndex }: { dateStr: string; slotIndex: number }) {
-  const yOffset = slotIndex * SLOT_HEIGHT;
-  const { setNodeRef, isOver } = useDroppable({
-    id: `slot:${dateStr}:${yOffset}`,
-  });
-
-  return (
-    <div
-      ref={setNodeRef}
-      className={`absolute right-0 left-0 transition-colors ${isOver ? "bg-primary/10" : ""}`}
-      style={{
-        top: `${yOffset}px`,
-        height: `${SLOT_HEIGHT}px`,
-      }}
-    />
-  );
-}
-
-function DateOnlyChip({
+function TaskCard({
   task,
-  onClick,
+  onEdit,
+  onToggleStatus,
 }: {
   task: DashboardTask;
-  onClick: (task: DashboardTask) => void;
+  onEdit: (task: DashboardTask) => void;
+  onToggleStatus: (taskId: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
@@ -88,14 +42,18 @@ function DateOnlyChip({
     transform: CSS.Translate.toString(transform),
   };
 
+  const isDone = task.status === "done";
+  const goalColor = task.goal?.color ?? "#94a3b8";
+  const hasGoal = !!task.goal;
+
   if (isDragging) {
     return (
       <div
         ref={setNodeRef}
         style={style}
-        className="border-primary/30 rounded border-2 border-dashed px-1.5 py-0.5 opacity-30"
+        className="border-primary/30 rounded-lg border-2 border-dashed p-2 opacity-30"
       >
-        <span className="text-[10px] opacity-0">{task.title}</span>
+        <span className="text-xs opacity-0">{task.title}</span>
       </div>
     );
   }
@@ -103,159 +61,315 @@ function DateOnlyChip({
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      style={{
+        ...style,
+        borderLeftWidth: hasGoal ? "3px" : undefined,
+        borderLeftColor: hasGoal ? goalColor : undefined,
+        borderLeftStyle: !hasGoal ? "dashed" : undefined,
+      }}
       {...attributes}
       {...listeners}
-      onClick={() => onClick(task)}
-      className="bg-card hover:bg-muted/50 border-border flex cursor-grab items-center gap-1 rounded border px-1.5 py-0.5 transition-colors active:cursor-grabbing"
+      onClick={() => onEdit(task)}
+      className={`cursor-grab rounded-lg border p-2 transition-all duration-200 active:cursor-grabbing ${
+        !hasGoal ? "border-l-border/50 border-l-2" : ""
+      } ${
+        isDone
+          ? "bg-gradient-to-r from-emerald-50/60 to-emerald-50/20 shadow-sm"
+          : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md"
+      }`}
     >
-      {task.goal && (
+      <div className="flex items-start gap-1.5">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleStatus(task.id);
+          }}
+          className={`mt-0.5 flex size-4 flex-shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+            isDone
+              ? "border-emerald-500 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30"
+              : "border-muted-foreground/30 hover:border-primary hover:bg-primary/10"
+          }`}
+          aria-label={isDone ? "未完了に戻す" : "完了にする"}
+        >
+          {isDone && (
+            <motion.svg
+              initial={{ scale: 0 }}
+              animate={{ scale: [0, 1.2, 1] }}
+              transition={{ duration: 0.3 }}
+              width="8"
+              height="8"
+              viewBox="0 0 10 10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M2 5.5L4 7.5L8 3" />
+            </motion.svg>
+          )}
+        </button>
+        <div className="min-w-0 flex-1">
+          <p
+            className={`text-xs leading-snug font-semibold ${
+              isDone ? "text-muted-foreground line-through" : "text-foreground"
+            }`}
+          >
+            {task.title}
+          </p>
+          <div className="mt-1 flex items-center gap-1">
+            {task.goal && (
+              <span className="text-muted-foreground max-w-[60px] truncate text-[10px]">
+                {task.goal.name}
+              </span>
+            )}
+            <span className="flex-1" />
+            {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
+              <span className="flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1 py-0.5 text-[10px] font-bold text-orange-600">
+                <span>&#x1F345;</span>
+                {task.estimatedPomodoros
+                  ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
+                  : task.pomodoroCount}
+              </span>
+            )}
+            {!isDone && (
+              <PomodoroStartButton
+                task={{
+                  id: task.id,
+                  title: task.title,
+                  goalId: task.goalId,
+                  goalColor: task.goal?.color ?? null,
+                }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ColumnHeader({
+  label,
+  count,
+  variant,
+  onAdd,
+}: {
+  label: string;
+  count: number;
+  variant: "today" | "done" | "day";
+  onAdd?: () => void;
+}) {
+  return (
+    <div
+      className={`flex items-center justify-between px-3 py-2.5 ${
+        variant === "today"
+          ? "bg-gradient-to-r from-orange-500 to-amber-400 text-white"
+          : variant === "done"
+            ? "bg-gradient-to-r from-emerald-500 to-teal-400 text-white"
+            : ""
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        {variant === "today" && (
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="drop-shadow-sm"
+          >
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+          </svg>
+        )}
+        {variant === "done" && (
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="drop-shadow-sm"
+          >
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        )}
+        <h3
+          className={`text-sm font-bold ${
+            variant === "today" || variant === "done"
+              ? "text-white drop-shadow-sm"
+              : "text-foreground"
+          }`}
+        >
+          {label}
+        </h3>
         <span
-          className="inline-block size-1.5 flex-shrink-0 rounded-full"
-          style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
-        />
+          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+            variant === "today" || variant === "done"
+              ? "bg-white/25 text-white"
+              : "text-muted-foreground bg-muted"
+          }`}
+        >
+          {count}
+        </span>
+      </div>
+      {onAdd && (
+        <button
+          type="button"
+          onClick={onAdd}
+          className={`rounded-md p-0.5 transition-colors ${
+            variant === "today" || variant === "done"
+              ? "text-white/70 hover:bg-white/20 hover:text-white"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted"
+          }`}
+          aria-label="タスクを追加"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <line x1="8" y1="3" x2="8" y2="13" />
+            <line x1="3" y1="8" x2="13" y2="8" />
+          </svg>
+        </button>
       )}
-      <span className="text-foreground max-w-[100px] truncate text-[10px] font-medium">
-        {task.title}
-      </span>
+    </div>
+  );
+}
+
+function DroppableColumn({
+  id,
+  children,
+  className,
+}: {
+  id: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex flex-1 flex-col gap-1.5 overflow-y-auto p-2 transition-colors ${
+        isOver ? "bg-primary/5" : ""
+      } ${className ?? ""}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="text-muted-foreground/50 flex flex-1 items-center justify-center py-8 text-xs">
+      {message}
     </div>
   );
 }
 
 export function DailyCalendarGrid({
-  days,
-  scheduledTasks,
-  dateOnlyTasks,
-  getBlockStyle,
+  todayTasks,
+  doneTasks,
+  futureDays,
+  futureTasksByDate,
   onEditTask,
+  onToggleStatus,
+  onAddTask,
 }: Props) {
-  const tasksByDate = new Map<string, DashboardTask[]>();
-  for (const task of scheduledTasks) {
-    const date = task.scheduledDate?.slice(0, 10);
-    if (!date) continue;
-    const list = tasksByDate.get(date) ?? [];
-    list.push(task);
-    tasksByDate.set(date, list);
-  }
-
-  const dateOnlyByDate = new Map<string, DashboardTask[]>();
-  for (const task of dateOnlyTasks) {
-    const date = task.scheduledDate?.slice(0, 10);
-    if (!date) continue;
-    const list = dateOnlyByDate.get(date) ?? [];
-    list.push(task);
-    dateOnlyByDate.set(date, list);
-  }
-
-  const hasDateOnlyTasks = dateOnlyTasks.length > 0;
-  const totalSlots = (END_HOUR - START_HOUR) * 2;
-
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-      {/* Header */}
-      <div className="border-border/50 sticky top-0 z-10 flex border-b bg-white">
-        <div className="w-14 flex-shrink-0" />
-        {days.map((day) => (
+    <div className="flex min-w-0 flex-1 overflow-hidden">
+      {/* Today column */}
+      <div className="border-border/50 flex min-w-0 flex-1 flex-col border-r bg-orange-50/40">
+        <ColumnHeader label="Today" count={todayTasks.length} variant="today" onAdd={onAddTask} />
+        <DroppableColumn id="col:today">
+          {todayTasks.length === 0 ? (
+            <EmptyState message="タスクをドラッグ" />
+          ) : (
+            todayTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                onEdit={onEditTask}
+                onToggleStatus={onToggleStatus}
+              />
+            ))
+          )}
+        </DroppableColumn>
+      </div>
+
+      {/* Done column */}
+      <div className="border-border/50 flex min-w-0 flex-1 flex-col border-r bg-emerald-50/20">
+        <ColumnHeader label="Done" count={doneTasks.length} variant="done" />
+        <DroppableColumn id="col:done">
+          {doneTasks.length === 0 ? (
+            <EmptyState message="完了タスクなし" />
+          ) : (
+            doneTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                onEdit={onEditTask}
+                onToggleStatus={onToggleStatus}
+              />
+            ))
+          )}
+        </DroppableColumn>
+      </div>
+
+      {/* Future day columns */}
+      {futureDays.map((day) => {
+        const tasks = futureTasksByDate.get(day.dateStr) ?? [];
+        return (
           <div
             key={day.dateStr}
-            className={`border-border/50 flex-1 border-l py-2.5 text-center ${
-              day.isToday ? "from-primary/10 to-primary/5 bg-gradient-to-b" : ""
+            className={`border-border/50 flex min-w-0 flex-1 flex-col border-r last:border-r-0 ${
+              day.isWeekend ? "bg-slate-50/60" : "bg-white"
             }`}
           >
-            <span
-              className={`text-xs ${day.isToday ? "text-primary font-semibold" : "text-muted-foreground"}`}
-            >
-              {day.dayLabel}
-            </span>
-            {day.isToday ? (
-              <span className="bg-primary shadow-primary/30 ml-1.5 inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
-                {day.label}
-              </span>
-            ) : (
-              <span className="text-foreground ml-1 text-xs font-medium">{day.label}</span>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Date-only tasks area */}
-      {hasDateOnlyTasks && (
-        <div className="border-border flex border-b">
-          <div className="text-muted-foreground flex w-14 flex-shrink-0 items-start justify-end pt-1.5 pr-2 text-[10px]">
-            時間未定
-          </div>
-          {days.map((day) => {
-            const dayDateOnly = dateOnlyByDate.get(day.dateStr) ?? [];
-            return (
-              <div
-                key={day.dateStr}
-                className="border-border flex min-h-[32px] flex-1 flex-wrap gap-1 border-l p-1"
+            <div className="border-border/50 border-b py-2.5 text-center">
+              <span
+                className={`text-sm font-medium ${
+                  day.isWeekend
+                    ? day.dayLabel === "Sun"
+                      ? "text-red-500"
+                      : "text-blue-500"
+                    : "text-muted-foreground"
+                }`}
               >
-                {dayDateOnly.map((task) => (
-                  <DateOnlyChip key={task.id} task={task} onClick={onEditTask} />
-                ))}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Time grid body */}
-      <div className="relative flex" style={{ height: `${TOTAL_HEIGHT}px` }}>
-        <div className="relative w-14 flex-shrink-0">
-          {HOURS.map((hour) => (
-            <div
-              key={hour}
-              className="absolute right-2 -translate-y-1/2"
-              style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}
-            >
-              <span className="text-muted-foreground text-xs">{`${hour}:00`}</span>
+                {day.dayLabel}
+              </span>
+              <span className="text-foreground ml-1 text-sm font-medium">{day.label}</span>
+              <span className="text-muted-foreground bg-muted ml-1.5 rounded-full px-2 py-0.5 text-xs font-bold">
+                {tasks.length}
+              </span>
             </div>
-          ))}
-        </div>
-
-        {days.map((day) => {
-          const dayTasks = tasksByDate.get(day.dateStr) ?? [];
-
-          return (
-            <div
-              key={day.dateStr}
-              className={`border-border/50 relative flex-1 border-l ${day.isToday ? "bg-orange-50/40" : "bg-white"}`}
-            >
-              {HOURS.map((hour) => (
-                <div
-                  key={hour}
-                  className="border-border/50 absolute right-0 left-0 border-t"
-                  style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}
-                />
-              ))}
-              {HOURS.map((hour) => (
-                <div
-                  key={`${hour}-half`}
-                  className="border-border/25 absolute right-0 left-0 border-t border-dashed"
-                  style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT + HOUR_HEIGHT / 2}px` }}
-                />
-              ))}
-              {Array.from({ length: totalSlots }, (_, i) => (
-                <TimeSlotDropZone key={i} dateStr={day.dateStr} slotIndex={i} />
-              ))}
-              {dayTasks.map((task) => {
-                const blockStyle = getBlockStyle(task);
-                if (!blockStyle) return null;
-                return (
-                  <CalendarTimeBlock
+            <DroppableColumn id={`day:${day.dateStr}`}>
+              {tasks.length === 0 ? (
+                <EmptyState message="タスクなし" />
+              ) : (
+                tasks.map((task) => (
+                  <TaskCard
                     key={task.id}
                     task={task}
-                    style={blockStyle}
-                    onClick={onEditTask}
+                    onEdit={onEditTask}
+                    onToggleStatus={onToggleStatus}
                   />
-                );
-              })}
-              {day.isToday && <CurrentTimeLine />}
-            </div>
-          );
-        })}
-      </div>
+                ))
+              )}
+            </DroppableColumn>
+          </div>
+        );
+      })}
     </div>
   );
 }

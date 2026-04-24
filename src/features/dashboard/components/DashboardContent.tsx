@@ -23,11 +23,9 @@ import { getUserDisplayName } from "@lib/auth";
 import { DailyCalendarGrid } from "./DailyCalendarGrid";
 import { DashboardSkeleton } from "./DashboardSkeleton";
 import { DashboardTaskFormModal } from "./DashboardTaskFormModal";
-import { TodayTaskPanel } from "./TodayTaskPanel";
 import { fetchDashboardTasks } from "../fetchers/fetchDashboardTasks";
 import { moveTask } from "../fetchers/moveTask";
-import { snapToSlot, useCalendarDragDrop } from "../hooks/useCalendarDragDrop";
-import { useCalendarGrid } from "../hooks/useCalendarGrid";
+import { useCalendarDragDrop } from "../hooks/useCalendarDragDrop";
 import { toLocalDateString } from "../hooks/useKanbanColumns";
 
 import type { DashboardTask } from "../types";
@@ -36,31 +34,31 @@ import type { Goal } from "@features/goals/types";
 import type { CreateTaskInput } from "@schemas/task";
 
 const DAY_LABELS: Record<number, string> = {
-  0: "日",
-  1: "月",
-  2: "火",
-  3: "水",
-  4: "木",
-  5: "金",
-  6: "土",
+  0: "Sun",
+  1: "Mon",
+  2: "Tue",
+  3: "Wed",
+  4: "Thu",
+  5: "Fri",
+  6: "Sat",
 };
 
-const NUM_DAYS = 4;
+const NUM_FUTURE_DAYS = 3;
 
-function getDayColumns() {
+function getFutureDayColumns(todayStr: string) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  return Array.from({ length: NUM_DAYS }, (_, i) => {
+  return Array.from({ length: NUM_FUTURE_DAYS }, (_, i) => {
     const d = new Date(today);
-    d.setDate(today.getDate() + i);
+    d.setDate(today.getDate() + i + 1); // start from tomorrow
     const dateStr = toLocalDateString(d);
     const dayOfWeek = d.getDay();
     return {
       dateStr,
       label: `${d.getMonth() + 1}/${d.getDate()}`,
       dayLabel: DAY_LABELS[dayOfWeek] ?? "",
-      isToday: i === 0,
+      isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
     };
   });
 }
@@ -77,20 +75,25 @@ export const DashboardContent = () => {
   const [modalKey, setModalKey] = useState(0);
   const [activeTask, setActiveTask] = useState<DashboardTask | null>(null);
 
-  const dayColumns = useMemo(() => getDayColumns(), []);
-  const todayStr = dayColumns[0]!.dateStr;
+  const todayStr = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return toLocalDateString(today);
+  }, []);
+
+  const futureDays = useMemo(() => getFutureDayColumns(todayStr), [todayStr]);
+
   const dateRange = useMemo(() => {
-    const first = dayColumns[0]!.dateStr;
-    const last = dayColumns[dayColumns.length - 1]!.dateStr;
-    return { start: first, end: last };
-  }, [dayColumns]);
+    const last = futureDays[futureDays.length - 1]!.dateStr;
+    return { start: todayStr, end: last };
+  }, [todayStr, futureDays]);
 
   const loadTasks = useCallback(async () => {
     const data = await fetchDashboardTasks(dateRange.start, dateRange.end, todayStr);
     setTasks(data);
   }, [dateRange, todayStr]);
 
-  const { handleCalendarDropWithTask, handleUnschedule } = useCalendarDragDrop(setTasks, loadTasks);
+  const { handleDayDrop, handleUnschedule } = useCalendarDragDrop(setTasks, loadTasks);
 
   useEffect(() => {
     async function init() {
@@ -105,7 +108,7 @@ export const DashboardContent = () => {
   }, [loadTasks]);
 
   // Today's tasks: scheduled for today OR addedToTodayAt is today
-  const todayTasks = useMemo(() => {
+  const allTodayTasks = useMemo(() => {
     return tasks.filter((t) => {
       const isScheduledToday = t.scheduledDate?.slice(0, 10) === todayStr;
       const isAddedToday = t.addedToTodayAt?.slice(0, 10) === todayStr;
@@ -113,16 +116,32 @@ export const DashboardContent = () => {
     });
   }, [tasks, todayStr]);
 
-  // Calendar tasks: those with scheduledStartTime within the day range
-  const calendarTasks = useMemo(() => {
-    const dateSet = new Set(dayColumns.map((d) => d.dateStr));
-    return tasks.filter((t) => {
-      const date = t.scheduledDate?.slice(0, 10);
-      return date && dateSet.has(date);
-    });
-  }, [tasks, dayColumns]);
+  const todayTodoTasks = useMemo(
+    () => allTodayTasks.filter((t) => t.status !== "done"),
+    [allTodayTasks],
+  );
+  const todayDoneTasks = useMemo(
+    () => allTodayTasks.filter((t) => t.status === "done"),
+    [allTodayTasks],
+  );
 
-  const { scheduledTasks, dateOnlyTasks, getBlockStyle } = useCalendarGrid(calendarTasks);
+  // IDs of today's tasks (to avoid duplicates in future day columns)
+  const todayTaskIds = useMemo(() => new Set(allTodayTasks.map((t) => t.id)), [allTodayTasks]);
+
+  // Future day tasks: grouped by date, excluding today's tasks
+  const futureTasksByDate = useMemo(() => {
+    const dateSet = new Set(futureDays.map((d) => d.dateStr));
+    const map = new Map<string, DashboardTask[]>();
+    for (const t of tasks) {
+      const date = t.scheduledDate?.slice(0, 10);
+      if (!date || !dateSet.has(date)) continue;
+      if (todayTaskIds.has(t.id)) continue;
+      const list = map.get(date) ?? [];
+      list.push(t);
+      map.set(date, list);
+    }
+    return map;
+  }, [tasks, futureDays, todayTaskIds]);
 
   const handleToggleTaskStatus = useCallback(
     async (taskId: string) => {
@@ -199,25 +218,34 @@ export const DashboardContent = () => {
     const taskId = active.id as string;
     const overId = over.id as string;
 
-    // Drop on today panel → unschedule time
-    if (overId === "today-panel") {
-      handleUnschedule(taskId);
+    // Drop on Today column → set scheduledDate to today
+    if (overId === "col:today") {
+      handleDayDrop(taskId, todayStr);
       return;
     }
 
-    // Drop on time grid slot: id format = "slot:{dateStr}:{yOffset}"
-    if (overId.startsWith("slot:")) {
-      const parts = overId.split(":");
-      const dateStr = parts[1]!;
-      const yOffset = parseFloat(parts[2]!);
+    // Drop on Done column → mark as done
+    if (overId === "col:done") {
+      handleToggleTaskStatus(taskId);
+      return;
+    }
 
-      const { hour, minutes } = snapToSlot(yOffset);
-      const task = tasks.find((t) => t.id === taskId);
-      if (task) {
-        handleCalendarDropWithTask(taskId, { date: dateStr, hour, minutes }, task);
-      }
+    // Drop on day column: id format = "day:{dateStr}"
+    if (overId.startsWith("day:")) {
+      const dateStr = overId.slice(4);
+      handleDayDrop(taskId, dateStr);
     }
   }
+
+  const handleAddTask = useCallback(() => {
+    setEditingTask(null);
+    setDefaultScheduledDate(todayStr);
+    setModalKey((k) => k + 1);
+    setModalOpen(true);
+  }, [todayStr]);
+
+  const todayDate = new Date();
+  const todayFormatted = `${DAY_LABELS[todayDate.getDay()] ?? ""}, ${todayDate.getMonth() + 1}/${todayDate.getDate()}`;
 
   if (loading) {
     return <DashboardSkeleton />;
@@ -228,28 +256,25 @@ export const DashboardContent = () => {
       {/* Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <div>
-          <h1 className="text-2xl font-bold">ダッシュボード</h1>
-          <p className="text-muted-foreground mt-1">ようこそ、{getUserDisplayName(user)} さん</p>
+          <h1 className="text-2xl font-bold">{todayFormatted}</h1>
+          <p className="text-muted-foreground mt-1">
+            ようこそ、{getUserDisplayName(user)} さん
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          <PomodoroTimer />
-        </div>
+        <PomodoroTimer />
       </div>
 
       {/* Main content */}
       <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          <TodayTaskPanel
-            tasks={todayTasks}
+          <DailyCalendarGrid
+            todayTasks={todayTodoTasks}
+            doneTasks={todayDoneTasks}
+            futureDays={futureDays}
+            futureTasksByDate={futureTasksByDate}
             onEditTask={handleEditTask}
             onToggleStatus={handleToggleTaskStatus}
-          />
-          <DailyCalendarGrid
-            days={dayColumns}
-            scheduledTasks={scheduledTasks}
-            dateOnlyTasks={dateOnlyTasks}
-            getBlockStyle={getBlockStyle}
-            onEditTask={handleEditTask}
+            onAddTask={handleAddTask}
           />
         </div>
         <DragOverlay>

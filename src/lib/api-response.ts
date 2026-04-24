@@ -55,5 +55,9 @@ export const handleApiError = (error: unknown) => {
   }
 
   console.error("Unexpected error:", error);
-  return errorResponse("internal_server_error", "予期しないエラーが発生しました");
+  const message =
+    process.env.NODE_ENV === "development" && error instanceof Error
+      ? `予期しないエラー: ${error.message}`
+      : "予期しないエラーが発生しました";
+  return errorResponse("internal_server_error", message);
 };

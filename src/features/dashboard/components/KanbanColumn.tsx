@@ -20,12 +20,20 @@ type Props = {
   onToggleTaskStatus: (taskId: string) => void;
 };
 
-function getColumnStyle(id: KanbanColumnId, isToday: boolean, isPast: boolean, isOver: boolean) {
+function getColumnStyle(
+  id: KanbanColumnId,
+  isToday: boolean,
+  isPast: boolean,
+  isOver: boolean,
+  isWeekend: boolean,
+) {
   if (isOver) return "border-primary/60 bg-white shadow-lg shadow-primary/10";
   if (id === "today") return "border-orange-200 bg-white shadow-md";
   if (id === "done") return "border-emerald-200 bg-white shadow-md";
-  if (isToday) return "border-primary/30 bg-white shadow-md";
+  if (id === "unassigned") return "border-border/60 bg-muted/30 shadow-sm";
+  if (isToday) return "border-primary/40 bg-orange-50/40 shadow-md ring-2 ring-primary/15";
   if (isPast) return "border-border/50 bg-white/70 opacity-50 shadow-sm";
+  if (isWeekend) return "border-border/60 bg-slate-50/60 shadow-sm";
   return "border-border/60 bg-white shadow-sm";
 }
 
@@ -50,12 +58,13 @@ export function KanbanColumn({
   const { setNodeRef, isOver } = useDroppable({ id });
   const headerGradient = getHeaderGradient(id);
   const hasGradientHeader = id === "today" || id === "done";
+  const isWeekend = id === "sat" || id === "sun";
 
   return (
     <div
       className={`flex flex-col overflow-hidden rounded-xl border transition-all duration-200 ${
         fluid ? "min-w-0" : "min-w-[200px] flex-shrink-0"
-      } ${getColumnStyle(id, isToday, isPast, isOver)}`}
+      } ${getColumnStyle(id, isToday, isPast, isOver, isWeekend)}`}
     >
       {/* Column header */}
       <div
@@ -90,6 +99,22 @@ export function KanbanColumn({
               <path d="M20 6L9 17l-5-5" />
             </svg>
           )}
+          {id === "unassigned" && (
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-muted-foreground"
+            >
+              <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+              <path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z" />
+            </svg>
+          )}
           <h3
             className={`text-sm font-bold ${
               hasGradientHeader
@@ -98,7 +123,11 @@ export function KanbanColumn({
                   ? "text-primary"
                   : isPast
                     ? "text-muted-foreground"
-                    : "text-foreground"
+                    : id === "sun"
+                      ? "text-red-500"
+                      : id === "sat"
+                        ? "text-blue-500"
+                        : "text-foreground"
             }`}
           >
             {label}
@@ -141,6 +170,7 @@ export function KanbanColumn({
             <KanbanCard
               key={task.id}
               task={task}
+              compact={fluid ?? false}
               onEdit={onEditTask}
               onToggleStatus={onToggleTaskStatus}
             />
@@ -148,23 +178,57 @@ export function KanbanColumn({
         </SortableContext>
         {tasks.length === 0 && (
           <div
-            className={`flex items-center justify-center rounded-lg py-8 text-xs transition-colors ${
+            className={`flex flex-col items-center justify-center gap-1.5 rounded-lg py-6 text-xs transition-colors ${
               isDragging && isOver
                 ? "border-primary/40 bg-primary/10 text-primary border-2 border-dashed"
                 : isDragging
                   ? "border-muted-foreground/20 text-muted-foreground/40 border-2 border-dashed"
-                  : "text-muted-foreground/50"
+                  : "border-border/30 text-muted-foreground/50 border border-dashed"
             }`}
           >
-            {isDragging
-              ? "ここにドロップ"
-              : id === "today"
-                ? "タスクをドラッグして今日の予定を作りましょう"
-                : id === "done"
-                  ? "完了したタスクがここに表示されます"
-                  : id === "unassigned"
-                    ? "未割当のタスクがここに表示されます"
-                    : "タスクなし"}
+            {isDragging ? (
+              <>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>ここにドロップ</span>
+              </>
+            ) : (
+              <>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="opacity-40"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M12 8v8M8 12h8" />
+                </svg>
+                <span>
+                  {id === "today"
+                    ? "タスクをドラッグ"
+                    : id === "done"
+                      ? "完了タスクなし"
+                      : id === "unassigned"
+                        ? "未割当なし"
+                        : "タスクなし"}
+                </span>
+              </>
+            )}
           </div>
         )}
       </div>

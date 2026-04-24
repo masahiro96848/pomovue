@@ -10,11 +10,12 @@ import type { DashboardTask } from "../types";
 
 type Props = {
   task: DashboardTask;
+  compact?: boolean;
   onEdit: (task: DashboardTask) => void;
   onToggleStatus: (taskId: string) => void;
 };
 
-export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
+export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
   });
@@ -40,18 +41,23 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
 
   const isDone = task.status === "done";
 
+  const hasGoal = !!task.goal;
+
   return (
     <div
       ref={setNodeRef}
       style={{
         ...style,
-        borderLeftWidth: "3px",
-        borderLeftColor: goalColor,
+        borderLeftWidth: hasGoal ? "3px" : undefined,
+        borderLeftColor: hasGoal ? goalColor : undefined,
+        borderLeftStyle: !hasGoal ? "dashed" : undefined,
       }}
       {...attributes}
       {...listeners}
       onClick={() => onEdit(task)}
-      className={`cursor-grab rounded-xl border p-3 transition-all duration-200 active:cursor-grabbing ${
+      className={`cursor-grab rounded-xl border transition-all duration-200 active:cursor-grabbing ${
+        compact ? "px-2 py-1.5" : "p-3"
+      } ${!hasGoal ? "border-l-border/50 border-l-2" : ""} ${
         isDone
           ? "bg-gradient-to-r from-emerald-50/60 to-emerald-50/20 shadow-sm hover:shadow-md dark:from-emerald-950/30 dark:to-emerald-950/10"
           : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md"
@@ -64,7 +70,9 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
             e.stopPropagation();
             onToggleStatus(task.id);
           }}
-          className={`mt-0.5 flex size-5 flex-shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+          className={`flex flex-shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+            compact ? "mt-0 size-4" : "mt-0.5 size-5"
+          } ${
             isDone
               ? "border-emerald-500 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30 hover:bg-emerald-600"
               : "border-muted-foreground/30 hover:border-primary hover:bg-primary/10 hover:shadow-sm"
@@ -76,8 +84,8 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
               initial={{ scale: 0 }}
               animate={{ scale: [0, 1.2, 1] }}
               transition={{ duration: 0.3 }}
-              width="10"
-              height="10"
+              width={compact ? "8" : "10"}
+              height={compact ? "8" : "10"}
               viewBox="0 0 10 10"
               fill="none"
               stroke="currentColor"
@@ -90,7 +98,7 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
           )}
         </button>
         <div className="min-w-0 flex-1">
-          {task.goal && (
+          {task.goal && !compact && (
             <div className="mb-1 flex items-center gap-1.5">
               <span
                 className="inline-block size-2.5 flex-shrink-0 rounded-full shadow-sm"
@@ -105,47 +113,49 @@ export function KanbanCard({ task, onEdit, onToggleStatus }: Props) {
             </div>
           )}
           <p
-            className={`text-sm leading-snug font-semibold ${isDone ? "text-muted-foreground line-through" : "text-foreground"}`}
+            className={`leading-snug font-semibold ${compact ? "text-xs" : "text-sm"} ${isDone ? "text-muted-foreground line-through" : "text-foreground"}`}
           >
             {task.title}
           </p>
-          {task.description && (
+          {!compact && task.description && (
             <p className="text-muted-foreground/70 mt-1 truncate text-xs">{task.description}</p>
           )}
-          <div className="mt-2 flex items-center gap-1.5">
-            {task.priority && (
-              <span
-                className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-bold ${
-                  task.priority === "high"
-                    ? "bg-red-500/15 text-red-600"
-                    : task.priority === "medium"
-                      ? "bg-amber-500/15 text-amber-600"
-                      : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {task.priority === "high" ? "高" : task.priority === "medium" ? "中" : "低"}
-              </span>
-            )}
-            <span className="flex-1" />
-            {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-              <span className="flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-xs font-bold text-orange-600">
-                <span>&#x1F345;</span>
-                {task.estimatedPomodoros
-                  ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
-                  : task.pomodoroCount}
-              </span>
-            )}
-            {!isDone && (
-              <PomodoroStartButton
-                task={{
-                  id: task.id,
-                  title: task.title,
-                  goalId: task.goalId,
-                  goalColor: task.goal?.color ?? null,
-                }}
-              />
-            )}
-          </div>
+          {!compact && (
+            <div className="mt-2 flex items-center gap-1.5">
+              {task.priority && (
+                <span
+                  className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-bold ${
+                    task.priority === "high"
+                      ? "bg-red-500/15 text-red-600"
+                      : task.priority === "medium"
+                        ? "bg-amber-500/15 text-amber-600"
+                        : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {task.priority === "high" ? "高" : task.priority === "medium" ? "中" : "低"}
+                </span>
+              )}
+              <span className="flex-1" />
+              {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
+                <span className="flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-xs font-bold text-orange-600">
+                  <span>&#x1F345;</span>
+                  {task.estimatedPomodoros
+                    ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
+                    : task.pomodoroCount}
+                </span>
+              )}
+              {!isDone && (
+                <PomodoroStartButton
+                  task={{
+                    id: task.id,
+                    title: task.title,
+                    goalId: task.goalId,
+                    goalColor: task.goal?.color ?? null,
+                  }}
+                />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
