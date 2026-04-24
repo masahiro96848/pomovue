@@ -11,4 +11,8 @@ export const API_ROUTES = {
     password: `${API_V1}/settings/password`,
     account: `${API_V1}/settings/account`,
   },
+  goals: {
+    list: `${API_V1}/goals`,
+    detail: (id: string) => `${API_V1}/goals/${id}`,
+  },
 } as const;
