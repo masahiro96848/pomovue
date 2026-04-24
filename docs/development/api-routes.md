@@ -46,7 +46,12 @@ src/app/api/v1/
 │   └── [id]/
 │       └── route.ts           # GET / PATCH / DELETE
 ├── time-entries/              # （Phase 2 で実装）
-└── weekly-reviews/            # （Phase 3 で実装）
+└── weekly-reviews/
+    ├── route.ts               # GET（一覧 + 自動生成）
+    └── [id]/
+        ├── route.ts           # GET / PATCH
+        └── stats/
+            └── route.ts       # GET（曜日別・ゴール別統計）
 ```
 
 ---
@@ -147,5 +152,16 @@ src/app/api/v1/
 - `today`: 今日の日付（ISO 日付文字列、例: `2026-04-24`）
 
 レスポンスにはタスクに紐付くゴール情報（`id`, `name`, `color`）が含まれる。
+
+### 週次レビュー（`/api/v1/weekly-reviews`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/v1/weekly-reviews` | レビュー一覧（今週分がなければ自動生成） | 必要 |
+| GET | `/api/v1/weekly-reviews/[id]` | レビュー詳細（サマリー + タスクランキング） | 必要 |
+| GET | `/api/v1/weekly-reviews/[id]/stats` | 週次統計（曜日別・ゴール別・集中度分布） | 必要 |
+
+一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
+各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
 
 > 他のリソース API は実装に合わせて随時追加する。
