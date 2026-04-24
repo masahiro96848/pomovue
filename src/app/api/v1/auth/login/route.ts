@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { handleApiError, successResponse } from "@lib/api-response";
-import { loginUser } from "@lib/auth";
+import { loginUser } from "@lib/auth-server";
 
 import { loginSchema } from "@schemas/auth";
 
