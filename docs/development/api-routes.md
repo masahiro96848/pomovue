@@ -12,13 +12,11 @@ Next.js App Router の Route Handlers（`app/api/v1/`）でバックエンド AP
 
 ## ディレクトリ構成
 
-共有ロジックは `_logic/` にコロケーションする。`_logic/` は Next.js の Private Folder でルーティング対象外。シンプルな CRUD は route.ts に直接記述し、複雑なビジネスロジックが必要な場合のみ `_logic/` に抽出する。
+シンプルな CRUD は route.ts に直接記述する。認証ロジックなどの共有処理は `src/lib/` に配置する。
 
 ```
 src/app/api/v1/
 ├── auth/
-│   ├── _logic/
-│   │   └── auth-service.ts    # Supabase Auth のビジネスロジック
 │   ├── signup/
 │   │   └── route.ts           # POST /api/v1/auth/signup
 │   ├── login/
