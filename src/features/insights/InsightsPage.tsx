@@ -1,149 +1,192 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PiChartBarDuotone } from "react-icons/pi";
+import {
+  PiChartBarDuotone,
+  PiClockBold,
+  PiFireBold,
+  PiLightningBold,
+  PiTrendUpBold,
+  PiTrophyBold,
+} from "react-icons/pi";
 import { toast } from "sonner";
 
-import { EnergyMap } from "./components/EnergyMap";
-import { FocusAnalysisChart } from "./components/FocusAnalysisChart";
-import { GoalDistributionChart } from "./components/GoalDistributionChart";
-import { InsightCards } from "./components/InsightCards";
-import { PeriodFilter } from "./components/PeriodFilter";
-import { TrendsChart } from "./components/TrendsChart";
+import { ActivityCalendar } from "./components/ActivityCalendar";
 import { fetchInsights } from "./fetchers/fetchInsights";
 
-import type { InsightPeriod, InsightsData } from "./types";
-
-type InsightsState = {
-  data: InsightsData | null;
-  isLoading: boolean;
-};
+import type { InsightsData } from "./types";
 
 function formatMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h > 0 ? `${h}h ${m.toString().padStart(2, "0")}m` : `${m}m`;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function formatDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
 export function InsightsPage() {
-  const [period, setPeriod] = useState<InsightPeriod>("1m");
-  const [state, setState] = useState<InsightsState>({ data: null, isLoading: true });
+  const [data, setData] = useState<InsightsData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const versionRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
     const version = ++versionRef.current;
-    fetchInsights(period)
-      .then((data) => {
+    fetchInsights()
+      .then((d) => {
         if (!cancelled && versionRef.current === version) {
-          setState({ data, isLoading: false });
+          setData(d);
+          setIsLoading(false);
         }
       })
       .catch(() => {
         if (!cancelled && versionRef.current === version) {
-          setState({ data: null, isLoading: false });
-          toast.error("インサイトの取得に失敗しました");
+          setIsLoading(false);
+          toast.error("データの取得に失敗しました");
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [period]);
-
-  const handlePeriodChange = (p: InsightPeriod) => {
-    setState((prev) => ({ ...prev, isLoading: true }));
-    setPeriod(p);
-  };
+  }, []);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       {/* ヘッダー */}
-      <div className="mb-6 sm:mb-8">
+      <div className="mb-8">
         <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
           Insights
         </p>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-foreground text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">
-              インサイト
-            </h1>
-            <p className="text-muted-foreground mt-1.5 max-w-prose text-sm leading-relaxed">
-              ポモドーロデータから集中パターンを分析します。
-            </p>
-          </div>
-          <PeriodFilter value={period} onChange={handlePeriodChange} />
-        </div>
+        <h1 className="text-foreground text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">
+          あなたの記録
+        </h1>
       </div>
 
-      {/* ローディング */}
-      {state.isLoading && (
+      {isLoading && (
         <div className="text-muted-foreground py-12 text-center text-sm">読み込み中...</div>
       )}
 
-      {/* データなし */}
-      {!state.isLoading && !state.data && (
+      {!isLoading && !data && (
         <div className="flex flex-col items-center justify-center gap-3 py-20">
           <div className="bg-muted flex size-12 items-center justify-center rounded-full">
             <PiChartBarDuotone className="text-muted-foreground size-6" />
           </div>
           <p className="text-foreground text-base font-medium">データがありません</p>
-          <p className="text-muted-foreground text-sm">
-            ポモドーロを記録するとインサイトが表示されます
-          </p>
+          <p className="text-muted-foreground text-sm">ポモドーロを記録すると統計が表示されます</p>
         </div>
       )}
 
-      {/* メインコンテンツ */}
-      {!state.isLoading && state.data && (
-        <div className="flex flex-col gap-6">
-          {/* サマリー */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border px-4 py-3">
-              <p className="text-muted-foreground text-xs">ポモドーロ数</p>
-              <p className="text-foreground text-2xl font-bold tabular-nums">
-                {state.data.totalPomodoros}
-              </p>
+      {!isLoading && data && (
+        <div className="flex flex-col gap-8">
+          {/* ストリーク — ヒーローセクション */}
+          <div className="from-primary/15 via-primary/5 to-background flex items-center gap-8 rounded-2xl bg-gradient-to-br p-6 sm:p-8">
+            <div className="flex items-center gap-4">
+              <div className="bg-primary/20 flex size-14 items-center justify-center rounded-2xl sm:size-16">
+                <PiFireBold className="text-primary size-7 sm:size-8" />
+              </div>
+              <div>
+                <p className="text-foreground text-4xl leading-none font-extrabold tabular-nums sm:text-5xl">
+                  {data.currentStreak}
+                </p>
+                <p className="text-muted-foreground mt-1 text-sm font-medium">日連続</p>
+              </div>
             </div>
-            <div className="rounded-xl border px-4 py-3">
-              <p className="text-muted-foreground text-xs">合計作業時間</p>
-              <p className="text-foreground text-2xl font-bold tabular-nums">
-                {formatMinutes(state.data.totalMinutes)}
-              </p>
+            <div className="bg-border/50 hidden h-12 w-px sm:block" />
+            <div className="hidden items-center gap-3 sm:flex">
+              <PiTrophyBold className="text-primary/60 size-5" />
+              <div>
+                <p className="text-foreground text-2xl leading-none font-bold tabular-nums">
+                  {data.longestStreak}
+                </p>
+                <p className="text-muted-foreground mt-0.5 text-xs">最長記録</p>
+              </div>
             </div>
           </div>
 
-          {/* インサイトカード */}
-          <InsightCards cards={state.data.cards} />
-
-          {/* 週次トレンド */}
-          <section className="rounded-xl border p-4">
-            <h3 className="text-foreground mb-3 text-sm font-semibold">週次トレンド</h3>
-            <TrendsChart data={state.data.trends} />
-          </section>
-
-          {/* ゴール別分布 */}
-          <section className="rounded-xl border p-4">
-            <h3 className="text-foreground mb-3 text-sm font-semibold">ゴール別の時間配分</h3>
-            <GoalDistributionChart data={state.data.goalDistribution} />
-          </section>
-
-          {/* エネルギーマップ */}
-          <section className="rounded-xl border p-4">
-            <h3 className="text-foreground mb-3 text-sm font-semibold">エネルギーマップ</h3>
-            <p className="text-muted-foreground mb-3 text-xs">曜日 x 時間帯ごとのポモドーロ回数</p>
-            <EnergyMap data={state.data.energyMap} />
-          </section>
-
-          {/* 集中度分析 */}
-          <section className="rounded-xl border p-4">
-            <h3 className="text-foreground mb-3 text-sm font-semibold">集中度分析</h3>
-            <FocusAnalysisChart
-              byHour={state.data.focusAnalysis.byHour}
-              byDayOfWeek={state.data.focusAnalysis.byDayOfWeek}
+          {/* 統計カード */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatCard
+              icon={<PiLightningBold className="text-primary size-4" />}
+              label="合計"
+              value={String(data.totalPomodoros)}
+              unit="回"
             />
-          </section>
+            <StatCard
+              icon={<PiClockBold className="text-primary size-4" />}
+              label="合計時間"
+              value={formatMinutes(data.totalMinutes)}
+            />
+            <StatCard
+              icon={<PiTrendUpBold className="text-primary size-4" />}
+              label="今週"
+              value={String(data.thisWeek)}
+              unit="回"
+            />
+            <StatCard
+              icon={<PiFireBold className="text-primary size-4" />}
+              label="今月"
+              value={String(data.thisMonth)}
+              unit="回"
+            />
+          </div>
+
+          {/* サブ統計 */}
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-baseline gap-2">
+              <span className="text-muted-foreground text-xs font-medium">1日平均</span>
+              <span className="text-foreground text-lg font-bold tabular-nums">
+                {data.avgPerDay}
+              </span>
+              <span className="text-muted-foreground text-xs">回</span>
+            </div>
+            {data.bestDay && (
+              <div className="flex items-baseline gap-2">
+                <span className="text-muted-foreground text-xs font-medium">ベストデー</span>
+                <span className="text-foreground text-lg font-bold tabular-nums">
+                  {data.bestDay.count}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  回 ({formatDate(data.bestDay.date)})
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* アクティビティカレンダー */}
+          <div className="bg-card rounded-2xl border p-5 sm:p-6">
+            <h3 className="text-foreground mb-5 text-base font-semibold">アクティビティ</h3>
+            <ActivityCalendar data={data.calendar} />
+          </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  unit,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  unit?: string;
+}) {
+  return (
+    <div className="bg-card rounded-xl border px-4 py-4">
+      <div className="mb-2 flex items-center gap-1.5">
+        {icon}
+        <span className="text-muted-foreground text-[11px] font-medium">{label}</span>
+      </div>
+      <p className="text-foreground text-2xl leading-none font-bold tabular-nums">
+        {value}
+        {unit && <span className="text-muted-foreground ml-1 text-xs font-normal">{unit}</span>}
+      </p>
     </div>
   );
 }
