@@ -6,6 +6,27 @@ import { updateGoalSchema } from "@schemas/goal";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
+export async function GET(_req: Request, { params }: RouteParams) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return errorResponse("unauthorized", "認証が必要です");
+
+    const { id } = await params;
+
+    const goal = await prisma.goal.findUnique({
+      where: { id, userId: user.id },
+    });
+    if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
+
+    return successResponse(goal);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
 export async function PATCH(req: Request, { params }: RouteParams) {
   try {
     const supabase = await createClient();

@@ -1,6 +1,6 @@
 # API Routes 設計
 
-**更新日**: 2026-04-21
+**更新日**: 2026-04-24
 
 ---
 
@@ -26,7 +26,11 @@ src/app/api/v1/
 ├── goals/
 │   ├── route.ts               # GET / POST
 │   └── [id]/
-│       └── route.ts           # PATCH / DELETE
+│       └── route.ts           # GET / PATCH / DELETE
+├── milestones/
+│   ├── route.ts               # GET / POST
+│   └── [id]/
+│       └── route.ts           # GET / PATCH / DELETE
 ├── settings/
 │   ├── profile/
 │   │   └── route.ts           # GET / PATCH
@@ -34,7 +38,10 @@ src/app/api/v1/
 │   │   └── route.ts           # PATCH
 │   └── account/
 │       └── route.ts           # DELETE
-├── tasks/                     # （Phase 2 で実装）
+├── tasks/
+│   ├── route.ts               # GET / POST
+│   └── [id]/
+│       └── route.ts           # GET / PATCH / DELETE
 ├── time-entries/              # （Phase 2 で実装）
 └── weekly-reviews/            # （Phase 3 で実装）
 ```
@@ -100,5 +107,29 @@ src/app/api/v1/
 | POST | `/api/v1/goals` | ゴール作成 | 必要 |
 | PATCH | `/api/v1/goals/[id]` | ゴール更新 | 必要 |
 | DELETE | `/api/v1/goals/[id]` | ゴール削除 | 必要 |
+
+### マイルストーン（`/api/v1/milestones`）
+
+フラットルート。一覧・作成時は `goalId` をクエリ / body で指定。認可は親ゴールの `userId` で確認する。
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/v1/milestones?goalId=xxx` | マイルストーン一覧 | 必要 |
+| POST | `/api/v1/milestones` | マイルストーン作成（body に `goalId`） | 必要 |
+| GET | `/api/v1/milestones/[id]` | マイルストーン詳細 | 必要 |
+| PATCH | `/api/v1/milestones/[id]` | マイルストーン更新（ステータス変更含む） | 必要 |
+| DELETE | `/api/v1/milestones/[id]` | マイルストーン削除 | 必要 |
+
+### タスク（`/api/v1/tasks`）
+
+フラットルート。一覧・作成時は `goalId` をクエリ / body で指定。認可は `userId` で確認する。
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/v1/tasks?goalId=xxx` | タスク一覧 | 必要 |
+| POST | `/api/v1/tasks` | タスク作成（body に `goalId`） | 必要 |
+| GET | `/api/v1/tasks/[id]` | タスク詳細 | 必要 |
+| PATCH | `/api/v1/tasks/[id]` | タスク更新（ステータス変更含む） | 必要 |
+| DELETE | `/api/v1/tasks/[id]` | タスク削除 | 必要 |
 
 > 他のリソース API は実装に合わせて随時追加する。
