@@ -10,7 +10,7 @@ type Props = {
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
 };
 
 export function Modal({ open, onClose, title, children, footer, size = "md" }: Props) {
@@ -38,7 +38,12 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: P
       onClick={handleBackdropClick}
       className="open:animate-in open:fade-in-0 open:zoom-in-95 bg-card fixed top-1/2 left-1/2 m-0 -translate-x-1/2 -translate-y-1/2 rounded-xl border p-0 shadow-lg backdrop:bg-black/40"
     >
-      <div className={cn("w-full", size === "sm" ? "max-w-sm" : "max-w-md")}>
+      <div
+        className={cn(
+          "min-w-[calc(100vw-2rem)] sm:min-w-0",
+          { sm: "sm:w-sm", md: "sm:w-md", lg: "sm:w-lg", xl: "sm:w-xl", "2xl": "sm:w-2xl" }[size],
+        )}
+      >
         <div className="border-border border-b px-6 py-4">
           <h2 className="text-foreground text-base font-bold">{title}</h2>
         </div>

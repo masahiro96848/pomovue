@@ -1,0 +1,139 @@
+"use client";
+
+import { usePomodoro } from "../hooks/usePomodoro";
+
+function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function SessionDots({ count, total }: { count: number; total: number }) {
+  return (
+    <span className="flex items-center gap-0.5">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`inline-block size-1.5 rounded-full ${i < count ? "bg-primary" : "bg-muted-foreground/30"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+export function PomodoroTimer() {
+  const { state, isPaused, pausePomodoro, resumePomodoro, stopPomodoro, skipBreak } = usePomodoro();
+
+  if (state.status === "idle") return null;
+
+  const isBreak = state.status === "short_break" || state.status === "long_break";
+
+  return (
+    <div className="bg-card flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm">
+      {/* Goal color dot + task title */}
+      {state.goalColor && (
+        <span
+          className="inline-block size-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: state.goalColor }}
+        />
+      )}
+      <span className="text-foreground max-w-[120px] truncate text-xs font-medium">
+        {isBreak ? (state.status === "long_break" ? "長い休憩" : "休憩中") : state.taskTitle}
+      </span>
+
+      {/* Timer */}
+      <span className="text-foreground font-mono text-sm font-bold tabular-nums">
+        {formatTime(state.timeRemaining)}
+      </span>
+
+      {/* Session dots */}
+      <SessionDots count={state.sessionCount} total={4} />
+
+      {/* Controls */}
+      <div className="flex items-center gap-1">
+        {isBreak ? (
+          <button
+            type="button"
+            onClick={skipBreak}
+            className="text-muted-foreground hover:text-foreground p-0.5 transition-colors"
+            title="休憩をスキップ"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polygon points="5 4 15 12 5 20 5 4" />
+              <line x1="19" y1="5" x2="19" y2="19" />
+            </svg>
+          </button>
+        ) : isPaused ? (
+          <button
+            type="button"
+            onClick={resumePomodoro}
+            className="text-muted-foreground hover:text-foreground p-0.5 transition-colors"
+            title="再開"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={pausePomodoro}
+            className="text-muted-foreground hover:text-foreground p-0.5 transition-colors"
+            title="一時停止"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="6" y="4" width="4" height="16" />
+              <rect x="14" y="4" width="4" height="16" />
+            </svg>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={stopPomodoro}
+          className="text-muted-foreground hover:text-destructive p-0.5 transition-colors"
+          title="停止"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
