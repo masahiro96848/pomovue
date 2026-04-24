@@ -1,6 +1,6 @@
 # API Routes 設計
 
-**更新日**: 2026-04-24
+**更新日**: 2026-04-25
 
 ---
 
@@ -45,6 +45,8 @@ src/app/api/v1/
 │   ├── route.ts               # GET / POST
 │   └── [id]/
 │       └── route.ts           # GET / PATCH / DELETE
+├── insights/
+│   └── route.ts               # GET（インサイト集計）
 ├── time-entries/              # （Phase 2 で実装）
 └── weekly-reviews/
     ├── route.ts               # GET（一覧 + 自動生成）
@@ -163,5 +165,22 @@ src/app/api/v1/
 
 一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
 各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
+
+### インサイト（`/api/v1/insights`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/v1/insights?period=1m\|3m\|all` | インサイト集計データ取得 | 必要 |
+
+クエリパラメータ:
+- `period`: 集計期間（`1m`=1ヶ月、`3m`=3ヶ月、`all`=全期間。デフォルト: `1m`）
+
+レスポンスに含まれるデータ:
+- `trends`: 週次ポモドーロ数・作業時間・高集中率の推移
+- `goalDistribution`: ゴール別のポモドーロ数・作業時間・割合
+- `energyMap`: 曜日×時間帯ごとのポモドーロ回数（ヒートマップ用）
+- `focusAnalysis`: 時間帯別・曜日別の高集中率
+- `cards`: 自動生成されたインサイトカード（ゴールデンタイム、成長、弱点曜日など）
+- `totalPomodoros`, `totalMinutes`: 期間内の合計値
 
 > 他のリソース API は実装に合わせて随時追加する。
