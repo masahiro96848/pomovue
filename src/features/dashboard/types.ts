@@ -10,6 +10,7 @@ export type DashboardTask = Task & {
 export type KanbanColumnId =
   | "today"
   | "done"
+  | "unassigned"
   | "mon"
   | "tue"
   | "wed"

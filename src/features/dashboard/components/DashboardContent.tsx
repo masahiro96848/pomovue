@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -12,35 +20,54 @@ import { useAuth } from "@hooks/useAuth";
 
 import { getUserDisplayName } from "@lib/auth";
 
-import { CalendarView } from "./CalendarView";
+import { DailyCalendarGrid } from "./DailyCalendarGrid";
 import { DashboardSkeleton } from "./DashboardSkeleton";
 import { DashboardTaskFormModal } from "./DashboardTaskFormModal";
-import { KanbanBoard } from "./KanbanBoard";
-import { TodayProgressSummary } from "./TodayProgressSummary";
-import { ViewToggle } from "./ViewToggle";
+import { TodayTaskPanel } from "./TodayTaskPanel";
 import { fetchDashboardTasks } from "../fetchers/fetchDashboardTasks";
-import { buildMovePayload, moveTask } from "../fetchers/moveTask";
-import { useCalendarDragDrop } from "../hooks/useCalendarDragDrop";
-import {
-  getNextMondayString,
-  getWeekDateStrings,
-  toLocalDateString,
-  useKanbanColumns,
-} from "../hooks/useKanbanColumns";
+import { moveTask } from "../fetchers/moveTask";
+import { snapToSlot, useCalendarDragDrop } from "../hooks/useCalendarDragDrop";
+import { useCalendarGrid } from "../hooks/useCalendarGrid";
+import { toLocalDateString } from "../hooks/useKanbanColumns";
 
-import type { DashboardTask, DashboardViewMode, KanbanColumnId } from "../types";
+import type { DashboardTask } from "../types";
+import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import type { Goal } from "@features/goals/types";
 import type { CreateTaskInput } from "@schemas/task";
 
-const VIEW_STORAGE_KEY = "pomovue:dashboard-view";
+const DAY_LABELS: Record<number, string> = {
+  0: "日",
+  1: "月",
+  2: "火",
+  3: "水",
+  4: "木",
+  5: "金",
+  6: "土",
+};
+
+const NUM_DAYS = 4;
+
+function getDayColumns() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  return Array.from({ length: NUM_DAYS }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const dateStr = toLocalDateString(d);
+    const dayOfWeek = d.getDay();
+    return {
+      dateStr,
+      label: `${d.getMonth() + 1}/${d.getDate()}`,
+      dayLabel: DAY_LABELS[dayOfWeek] ?? "",
+      isToday: i === 0,
+    };
+  });
+}
 
 export const DashboardContent = () => {
   const { user } = useAuth();
 
-  const [viewMode, setViewMode] = useState<DashboardViewMode>(() => {
-    if (typeof window === "undefined") return "board";
-    return (localStorage.getItem(VIEW_STORAGE_KEY) as DashboardViewMode) ?? "board";
-  });
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,45 +75,20 @@ export const DashboardContent = () => {
   const [editingTask, setEditingTask] = useState<DashboardTask | null>(null);
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
   const [modalKey, setModalKey] = useState(0);
+  const [activeTask, setActiveTask] = useState<DashboardTask | null>(null);
 
-  const handleViewModeChange = useCallback((mode: DashboardViewMode) => {
-    setViewMode(mode);
-    localStorage.setItem(VIEW_STORAGE_KEY, mode);
-  }, []);
-
-  const columns = useKanbanColumns(tasks);
-  const weekDates = getWeekDateStrings(new Date());
-  const nextMonday = getNextMondayString(new Date());
-
-  const todayStats = useMemo(() => {
-    const todayStr = toLocalDateString(new Date());
-    const todayTasks = tasks.filter((t) => {
-      const isAddedToday = t.addedToTodayAt?.slice(0, 10) === todayStr;
-      const isScheduledToday = t.scheduledDate?.slice(0, 10) === todayStr;
-      return isAddedToday || isScheduledToday;
-    });
-    return {
-      completed: todayTasks.filter((t) => t.status === "done").length,
-      total: todayTasks.length,
-      pomodoros: todayTasks.reduce((sum, t) => sum + t.pomodoroCount, 0),
-    };
-  }, [tasks]);
+  const dayColumns = useMemo(() => getDayColumns(), []);
+  const todayStr = dayColumns[0]!.dateStr;
+  const dateRange = useMemo(() => {
+    const first = dayColumns[0]!.dateStr;
+    const last = dayColumns[dayColumns.length - 1]!.dateStr;
+    return { start: first, end: last };
+  }, [dayColumns]);
 
   const loadTasks = useCallback(async () => {
-    const today = new Date();
-    const dateStrings = getWeekDateStrings(today);
-    const todayStr = toLocalDateString(today);
-
-    const weekStart = dateStrings["mon"]!;
-    // 来週分も含めるため、来週日曜までを範囲に
-    const nm = getNextMondayString(today);
-    const nextSunday = new Date(nm);
-    nextSunday.setDate(nextSunday.getDate() + 6);
-    const weekEnd = toLocalDateString(nextSunday);
-
-    const data = await fetchDashboardTasks(weekStart, weekEnd, todayStr);
+    const data = await fetchDashboardTasks(dateRange.start, dateRange.end, todayStr);
     setTasks(data);
-  }, []);
+  }, [dateRange, todayStr]);
 
   const { handleCalendarDropWithTask, handleUnschedule } = useCalendarDragDrop(setTasks, loadTasks);
 
@@ -102,32 +104,25 @@ export const DashboardContent = () => {
     init();
   }, [loadTasks]);
 
-  const handleMoveTask = useCallback(
-    async (taskId: string, toColumn: KanbanColumnId) => {
-      const payload = buildMovePayload(toColumn, weekDates, nextMonday);
-      // 楽観的更新
-      setTasks((prev) =>
-        prev.map((t) => {
-          if (t.id !== taskId) return t;
-          return {
-            ...t,
-            ...(payload.status && { status: payload.status }),
-            ...(payload.scheduledDate !== undefined && { scheduledDate: payload.scheduledDate }),
-            ...(payload.addedToTodayAt !== undefined && { addedToTodayAt: payload.addedToTodayAt }),
-            ...(payload.status === "done" && { completedAt: new Date().toISOString() }),
-          };
-        }),
-      );
+  // Today's tasks: scheduled for today OR addedToTodayAt is today
+  const todayTasks = useMemo(() => {
+    return tasks.filter((t) => {
+      const isScheduledToday = t.scheduledDate?.slice(0, 10) === todayStr;
+      const isAddedToday = t.addedToTodayAt?.slice(0, 10) === todayStr;
+      return isScheduledToday || isAddedToday;
+    });
+  }, [tasks, todayStr]);
 
-      try {
-        await moveTask(taskId, payload);
-      } catch {
-        toast.error("タスクの移動に失敗しました");
-        await loadTasks();
-      }
-    },
-    [weekDates, nextMonday, loadTasks],
-  );
+  // Calendar tasks: those with scheduledStartTime within the day range
+  const calendarTasks = useMemo(() => {
+    const dateSet = new Set(dayColumns.map((d) => d.dateStr));
+    return tasks.filter((t) => {
+      const date = t.scheduledDate?.slice(0, 10);
+      return date && dateSet.has(date);
+    });
+  }, [tasks, dayColumns]);
+
+  const { scheduledTasks, dateOnlyTasks, getBlockStyle } = useCalendarGrid(calendarTasks);
 
   const handleToggleTaskStatus = useCallback(
     async (taskId: string) => {
@@ -137,7 +132,6 @@ export const DashboardContent = () => {
       const isDone = task.status === "done";
       const newStatus = isDone ? ("todo" as const) : ("done" as const);
 
-      // 楽観的更新
       setTasks((prev) =>
         prev.map((t) => {
           if (t.id !== taskId) return t;
@@ -164,27 +158,6 @@ export const DashboardContent = () => {
     setModalOpen(true);
   };
 
-  const handleAddTask = useCallback(
-    (columnId: KanbanColumnId) => {
-      setEditingTask(null);
-
-      if (columnId === "today" || columnId === "done") {
-        // 今日・完了カラム → 今日の日付をプリセット
-        const todayStr = toLocalDateString(new Date());
-        setDefaultScheduledDate(todayStr);
-      } else if (columnId === "next_week") {
-        setDefaultScheduledDate(nextMonday);
-      } else {
-        // 曜日カラム → その日の日付をプリセット
-        setDefaultScheduledDate(weekDates[columnId]);
-      }
-
-      setModalKey((k) => k + 1);
-      setModalOpen(true);
-    },
-    [weekDates, nextMonday],
-  );
-
   const handleSubmit = async (data: CreateTaskInput, keepOpen?: boolean) => {
     try {
       if (editingTask) {
@@ -204,48 +177,95 @@ export const DashboardContent = () => {
     }
   };
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 5 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 5 },
+    }),
+  );
+
+  function handleDragStart(event: DragStartEvent) {
+    const task = tasks.find((t) => t.id === event.active.id);
+    setActiveTask(task ?? null);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveTask(null);
+    const { active, over } = event;
+    if (!over) return;
+
+    const taskId = active.id as string;
+    const overId = over.id as string;
+
+    // Drop on today panel → unschedule time
+    if (overId === "today-panel") {
+      handleUnschedule(taskId);
+      return;
+    }
+
+    // Drop on time grid slot: id format = "slot:{dateStr}:{yOffset}"
+    if (overId.startsWith("slot:")) {
+      const parts = overId.split(":");
+      const dateStr = parts[1]!;
+      const yOffset = parseFloat(parts[2]!);
+
+      const { hour, minutes } = snapToSlot(yOffset);
+      const task = tasks.find((t) => t.id === taskId);
+      if (task) {
+        handleCalendarDropWithTask(taskId, { date: dateStr, hour, minutes }, task);
+      }
+    }
+  }
+
   if (loading) {
     return <DashboardSkeleton />;
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <div className="flex items-center justify-between">
+    <div className="flex h-screen flex-col">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b px-6 py-4">
         <div>
           <h1 className="text-2xl font-bold">ダッシュボード</h1>
           <p className="text-muted-foreground mt-1">ようこそ、{getUserDisplayName(user)} さん</p>
         </div>
         <div className="flex items-center gap-3">
-          <TodayProgressSummary
-            completed={todayStats.completed}
-            total={todayStats.total}
-            pomodoros={todayStats.pomodoros}
-          />
           <PomodoroTimer />
-          <ViewToggle viewMode={viewMode} onChange={handleViewModeChange} />
         </div>
       </div>
 
-      {viewMode === "board" ? (
-        <KanbanBoard
-          columns={columns}
-          onMoveTask={handleMoveTask}
-          onEditTask={handleEditTask}
-          onAddTask={handleAddTask}
-          onToggleTaskStatus={handleToggleTaskStatus}
-        />
-      ) : (
-        <CalendarView
-          tasks={tasks}
-          weekDates={weekDates}
-          onEditTask={handleEditTask}
-          onScheduleTask={(taskId, date, hour, minutes) => {
-            const task = tasks.find((t) => t.id === taskId);
-            if (task) handleCalendarDropWithTask(taskId, { date, hour, minutes }, task);
-          }}
-          onUnscheduleTask={handleUnschedule}
-        />
-      )}
+      {/* Main content */}
+      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <TodayTaskPanel
+            tasks={todayTasks}
+            onEditTask={handleEditTask}
+            onToggleStatus={handleToggleTaskStatus}
+          />
+          <DailyCalendarGrid
+            days={dayColumns}
+            scheduledTasks={scheduledTasks}
+            dateOnlyTasks={dateOnlyTasks}
+            getBlockStyle={getBlockStyle}
+            onEditTask={handleEditTask}
+          />
+        </div>
+        <DragOverlay>
+          {activeTask && (
+            <div
+              className="bg-card w-48 rotate-2 rounded-md border px-2 py-1.5 shadow-lg"
+              style={{
+                borderLeftWidth: "3px",
+                borderLeftColor: activeTask.goal?.color ?? "#94a3b8",
+              }}
+            >
+              <p className="text-foreground truncate text-xs font-medium">{activeTask.title}</p>
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
 
       <DashboardTaskFormModal
         key={modalKey}

@@ -14,10 +14,26 @@ type Props = {
   isToday: boolean;
   isPast: boolean;
   isDragging: boolean;
+  fluid?: boolean;
   onEditTask: (task: DashboardTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
 };
+
+function getColumnStyle(id: KanbanColumnId, isToday: boolean, isPast: boolean, isOver: boolean) {
+  if (isOver) return "border-primary/60 bg-white shadow-lg shadow-primary/10";
+  if (id === "today") return "border-orange-200 bg-white shadow-md";
+  if (id === "done") return "border-emerald-200 bg-white shadow-md";
+  if (isToday) return "border-primary/30 bg-white shadow-md";
+  if (isPast) return "border-border/50 bg-white/70 opacity-50 shadow-sm";
+  return "border-border/60 bg-white shadow-sm";
+}
+
+function getHeaderGradient(id: KanbanColumnId) {
+  if (id === "today") return "bg-gradient-to-r from-orange-500 to-amber-400";
+  if (id === "done") return "bg-gradient-to-r from-emerald-500 to-teal-400";
+  return "";
+}
 
 export function KanbanColumn({
   id,
@@ -26,25 +42,27 @@ export function KanbanColumn({
   isToday,
   isPast,
   isDragging,
+  fluid,
   onEditTask,
   onAddTask,
   onToggleTaskStatus,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id });
+  const headerGradient = getHeaderGradient(id);
+  const hasGradientHeader = id === "today" || id === "done";
 
   return (
     <div
-      className={`flex min-w-[200px] flex-shrink-0 flex-col rounded-xl border transition-colors ${
-        isOver
-          ? "border-primary/50 bg-primary/5"
-          : isToday
-            ? "border-primary/30 bg-primary/5"
-            : isPast
-              ? "bg-muted/20 border-transparent opacity-60"
-              : "bg-muted/30 border-transparent"
-      }`}
+      className={`flex flex-col overflow-hidden rounded-xl border transition-all duration-200 ${
+        fluid ? "min-w-0" : "min-w-[200px] flex-shrink-0"
+      } ${getColumnStyle(id, isToday, isPast, isOver)}`}
     >
-      <div className="flex items-center justify-between px-3 py-2.5">
+      {/* Column header */}
+      <div
+        className={`flex items-center justify-between px-3 py-2.5 ${
+          hasGradientHeader ? `${headerGradient} text-white` : ""
+        }`}
+      >
         <div className="flex items-center gap-2">
           {id === "today" && (
             <svg
@@ -52,7 +70,7 @@ export function KanbanColumn({
               height="14"
               viewBox="0 0 24 24"
               fill="currentColor"
-              className="text-amber-500"
+              className="text-white drop-shadow-sm"
             >
               <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
             </svg>
@@ -67,23 +85,27 @@ export function KanbanColumn({
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="text-emerald-500"
+              className="text-white drop-shadow-sm"
             >
               <path d="M20 6L9 17l-5-5" />
             </svg>
           )}
           <h3
-            className={`text-sm font-semibold ${isToday ? "text-primary" : isPast ? "text-muted-foreground" : "text-foreground"}`}
+            className={`text-sm font-bold ${
+              hasGradientHeader
+                ? "text-white drop-shadow-sm"
+                : isToday
+                  ? "text-primary"
+                  : isPast
+                    ? "text-muted-foreground"
+                    : "text-foreground"
+            }`}
           >
             {label}
           </h3>
           <span
-            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-              id === "today"
-                ? "bg-primary/10 text-primary"
-                : id === "done"
-                  ? "bg-emerald-500/10 text-emerald-600"
-                  : "text-muted-foreground bg-muted"
+            className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+              hasGradientHeader ? "bg-white/25 text-white" : "text-muted-foreground bg-muted"
             }`}
           >
             {tasks.length}
@@ -92,7 +114,11 @@ export function KanbanColumn({
         <button
           type="button"
           onClick={() => onAddTask(id)}
-          className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-md p-0.5 transition-colors"
+          className={`rounded-md p-0.5 transition-colors ${
+            hasGradientHeader
+              ? "text-white/70 hover:bg-white/20 hover:text-white"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted"
+          }`}
           aria-label={`${label}にタスクを追加`}
         >
           <svg
@@ -109,7 +135,7 @@ export function KanbanColumn({
           </svg>
         </button>
       </div>
-      <div ref={setNodeRef} className="flex flex-col gap-2 px-2 pb-2">
+      <div ref={setNodeRef} className="flex flex-col gap-2 px-2 pt-1 pb-2">
         <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((task) => (
             <KanbanCard
@@ -124,7 +150,7 @@ export function KanbanColumn({
           <div
             className={`flex items-center justify-center rounded-lg py-8 text-xs transition-colors ${
               isDragging && isOver
-                ? "border-primary/40 bg-primary/5 text-primary border-2 border-dashed"
+                ? "border-primary/40 bg-primary/10 text-primary border-2 border-dashed"
                 : isDragging
                   ? "border-muted-foreground/20 text-muted-foreground/40 border-2 border-dashed"
                   : "text-muted-foreground/50"
@@ -136,7 +162,9 @@ export function KanbanColumn({
                 ? "タスクをドラッグして今日の予定を作りましょう"
                 : id === "done"
                   ? "完了したタスクがここに表示されます"
-                  : "タスクなし"}
+                  : id === "unassigned"
+                    ? "未割当のタスクがここに表示されます"
+                    : "タスクなし"}
           </div>
         )}
       </div>

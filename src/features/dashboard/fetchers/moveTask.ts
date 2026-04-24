@@ -33,6 +33,14 @@ export function buildMovePayload(
     };
   }
 
+  if (columnId === "unassigned") {
+    return {
+      scheduledDate: null,
+      addedToTodayAt: null,
+      status: "todo",
+    };
+  }
+
   if (columnId === "next_week") {
     return {
       scheduledDate: nextMonday,
