@@ -23,4 +23,10 @@ export const API_ROUTES = {
     list: `${API_V1}/tasks`,
     detail: (id: string) => `${API_V1}/tasks/${id}`,
   },
+  timeEntries: {
+    list: `${API_V1}/time-entries`,
+  },
+  dashboard: {
+    tasks: `${API_V1}/dashboard/tasks`,
+  },
 } as const;

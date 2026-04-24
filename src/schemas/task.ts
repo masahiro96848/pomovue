@@ -4,7 +4,11 @@ export const taskStatusSchema = z.enum(["todo", "in_progress", "done"]);
 export const taskPrioritySchema = z.enum(["low", "medium", "high"]);
 
 export const createTaskSchema = z.object({
-  goalId: z.string().uuid("ゴールを選択してください"),
+  goalId: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v))
+    .pipe(z.string().uuid("ゴールを選択してください").optional()),
   milestoneId: z
     .string()
     .optional()
@@ -23,10 +27,19 @@ export const createTaskSchema = z.object({
     .optional()
     .transform((v) => (v === "" ? undefined : v))
     .pipe(z.string().date().optional()),
+  scheduledDate: z
+    .string()
+    .optional()
+    .transform((v) => (v === "" ? undefined : v))
+    .pipe(z.string().date().optional()),
+  scheduledStartTime: z.string().datetime().nullable().optional(),
+  scheduledEndTime: z.string().datetime().nullable().optional(),
+  estimatedPomodoros: z.number().int().min(1).max(20).nullable().optional(),
 });
 
 export const updateTaskSchema = createTaskSchema.partial().extend({
   status: taskStatusSchema.optional(),
+  addedToTodayAt: z.string().datetime().nullable().optional(),
 });
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;

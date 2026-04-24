@@ -14,15 +14,23 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const goalId = searchParams.get("goalId");
-    if (!goalId) return errorResponse("validation_error", "goalId は必須です", 422);
 
-    const goal = await prisma.goal.findUnique({
-      where: { id: goalId, userId: user.id },
-    });
-    if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
+    if (goalId) {
+      const goal = await prisma.goal.findUnique({
+        where: { id: goalId, userId: user.id },
+      });
+      if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
+
+      const tasks = await prisma.task.findMany({
+        where: { goalId, userId: user.id },
+        orderBy: { createdAt: "desc" },
+      });
+
+      return successResponse(tasks);
+    }
 
     const tasks = await prisma.task.findMany({
-      where: { goalId, userId: user.id },
+      where: { userId: user.id },
       orderBy: { createdAt: "desc" },
     });
 
@@ -46,23 +54,27 @@ export async function POST(req: Request) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
     }
 
-    const { goalId, milestoneId, title, description, priority, category, deadline } = parsed.data;
+    const { goalId, milestoneId, title, description, priority, category, deadline, scheduledDate } =
+      parsed.data;
 
-    const goal = await prisma.goal.findUnique({
-      where: { id: goalId, userId: user.id },
-    });
-    if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
+    if (goalId) {
+      const goal = await prisma.goal.findUnique({
+        where: { id: goalId, userId: user.id },
+      });
+      if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
+    }
 
     const task = await prisma.task.create({
       data: {
         userId: user.id,
-        goalId,
         title,
+        ...(goalId != null && { goalId }),
         ...(milestoneId != null && { milestoneId }),
         ...(description != null && { description }),
         ...(priority != null && { priority }),
         ...(category != null && { category }),
         ...(deadline != null && { deadline: new Date(deadline) }),
+        ...(scheduledDate != null && { scheduledDate: new Date(scheduledDate) }),
       },
     });
 

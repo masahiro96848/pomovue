@@ -38,6 +38,9 @@ src/app/api/v1/
 │   │   └── route.ts           # PATCH
 │   └── account/
 │       └── route.ts           # DELETE
+├── dashboard/
+│   └── tasks/
+│       └── route.ts           # GET（かんばん用タスク取得）
 ├── tasks/
 │   ├── route.ts               # GET / POST
 │   └── [id]/
@@ -122,14 +125,27 @@ src/app/api/v1/
 
 ### タスク（`/api/v1/tasks`）
 
-フラットルート。一覧・作成時は `goalId` をクエリ / body で指定。認可は `userId` で確認する。
+フラットルート。`goalId` はオプショナル（ゴール未紐付けタスクも作成可能）。認可は `userId` で確認する。
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/tasks?goalId=xxx` | タスク一覧 | 必要 |
-| POST | `/api/v1/tasks` | タスク作成（body に `goalId`） | 必要 |
+| GET | `/api/v1/tasks?goalId=xxx` | タスク一覧（goalId 省略時は全タスク） | 必要 |
+| POST | `/api/v1/tasks` | タスク作成（body に `goalId`（任意）） | 必要 |
 | GET | `/api/v1/tasks/[id]` | タスク詳細 | 必要 |
-| PATCH | `/api/v1/tasks/[id]` | タスク更新（ステータス変更含む） | 必要 |
+| PATCH | `/api/v1/tasks/[id]` | タスク更新（ステータス・scheduledDate・addedToTodayAt 変更含む） | 必要 |
 | DELETE | `/api/v1/tasks/[id]` | タスク削除 | 必要 |
+
+### ダッシュボード（`/api/v1/dashboard`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/v1/dashboard/tasks?weekStart=&weekEnd=&today=` | かんばん用タスク取得（今週＋今日＋完了） | 必要 |
+
+クエリパラメータ:
+- `weekStart`: 週の開始日（ISO 日付文字列、例: `2026-04-20`）
+- `weekEnd`: 週の終了日（ISO 日付文字列、例: `2026-04-26`）
+- `today`: 今日の日付（ISO 日付文字列、例: `2026-04-24`）
+
+レスポンスにはタスクに紐付くゴール情報（`id`, `name`, `color`）が含まれる。
 
 > 他のリソース API は実装に合わせて随時追加する。

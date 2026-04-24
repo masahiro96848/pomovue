@@ -50,6 +50,10 @@ const testTask: Task = {
   priority: null,
   category: null,
   deadline: null,
+  scheduledDate: null,
+  scheduledStartTime: null,
+  scheduledEndTime: null,
+  estimatedPomodoros: null,
   addedToTodayAt: null,
   completedAt: null,
   createdAt: new Date("2026-01-01"),
@@ -75,13 +79,16 @@ describe("GET /api/v1/tasks", () => {
     expect(json.data[0].title).toBe("単語帳を作成する");
   });
 
-  it("goalId がない場合 422 を返す", async () => {
+  it("goalId がない場合は全タスクを返す", async () => {
     mockAuth({ id: USER_ID, email: "test@example.com" });
+    vi.mocked(prisma.task.findMany).mockResolvedValue([testTask]);
 
     const req = createRequest({ method: "GET", path: "/api/v1/tasks" });
     const res = await GET(req);
+    const json = await res.json();
 
-    expect(res.status).toBe(422);
+    expect(res.status).toBe(200);
+    expect(json.data).toHaveLength(1);
   });
 
   it("ゴールが存在しない場合 404 を返す", async () => {
@@ -143,8 +150,9 @@ describe("POST /api/v1/tasks", () => {
     expect(res.status).toBe(422);
   });
 
-  it("goalId がない場合 422 を返す", async () => {
+  it("goalId がなくてもタスクを作成できる", async () => {
     mockAuth({ id: USER_ID, email: "test@example.com" });
+    vi.mocked(prisma.task.create).mockResolvedValue({ ...testTask, goalId: null });
 
     const req = createRequest({
       method: "POST",
@@ -153,7 +161,7 @@ describe("POST /api/v1/tasks", () => {
     });
     const res = await POST(req);
 
-    expect(res.status).toBe(422);
+    expect(res.status).toBe(201);
   });
 
   it("ゴールが存在しない場合 404 を返す", async () => {
