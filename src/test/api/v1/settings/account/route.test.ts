@@ -1,7 +1,10 @@
 import { prisma } from "@lib/prisma";
-import { mockAuth } from "@test/utils/mock-auth";
 
 import { DELETE } from "@/app/api/v1/settings/account/route";
+
+import { mockAuth } from "@test/utils/mock-auth";
+
+import type { User } from "@/generated/prisma/client";
 
 vi.mock("@lib/supabase/server", () => ({
   createClient: vi.fn(),
@@ -32,7 +35,7 @@ describe("DELETE /api/v1/settings/account", () => {
 
   it("アカウントを削除して成功メッセージを返す", async () => {
     const supabase = mockAuth({ id: "user-1", email: "test@example.com" });
-    vi.mocked(prisma.user.delete).mockResolvedValue({} as any);
+    vi.mocked(prisma.user.delete).mockResolvedValue({} as User);
 
     const res = await DELETE();
     const json = await res.json();

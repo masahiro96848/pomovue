@@ -17,6 +17,7 @@ export function mockAuth(user: MockUser) {
       signOut: vi.fn().mockResolvedValue({ error: null }),
     },
   };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- テスト用の部分モック
   vi.mocked(createClient).mockResolvedValue(mockSupabase as any);
   return mockSupabase;
 }

@@ -1,9 +1,13 @@
 import { API_ROUTES } from "@constants/api-routes";
+
 import { prisma } from "@lib/prisma";
+
+import { GET, PATCH } from "@/app/api/v1/settings/profile/route";
+
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
 
-import { GET, PATCH } from "@/app/api/v1/settings/profile/route";
+import type { User } from "@/generated/prisma/client";
 
 vi.mock("@lib/supabase/server", () => ({
   createClient: vi.fn(),
@@ -18,12 +22,13 @@ vi.mock("@lib/prisma", () => ({
   },
 }));
 
-const testUser = {
+const testUser: User = {
   id: "user-1",
   email: "test@example.com",
   name: "テスト太郎",
   timezone: "Asia/Tokyo",
   createdAt: new Date("2026-01-01"),
+  updatedAt: new Date("2026-01-01"),
 };
 
 describe("GET /api/v1/settings/profile", () => {
@@ -33,7 +38,7 @@ describe("GET /api/v1/settings/profile", () => {
 
   it("認証済みユーザーのプロフィールを返す", async () => {
     mockAuth({ id: testUser.id, email: testUser.email });
-    vi.mocked(prisma.user.findUnique).mockResolvedValue(testUser as any);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(testUser);
 
     const res = await GET();
     const json = await res.json();
@@ -80,7 +85,7 @@ describe("PATCH /api/v1/settings/profile", () => {
     vi.mocked(prisma.user.update).mockResolvedValue({
       ...testUser,
       name: "新しい名前",
-    } as any);
+    });
 
     const req = createRequest({
       method: "PATCH",
