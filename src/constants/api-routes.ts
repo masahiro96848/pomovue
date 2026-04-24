@@ -29,4 +29,9 @@ export const API_ROUTES = {
   dashboard: {
     tasks: `${API_V1}/dashboard/tasks`,
   },
+  weeklyReviews: {
+    list: `${API_V1}/weekly-reviews`,
+    detail: (id: string) => `${API_V1}/weekly-reviews/${id}`,
+    stats: (id: string) => `${API_V1}/weekly-reviews/${id}/stats`,
+  },
 } as const;
