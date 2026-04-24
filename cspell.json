@@ -1,0 +1,26 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "supabase",
+    "pomovue",
+    "prisma",
+    "tailwindcss",
+    "shadcn",
+    "sonner",
+    "recharts",
+    "zustand",
+    "vitest",
+    "hookform",
+    "clsx",
+    "lucide",
+    "colocation"
+  ],
+  "ignorePaths": [
+    "node_modules",
+    ".next",
+    "src/generated",
+    "package-lock.json",
+    "prisma/migrations"
+  ]
+}

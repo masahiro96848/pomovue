@@ -1,6 +1,6 @@
 # テスト設計
 
-**更新日**: 2026-04-21
+**更新日**: 2026-04-24
 
 ---
 
@@ -29,8 +29,7 @@
 |---------|-----------|-------|--------|
 | `lib/` ユーティリティ | ユニットテスト | Vitest | **最高** |
 | `schemas/` バリデーション | ユニットテスト | Vitest + Zod | **最高** |
-| `repositories/` データアクセス | 統合テスト（テスト用 DB） | Vitest + Prisma | **高** |
-| `services/` ビジネスロジック | ユニットテスト（Repository モック） | Vitest | **高** |
+| `app/api/*/_logic/` ビジネスロジック | ユニットテスト | Vitest | **高** |
 | `app/api/` API Routes | 統合テスト | Vitest + fetch | **高** |
 | `features/` フック | ユニットテスト（MSW で API モック） | Vitest + MSW + Testing Library | **高** |
 | `features/` フォーム・UI | コンポーネントテスト | Testing Library + user-event | **中** |
@@ -43,8 +42,7 @@
 |------|--------------|------|
 | `lib/` | **90%以上** | 純粋関数で書きやすく全体に影響する |
 | `schemas/` | **90%以上** | バリデーションの正確性は重要 |
-| `services/` | **80%以上** | ビジネスロジックの中心 |
-| `repositories/` | **70%以上** | データアクセスの正確性 |
+| `app/api/*/_logic/` | **80%以上** | API Route から切り出したロジックの中心 |
 | `features/` フック | **80%以上** | API と UI の橋渡しでバグが出やすい |
 | `features/` UI | **60%以上** | フォーム・インタラクションの確認 |
 | `components/` | **50%以上** | 条件分岐がある共有コンポーネント |
@@ -101,16 +99,31 @@ src/
 │   └── errors.test.ts
 │
 ├── schemas/
+│   ├── auth.ts
+│   ├── auth.test.ts
 │   ├── task.ts
-│   └── task.test.ts
+│   ├── task.test.ts
+│   ├── settings.ts
+│   ├── settings.test.ts
+│   ├── goal.ts
+│   ├── goal.test.ts
+│   ├── time-entry.ts
+│   ├── time-entry.test.ts
+│   ├── weekly-review.ts
+│   └── weekly-review.test.ts
 │
-├── services/
-│   ├── task-service.ts
-│   └── task-service.test.ts
-│
-├── repositories/
-│   ├── task-repository.ts
-│   └── task-repository.test.ts
+├── app/api/v1/
+│   ├── auth/
+│   │   ├── _logic/                 # API Route 固有のロジック
+│   │   │   └── auth-service.ts
+│   │   ├── login/route.ts
+│   │   ├── signup/route.ts
+│   │   └── logout/route.ts
+│   └── tasks/
+│       ├── _logic/                 # 複雑なロジックがあるときだけ作る
+│       │   ├── build-task-filters.ts
+│       │   └── build-task-filters.test.ts
+│       └── route.ts
 │
 └── features/
     └── auth/
@@ -121,6 +134,18 @@ src/
             ├── LoginForm.tsx
             └── LoginForm.test.tsx
 ```
+
+### `_logic/` ディレクトリの役割
+
+API Route（`route.ts`）から **テスト可能なロジックを切り出す場所**。
+
+| 置く対象 | 例 |
+|---------|-----|
+| データ変換・整形 | API レスポンスの加工、フィルタ条件の構築 |
+| 外部サービスの操作 | Supabase Auth の呼び出しをまとめた関数 |
+| 複雑な条件分岐 | 権限チェック、ステータス遷移の判定 |
+
+**作らないケース**: route.ts が「認証 → schema.parse → Prisma CRUD → レスポンス」だけで完結する場合は `_logic/` 不要。
 
 ### テストファイルの命名規則
 
@@ -137,68 +162,220 @@ src/
 ### 基本パターン
 
 ```ts
-describe("TaskService", () => {
+describe("createTaskSchema", () => {
   // 正常系
-  it("タスクを作成して返す", async () => { ... });
+  it("正常な入力を受け付ける", () => { ... });
 
   // 異常系
-  it("タイトルが空の場合にバリデーションエラーを返す", async () => { ... });
+  it("タイトルが空の場合にエラーを返す", () => { ... });
 
   // 境界値
-  it("タイトルが100文字の場合に正常に作成できる", async () => { ... });
+  it("タイトルが200文字の場合に正常に受け付ける", () => { ... });
 });
 ```
 
 ### describe / it の命名規則
 
 ```ts
-// describe: テスト対象の関数名・コンポーネント名
-describe("createTask", () => {
+// describe: テスト対象のスキーマ名・関数名・コンポーネント名
+describe("createTaskSchema", () => {
   // it: 「〜すると〜になる」「〜のとき〜を返す」形式（日本語）
-  it("正常な入力でタスクを作成する", async () => { ... });
-  it("タイトルが空の場合にエラーを返す", async () => { ... });
+  it("正常な入力を受け付ける", () => { ... });
+  it("タイトルが空の場合にエラーを返す", () => { ... });
 });
 ```
 
 ### レイヤー別テストパターン
 
-#### ユーティリティ / スキーマ（純粋関数）
+#### スキーマ（バリデーション）
 
 ```ts
-import { createTimeEntrySchema } from "@/schemas/time-entry";
+import { createTaskSchema } from "@schemas/task";
 
-describe("createTimeEntrySchema", () => {
+const validInput = {
+  goalId: "550e8400-e29b-41d4-a716-446655440000",
+  title: "テストタスク",
+};
+
+describe("createTaskSchema", () => {
   it("正常な入力を受け付ける", () => {
-    const result = createTimeEntrySchema.safeParse(validInput);
+    const result = createTaskSchema.safeParse(validInput);
     expect(result.success).toBe(true);
   });
 
-  it("durationMinutes が 0 の場合にエラーを返す", () => {
-    const result = createTimeEntrySchema.safeParse({ ...validInput, durationMinutes: 0 });
+  it("タイトルが空の場合にエラーを返す", () => {
+    const result = createTaskSchema.safeParse({ ...validInput, title: "" });
+    expect(result.success).toBe(false);
+  });
+
+  it("タイトルが200文字の場合に正常に受け付ける", () => {
+    const result = createTaskSchema.safeParse({ ...validInput, title: "あ".repeat(200) });
+    expect(result.success).toBe(true);
+  });
+
+  it("タイトルが201文字の場合にエラーを返す", () => {
+    const result = createTaskSchema.safeParse({ ...validInput, title: "あ".repeat(201) });
     expect(result.success).toBe(false);
   });
 });
 ```
 
-#### Service 層（Repository モック）
+#### スキーマ（refine を含むバリデーション）
+
+`.refine()` はフィールド間の依存関係を持つため、壊れやすい。必ずテストする。
 
 ```ts
-import { vi } from "vitest";
+import { signupSchema } from "@schemas/auth";
 
-describe("TaskService", () => {
-  const mockRepo = {
-    findByUserId: vi.fn(),
-    create: vi.fn(),
-  };
+const validInput = {
+  email: "test@example.com",
+  password: "password123",
+  passwordConfirmation: "password123",
+};
 
-  it("ユーザーのタスク一覧を返す", async () => {
-    mockRepo.findByUserId.mockResolvedValue([{ id: "1", title: "テスト" }]);
-    const service = new TaskService(mockRepo);
-    const tasks = await service.getTasksByUser("user-1");
-    expect(tasks).toHaveLength(1);
+describe("signupSchema", () => {
+  it("正常な入力を受け付ける", () => {
+    const result = signupSchema.safeParse(validInput);
+    expect(result.success).toBe(true);
+  });
+
+  it("パスワードと確認が不一致の場合にエラーを返す", () => {
+    const result = signupSchema.safeParse({
+      ...validInput,
+      passwordConfirmation: "different",
+    });
+    expect(result.success).toBe(false);
   });
 });
 ```
+
+#### ユーティリティ（純粋関数）
+
+```ts
+import { cn } from "@lib/utils";
+
+describe("cn", () => {
+  it("クラス名を結合する", () => {
+    expect(cn("text-sm", "font-bold")).toBe("text-sm font-bold");
+  });
+
+  it("Tailwind の競合クラスをマージする", () => {
+    expect(cn("px-2", "px-4")).toBe("px-4");
+  });
+
+  it("falsy な値を無視する", () => {
+    expect(cn("text-sm", false && "hidden", null, undefined)).toBe("text-sm");
+  });
+});
+```
+
+#### lib（AppError クラス）
+
+```ts
+import { AppError } from "@lib/errors";
+
+describe("AppError", () => {
+  it("code から適切な HTTP ステータスを設定する", () => {
+    const error = new AppError("not_found", "見つかりません");
+    expect(error.status).toBe(404);
+    expect(error.code).toBe("not_found");
+    expect(error.message).toBe("見つかりません");
+  });
+
+  it("status を明示的に上書きできる", () => {
+    const error = new AppError("bad_request", "エラー", 418);
+    expect(error.status).toBe(418);
+  });
+});
+```
+
+#### API Route（Route Handler テスト）
+
+Route Handler 関数を直接 import し、`Request` を渡して `Response` を検証する。Supabase / Prisma は `vi.mock()` でモックする。
+
+**フック・コンポーネントでは msw を使うが、API Route は `vi.mock()` を使う。** サーバーサイドで直接 import しているため msw は使えない。
+
+```ts
+import { GET, PATCH } from "./route";
+import { createClient } from "@lib/supabase/server";
+import { prisma } from "@lib/prisma";
+
+vi.mock("@lib/supabase/server", () => ({
+  createClient: vi.fn(),
+}));
+
+vi.mock("@lib/prisma", () => ({
+  prisma: {
+    user: { findUnique: vi.fn(), update: vi.fn() },
+  },
+}));
+
+// 認証モックヘルパー
+function mockAuth(user: { id: string; email: string } | null) {
+  const mockSupabase = {
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user } }),
+      updateUser: vi.fn().mockResolvedValue({ error: null }),
+    },
+  };
+  vi.mocked(createClient).mockResolvedValue(mockSupabase as any);
+  return mockSupabase;
+}
+
+describe("GET /api/v1/settings/profile", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("認証済みユーザーのプロフィールを返す", async () => {
+    mockAuth({ id: "user-1", email: "test@example.com" });
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-1", email: "test@example.com", name: "テスト太郎",
+      timezone: "Asia/Tokyo", createdAt: new Date("2026-01-01"),
+    } as any);
+
+    const res = await GET();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.data.name).toBe("テスト太郎");
+  });
+
+  it("未認証の場合 401 を返す", async () => {
+    mockAuth(null);
+    const res = await GET();
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("PATCH /api/v1/settings/profile", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("バリデーションエラーの場合 422 を返す", async () => {
+    mockAuth({ id: "user-1", email: "test@example.com" });
+
+    const req = new Request("http://localhost/api/v1/settings/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ name: "" }),
+    });
+    const res = await PATCH(req);
+
+    expect(res.status).toBe(422);
+  });
+});
+```
+
+**テストケースの基本パターン（API Route）:**
+
+| パターン | ステータス | 例 |
+|---------|----------|-----|
+| 正常系 | 200 / 201 | 認証済み + 有効なデータ |
+| 未認証 | 401 | Supabase getUser が null |
+| バリデーションエラー | 422 | Schema の safeParse 失敗 |
+| Not Found | 404 | DB にレコードが存在しない |
+| ビジネスロジックエラー | 400 | パスワード不一致など |
 
 #### フック（MSW + renderHook）
 
@@ -221,24 +398,148 @@ describe("useLogin", () => {
 });
 ```
 
-### アサーションの指針
+### アサーションリファレンス
 
 ```ts
-// ✅ 具体的な値で確認
-expect(result.current.tasks).toHaveLength(2);
-expect(result.current.error).toBe("データの取得に失敗しました");
+// 等価性
+expect(value).toBe(5);                    // 厳密等価（===）プリミティブ向き
+expect(obj).toEqual({ a: 1 });            // 深い等価性。オブジェクト・配列向き
 
-// ✅ DOM の存在確認
+// 真偽値
+expect(value).toBeTruthy();
+expect(value).toBeFalsy();
+expect(value).toBeNull();
+expect(value).toBeUndefined();
+
+// 数値
+expect(n).toBeGreaterThan(10);
+expect(n).toBeLessThanOrEqual(5);
+
+// 配列・文字列
+expect(arr).toContain("item");
+expect(arr).toHaveLength(3);
+expect(str).toMatch(/pattern/);
+
+// 例外
+expect(() => fn()).toThrow();
+expect(() => fn()).toThrow("Error message");
+
+// DOM（@testing-library/jest-dom）
 expect(screen.getByText("ログイン")).toBeInTheDocument();
 expect(screen.queryByText("エラー")).not.toBeInTheDocument();
+```
 
-// ❌ スナップショットは使わない
-// ❌ 実装の内部状態を直接確認しない
+**使い分けの基準:**
+- プリミティブ値 → `toBe()`
+- オブジェクト・配列の中身を比較 → `toEqual()`
+- Zod の safeParse 結果 → `expect(result.success).toBe(true)` / `toBe(false)`
+- エラーが投げられるか → `toThrow()`
+
+```ts
+// NG: スナップショットは使わない
+// NG: 実装の内部状態を直接確認しない
+```
+
+### テストのフィルタリング
+
+開発中に特定のテストだけ実行したいとき:
+
+```ts
+// このテストだけ実行
+it.only("デバッグ中のテスト", () => { ... });
+
+// テストを一時的にスキップ
+it.skip("後で修正する", () => { ... });
+
+// describe でも使用可能
+describe.only("このグループだけ実行", () => { ... });
+describe.skip("一時的にスキップ", () => { ... });
+```
+
+**注意: `it.only` / `describe.only` をコミットしない。** PR レビューで見落とすと他のテストが実行されなくなる。
+
+---
+
+## 6. モッキング
+
+### 使い分け
+
+| 手法 | 用途 | 本プロジェクトでの使用場面 |
+|------|------|------------------------|
+| `vi.fn()` | 単一関数のモック | `_logic/` の依存関数をモック |
+| `vi.spyOn()` | 既存関数を監視（元の実装は動く） | 関数の呼び出し回数・引数を確認したいとき |
+| `vi.mock()` | モジュール全体を差し替え | **原則使わない**（実装依存になる） |
+| **msw** | HTTP レイヤーでの API モック | フック・コンポーネントテスト |
+
+### vi.fn() — 関数モック
+
+```ts
+const mockFn = vi.fn();
+
+mockFn("hello");
+mockFn("world");
+
+expect(mockFn).toHaveBeenCalledTimes(2);
+expect(mockFn).toHaveBeenNthCalledWith(1, "hello");
+
+// 戻り値の設定
+const mockGet = vi.fn().mockReturnValue("mocked");
+const mockFetch = vi.fn().mockResolvedValue({ data: "ok" });
+```
+
+### vi.spyOn() — 関数の監視
+
+元の関数を実行しつつ、呼び出しを記録する。
+
+```ts
+import * as utils from "@lib/utils";
+
+const spy = vi.spyOn(utils, "cn");
+
+cn("text-sm", "font-bold");
+
+expect(spy).toHaveBeenCalledWith("text-sm", "font-bold");
+```
+
+### モックのクリア
+
+テスト間の汚染を防ぐため、`beforeEach` / `afterEach` でクリアする。
+
+```ts
+beforeEach(() => {
+  vi.clearAllMocks();   // 呼び出し履歴をリセット（実装はそのまま）
+});
+
+afterEach(() => {
+  vi.restoreAllMocks(); // spyOn で上書きした実装を元に戻す
+});
+```
+
+| メソッド | 効果 |
+|---------|------|
+| `vi.clearAllMocks()` | 呼び出し履歴・戻り値をリセット |
+| `vi.resetAllMocks()` | clearAll + mockImplementation もリセット |
+| `vi.restoreAllMocks()` | resetAll + spyOn の元実装を復元 |
+
+### msw との使い分け
+
+```ts
+// NG: vi.mock で API クライアントを差し替え（実装に依存する）
+vi.mock("@features/auth/api", () => ({
+  login: vi.fn().mockResolvedValue({ id: "1" }),
+}));
+
+// OK: msw で HTTP レイヤーをモック（実装に依存しない）
+server.use(
+  http.post("/api/v1/auth/login", () =>
+    HttpResponse.json({ data: { id: "1" } }),
+  ),
+);
 ```
 
 ---
 
-## 6. フィクスチャの管理
+## 7. フィクスチャの管理
 
 テスト用のダミーデータは `src/test/fixture/` で一元管理する。
 
@@ -259,19 +560,19 @@ export const mockTaskApiResponse = {
 
 ---
 
-## 7. msw グローバルハンドラー
+## 8. msw グローバルハンドラー
 
 `src/test/mock/handlers.ts` には全テスト共通のモックだけを置く。ドメイン固有の API は各テストで `server.use()` で設定する。
 
 ```ts
-// ✅ グローバルハンドラー: 認証 API など
+// グローバルハンドラー: 認証 API など
 export const handlers = [
   http.get("/api/auth/me", () =>
     HttpResponse.json({ user: { id: "1", email: "test@example.com" } }),
   ),
 ];
 
-// ✅ 各テストで上書き
+// 各テストで上書き
 server.use(
   http.get("/api/tasks", () => HttpResponse.json(mockTaskApiResponse)),
 );
@@ -279,13 +580,16 @@ server.use(
 
 ---
 
-## 8. 運用ルール
+## 9. 運用ルール
 
 ### テストを書くタイミング
 
 | シナリオ | テストを書くか |
 |----------|--------------|
-| 新しいフック・サービスを追加する | **必ず書く**（正常系・異常系） |
+| 新しいスキーマを追加する | **必ず書く**（正常系・異常系） |
+| `lib/` にユーティリティを追加する | **必ず書く**（正常系・異常系） |
+| `_logic/` にロジックを切り出す | **必ず書く**（正常系・異常系） |
+| 新しいフックを追加する | **必ず書く**（正常系・異常系） |
 | 既存ロジックをリファクタリングする | **書いてから移動する** |
 | フォーム・インタラクションのある UI を追加する | **書く** |
 | 表示専用コンポーネントを追加する | **任意** |
@@ -302,7 +606,7 @@ server.use(
 
 ---
 
-## 9. テスト実行コマンド
+## 10. テスト実行コマンド
 
 ```bash
 npm run test          # ウォッチモード（開発中）
@@ -313,10 +617,38 @@ npm run coverage      # カバレッジレポート生成
 
 ---
 
-## 10. 今後の拡張予定
+## 11. Coverage 設定
+
+### vitest.config.ts での閾値設定（次フェーズで導入予定）
+
+```ts
+export default defineConfig({
+  test: {
+    // ...既存設定
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html"],
+      include: ["src/lib/**", "src/schemas/**"],
+      exclude: ["src/test/**", "**/*.d.ts"],
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        branches: 70,
+      },
+    },
+  },
+});
+```
+
+現時点ではカバレッジ閾値を設定しない。テストが十分揃った段階で導入する。
+
+---
+
+## 12. 今後の拡張予定
 
 | フェーズ | 内容 |
 |----------|------|
-| **現在** | ユーティリティ・スキーマ・サービスのユニットテスト |
+| **現在** | スキーマ・ユーティリティのユニットテスト |
 | **次フェーズ** | CI カバレッジ閾値の設定（lib: 90% / schemas: 90%） |
 | **将来** | Playwright による E2E テスト（ログイン・重要ユーザーフロー） |
+

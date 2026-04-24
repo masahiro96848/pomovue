@@ -1,3 +1,5 @@
+import { API_ROUTES } from "@constants/api-routes";
+
 type ApiErrorResponse = {
   error: {
     code: string;
@@ -25,7 +27,7 @@ export type LoginInput = {
 };
 
 export const signup = async (input: SignupInput) => {
-  const response = await fetch("/api/v1/auth/signup", {
+  const response = await fetch(API_ROUTES.auth.signup, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -34,7 +36,7 @@ export const signup = async (input: SignupInput) => {
 };
 
 export const login = async (input: LoginInput) => {
-  const response = await fetch("/api/v1/auth/login", {
+  const response = await fetch(API_ROUTES.auth.login, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -43,7 +45,7 @@ export const login = async (input: LoginInput) => {
 };
 
 export const logout = async () => {
-  const response = await fetch("/api/v1/auth/logout", {
+  const response = await fetch(API_ROUTES.auth.logout, {
     method: "POST",
   });
   return handleResponse<{ message: string }>(response);
