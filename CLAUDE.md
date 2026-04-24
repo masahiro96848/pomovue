@@ -84,10 +84,11 @@ Issue は https://github.com/masahiro96848/pomovue/issues で管理する。
 ```
 src/
 ├── app/                  # Next.js App Router（ルーティング）
-│   ├── (auth)/           # 認証不要ページ（login, signup）
-│   ├── (app)/            # 認証必須ページ（dashboard, focus, calendar 等）
+│   ├── (public)/         # 認証不要ページ（LP, login, signup）
+│   ├── (private)/        # 認証必須ページ（dashboard, goals, settings 等）
 │   ├── api/              # API Routes（バックエンド）
 │   └── layout.tsx
+├── styles/               # グローバル CSS
 ├── components/           # 共通コンポーネント
 │   ├── ui/               # shadcn/ui ベースの基礎コンポーネント
 │   └── layouts/          # レイアウトコンポーネント

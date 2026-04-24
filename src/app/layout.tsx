@@ -2,7 +2,7 @@ import { Plus_Jakarta_Sans, M_PLUS_Rounded_1c } from "next/font/google";
 import { Toaster } from "sonner";
 
 import type { Metadata } from "next";
-import "./globals.css";
+import "@/styles/globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta-sans",

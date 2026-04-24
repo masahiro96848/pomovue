@@ -40,7 +40,7 @@ src/
 │   │   ├── login/page.tsx            #   LoginForm を呼ぶだけ
 │   │   ├── signup/page.tsx           #   SignupForm を呼ぶだけ
 │   │   └── layout.tsx                #   GuestOnly ガード
-│   ├── (app)/                        # 認証必須ページ
+│   ├── (private)/                     # 認証必須ページ
 │   │   ├── dashboard/page.tsx        #   DashboardPage を呼ぶだけ
 │   │   ├── focus/page.tsx
 │   │   ├── tasks/page.tsx
@@ -72,8 +72,10 @@ src/
 │   │   └── weekly-reviews/
 │   │       ├── route.ts
 │   │       └── [id]/route.ts
-│   ├── globals.css
 │   └── layout.tsx                    # ルートレイアウト（フォント, Toaster）
+│
+├── styles/
+│   └── globals.css                   # グローバル CSS（デザイントークン等）
 │
 ├── features/                         # ★ 機能単位で凝集
 │   ├── auth/
