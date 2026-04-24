@@ -1,6 +1,6 @@
 import { prisma } from "@lib/prisma";
 
-import { DELETE, PATCH } from "@/app/api/v1/goals/[id]/route";
+import { DELETE, GET, PATCH } from "@/app/api/v1/goals/[id]/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -35,6 +35,43 @@ const testGoal: Goal = {
 };
 
 const routeParams = { params: Promise.resolve({ id: "goal-1" }) };
+
+describe("GET /api/v1/goals/[id]", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("ゴール詳細を返す", async () => {
+    mockAuth({ id: "user-1", email: "test@example.com" });
+    vi.mocked(prisma.goal.findUnique).mockResolvedValue(testGoal);
+
+    const req = createRequest({ method: "GET", path: "/api/v1/goals/goal-1" });
+    const res = await GET(req, routeParams);
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.data.name).toBe("英語学習");
+  });
+
+  it("存在しないゴールの場合 404 を返す", async () => {
+    mockAuth({ id: "user-1", email: "test@example.com" });
+    vi.mocked(prisma.goal.findUnique).mockResolvedValue(null);
+
+    const req = createRequest({ method: "GET", path: "/api/v1/goals/goal-999" });
+    const res = await GET(req, { params: Promise.resolve({ id: "goal-999" }) });
+
+    expect(res.status).toBe(404);
+  });
+
+  it("未認証の場合 401 を返す", async () => {
+    mockAuth(null);
+
+    const req = createRequest({ method: "GET", path: "/api/v1/goals/goal-1" });
+    const res = await GET(req, routeParams);
+
+    expect(res.status).toBe(401);
+  });
+});
 
 describe("PATCH /api/v1/goals/[id]", () => {
   beforeEach(() => {

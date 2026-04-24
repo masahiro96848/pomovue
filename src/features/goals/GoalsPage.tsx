@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   PiCalendarDotsDuotone,
@@ -341,7 +342,10 @@ export function GoalsPage() {
 
               return (
                 <li key={goal.id}>
-                  <div className="group hover:bg-muted/40 flex items-center gap-4 px-4 py-4 transition-colors duration-150 sm:px-5">
+                  <Link
+                    href={`/goals/${goal.id}`}
+                    className="group hover:bg-muted/40 flex items-center gap-4 px-4 py-4 transition-colors duration-150 sm:px-5"
+                  >
                     {/* カラードット */}
                     <span
                       className="mt-1.5 size-2.5 shrink-0 self-start rounded-full"
@@ -400,7 +404,10 @@ export function GoalsPage() {
                     </div>
 
                     {/* アクションボタン */}
-                    <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                    <div
+                      className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                      onClick={(e) => e.preventDefault()}
+                    >
                       <button
                         onClick={() => handleEdit(goal)}
                         className="text-muted-foreground hover:text-foreground rounded-md p-1.5 transition-colors"
@@ -442,7 +449,7 @@ export function GoalsPage() {
                     </div>
 
                     <PiCaretRight className="text-muted-foreground/40 group-hover:text-foreground size-4 shrink-0 self-center transition-colors" />
-                  </div>
+                  </Link>
                 </li>
               );
             })}
