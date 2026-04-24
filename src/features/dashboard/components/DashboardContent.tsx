@@ -16,13 +16,20 @@ import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
 import { PomodoroTimer } from "@features/timer/components/PomodoroTimer";
 
-import { useAuth } from "@hooks/useAuth";
-
-import { getUserDisplayName } from "@lib/auth";
-
 import { DailyCalendarGrid } from "./DailyCalendarGrid";
 import { DashboardSkeleton } from "./DashboardSkeleton";
 import { DashboardTaskFormModal } from "./DashboardTaskFormModal";
+import {
+  DAY_LABELS_EN,
+  DAY_LABELS_JA,
+  DASHBOARD,
+  DEFAULT_GOAL_COLOR,
+  DRAG_SENSOR,
+  DROP_ID,
+  TASK_STATUS,
+  extractDateStr,
+  isWeekend,
+} from "../constants";
 import { fetchDashboardTasks } from "../fetchers/fetchDashboardTasks";
 import { moveTask } from "../fetchers/moveTask";
 import { useCalendarDragDrop } from "../hooks/useCalendarDragDrop";
@@ -33,23 +40,11 @@ import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import type { Goal } from "@features/goals/types";
 import type { CreateTaskInput } from "@schemas/task";
 
-const DAY_LABELS: Record<number, string> = {
-  0: "Sun",
-  1: "Mon",
-  2: "Tue",
-  3: "Wed",
-  4: "Thu",
-  5: "Fri",
-  6: "Sat",
-};
-
-const NUM_FUTURE_DAYS = 3;
-
 function getFutureDayColumns(todayStr: string) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  return Array.from({ length: NUM_FUTURE_DAYS }, (_, i) => {
+  return Array.from({ length: DASHBOARD.FUTURE_DAYS }, (_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + i + 1); // start from tomorrow
     const dateStr = toLocalDateString(d);
@@ -57,15 +52,13 @@ function getFutureDayColumns(todayStr: string) {
     return {
       dateStr,
       label: `${d.getMonth() + 1}/${d.getDate()}`,
-      dayLabel: DAY_LABELS[dayOfWeek] ?? "",
-      isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
+      dayLabel: DAY_LABELS_EN[dayOfWeek] ?? "",
+      isWeekend: isWeekend(dayOfWeek),
     };
   });
 }
 
 export const DashboardContent = () => {
-  const { user } = useAuth();
-
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,18 +103,18 @@ export const DashboardContent = () => {
   // Today's tasks: scheduled for today OR addedToTodayAt is today
   const allTodayTasks = useMemo(() => {
     return tasks.filter((t) => {
-      const isScheduledToday = t.scheduledDate?.slice(0, 10) === todayStr;
-      const isAddedToday = t.addedToTodayAt?.slice(0, 10) === todayStr;
+      const isScheduledToday = extractDateStr(t.scheduledDate) === todayStr;
+      const isAddedToday = extractDateStr(t.addedToTodayAt) === todayStr;
       return isScheduledToday || isAddedToday;
     });
   }, [tasks, todayStr]);
 
   const todayTodoTasks = useMemo(
-    () => allTodayTasks.filter((t) => t.status !== "done"),
+    () => allTodayTasks.filter((t) => t.status !== TASK_STATUS.DONE),
     [allTodayTasks],
   );
   const todayDoneTasks = useMemo(
-    () => allTodayTasks.filter((t) => t.status === "done"),
+    () => allTodayTasks.filter((t) => t.status === TASK_STATUS.DONE),
     [allTodayTasks],
   );
 
@@ -133,7 +126,7 @@ export const DashboardContent = () => {
     const dateSet = new Set(futureDays.map((d) => d.dateStr));
     const map = new Map<string, DashboardTask[]>();
     for (const t of tasks) {
-      const date = t.scheduledDate?.slice(0, 10);
+      const date = extractDateStr(t.scheduledDate);
       if (!date || !dateSet.has(date)) continue;
       if (todayTaskIds.has(t.id)) continue;
       const list = map.get(date) ?? [];
@@ -148,8 +141,8 @@ export const DashboardContent = () => {
       const task = tasks.find((t) => t.id === taskId);
       if (!task) return;
 
-      const isDone = task.status === "done";
-      const newStatus = isDone ? ("todo" as const) : ("done" as const);
+      const isDone = task.status === TASK_STATUS.DONE;
+      const newStatus = isDone ? TASK_STATUS.TODO : TASK_STATUS.DONE;
 
       setTasks((prev) =>
         prev.map((t) => {
@@ -198,10 +191,13 @@ export const DashboardContent = () => {
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 5 },
+      activationConstraint: { distance: DRAG_SENSOR.POINTER_DISTANCE },
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 5 },
+      activationConstraint: {
+        delay: DRAG_SENSOR.TOUCH_DELAY,
+        tolerance: DRAG_SENSOR.TOUCH_TOLERANCE,
+      },
     }),
   );
 
@@ -219,20 +215,20 @@ export const DashboardContent = () => {
     const overId = over.id as string;
 
     // Drop on Today column → set scheduledDate to today
-    if (overId === "col:today") {
+    if (overId === DROP_ID.TODAY) {
       handleDayDrop(taskId, todayStr);
       return;
     }
 
     // Drop on Done column → mark as done
-    if (overId === "col:done") {
+    if (overId === DROP_ID.DONE) {
       handleToggleTaskStatus(taskId);
       return;
     }
 
     // Drop on day column: id format = "day:{dateStr}"
-    if (overId.startsWith("day:")) {
-      const dateStr = overId.slice(4);
+    if (overId.startsWith(DROP_ID.dayPrefix)) {
+      const dateStr = overId.slice(DROP_ID.dayPrefix.length);
       handleDayDrop(taskId, dateStr);
     }
   }
@@ -245,7 +241,7 @@ export const DashboardContent = () => {
   }, [todayStr]);
 
   const todayDate = new Date();
-  const todayFormatted = `${DAY_LABELS[todayDate.getDay()] ?? ""}, ${todayDate.getMonth() + 1}/${todayDate.getDate()}`;
+  const todayFormatted = `${todayDate.getFullYear()}年${todayDate.getMonth() + 1}月${todayDate.getDate()}日（${DAY_LABELS_JA[todayDate.getDay()] ?? ""}）`;
 
   if (loading) {
     return <DashboardSkeleton />;
@@ -255,12 +251,7 @@ export const DashboardContent = () => {
     <div className="flex h-screen flex-col">
       {/* Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
-        <div>
-          <h1 className="text-2xl font-bold">{todayFormatted}</h1>
-          <p className="text-muted-foreground mt-1">
-            ようこそ、{getUserDisplayName(user)} さん
-          </p>
-        </div>
+        <h1 className="text-xl font-bold">{todayFormatted}</h1>
         <PomodoroTimer />
       </div>
 
@@ -283,7 +274,7 @@ export const DashboardContent = () => {
               className="bg-card w-48 rotate-2 rounded-md border px-2 py-1.5 shadow-lg"
               style={{
                 borderLeftWidth: "3px",
-                borderLeftColor: activeTask.goal?.color ?? "#94a3b8",
+                borderLeftColor: activeTask.goal?.color ?? DEFAULT_GOAL_COLOR,
               }}
             >
               <p className="text-foreground truncate text-xs font-medium">{activeTask.title}</p>

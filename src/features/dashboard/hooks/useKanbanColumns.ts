@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 
+import { extractDateStr } from "../constants";
+
 import type { DashboardTask, KanbanColumnId } from "../types";
 
 export type KanbanColumn = {
@@ -103,7 +105,7 @@ function assignColumn(
 
   // 3. scheduledDate → 該当する曜日カラム or 来週
   if (task.scheduledDate) {
-    const dateStr = task.scheduledDate.slice(0, 10);
+    const dateStr = extractDateStr(task.scheduledDate)!;
     const scheduled = new Date(dateStr + "T00:00:00");
 
     for (const [columnId, date] of weekDates) {

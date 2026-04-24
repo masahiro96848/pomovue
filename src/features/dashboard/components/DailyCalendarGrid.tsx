@@ -6,6 +6,8 @@ import { motion } from "framer-motion";
 
 import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
 
+import { DEFAULT_GOAL_COLOR, DROP_ID, TASK_STATUS, isSunday } from "../constants";
+
 import type { DashboardTask } from "../types";
 
 type FutureDay = {
@@ -42,8 +44,8 @@ function TaskCard({
     transform: CSS.Translate.toString(transform),
   };
 
-  const isDone = task.status === "done";
-  const goalColor = task.goal?.color ?? "#94a3b8";
+  const isDone = task.status === TASK_STATUS.DONE;
+  const goalColor = task.goal?.color ?? DEFAULT_GOAL_COLOR;
   const hasGoal = !!task.goal;
 
   if (isDragging) {
@@ -207,15 +209,19 @@ function ColumnHeader({
         >
           {label}
         </h3>
-        <span
-          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-            variant === "today" || variant === "done"
-              ? "bg-white/25 text-white"
-              : "text-muted-foreground bg-muted"
-          }`}
-        >
-          {count}
-        </span>
+        {count > 0 && (
+          <span
+            className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold ${
+              variant === "today"
+                ? "bg-white/90 text-orange-600"
+                : variant === "done"
+                  ? "bg-white/90 text-emerald-600"
+                  : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {count}
+          </span>
+        )}
       </div>
       {onAdd && (
         <button
@@ -291,7 +297,7 @@ export function DailyCalendarGrid({
       {/* Today column */}
       <div className="border-border/50 flex min-w-0 flex-1 flex-col border-r bg-orange-50/40">
         <ColumnHeader label="Today" count={todayTasks.length} variant="today" onAdd={onAddTask} />
-        <DroppableColumn id="col:today">
+        <DroppableColumn id={DROP_ID.TODAY}>
           {todayTasks.length === 0 ? (
             <EmptyState message="タスクをドラッグ" />
           ) : (
@@ -310,7 +316,7 @@ export function DailyCalendarGrid({
       {/* Done column */}
       <div className="border-border/50 flex min-w-0 flex-1 flex-col border-r bg-emerald-50/20">
         <ColumnHeader label="Done" count={doneTasks.length} variant="done" />
-        <DroppableColumn id="col:done">
+        <DroppableColumn id={DROP_ID.DONE}>
           {doneTasks.length === 0 ? (
             <EmptyState message="完了タスクなし" />
           ) : (
@@ -340,7 +346,7 @@ export function DailyCalendarGrid({
               <span
                 className={`text-sm font-medium ${
                   day.isWeekend
-                    ? day.dayLabel === "Sun"
+                    ? isSunday(day.dayLabel)
                       ? "text-red-500"
                       : "text-blue-500"
                     : "text-muted-foreground"
@@ -349,11 +355,13 @@ export function DailyCalendarGrid({
                 {day.dayLabel}
               </span>
               <span className="text-foreground ml-1 text-sm font-medium">{day.label}</span>
-              <span className="text-muted-foreground bg-muted ml-1.5 rounded-full px-2 py-0.5 text-xs font-bold">
-                {tasks.length}
-              </span>
+              {tasks.length > 0 && (
+                <span className="bg-muted text-muted-foreground ml-1.5 min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold">
+                  {tasks.length}
+                </span>
+              )}
             </div>
-            <DroppableColumn id={`day:${day.dateStr}`}>
+            <DroppableColumn id={`${DROP_ID.dayPrefix}${day.dateStr}`}>
               {tasks.length === 0 ? (
                 <EmptyState message="タスクなし" />
               ) : (

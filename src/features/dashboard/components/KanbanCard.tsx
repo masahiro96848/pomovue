@@ -6,6 +6,8 @@ import { motion } from "framer-motion";
 
 import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
 
+import { DEFAULT_GOAL_COLOR, TASK_STATUS } from "../constants";
+
 import type { DashboardTask } from "../types";
 
 type Props = {
@@ -20,7 +22,7 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
     id: task.id,
   });
 
-  const goalColor = task.goal?.color ?? "#94a3b8";
+  const goalColor = task.goal?.color ?? DEFAULT_GOAL_COLOR;
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -39,7 +41,7 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
     );
   }
 
-  const isDone = task.status === "done";
+  const isDone = task.status === TASK_STATUS.DONE;
 
   const hasGoal = !!task.goal;
 

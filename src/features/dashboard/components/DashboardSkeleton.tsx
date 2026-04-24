@@ -31,11 +31,7 @@ function ColumnSkeleton({
   cardCount: number;
 }) {
   const bg =
-    variant === "today"
-      ? "bg-orange-50/40"
-      : variant === "done"
-        ? "bg-emerald-50/20"
-        : "bg-white";
+    variant === "today" ? "bg-orange-50/40" : variant === "done" ? "bg-emerald-50/20" : "bg-white";
 
   return (
     <div className={`border-border/50 flex min-w-0 flex-1 flex-col border-r last:border-r-0 ${bg}`}>

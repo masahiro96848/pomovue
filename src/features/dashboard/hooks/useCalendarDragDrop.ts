@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
 
+import { TASK_STATUS } from "../constants";
 import { moveTask } from "../fetchers/moveTask";
 
 import type { DashboardTask } from "../types";
@@ -30,7 +31,7 @@ export function useCalendarDragDrop(
           scheduledStartTime: null,
           scheduledEndTime: null,
           addedToTodayAt: null,
-          status: "todo",
+          status: TASK_STATUS.TODO,
         });
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "スケジュールの変更に失敗しました");
