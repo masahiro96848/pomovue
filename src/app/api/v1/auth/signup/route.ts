@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { handleApiError, successResponse } from "@lib/api-response";
+import { signupUser } from "@lib/auth-server";
 
 import { signupSchema } from "@schemas/auth";
-
-import { signupUser } from "../_logic/auth-service";
 
 import type { NextRequest } from "next/server";
 

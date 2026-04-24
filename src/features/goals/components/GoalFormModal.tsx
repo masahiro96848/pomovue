@@ -1,0 +1,187 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
+
+import { Button } from "@components/ui/Button";
+import { Input } from "@components/ui/Input";
+import { Label } from "@components/ui/Label";
+import { Modal } from "@components/ui/Modal";
+
+import { cn } from "@lib/utils";
+
+import { createGoalSchema, goalStatusSchema } from "@schemas/goal";
+
+import type { Goal } from "../types";
+import type { CreateGoalInput } from "@schemas/goal";
+
+type GoalFormValues = {
+  name: string;
+  description?: string | undefined;
+  color?: string | undefined;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  status?: string | undefined;
+};
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (data: GoalFormValues) => Promise<void>;
+  goal?: Goal | null;
+};
+
+const COLORS = [
+  { value: "#3b82f6", label: "Blue" },
+  { value: "#10b981", label: "Green" },
+  { value: "#f59e0b", label: "Yellow" },
+  { value: "#8b5cf6", label: "Purple" },
+  { value: "#ef4444", label: "Red" },
+  { value: "#ec4899", label: "Pink" },
+  { value: "#f97316", label: "Orange" },
+  { value: "#6b7280", label: "Gray" },
+];
+
+const DEFAULT_COLOR = "#6b7280";
+
+export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
+  const isEdit = !!goal;
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateGoalInput>({
+    resolver: zodResolver(createGoalSchema),
+  });
+
+  const selectedColor = useWatch({ control, name: "color" });
+
+  useEffect(() => {
+    if (open) {
+      reset(
+        goal
+          ? {
+              name: goal.name,
+              description: goal.description ?? undefined,
+              color: goal.color ?? undefined,
+              startDate: goal.startDate ?? undefined,
+              endDate: goal.endDate ?? undefined,
+            }
+          : { name: "", description: undefined, color: DEFAULT_COLOR },
+      );
+    }
+  }, [open, goal, reset]);
+
+  const handleFormSubmit = async (data: CreateGoalInput) => {
+    if (isEdit && goal) {
+      await onSubmit({
+        ...data,
+        status: (document.getElementById("goal-status") as HTMLSelectElement | null)?.value,
+      });
+    } else {
+      await onSubmit(data);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={isEdit ? "ゴールを編集" : "ゴールを作成"}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+            キャンセル
+          </Button>
+          <Button type="submit" form="goal-form" disabled={isSubmitting}>
+            {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="goal-form"
+        onSubmit={handleSubmit(handleFormSubmit)}
+        className="flex flex-col gap-5"
+      >
+        {/* ゴール名 */}
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="goal-name">
+            ゴール名 <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="goal-name"
+            placeholder="例：仕事・個人・学習"
+            aria-invalid={!!errors.name}
+            {...register("name")}
+          />
+          {errors.name && <p className="text-destructive text-sm">{errors.name.message}</p>}
+        </div>
+
+        {/* 説明 */}
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="goal-description">説明（任意）</Label>
+          <textarea
+            id="goal-description"
+            rows={2}
+            placeholder="ゴールの概要を入力"
+            className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
+            {...register("description")}
+          />
+        </div>
+
+        {/* カラー */}
+        <div className="flex flex-col gap-2">
+          <Label>カラー</Label>
+          <div className="flex flex-wrap gap-2">
+            {COLORS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                title={c.label}
+                onClick={() => setValue("color", c.value, { shouldDirty: true })}
+                className={cn(
+                  "flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110",
+                  selectedColor === c.value && "ring-foreground scale-110 ring-2 ring-offset-2",
+                )}
+                style={{ backgroundColor: c.value }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* 期間 */}
+        <div className="flex flex-col gap-2">
+          <Label>期間（任意）</Label>
+          <div className="flex items-center gap-2">
+            <Input id="goal-start-date" type="date" className="w-40" {...register("startDate")} />
+            <span className="text-muted-foreground text-sm">〜</span>
+            <Input id="goal-end-date" type="date" className="w-40" {...register("endDate")} />
+          </div>
+        </div>
+
+        {isEdit && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="goal-status">ステータス</Label>
+            <select
+              id="goal-status"
+              defaultValue={goal?.status}
+              className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
+            >
+              {goalStatusSchema.options.map((s) => (
+                <option key={s} value={s}>
+                  {s === "active" ? "進行中" : s === "completed" ? "完了" : "アーカイブ"}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </form>
+    </Modal>
+  );
+}

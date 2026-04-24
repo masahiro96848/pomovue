@@ -34,7 +34,7 @@ Pomovue ではグローバルな状態管理ライブラリ（Redux / Zustand �
 
 ```ts
 // components/pages/Summary/list/hooks/useFetchSummary.ts
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { fetchSummary } from '@/api/summary'
 import type { Summary } from '@/models/summary'
 
@@ -56,25 +56,26 @@ export const useFetchSummary = (): UseFetchSummaryReturn => {
     isLoading: true,
     error: null,
   })
-  const [trigger, setTrigger] = useState<number>(0)
+  const [version, setVersion] = useState<number>(0)
 
-  const refresh = useCallback((): void => setTrigger((n) => n + 1), [])
+  const refresh = (): void => {
+    setState((prev) => ({ ...prev, isLoading: true }))
+    setVersion((n) => n + 1)
+  }
 
   useEffect(() => {
     let cancelled = false
 
-    const load = async (): Promise<void> => {
-      try {
-        const data = await fetchSummary()
+    fetchSummary()
+      .then((data) => {
         if (!cancelled) setState({ data, isLoading: false, error: null })
-      } catch {
+      })
+      .catch(() => {
         if (!cancelled) setState({ data: null, isLoading: false, error: 'データの取得に失敗しました' })
-      }
-    }
-    load()
+      })
 
     return () => { cancelled = true }
-  }, [trigger])
+  }, [version])
 
   return { ...state, refresh }
 }
@@ -238,7 +239,7 @@ useEffect は **React と外部システム（DOM / API / タイマー / subscri
 useEffect(() => {
   setState((prev) => ({ ...prev, isLoading: true }))
   fetchData().then((data) => setState({ data, isLoading: false }))
-}, [trigger])
+}, [version])
 ```
 
 **理由**: cascading render（連鎖的な再描画）を引き起こし、パフォーマンスを劣化させる。
@@ -262,7 +263,7 @@ useEffect(() => {
       if (!cancelled) setState({ data: null, isLoading: false, error: '取得に失敗しました' })
     })
   return () => { cancelled = true }
-}, [trigger])
+}, [version])
 ```
 
 #### （B）依存配列を省略 / 嘘をつく
@@ -326,9 +327,12 @@ type State = {
 export const useFetchData = (id: number) => {
   // isLoading の初期値を true にして effect 内の同期 setState を避ける
   const [state, setState] = useState<State>({ data: null, isLoading: true, error: null })
-  const [trigger, setTrigger] = useState(0)
+  const [version, setVersion] = useState(0)
 
-  const refresh = useCallback(() => setTrigger((n) => n + 1), [])
+  const refresh = () => {
+    setState((prev) => ({ ...prev, isLoading: true }))
+    setVersion((n) => n + 1)
+  }
 
   useEffect(() => {
     // StrictMode の二重実行や ID 切り替え時の競合を防ぐためにキャンセルフラグを置く
@@ -345,11 +349,82 @@ export const useFetchData = (id: number) => {
     return () => {
       cancelled = true
     }
-  }, [id, trigger]) // 参照する値は漏れなく依存配列へ
+  }, [id, version]) // 参照する値は漏れなく依存配列へ
 
   return { ...state, refresh }
 }
 ```
+
+#### ページコンポーネントでの CRUD + フィルタ + リフレッシュ
+
+カスタムフックに切り出すほどではないが、一覧取得 + CRUD + フィルタが必要なページコンポーネントでの推奨パターン。
+
+**ポイント:**
+- `isLoading` は `State` 型に含めて `useState` の初期値で `true` にし、effect 内の同期 `setState` をなくす
+- リフレッシュは `version` state をインクリメントして useEffect を再実行させる
+- `useCallback` や `useReducer` は使わず、シンプルに保つ
+
+```ts
+"use client"
+
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
+
+type GoalsState = {
+  data: Goal[]
+  isLoading: boolean
+}
+
+export function GoalsPage() {
+  const [state, setState] = useState<GoalsState>({ data: [], isLoading: true })
+  const [filter, setFilter] = useState<string>("all")
+  const [version, setVersion] = useState<number>(0)
+
+  // --- データ取得: useEffect + version パターン ---
+  useEffect(() => {
+    let cancelled = false
+    const status = filter === "all" ? undefined : filter
+    fetchGoals(status)
+      .then((data) => {
+        if (!cancelled) setState({ data, isLoading: false })
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setState({ data: [], isLoading: false })
+          toast.error("取得に失敗しました")
+        }
+      })
+    return () => { cancelled = true }
+  }, [filter, version])
+
+  // --- リフレッシュ: version をインクリメント ---
+  const reload = () => {
+    setState((prev) => ({ ...prev, isLoading: true }))
+    setVersion((v) => v + 1)
+  }
+
+  // --- CRUD ハンドラ: イベントハンドラ内で直接実行 ---
+  const handleDelete = async (id: string) => {
+    await deleteGoal(id)
+    toast.success("削除しました")
+    reload()  // ← 成功後にリフレッシュ
+  }
+
+  const handleCreate = async (data: CreateInput) => {
+    await createGoal(data)
+    toast.success("作成しました")
+    reload()
+  }
+}
+```
+
+**なぜこのパターンか:**
+
+| 問題 | 解決策 |
+|------|--------|
+| `setIsLoading(true)` を effect 内で呼ぶと lint エラー | State 型に含めて初期値 `true`。reload 時はイベントハンドラ内で `setState` |
+| `useCallback` + `loadGoals()` を effect 内で呼ぶと lint エラー | `version` state を依存配列に入れて effect を再トリガー |
+| `useReducer` は不要な複雑さ | `useState` + `version` で十分 |
 
 #### 最新値を安全に参照したいとき（ref パターン）
 
