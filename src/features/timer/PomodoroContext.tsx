@@ -41,6 +41,7 @@ export type PomodoroContextValue = {
   showCompletionModal: boolean;
   showInterruptionModal: boolean;
   interruptedMinutes: number;
+  todayPomodoroCount: number;
   startPomodoro: (task: PomodoroTask) => void;
   pausePomodoro: () => void;
   resumePomodoro: () => void;
@@ -51,6 +52,8 @@ export type PomodoroContextValue = {
   confirmInterruption: (saveEntry: boolean, reason: InterruptionReason | null) => void;
   dismissInterruptionModal: () => void;
   onSessionComplete: (callback: () => void) => () => void;
+  extendBreak: () => void;
+  shortenBreak: () => void;
 };
 
 const initialState: PomodoroState = {
@@ -119,6 +122,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, []);
+  const [todayPomodoroCount, setTodayPomodoroCount] = useState(0);
   const [showInterruptionModal, setShowInterruptionModal] = useState(false);
   const [interruptedMinutes, setInterruptedMinutes] = useState(0);
   const interruptionStateRef = useRef<{
@@ -260,6 +264,26 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     }));
   }, [state.status]);
 
+  const extendBreak = useCallback(() => {
+    if (state.status !== "short_break" && state.status !== "long_break") return;
+    const extension = 5 * 60;
+    setState((prev) => ({
+      ...prev,
+      timeRemaining: prev.timeRemaining + extension,
+      totalDuration: prev.totalDuration + extension,
+    }));
+  }, [state.status]);
+
+  const shortenBreak = useCallback(() => {
+    if (state.status !== "short_break" && state.status !== "long_break") return;
+    const reduction = 2 * 60;
+    setState((prev) => ({
+      ...prev,
+      timeRemaining: Math.max(60, prev.timeRemaining - reduction),
+      totalDuration: Math.max(60, prev.totalDuration - reduction),
+    }));
+  }, [state.status]);
+
   const stopPomodoro = useCallback(() => {
     if (state.status === "working") {
       const elapsedSeconds = state.totalDuration - state.timeRemaining;
@@ -361,6 +385,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       }
 
       setShowCompletionModal(false);
+      setTodayPomodoroCount((prev) => prev + 1);
 
       // Determine next break
       const isLongBreak = newCount >= SESSIONS_BEFORE_LONG_BREAK;
@@ -400,6 +425,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         showCompletionModal,
         showInterruptionModal,
         interruptedMinutes,
+        todayPomodoroCount,
         startPomodoro,
         pausePomodoro,
         resumePomodoro,
@@ -410,6 +436,8 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         confirmInterruption,
         dismissInterruptionModal,
         onSessionComplete,
+        extendBreak,
+        shortenBreak,
       }}
     >
       {children}

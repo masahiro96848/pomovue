@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
+import { BREAK_TIPS, LONG_BREAK_TIPS } from "../constants/break-tips";
 import { usePomodoro } from "../hooks/usePomodoro";
 
 function formatTime(seconds: number): string {
@@ -84,18 +86,56 @@ function CompactTimer() {
 }
 
 function ExpandedPanel({ onClose }: { onClose: () => void }) {
-  const { state, isPaused, pausePomodoro, resumePomodoro, stopPomodoro, skipBreak } = usePomodoro();
+  const {
+    state,
+    isPaused,
+    pausePomodoro,
+    resumePomodoro,
+    stopPomodoro,
+    skipBreak,
+    extendBreak,
+    shortenBreak,
+  } = usePomodoro();
   const isBreak = state.status === "short_break" || state.status === "long_break";
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
 
-  const statusEmoji = isBreak ? "☕" : isPaused ? "⏸️" : "🍅";
-  const statusText = isBreak
+  const breakTipRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (isBreak && breakTipRef.current) {
+      const tips = state.status === "long_break" ? LONG_BREAK_TIPS : BREAK_TIPS;
+      breakTipRef.current.textContent = tips[Math.floor(Math.random() * tips.length)] ?? "";
+    }
+  }, [isBreak, state.status]);
+
+  const isAlmostDone = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
+
+  const statusEmoji = isBreak
     ? state.status === "long_break"
-      ? "リフレッシュタイム"
-      : "ちょっと休憩"
+      ? "🎊"
+      : isAlmostDone
+        ? "⏰"
+        : "☕"
+    : isPaused
+      ? "⏸️"
+      : "🍅";
+
+  const statusText = isBreak
+    ? isAlmostDone
+      ? "もうすぐ作業再開です"
+      : state.status === "long_break"
+        ? "お疲れさま! 4セッション完了"
+        : "ちょっと休憩"
     : isPaused
       ? "止まっています"
       : "作業中...がんばれ!";
+
+  const handleSkipBreak = () => {
+    toast("休憩を取ることで次の集中力が上がります", {
+      icon: "💡",
+      duration: 3000,
+    });
+    skipBreak();
+  };
 
   return (
     <>
@@ -117,6 +157,11 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
           >
             {statusText}
           </p>
+          {isBreak && !isAlmostDone && (
+            <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+              💡 <span ref={breakTipRef} />
+            </p>
+          )}
         </div>
 
         {/* Circular timer */}
@@ -162,26 +207,42 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
         {/* Controls */}
         <div className="flex items-center justify-center gap-2">
           {isBreak ? (
-            <button
-              type="button"
-              onClick={skipBreak}
-              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <>
+              <button
+                type="button"
+                onClick={shortenBreak}
+                className="bg-muted hover:bg-muted/80 text-foreground rounded-xl px-3 py-2.5 text-xs font-bold whitespace-nowrap transition-colors"
               >
-                <polygon points="5 4 15 12 5 20 5 4" />
-                <line x1="19" y1="5" x2="19" y2="19" />
-              </svg>
-              スキップ
-            </button>
+                -2分
+              </button>
+              <button
+                type="button"
+                onClick={handleSkipBreak}
+                className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polygon points="5 4 15 12 5 20 5 4" />
+                  <line x1="19" y1="5" x2="19" y2="19" />
+                </svg>
+                スキップ
+              </button>
+              <button
+                type="button"
+                onClick={extendBreak}
+                className="bg-muted hover:bg-muted/80 text-foreground rounded-xl px-3 py-2.5 text-xs font-bold whitespace-nowrap transition-colors"
+              >
+                +5分
+              </button>
+            </>
           ) : isPaused ? (
             <button
               type="button"

@@ -1,7 +1,9 @@
 "use client";
 
+import confetti from "canvas-confetti";
 import { useEffect, useRef } from "react";
 
+import { BREAK_TIPS } from "../constants/break-tips";
 import { usePomodoro } from "../hooks/usePomodoro";
 
 const AUTO_CLOSE_SECONDS = 60;
@@ -15,19 +17,42 @@ const focusOptions: { value: FocusLevel; emoji: string; label: string; descripti
 ];
 
 export function PomodoroCompletionModal() {
-  const { state, showCompletionModal, completeSession, dismissCompletionModal } = usePomodoro();
+  const {
+    state,
+    showCompletionModal,
+    completeSession,
+    dismissCompletionModal,
+    todayPomodoroCount,
+  } = usePomodoro();
   const countdownRef = useRef(AUTO_CLOSE_SECONDS);
   const displayRef = useRef<HTMLSpanElement>(null);
+  const tipRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const confettiFiredRef = useRef(false);
 
   useEffect(() => {
     if (!showCompletionModal) {
       countdownRef.current = AUTO_CLOSE_SECONDS;
+      confettiFiredRef.current = false;
       if (timerRef.current) {
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
       return;
+    }
+
+    // Pick random tip and fire confetti on modal open
+    if (!confettiFiredRef.current) {
+      confettiFiredRef.current = true;
+      if (tipRef.current) {
+        tipRef.current.textContent =
+          BREAK_TIPS[Math.floor(Math.random() * BREAK_TIPS.length)] ?? "";
+      }
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 },
+      });
     }
 
     countdownRef.current = AUTO_CLOSE_SECONDS;
@@ -52,6 +77,9 @@ export function PomodoroCompletionModal() {
 
   if (!showCompletionModal) return null;
 
+  const displayCount = todayPomodoroCount + 1;
+  const streakCount = state.sessionCount + 1;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
@@ -67,8 +95,15 @@ export function PomodoroCompletionModal() {
           <span className="mb-2 inline-block text-5xl">🎉</span>
           <h2 className="text-xl font-bold drop-shadow-sm">ポモドーロ完了!</h2>
           <p className="mt-1 text-sm text-white/80">{state.taskTitle}</p>
-          <div className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
-            🍅 セッション {state.sessionCount + 1} 完了
+          <div className="mx-auto mt-3 flex items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
+              🍅 今日 {displayCount} 個目!
+            </span>
+            {streakCount >= 2 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
+                🔥 {streakCount}連続!
+              </span>
+            )}
           </div>
         </div>
 
@@ -96,8 +131,16 @@ export function PomodoroCompletionModal() {
             ))}
           </div>
 
+          {/* Break tip */}
+          <div className="bg-muted/50 mt-4 rounded-xl px-4 py-3 text-center">
+            <p className="text-muted-foreground text-xs">
+              ☕ 次の休憩では…
+              <span ref={tipRef} />
+            </p>
+          </div>
+
           {/* Auto-close countdown */}
-          <p className="text-muted-foreground mt-4 text-center text-xs">
+          <p className="text-muted-foreground mt-3 text-center text-xs">
             <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に「普通」で自動記録されます
           </p>
         </div>
