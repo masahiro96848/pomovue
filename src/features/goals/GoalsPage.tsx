@@ -5,8 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   PiCalendarDotsDuotone,
   PiCaretRight,
+  PiCheckCircleBold,
   PiFolderOpenDuotone,
+  PiPlayBold,
   PiPlusBold,
+  PiTargetDuotone,
 } from "react-icons/pi";
 import { toast } from "sonner";
 
@@ -56,69 +59,36 @@ function getEndDateUrgency(endDate: string): "overdue" | "soon" | "normal" {
 // --- ステータス設定 ---
 
 const STATUS_CONFIG: Record<GoalStatus, { label: string; text: string }> = {
-  active: { label: "進行中", text: "text-blue-600" },
-  completed: { label: "完了", text: "text-emerald-600" },
-  archived: { label: "アーカイブ", text: "text-amber-600" },
+  active: { label: "進行中", text: "text-primary" },
+  completed: { label: "完了", text: "text-muted-foreground" },
+  archived: { label: "アーカイブ", text: "text-muted-foreground/60" },
 };
 
 const FILTERS: {
   value: FilterStatus;
   label: string;
-  inactive: string;
-  active: string;
-  inactiveCount: string;
 }[] = [
-  {
-    value: "all",
-    label: "すべて",
-    inactive: "bg-slate-100 text-slate-600 hover:bg-slate-200",
-    active: "bg-slate-700 text-white",
-    inactiveCount: "text-slate-400",
-  },
-  {
-    value: "active",
-    label: "進行中",
-    inactive: "bg-blue-50 text-blue-700 hover:bg-blue-100",
-    active: "bg-blue-500 text-white",
-    inactiveCount: "text-blue-400",
-  },
-  {
-    value: "completed",
-    label: "完了",
-    inactive: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
-    active: "bg-emerald-500 text-white",
-    inactiveCount: "text-emerald-400",
-  },
-  {
-    value: "archived",
-    label: "アーカイブ",
-    inactive: "bg-amber-50 text-amber-700 hover:bg-amber-100",
-    active: "bg-amber-500 text-white",
-    inactiveCount: "text-amber-500/60",
-  },
+  { value: "all", label: "すべて" },
+  { value: "active", label: "進行中" },
+  { value: "completed", label: "完了" },
+  { value: "archived", label: "アーカイブ" },
 ];
 
 const STATS = [
   {
     key: "total" as const,
     label: "すべて",
-    wrapper: "bg-slate-50 border-slate-200",
-    labelColor: "text-slate-500",
-    valueColor: "text-slate-800",
+    icon: PiTargetDuotone,
   },
   {
     key: "active" as const,
     label: "進行中",
-    wrapper: "bg-blue-50 border-blue-200",
-    labelColor: "text-blue-600",
-    valueColor: "text-blue-800",
+    icon: PiPlayBold,
   },
   {
     key: "completed" as const,
     label: "完了",
-    wrapper: "bg-emerald-50 border-emerald-200",
-    labelColor: "text-emerald-600",
-    valueColor: "text-emerald-800",
+    icon: PiCheckCircleBold,
   },
 ];
 
@@ -246,25 +216,18 @@ export function GoalsPage() {
       <div className="flex flex-col gap-5">
         {/* 統計セクション */}
         <div className="grid grid-cols-3 gap-3">
-          {STATS.map(({ key, label, wrapper, labelColor, valueColor }) => (
+          {STATS.map(({ key, label, icon: Icon }) => (
             <div
               key={key}
-              className={cn(
-                "flex flex-col gap-1 rounded-xl border px-4 py-4 sm:px-5 sm:py-5",
-                wrapper,
-              )}
+              className="bg-card flex flex-col gap-1 rounded-xl border px-4 py-4 sm:px-5 sm:py-5"
             >
-              <span
-                className={cn("text-[11px] font-semibold tracking-[0.14em] uppercase", labelColor)}
-              >
-                {label}
-              </span>
-              <span
-                className={cn(
-                  "text-2xl leading-none font-bold tabular-nums sm:text-[28px]",
-                  valueColor,
-                )}
-              >
+              <div className="flex items-center gap-1.5">
+                <Icon className="text-primary size-3.5" />
+                <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+                  {label}
+                </span>
+              </div>
+              <span className="text-foreground text-2xl leading-none font-bold tabular-nums sm:text-[28px]">
                 {counts[key]}
               </span>
             </div>
@@ -290,7 +253,7 @@ export function GoalsPage() {
 
           {/* デスクトップ: pill タブ */}
           <div className="hidden flex-1 items-center gap-2 sm:flex">
-            {FILTERS.map(({ value, label, inactive, active, inactiveCount }) => {
+            {FILTERS.map(({ value, label }) => {
               const isActive = filterStatus === value;
               return (
                 <button
@@ -298,14 +261,16 @@ export function GoalsPage() {
                   onClick={() => setFilterStatus(value)}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-150",
-                    isActive ? active : inactive,
+                    isActive
+                      ? "bg-primary text-white"
+                      : "bg-muted text-muted-foreground hover:bg-muted/80",
                   )}
                 >
                   {label}
                   <span
                     className={cn(
                       "text-[11px] font-semibold tabular-nums",
-                      isActive ? "text-white/80" : inactiveCount,
+                      isActive ? "text-white/80" : "text-muted-foreground/60",
                     )}
                   >
                     {filterCounts[value]}
@@ -346,17 +311,13 @@ export function GoalsPage() {
                     href={`/goals/${goal.id}`}
                     className="group hover:bg-muted/40 flex items-center gap-4 px-4 py-4 transition-colors duration-150 sm:px-5"
                   >
-                    {/* カラードット */}
-                    <span
-                      className="mt-1.5 size-2.5 shrink-0 self-start rounded-full"
-                      style={{ backgroundColor: dotHex }}
-                      aria-hidden
-                    />
-
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       {/* 名前 + ステータス */}
                       <div className="flex items-center justify-between gap-3">
-                        <h3 className="text-foreground group-hover:text-primary min-w-0 truncate text-[15px] font-semibold transition-colors">
+                        <h3
+                          className="group-hover:text-primary min-w-0 truncate rounded px-2 py-0.5 text-[15px] font-semibold text-white transition-colors"
+                          style={{ backgroundColor: dotHex }}
+                        >
                           {goal.name}
                         </h3>
                         <span

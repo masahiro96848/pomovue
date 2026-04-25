@@ -61,7 +61,7 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
         compact ? "px-2 py-1.5" : "p-3"
       } ${!hasGoal ? "border-l-border/50 border-l-2" : ""} ${
         isDone
-          ? "bg-gradient-to-r from-emerald-50/60 to-emerald-50/20 shadow-sm hover:shadow-md dark:from-emerald-950/30 dark:to-emerald-950/10"
+          ? "from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/5 bg-gradient-to-r shadow-sm hover:shadow-md"
           : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md"
       }`}
     >
@@ -76,7 +76,7 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
             compact ? "mt-0 size-4" : "mt-0.5 size-5"
           } ${
             isDone
-              ? "border-emerald-500 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30 hover:bg-emerald-600"
+              ? "border-primary bg-primary shadow-primary/30 hover:bg-primary/90 text-white shadow-sm"
               : "border-muted-foreground/30 hover:border-primary hover:bg-primary/10 hover:shadow-sm"
           }`}
           aria-label={isDone ? "未完了に戻す" : "完了にする"}
@@ -101,15 +101,11 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
         </button>
         <div className="min-w-0 flex-1">
           {task.goal && !compact && (
-            <div className="mb-1 flex items-center gap-1.5">
+            <div className="mb-1">
               <span
-                className="inline-block size-2.5 flex-shrink-0 rounded-full shadow-sm"
-                style={{
-                  backgroundColor: goalColor,
-                  boxShadow: `0 0 6px ${goalColor}40`,
-                }}
-              />
-              <span className="text-muted-foreground truncate text-xs font-medium">
+                className="inline-block max-w-full truncate rounded px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                style={{ backgroundColor: goalColor }}
+              >
                 {task.goal.name}
               </span>
             </div>
@@ -128,9 +124,9 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
                 <span
                   className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-bold ${
                     task.priority === "high"
-                      ? "bg-red-500/15 text-red-600"
+                      ? "bg-destructive/15 text-destructive"
                       : task.priority === "medium"
-                        ? "bg-amber-500/15 text-amber-600"
+                        ? "bg-primary/15 text-primary"
                         : "bg-muted text-muted-foreground"
                   }`}
                 >
@@ -139,7 +135,7 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
               )}
               <span className="flex-1" />
               {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-                <span className="flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-xs font-bold text-orange-600">
+                <span className="bg-primary/10 text-primary flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-bold">
                   <span>&#x1F345;</span>
                   {task.estimatedPomodoros
                     ? `${task.pomodoroCount}/${task.estimatedPomodoros}`

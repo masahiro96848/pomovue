@@ -76,7 +76,7 @@ function TaskCard({
         !hasGoal ? "border-l-border/50 border-l-2" : ""
       } ${
         isDone
-          ? "bg-gradient-to-r from-emerald-50/60 to-emerald-50/20 shadow-sm"
+          ? "from-primary/10 to-primary/5 bg-gradient-to-r shadow-sm"
           : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md"
       }`}
     >
@@ -89,7 +89,7 @@ function TaskCard({
           }}
           className={`mt-0.5 flex size-4 flex-shrink-0 items-center justify-center rounded-full border-2 transition-all ${
             isDone
-              ? "border-emerald-500 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30"
+              ? "border-primary bg-primary shadow-primary/30 text-white shadow-sm"
               : "border-muted-foreground/30 hover:border-primary hover:bg-primary/10"
           }`}
           aria-label={isDone ? "未完了に戻す" : "完了にする"}
@@ -122,13 +122,16 @@ function TaskCard({
           </p>
           <div className="mt-1 flex items-center gap-1">
             {task.goal && (
-              <span className="text-muted-foreground max-w-[60px] truncate text-[10px]">
+              <span
+                className="max-w-[70px] truncate rounded px-1 py-0.5 text-[9px] font-semibold text-white"
+                style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
+              >
                 {task.goal.name}
               </span>
             )}
             <span className="flex-1" />
             {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-              <span className="flex items-center gap-0.5 rounded-md bg-orange-500/10 px-1 py-0.5 text-[10px] font-bold text-orange-600">
+              <span className="bg-primary/10 text-primary flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-bold">
                 <span>&#x1F345;</span>
                 {task.estimatedPomodoros
                   ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
@@ -167,9 +170,9 @@ function ColumnHeader({
     <div
       className={`flex items-center justify-between px-3 py-2.5 ${
         variant === "today"
-          ? "bg-gradient-to-r from-orange-500 to-amber-400 text-white"
+          ? "from-primary to-primary/80 bg-gradient-to-r text-white"
           : variant === "done"
-            ? "bg-gradient-to-r from-emerald-500 to-teal-400 text-white"
+            ? "from-primary/60 to-primary/40 bg-gradient-to-r text-white"
             : ""
       }`}
     >
@@ -213,9 +216,9 @@ function ColumnHeader({
           <span
             className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold ${
               variant === "today"
-                ? "bg-white/90 text-orange-600"
+                ? "text-primary bg-white/90"
                 : variant === "done"
-                  ? "bg-white/90 text-emerald-600"
+                  ? "text-primary bg-white/90"
                   : "bg-muted text-muted-foreground"
             }`}
           >
@@ -295,7 +298,7 @@ export function DailyCalendarGrid({
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden">
       {/* Today column */}
-      <div className="border-border/50 flex min-w-0 flex-1 flex-col border-r bg-orange-50/40">
+      <div className="border-border/50 bg-primary/5 flex min-w-0 flex-1 flex-col border-r">
         <ColumnHeader label="Today" count={todayTasks.length} variant="today" onAdd={onAddTask} />
         <DroppableColumn id={DROP_ID.TODAY}>
           {todayTasks.length === 0 ? (
@@ -314,7 +317,7 @@ export function DailyCalendarGrid({
       </div>
 
       {/* Done column */}
-      <div className="border-border/50 flex min-w-0 flex-1 flex-col border-r bg-emerald-50/20">
+      <div className="border-border/50 bg-primary/[0.03] flex min-w-0 flex-1 flex-col border-r">
         <ColumnHeader label="Done" count={doneTasks.length} variant="done" />
         <DroppableColumn id={DROP_ID.DONE}>
           {doneTasks.length === 0 ? (
@@ -339,7 +342,7 @@ export function DailyCalendarGrid({
           <div
             key={day.dateStr}
             className={`border-border/50 flex min-w-0 flex-1 flex-col border-r last:border-r-0 ${
-              day.isWeekend ? "bg-slate-50/60" : "bg-white"
+              day.isWeekend ? "bg-muted/40" : "bg-white"
             }`}
           >
             <div className="border-border/50 border-b py-2.5 text-center">
@@ -347,8 +350,8 @@ export function DailyCalendarGrid({
                 className={`text-sm font-medium ${
                   day.isWeekend
                     ? isSunday(day.dayLabel)
-                      ? "text-red-500"
-                      : "text-blue-500"
+                      ? "text-destructive"
+                      : "text-primary"
                     : "text-muted-foreground"
                 }`}
               >

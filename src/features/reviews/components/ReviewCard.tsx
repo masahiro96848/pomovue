@@ -37,7 +37,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
               {startStr} 〜 {endStr}
             </h3>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 tabular-nums">
+              <span className="bg-primary/15 text-primary inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums">
                 x{review.pomodoroCount}
               </span>
               <span className="text-muted-foreground text-xs tabular-nums">
@@ -51,9 +51,9 @@ export function ReviewCard({ review }: ReviewCardProps) {
                 className={cn(
                   "text-[11px] font-medium tabular-nums",
                   diff > 0
-                    ? "text-emerald-600"
+                    ? "text-primary"
                     : diff < 0
-                      ? "text-red-500"
+                      ? "text-destructive"
                       : "text-muted-foreground",
                 )}
               >

@@ -31,16 +31,16 @@ function ColumnSkeleton({
   cardCount: number;
 }) {
   const bg =
-    variant === "today" ? "bg-orange-50/40" : variant === "done" ? "bg-emerald-50/20" : "bg-white";
+    variant === "today" ? "bg-primary/5" : variant === "done" ? "bg-primary/[0.03]" : "bg-white";
 
   return (
     <div className={`border-border/50 flex min-w-0 flex-1 flex-col border-r last:border-r-0 ${bg}`}>
       <div
         className={`px-3 py-2.5 ${
           variant === "today"
-            ? "bg-gradient-to-r from-orange-500 to-amber-400"
+            ? "from-primary to-primary/80 bg-gradient-to-r"
             : variant === "done"
-              ? "bg-gradient-to-r from-emerald-500 to-teal-400"
+              ? "from-primary/60 to-primary/40 bg-gradient-to-r"
               : "border-border/50 border-b"
         }`}
       >

@@ -124,12 +124,11 @@ export function KanbanBoard({
               <span className="border-muted-foreground/40 mt-0.5 flex size-4 flex-shrink-0 items-center justify-center rounded-full border" />
               <div className="min-w-0 flex-1">
                 {activeTask.goal && (
-                  <div className="mb-1 flex items-center gap-1.5">
+                  <div className="mb-1">
                     <span
-                      className="inline-block size-2 flex-shrink-0 rounded-full"
+                      className="inline-block max-w-full truncate rounded px-1.5 py-0.5 text-[10px] font-semibold text-white"
                       style={{ backgroundColor: activeTask.goal.color ?? "#94a3b8" }}
-                    />
-                    <span className="text-muted-foreground truncate text-xs">
+                    >
                       {activeTask.goal.name}
                     </span>
                   </div>
@@ -143,7 +142,7 @@ export function KanbanBoard({
                       activeTask.priority === "high"
                         ? "bg-destructive/10 text-destructive"
                         : activeTask.priority === "medium"
-                          ? "bg-amber-500/10 text-amber-600"
+                          ? "bg-primary/15 text-primary"
                           : "bg-muted text-muted-foreground"
                     }`}
                   >

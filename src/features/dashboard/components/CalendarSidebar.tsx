@@ -47,12 +47,14 @@ function SidebarTaskCard({
       onClick={() => onEdit(task)}
       className="bg-card hover:bg-muted/50 border-border cursor-grab rounded-md border p-2 text-left transition-colors active:cursor-grabbing"
     >
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-col gap-1">
         {task.goal && (
           <span
-            className="inline-block size-2 flex-shrink-0 rounded-full"
+            className="inline-block max-w-full truncate rounded px-1 py-0.5 text-[10px] font-semibold text-white"
             style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
-          />
+          >
+            {task.goal.name}
+          </span>
         )}
         <span className="text-foreground truncate text-xs font-medium">{task.title}</span>
       </div>
@@ -62,7 +64,7 @@ function SidebarTaskCard({
             task.priority === "high"
               ? "bg-destructive/10 text-destructive"
               : task.priority === "medium"
-                ? "bg-amber-500/10 text-amber-600"
+                ? "bg-primary/15 text-primary"
                 : "bg-muted text-muted-foreground"
           }`}
         >
@@ -86,9 +88,9 @@ export function CalendarSidebar({ todayTasks, unscheduledTasks, onEditTask }: Pr
       {/* 今日のタスク セクション */}
       {todayTasks.length > 0 && (
         <>
-          <div className="border-border/50 border-b bg-gradient-to-r from-amber-500/10 to-orange-500/5 px-3 py-3">
+          <div className="border-border/50 from-primary/10 to-primary/5 border-b bg-gradient-to-r px-3 py-3">
             <div className="flex items-center gap-2">
-              <div className="flex size-6 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 shadow-sm shadow-amber-400/30">
+              <div className="from-primary to-primary/80 shadow-primary/30 flex size-6 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm">
                 <svg
                   width="12"
                   height="12"

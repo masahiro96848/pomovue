@@ -9,9 +9,9 @@ type FocusLevelSectionProps = {
 };
 
 const LEVEL_CONFIG = {
-  high: { label: "高集中", color: "bg-red-500", bg: "text-red-600" },
-  medium: { label: "普通", color: "bg-amber-500", bg: "text-amber-600" },
-  low: { label: "低集中", color: "bg-blue-500", bg: "text-blue-600" },
+  high: { label: "高集中", color: "bg-primary", text: "text-foreground" },
+  medium: { label: "普通", color: "bg-primary/60", text: "text-foreground" },
+  low: { label: "低集中", color: "bg-primary/30", text: "text-foreground" },
 } as const;
 
 export function FocusLevelSection({ data }: FocusLevelSectionProps) {
@@ -30,7 +30,7 @@ export function FocusLevelSection({ data }: FocusLevelSectionProps) {
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <span className={cn("size-2.5 rounded-full", config.color)} />
-                    <span className={cn("font-medium", config.bg)}>{config.label}</span>
+                    <span className={cn("font-medium", config.text)}>{config.label}</span>
                   </div>
                   <span className="text-muted-foreground tabular-nums">
                     {count} 回（{percentage}%）

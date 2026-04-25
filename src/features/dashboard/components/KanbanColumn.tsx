@@ -28,18 +28,18 @@ function getColumnStyle(
   isWeekend: boolean,
 ) {
   if (isOver) return "border-primary/60 bg-white shadow-lg shadow-primary/10";
-  if (id === "today") return "border-orange-200 bg-white shadow-md";
-  if (id === "done") return "border-emerald-200 bg-white shadow-md";
+  if (id === "today") return "border-primary/30 bg-white shadow-md";
+  if (id === "done") return "border-primary/20 bg-white shadow-md";
   if (id === "unassigned") return "border-border/60 bg-muted/30 shadow-sm";
-  if (isToday) return "border-primary/40 bg-orange-50/40 shadow-md ring-2 ring-primary/15";
+  if (isToday) return "border-primary/40 bg-primary/5 shadow-md ring-2 ring-primary/15";
   if (isPast) return "border-border/50 bg-white/70 opacity-50 shadow-sm";
-  if (isWeekend) return "border-border/60 bg-slate-50/60 shadow-sm";
+  if (isWeekend) return "border-border/60 bg-muted/40 shadow-sm";
   return "border-border/60 bg-white shadow-sm";
 }
 
 function getHeaderGradient(id: KanbanColumnId) {
-  if (id === "today") return "bg-gradient-to-r from-orange-500 to-amber-400";
-  if (id === "done") return "bg-gradient-to-r from-emerald-500 to-teal-400";
+  if (id === "today") return "bg-gradient-to-r from-primary to-primary/80";
+  if (id === "done") return "bg-gradient-to-r from-primary/60 to-primary/40";
   return "";
 }
 
@@ -124,9 +124,9 @@ export function KanbanColumn({
                   : isPast
                     ? "text-muted-foreground"
                     : id === "sun"
-                      ? "text-red-500"
+                      ? "text-destructive"
                       : id === "sat"
-                        ? "text-blue-500"
+                        ? "text-primary"
                         : "text-foreground"
             }`}
           >
