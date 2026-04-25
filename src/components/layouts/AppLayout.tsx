@@ -15,7 +15,7 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
   usePomodoroKeyboard();
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-dvh overflow-hidden">
       {isMobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm md:hidden"

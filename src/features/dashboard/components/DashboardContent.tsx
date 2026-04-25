@@ -274,10 +274,10 @@ export const DashboardContent = () => {
   }
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-dvh flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between border-b px-6 py-4">
-        <h1 className="text-xl font-bold">{todayFormatted}</h1>
+      <div className="flex items-center justify-between border-b px-3 py-2 sm:px-6 sm:py-4">
+        <h1 className="text-base font-bold sm:text-xl">{todayFormatted}</h1>
         <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
       </div>
 

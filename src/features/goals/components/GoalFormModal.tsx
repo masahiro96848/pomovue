@@ -1,13 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@components/ui/Button";
 import { Input } from "@components/ui/Input";
 import { Label } from "@components/ui/Label";
 import { Modal } from "@components/ui/Modal";
+import { Select } from "@components/ui/Select";
 
 import { cn } from "@lib/utils";
 
@@ -45,8 +46,14 @@ const COLORS = [
 
 const DEFAULT_COLOR = "#6b7280";
 
+const STATUS_OPTIONS = goalStatusSchema.options.map((s) => ({
+  value: s,
+  label: s === "active" ? "進行中" : s === "completed" ? "完了" : "アーカイブ",
+}));
+
 export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
   const isEdit = !!goal;
+  const [goalStatus, setGoalStatus] = useState(goal?.status ?? "active");
 
   const {
     register,
@@ -63,6 +70,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
 
   useEffect(() => {
     if (open) {
+      setGoalStatus(goal?.status ?? "active");
       reset(
         goal
           ? {
@@ -81,7 +89,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
     if (isEdit && goal) {
       await onSubmit({
         ...data,
-        status: (document.getElementById("goal-status") as HTMLSelectElement | null)?.value,
+        status: goalStatus,
       });
     } else {
       await onSubmit(data);
@@ -158,27 +166,31 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
         {/* 期間 */}
         <div className="flex flex-col gap-2">
           <Label>期間（任意）</Label>
-          <div className="flex items-center gap-2">
-            <Input id="goal-start-date" type="date" className="w-40" {...register("startDate")} />
-            <span className="text-muted-foreground text-sm">〜</span>
-            <Input id="goal-end-date" type="date" className="w-40" {...register("endDate")} />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input
+              id="goal-start-date"
+              type="date"
+              className="w-full sm:w-40"
+              {...register("startDate")}
+            />
+            <span className="text-muted-foreground hidden text-sm sm:inline">〜</span>
+            <Input
+              id="goal-end-date"
+              type="date"
+              className="w-full sm:w-40"
+              {...register("endDate")}
+            />
           </div>
         </div>
 
         {isEdit && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="goal-status">ステータス</Label>
-            <select
-              id="goal-status"
-              defaultValue={goal?.status}
-              className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
-            >
-              {goalStatusSchema.options.map((s) => (
-                <option key={s} value={s}>
-                  {s === "active" ? "進行中" : s === "completed" ? "完了" : "アーカイブ"}
-                </option>
-              ))}
-            </select>
+            <Label>ステータス</Label>
+            <Select
+              value={goalStatus}
+              onChange={(v) => setGoalStatus(v as typeof goalStatus)}
+              options={STATUS_OPTIONS}
+            />
           </div>
         )}
       </form>

@@ -75,6 +75,13 @@ export function TaskDetailPopover({ task, anchorRect, onClose, onEdit, onToggleS
     const el = popoverRef.current;
     if (!el) return;
 
+    // Mobile: bottom sheet, no position calculation needed
+    if (window.innerWidth < 640) {
+      el.style.opacity = "1";
+      el.style.transform = "translateY(0)";
+      return;
+    }
+
     const rect = el.getBoundingClientRect();
     const gap = 12;
 
@@ -123,8 +130,11 @@ export function TaskDetailPopover({ task, anchorRect, onClose, onEdit, onToggleS
       {/* Popover */}
       <div
         ref={popoverRef}
-        className="border-border bg-card fixed z-50 w-96 rounded-xl border shadow-2xl transition-[opacity,transform] duration-200"
-        style={{ opacity: 0, transform: "translateX(-8px)" }}
+        className="border-border bg-card fixed inset-x-0 bottom-0 z-50 w-full rounded-t-xl rounded-b-none border pb-[env(safe-area-inset-bottom)] shadow-2xl transition-[opacity,transform] duration-200 sm:inset-auto sm:bottom-auto sm:w-96 sm:rounded-xl sm:pb-0"
+        style={{
+          opacity: 0,
+          transform: window.innerWidth < 640 ? "translateY(16px)" : "translateX(-8px)",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: title + goal */}
@@ -201,7 +211,7 @@ export function TaskDetailPopover({ task, anchorRect, onClose, onEdit, onToggleS
               <button
                 type="button"
                 onClick={() => stopPomodoro()}
-                className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors"
+                className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors"
               >
                 <PiStopCircleBold className="size-4" />
                 {isPaused ? "中止する" : "中止する"}
@@ -212,7 +222,7 @@ export function TaskDetailPopover({ task, anchorRect, onClose, onEdit, onToggleS
                 onClick={handleStartPomodoro}
                 disabled={isOtherTaskRunning}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold shadow-sm transition-colors",
+                  "flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold shadow-sm transition-colors",
                   isOtherTaskRunning
                     ? "bg-muted text-muted-foreground cursor-not-allowed shadow-none"
                     : "bg-primary hover:bg-primary/90 text-white",
@@ -227,7 +237,7 @@ export function TaskDetailPopover({ task, anchorRect, onClose, onEdit, onToggleS
             type="button"
             onClick={() => onToggleStatus(task.id)}
             className={cn(
-              "rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+              "min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium transition-colors",
               isDone
                 ? "bg-muted text-muted-foreground hover:bg-muted/80"
                 : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 border",

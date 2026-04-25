@@ -171,17 +171,21 @@ export function WeeklyPlanningContent() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-4 p-3 sm:gap-6 sm:p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">週次プランニング</h1>
-          <p className="text-muted-foreground mt-1">タスクをドラッグして曜日に割り当てましょう</p>
+          <h1 className="text-xl font-bold sm:text-2xl">週次プランニング</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            タスクをドラッグして曜日に割り当てましょう
+          </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="border-border/60 flex items-center gap-4 rounded-xl border bg-white px-4 py-2 shadow-sm">
-            <span className="text-muted-foreground text-sm">全{totalTasks}件</span>
-            <span className="text-sm font-bold text-emerald-600">{completedTasks}件完了</span>
-            <span className="text-sm font-bold text-orange-600">
+          <div className="border-border/60 flex items-center gap-2 rounded-xl border bg-white px-3 py-1.5 shadow-sm sm:gap-4 sm:px-4 sm:py-2">
+            <span className="text-muted-foreground text-xs sm:text-sm">全{totalTasks}件</span>
+            <span className="text-xs font-bold text-emerald-600 sm:text-sm">
+              {completedTasks}件完了
+            </span>
+            <span className="text-xs font-bold text-orange-600 sm:text-sm">
               {scheduledTasks}件スケジュール済
             </span>
           </div>

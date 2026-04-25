@@ -19,6 +19,7 @@ import { EmptyState } from "@components/shared/EmptyState";
 import { PageHeader } from "@components/shared/PageHeader";
 import { PageLoading } from "@components/shared/PageLoading";
 import { Button } from "@components/ui/Button";
+import { Select } from "@components/ui/Select";
 
 import { showErrorToast } from "@lib/api-client";
 import { cn } from "@lib/utils";
@@ -216,8 +217,8 @@ export function GoalsPage() {
               className="bg-card flex flex-col gap-1 rounded-xl border px-4 py-4 sm:px-5 sm:py-5"
             >
               <div className="flex items-center gap-1.5">
-                <Icon className="text-primary size-3.5" />
-                <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+                <Icon className="text-primary size-4" />
+                <span className="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
                   {label}
                 </span>
               </div>
@@ -230,19 +231,16 @@ export function GoalsPage() {
 
         {/* フィルター */}
         <div className="flex items-center gap-2">
-          {/* モバイル: プルダウン */}
+          {/* モバイル: カスタムセレクト */}
           <div className="flex-1 sm:hidden">
-            <select
+            <Select
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as FilterStatus)}
-              className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
-            >
-              {FILTERS.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}（{filterCounts[value]}）
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setFilterStatus(v as FilterStatus)}
+              options={FILTERS.map(({ value, label }) => ({
+                value,
+                label: `${label}（${filterCounts[value]}）`,
+              }))}
+            />
           </div>
 
           {/* デスクトップ: pill タブ */}
@@ -300,14 +298,14 @@ export function GoalsPage() {
                       {/* 名前 + ステータス */}
                       <div className="flex items-center justify-between gap-3">
                         <h3
-                          className="group-hover:text-primary min-w-0 truncate rounded px-2 py-0.5 text-[15px] font-semibold text-white transition-colors"
+                          className="group-hover:text-primary min-w-0 truncate rounded px-2 py-0.5 text-base font-semibold text-white transition-colors"
                           style={{ backgroundColor: dotHex }}
                         >
                           {goal.name}
                         </h3>
                         <span
                           className={cn(
-                            "shrink-0 text-[11px] font-semibold tracking-[0.12em] uppercase",
+                            "shrink-0 text-xs font-semibold tracking-[0.12em] uppercase",
                             statusCfg.text,
                           )}
                         >
@@ -317,7 +315,7 @@ export function GoalsPage() {
 
                       {/* 説明文 */}
                       {goal.description && (
-                        <p className="text-muted-foreground line-clamp-1 text-xs">
+                        <p className="text-muted-foreground line-clamp-1 text-sm">
                           {goal.description}
                         </p>
                       )}
@@ -327,7 +325,7 @@ export function GoalsPage() {
                         {goal.status !== "completed" && goal.endDate ? (
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1 text-[11px]",
+                              "inline-flex items-center gap-1 text-xs",
                               urgency === "overdue"
                                 ? "text-destructive font-semibold"
                                 : urgency === "soon"
@@ -341,7 +339,7 @@ export function GoalsPage() {
                             {formatDate(goal.endDate)}
                           </span>
                         ) : goal.status !== "completed" ? (
-                          <span className="text-muted-foreground/60 inline-flex items-center gap-1 text-[11px]">
+                          <span className="text-muted-foreground/60 inline-flex items-center gap-1 text-xs">
                             <PiCalendarDotsDuotone className="size-3" />
                             期間未設定
                           </span>
