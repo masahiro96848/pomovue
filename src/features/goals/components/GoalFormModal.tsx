@@ -70,6 +70,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setGoalStatus(goal?.status ?? "active");
       reset(
         goal

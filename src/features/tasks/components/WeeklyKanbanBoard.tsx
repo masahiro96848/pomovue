@@ -8,7 +8,6 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useCallback, useState } from "react";
 import { PiCaretLeftBold, PiCaretRightBold, PiPlusBold } from "react-icons/pi";
 
@@ -247,9 +246,7 @@ function MobileView({ columns, onMoveTask, onTaskClick, onAddTask, onToggleTaskS
           disabled={activeIndex === columns.length - 1}
           className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
         >
-          {activeIndex < columns.length - 1
-            ? columns[activeIndex + 1]!.label.split("（")[0]
-            : ""}
+          {activeIndex < columns.length - 1 ? columns[activeIndex + 1]!.label.split("（")[0] : ""}
           <PiCaretRightBold className="size-4" />
         </button>
       </div>
