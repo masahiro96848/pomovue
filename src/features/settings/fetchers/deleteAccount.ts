@@ -1,11 +1,6 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import { throwApiError } from "@lib/api-client";
 
 export async function deleteAccount(): Promise<void> {
   const response = await fetch(API_ROUTES.settings.account, {
@@ -13,7 +8,6 @@ export async function deleteAccount(): Promise<void> {
   });
 
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, "アカウントの削除に失敗しました");
   }
 }

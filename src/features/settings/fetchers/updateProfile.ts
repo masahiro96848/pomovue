@@ -1,11 +1,6 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import { throwApiError } from "@lib/api-client";
 
 export async function updateProfile(input: { name: string }): Promise<void> {
   const response = await fetch(API_ROUTES.settings.profile, {
@@ -15,7 +10,6 @@ export async function updateProfile(input: { name: string }): Promise<void> {
   });
 
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, "プロフィールの更新に失敗しました");
   }
 }

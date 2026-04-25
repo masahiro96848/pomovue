@@ -1,14 +1,12 @@
 import { API_ROUTES } from "@constants/api-routes";
 
+import { throwApiError } from "@lib/api-client";
+
 type TimeEntry = {
   id: string;
   durationMinutes: number;
   completed: boolean;
   sessionType: string;
-};
-
-type ApiErrorResponse = {
-  error: { code: string; message: string };
 };
 
 export type TodayPomodoroStats = {
@@ -25,8 +23,7 @@ export async function fetchTodayPomodoroStats(today: string): Promise<TodayPomod
   const response = await fetch(`${API_ROUTES.timeEntries.list}?${params}`);
 
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, "ポモドーロ統計の取得に失敗しました");
   }
 
   const json = (await response.json()) as { data: TimeEntry[] };

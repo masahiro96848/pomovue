@@ -12,6 +12,8 @@ import {
 } from "react-icons/pi";
 import { toast } from "sonner";
 
+import { getErrorMessage, showErrorToast } from "@lib/api-client";
+
 import { GoalFormModal } from "./components/GoalFormModal";
 import { MilestoneFormModal } from "./components/MilestoneFormModal";
 import { MilestoneToolbar } from "./components/MilestoneToolbar";
@@ -87,8 +89,11 @@ export function GoalDetailPage({ goalId }: Props) {
       })
       .catch((e: unknown) => {
         if (!cancelled) {
-          const message = e instanceof Error ? e.message : "データの取得に失敗しました";
-          setState({ goal: null, isLoading: false, error: message });
+          setState({
+            goal: null,
+            isLoading: false,
+            error: getErrorMessage(e, "データの取得に失敗しました"),
+          });
         }
       });
     return () => {
@@ -109,8 +114,7 @@ export function GoalDetailPage({ goalId }: Props) {
       toast.success("ゴールを削除しました");
       router.push("/goals");
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "ゴールの削除に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "ゴールの削除に失敗しました");
     }
   };
 
@@ -122,8 +126,7 @@ export function GoalDetailPage({ goalId }: Props) {
       setIsGoalModalOpen(false);
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "ゴールの更新に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "ゴールの更新に失敗しました");
     }
   };
 
@@ -135,8 +138,7 @@ export function GoalDetailPage({ goalId }: Props) {
       setIsMilestoneModalOpen(false);
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "マイルストーンの作成に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "マイルストーンの作成に失敗しました");
     }
   };
 
@@ -148,8 +150,7 @@ export function GoalDetailPage({ goalId }: Props) {
       setEditingMilestone(null);
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "マイルストーンの更新に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "マイルストーンの更新に失敗しました");
     }
   };
 
@@ -161,8 +162,7 @@ export function GoalDetailPage({ goalId }: Props) {
       setIsTaskModalOpen(false);
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "タスクの作成に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "タスクの作成に失敗しました");
     }
   };
 
@@ -180,8 +180,7 @@ export function GoalDetailPage({ goalId }: Props) {
       setEditingTask(null);
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "タスクの更新に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "タスクの更新に失敗しました");
     }
   };
 
@@ -192,8 +191,7 @@ export function GoalDetailPage({ goalId }: Props) {
       toast.success("タスクを削除しました");
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "タスクの削除に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "タスクの削除に失敗しました");
     }
   };
 

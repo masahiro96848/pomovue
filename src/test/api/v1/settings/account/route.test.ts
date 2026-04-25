@@ -1,8 +1,8 @@
-import { mockAuth } from "@test/utils/mock-auth";
-
 import { prisma } from "@lib/prisma";
 
 import { DELETE } from "@/app/api/v1/settings/account/route";
+
+import { mockAuth } from "@test/utils/mock-auth";
 
 import type { User } from "@/generated/prisma/client";
 

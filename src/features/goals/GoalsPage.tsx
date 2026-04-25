@@ -20,6 +20,7 @@ import { PageHeader } from "@components/shared/PageHeader";
 import { PageLoading } from "@components/shared/PageLoading";
 import { Button } from "@components/ui/Button";
 
+import { showErrorToast } from "@lib/api-client";
 import { cn } from "@lib/utils";
 
 import { GoalFormModal } from "./components/GoalFormModal";
@@ -163,8 +164,7 @@ export function GoalsPage() {
       toast.success("ゴールを削除しました");
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "ゴールの削除に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "ゴールの削除に失敗しました");
     }
   };
 
@@ -180,8 +180,7 @@ export function GoalsPage() {
       setIsModalOpen(false);
       reload();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "ゴールの保存に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "ゴールの保存に失敗しました");
     }
   };
 

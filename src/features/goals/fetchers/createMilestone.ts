@@ -1,13 +1,8 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { CreateMilestoneInput } from "@schemas/milestone";
+import { throwApiError } from "@lib/api-client";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import type { CreateMilestoneInput } from "@schemas/milestone";
 
 export async function createMilestone(goalId: string, input: CreateMilestoneInput): Promise<void> {
   const response = await fetch(API_ROUTES.milestones.list, {
@@ -17,14 +12,6 @@ export async function createMilestone(goalId: string, input: CreateMilestoneInpu
   });
 
   if (!response.ok) {
-    const text = await response.text();
-    let message = "マイルストーンの作成に失敗しました";
-    try {
-      const body = JSON.parse(text) as ApiErrorResponse;
-      message = body.error.message;
-    } catch {
-      // JSON でないレスポンス（Internal Server Error 等）
-    }
-    throw new Error(message);
+    await throwApiError(response, "マイルストーンの作成に失敗しました");
   }
 }

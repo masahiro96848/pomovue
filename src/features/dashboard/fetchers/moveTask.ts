@@ -1,13 +1,8 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { KanbanColumnId } from "../types";
+import { throwApiError } from "@lib/api-client";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import type { KanbanColumnId } from "../types";
 
 type MoveTaskPayload = {
   scheduledDate?: string | null;
@@ -65,14 +60,6 @@ export async function moveTask(id: string, payload: MoveTaskPayload): Promise<vo
   });
 
   if (!response.ok) {
-    const text = await response.text();
-    let message = "タスクの移動に失敗しました";
-    try {
-      const body = JSON.parse(text) as ApiErrorResponse;
-      message = body.error.message;
-    } catch {
-      // JSON でないレスポンス
-    }
-    throw new Error(message);
+    await throwApiError(response, "タスクの移動に失敗しました");
   }
 }
