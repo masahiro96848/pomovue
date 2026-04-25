@@ -103,7 +103,10 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
       <div className="fixed inset-0 z-40" onClick={onClose} />
 
       {/* Panel */}
-      <div className="border-border bg-card animate-in fade-in slide-in-from-top-2 fixed top-16 right-4 z-50 w-80 overflow-y-auto rounded-2xl border p-6 shadow-xl duration-200" style={{ maxHeight: "calc(100vh - 5rem)" }}>
+      <div
+        className="border-border bg-card animate-in fade-in slide-in-from-top-2 fixed top-16 right-4 z-50 w-80 overflow-y-auto rounded-2xl border p-6 shadow-xl duration-200"
+        style={{ maxHeight: "calc(100vh - 5rem)" }}
+      >
         {/* Status */}
         <div className="mb-4 text-center">
           <span className="mb-1 block text-2xl">{statusEmoji}</span>
@@ -117,7 +120,10 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Circular timer */}
-        <div className="relative mx-auto mb-4 flex items-center justify-center" style={{ width: 200, height: 200 }}>
+        <div
+          className="relative mx-auto mb-4 flex items-center justify-center"
+          style={{ width: 200, height: 200 }}
+        >
           <CircularProgress
             progress={progress}
             size={200}
@@ -126,7 +132,7 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
             isPaused={isPaused}
           />
           <div className="absolute flex flex-col items-center">
-            <span className="text-foreground font-mono text-4xl font-black tabular-nums leading-none">
+            <span className="text-foreground font-mono text-4xl leading-none font-black tabular-nums">
               {formatTime(state.timeRemaining)}
             </span>
             <span className="text-muted-foreground mt-1.5 text-sm">
@@ -144,7 +150,7 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
                 i < state.sessionCount
                   ? "bg-primary text-white shadow-sm"
                   : i === state.sessionCount && !isBreak
-                    ? "bg-primary/20 text-primary ring-2 ring-primary/30"
+                    ? "bg-primary/20 text-primary ring-primary/30 ring-2"
                     : "bg-muted text-muted-foreground"
               }`}
             >
@@ -159,9 +165,18 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={skipBreak}
-              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors"
+              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <polygon points="5 4 15 12 5 20 5 4" />
                 <line x1="19" y1="5" x2="19" y2="19" />
               </svg>
@@ -171,9 +186,18 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={resumePomodoro}
-              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors"
+              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <polygon points="6 3 20 12 6 21 6 3" />
               </svg>
               再開
@@ -182,9 +206,18 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={pausePomodoro}
-              className="bg-muted hover:bg-muted/80 text-foreground flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition-colors"
+              className="bg-muted hover:bg-muted/80 text-foreground flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <rect x="6" y="4" width="4" height="16" />
                 <rect x="14" y="4" width="4" height="16" />
               </svg>
@@ -197,9 +230,18 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
               stopPomodoro();
               onClose();
             }}
-            className="hover:bg-destructive/10 hover:text-destructive text-muted-foreground flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition-colors"
+            className="hover:bg-destructive/10 hover:text-destructive text-muted-foreground flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <rect x="3" y="3" width="18" height="18" rx="2" />
             </svg>
             やめる
