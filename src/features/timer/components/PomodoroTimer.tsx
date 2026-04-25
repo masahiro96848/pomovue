@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PiPauseBold, PiPlayBold, PiPlayFill, PiSkipForwardBold, PiStopBold } from "react-icons/pi";
 import { toast } from "sonner";
+
+import { Button } from "@components/ui/Button";
+
+import { cn } from "@lib/utils";
 
 import { BREAK_TIPS, LONG_BREAK_TIPS } from "../constants/break-tips";
 import { fetchTodayTasks } from "../fetchers/fetchTodayTasks";
@@ -33,7 +38,7 @@ function CircularProgress({
   const offset = circumference * (1 - progress);
 
   return (
-    <svg width={size} height={size} className={`-rotate-90 ${isPaused ? "animate-pulse" : ""}`}>
+    <svg width={size} height={size} className={cn("-rotate-90", isPaused && "animate-pulse")}>
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -53,7 +58,7 @@ function CircularProgress({
         strokeDasharray={circumference}
         strokeDashoffset={offset}
         strokeLinecap="round"
-        className={`transition-all duration-1000 ${isBreak ? "text-primary/60" : "text-primary"}`}
+        className={cn("transition-all duration-1000", isBreak ? "text-primary/60" : "text-primary")}
       />
     </svg>
   );
@@ -154,9 +159,10 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
         <div className="mb-4 text-center">
           <span className="mb-1 block text-2xl">{statusEmoji}</span>
           <p
-            className={`text-sm font-bold ${
-              isPaused && !isBreak ? "text-muted-foreground" : "text-foreground"
-            }`}
+            className={cn(
+              "text-sm font-bold",
+              isPaused && !isBreak ? "text-muted-foreground" : "text-foreground",
+            )}
           >
             {statusText}
           </p>
@@ -194,13 +200,14 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
           {Array.from({ length: 4 }, (_, i) => (
             <span
               key={i}
-              className={`flex size-10 items-center justify-center rounded-full text-sm font-bold transition-all ${
+              className={cn(
+                "flex size-10 items-center justify-center rounded-full text-sm font-bold transition-all",
                 i < state.sessionCount
                   ? "bg-primary text-white shadow-sm"
                   : i === state.sessionCount && !isBreak
                     ? "bg-primary/20 text-primary ring-primary/30 ring-2"
-                    : "bg-muted text-muted-foreground"
-              }`}
+                    : "bg-muted text-muted-foreground",
+              )}
             >
               {i < state.sessionCount ? "✓" : i + 1}
             </span>
@@ -211,105 +218,38 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
         <div className="flex items-center justify-center gap-2">
           {isBreak ? (
             <>
-              <button
-                type="button"
-                onClick={shortenBreak}
-                className="bg-muted hover:bg-muted/80 text-foreground rounded-xl px-3 py-2.5 text-xs font-bold whitespace-nowrap transition-colors"
-              >
+              <Button variant="secondary" size="sm" onClick={shortenBreak}>
                 -2分
-              </button>
-              <button
-                type="button"
-                onClick={handleSkipBreak}
-                className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="5 4 15 12 5 20 5 4" />
-                  <line x1="19" y1="5" x2="19" y2="19" />
-                </svg>
+              </Button>
+              <Button onClick={handleSkipBreak}>
+                <PiSkipForwardBold className="size-4" />
                 スキップ
-              </button>
-              <button
-                type="button"
-                onClick={extendBreak}
-                className="bg-muted hover:bg-muted/80 text-foreground rounded-xl px-3 py-2.5 text-xs font-bold whitespace-nowrap transition-colors"
-              >
+              </Button>
+              <Button variant="secondary" size="sm" onClick={extendBreak}>
                 +5分
-              </button>
+              </Button>
             </>
           ) : isPaused ? (
-            <button
-              type="button"
-              onClick={resumePomodoro}
-              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polygon points="6 3 20 12 6 21 6 3" />
-              </svg>
+            <Button onClick={resumePomodoro}>
+              <PiPlayBold className="size-4" />
               再開
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              onClick={pausePomodoro}
-              className="bg-muted hover:bg-muted/80 text-foreground flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect x="6" y="4" width="4" height="16" />
-                <rect x="14" y="4" width="4" height="16" />
-              </svg>
+            <Button variant="secondary" onClick={pausePomodoro}>
+              <PiPauseBold className="size-4" />
               一時停止
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="ghost-destructive"
             onClick={() => {
               stopPomodoro();
               onClose();
             }}
-            className="hover:bg-destructive/10 hover:text-destructive text-muted-foreground flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-            </svg>
+            <PiStopBold className="size-4" />
             やめる
-          </button>
+          </Button>
         </div>
       </div>
     </>
@@ -357,7 +297,9 @@ function TaskSelectorPanel({ onClose }: { onClose: () => void }) {
         </div>
         <div className="max-h-64 overflow-y-auto">
           {isLoading ? (
-            <p className="text-muted-foreground px-4 py-6 text-center text-xs">読み込み中...</p>
+            <div className="flex items-center justify-center px-4 py-6">
+              <div className="border-primary/20 border-t-primary size-5 animate-spin rounded-full border-2" />
+            </div>
           ) : tasks.length === 0 ? (
             <p className="text-muted-foreground px-4 py-6 text-center text-xs">
               今日のタスクがありません。
@@ -385,16 +327,7 @@ function TaskSelectorPanel({ onClose }: { onClose: () => void }) {
                       <p className="text-muted-foreground truncate text-[11px]">{task.goalName}</p>
                     )}
                   </div>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    stroke="none"
-                    className="text-muted-foreground shrink-0"
-                  >
-                    <polygon points="6 3 20 12 6 21 6 3" />
-                  </svg>
+                  <PiPlayFill className="text-muted-foreground size-3.5 shrink-0" />
                 </button>
               ))}
             </div>
@@ -413,14 +346,10 @@ export function PomodoroTimer() {
   if (state.status === "idle") {
     return (
       <div className="relative">
-        <button
-          type="button"
-          onClick={() => setShowTaskSelector(!showTaskSelector)}
-          className="border-border hover:bg-muted/50 flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors"
-        >
+        <Button variant="outline" size="sm" onClick={() => setShowTaskSelector(!showTaskSelector)}>
           <span>🍅</span>
           <span>開始</span>
-        </button>
+        </Button>
         {showTaskSelector && <TaskSelectorPanel onClose={() => setShowTaskSelector(false)} />}
       </div>
     );

@@ -8,6 +8,8 @@ import {
   PiUserCircleDuotone,
 } from "react-icons/pi";
 
+import { PageHeader } from "@components/shared/PageHeader";
+
 import { ChangePasswordForm } from "./components/ChangePasswordForm";
 import { DangerZone } from "./components/DangerZone";
 import { EditProfileForm } from "./components/EditProfileForm";
@@ -56,12 +58,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-      <div className="mb-6">
-        <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
-          Settings
-        </p>
-        <h1 className="text-foreground text-2xl font-bold">設定</h1>
-      </div>
+      <PageHeader englishLabel="Settings" title="設定" />
 
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
         <SettingsTabNav tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />

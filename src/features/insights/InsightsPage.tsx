@@ -11,6 +11,10 @@ import {
 } from "react-icons/pi";
 import { toast } from "sonner";
 
+import { EmptyState } from "@components/shared/EmptyState";
+import { PageHeader } from "@components/shared/PageHeader";
+import { PageLoading } from "@components/shared/PageLoading";
+
 import { ActivityCalendar } from "./components/ActivityCalendar";
 import { fetchInsights } from "./fetchers/fetchInsights";
 
@@ -55,32 +59,20 @@ export function InsightsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-      {/* ヘッダー */}
-      <div className="mb-8">
-        <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
-          Insights
-        </p>
-        <h1 className="text-foreground text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">
-          あなたの記録
-        </h1>
-      </div>
+      <PageHeader englishLabel="Insights" title="あなたの記録" />
 
-      {isLoading && (
-        <div className="text-muted-foreground py-12 text-center text-sm">読み込み中...</div>
-      )}
+      {isLoading && <PageLoading />}
 
       {!isLoading && !data && (
-        <div className="flex flex-col items-center justify-center gap-3 py-20">
-          <div className="bg-muted flex size-12 items-center justify-center rounded-full">
-            <PiChartBarDuotone className="text-muted-foreground size-6" />
-          </div>
-          <p className="text-foreground text-base font-medium">データがありません</p>
-          <p className="text-muted-foreground text-sm">ポモドーロを記録すると統計が表示されます</p>
-        </div>
+        <EmptyState
+          icon={<PiChartBarDuotone className="text-muted-foreground size-6" />}
+          title="まだデータがありません"
+          description="ポモドーロを3回以上記録すると、集中パターンが見えてきます。"
+        />
       )}
 
       {!isLoading && data && (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
           {/* ストリーク — ヒーローセクション */}
           <div className="from-primary/15 via-primary/5 to-background flex items-center gap-8 rounded-2xl bg-gradient-to-br p-6 sm:p-8">
             <div className="flex items-center gap-4">

@@ -1,6 +1,6 @@
 # デザインシステム
 
-**更新日**: 2026-04-25
+**更新日**: 2026-04-25（セマンティックカラー・共通コンポーネント・コーディングルール追加）
 
 > このドキュメントは Pomovue のデザインシステムの唯一の情報源（Single Source of Truth）です。
 > 新しいページ・コンポーネントを実装するときは必ずここを参照し、一貫性を保ってください。
@@ -18,6 +18,8 @@
 | **Duolingo インスパイア** | 累積データ・ストリーク・達成感を強調するゲーミフィケーション的 UI |
 | **日本語 UI 優先** | Plus Jakarta Sans + M PLUS Rounded 1c で丸みのある可読性を確保する |
 | **アクセシブル** | `prefers-reduced-motion` 対応、最小タップ領域 44px、フォーカスリング必須 |
+| **初回ユーザーに安心感** | 空状態に CTA・ガイドを表示し、次のアクションを明確にする |
+| **コンポーネント統一** | UI パーツは共通コンポーネント経由で使い、インラインスタイルの重複を排除する |
 
 ---
 
@@ -39,8 +41,14 @@ CSS 変数は `src/styles/globals.css` で oklch 関数を使って定義。ハ�
 | `--primary-foreground` | `oklch(0.99 0.006 85)` | Primary 上のテキスト（白系） |
 | `--secondary` | `oklch(0.94 0.014 80)` | 二次的な背景 |
 | `--muted` | `oklch(0.945 0.013 80)` | 控えめな背景（フィルター・無効状態） |
-| `--muted-foreground` | `oklch(0.5 0.018 80)` | 補足テキスト・ラベル |
-| `--border` | `oklch(0.91 0.014 80)` | ボーダー |
+| `--muted-foreground` | `oklch(0.45 0.02 80)` | 補足テキスト・ラベル（WCAG AA コントラスト比 4.5:1 以上） |
+| `--border` | `oklch(0.88 0.016 80)` | ボーダー（カード境界の明確化） |
+| `--success` | `oklch(0.55 0.15 145)` | 完了・成功状態（緑系） |
+| `--success-foreground` | `oklch(0.99 0 0)` | success 上のテキスト |
+| `--warning` | `oklch(0.65 0.16 70)` | 注意・期限間近（アンバー系） |
+| `--warning-foreground` | `oklch(0.25 0 0)` | warning 上のテキスト |
+| `--info` | `oklch(0.6 0.12 240)` | 情報表示（ブルー系） |
+| `--info-foreground` | `oklch(0.99 0 0)` | info 上のテキスト |
 | `--destructive` | `oklch(0.58 0.18 22)` | 危険アクション（削除） |
 | `--ring` | `oklch(0.635 0.21 42)` | フォーカスリング |
 
@@ -79,15 +87,19 @@ className="bg-[#F97316]"                // NG
 
 ### 2-3. ステータス・セマンティックカラー
 
-ハードコードカラーではなく、primary のオパシティ or muted 系で統一する。
+ハードコードカラー（`text-red-500` 等）は禁止。必ずセマンティックトークンを使用する。
 
 | 用途 | 推奨クラス |
 |------|----------|
 | アクティブ状態 | `text-primary` |
-| 完了状態 | `text-muted-foreground` |
-| 警告・緊急 | `text-destructive` |
+| 完了・成功状態 | `text-success` |
+| 期限間近（7日以内） | `text-warning` |
+| 期日超過 | `text-destructive` |
+| 警告・危険アクション | `text-destructive` |
+| 情報表示 | `text-info` |
 | 無効・アーカイブ | `text-muted-foreground/60` |
 | 数値バッジ | `bg-primary/15 text-primary` |
+| 成功バッジ | `bg-success/15 text-success` |
 
 ---
 
@@ -122,6 +134,19 @@ className="bg-[#F97316]"                // NG
 ### 数値表示
 
 数値・日付には `tabular-nums` を必ず付与する。大きな数値は `font-extrabold` または `font-bold`。
+
+### スペーシング統一ルール
+
+ページ内の余白を統一し、視認性を確保する。
+
+| レベル | 値 | 用途 |
+|--------|-----|------|
+| ページヘッダー下 | `mb-8` | ヘッダー → コンテンツ（全ページ共通） |
+| セクション間 | `gap-6` | セクションカード同士 |
+| カード内セクション | `gap-4` | カード内の要素間 |
+| インライン要素 | `gap-2` / `gap-3` | ラベルとアイコン等 |
+| フォームフィールド間 | `space-y-5` | Label + Input のグループ間 |
+| ラベルと入力 | `space-y-1.5` | Label → Input 間 |
 
 ---
 
@@ -237,14 +262,48 @@ className="bg-[#F97316]"                // NG
 </div>
 ```
 
-### 5-7. Primary ボタン
+### 5-7. Button（共通ボタン）
+
+すべてのボタンは `components/ui/Button.tsx` の `<Button>` コンポーネント経由で使う。直接 `<button className="bg-primary ...">` を書くのは禁止。
 
 ```tsx
-<button className="bg-primary hover:bg-primary/90 inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold text-white transition-colors duration-150">
-  <PiPlusBold className="size-4" />
-  アクション
-</button>
+import { Button } from "@components/ui/Button";
+
+// Primary（デフォルト）
+<Button><PiPlusBold className="size-4" />新規ゴール</Button>
+
+// アウトライン
+<Button variant="outline">キャンセル</Button>
+
+// ゴースト
+<Button variant="ghost" size="icon"><PiPencilSimpleBold className="size-4" /></Button>
+
+// 削除系ゴースト — ホバーで赤くなる
+<Button variant="ghost-destructive"><PiTrashBold className="size-4" />削除</Button>
+
+// 小さいアイコンボタン
+<Button variant="ghost" size="icon-sm"><PiPlusBold className="size-4" /></Button>
 ```
+
+**バリアント一覧**:
+
+| variant | 用途 |
+|---------|------|
+| `default` | 主要アクション（CTA） |
+| `outline` | キャンセル・二次アクション |
+| `secondary` | 補助的なアクション |
+| `ghost` | ツールバー・アイコンボタン |
+| `destructive` | 削除確認ダイアログ内 |
+| `ghost-destructive` | 削除ボタン（ホバーで赤くなる控えめなスタイル） |
+| `link` | テキストリンク風ボタン |
+
+| size | 用途 |
+|------|------|
+| `default` | 標準（h-9） |
+| `sm` | コンパクト（h-8, text-xs） |
+| `lg` | 大きめ（h-10） |
+| `icon` | アイコンのみ（size-9） |
+| `icon-sm` | 小さいアイコンのみ（size-8） |
 
 ### 5-8. フィルター（Pill タブ）
 
@@ -285,6 +344,110 @@ className="bg-[#F97316]"                // NG
 </div>
 ```
 
+### 5-11. PageHeader（共通ページヘッダー）
+
+全ページで統一されたヘッダー。`components/shared/PageHeader.tsx` として実装。
+
+```tsx
+type PageHeaderProps = {
+  englishLabel: string;    // "Goals", "Insights" 等
+  title: string;           // "ゴール", "あなたの記録" 等
+  description?: string;    // 補足テキスト（任意）
+  action?: React.ReactNode; // 右側のアクションボタン（任意）
+};
+
+// 使用例
+<PageHeader
+  englishLabel="Goals"
+  title="ゴール"
+  description="取り組んでいることを束ね、終わるまでの道筋を見通す場所。"
+  action={<Button><PiPlusBold className="size-4" />新規ゴール</Button>}
+/>
+```
+
+**出力されるマークアップ**:
+
+```tsx
+<div className="mb-8 flex items-end justify-between gap-4">
+  <div className="min-w-0 flex-1">
+    <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
+      {englishLabel}
+    </p>
+    <h1 className="text-foreground text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">
+      {title}
+    </h1>
+    {description && (
+      <p className="text-muted-foreground mt-1.5 max-w-prose text-sm leading-relaxed">
+        {description}
+      </p>
+    )}
+  </div>
+  {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+</div>
+```
+
+### 5-12. PageLoading（共通ローディング）
+
+データ取得中の汎用ローディング表示。`components/shared/PageLoading.tsx` として実装。
+
+```tsx
+<div className="flex flex-col items-center justify-center gap-3 py-20">
+  <div className="size-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
+  <p className="text-muted-foreground text-sm font-medium">読み込み中...</p>
+</div>
+```
+
+### 5-13. EmptyState（共通空状態）
+
+データがない場合の表示。必ず **アイコン + メッセージ + 具体的なサブメッセージ** の3要素を含める。
+CTA ボタンがある場合は追加する。`components/shared/EmptyState.tsx` として実装。
+
+```tsx
+type EmptyStateProps = {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
+};
+
+// 使用例
+<EmptyState
+  icon={<PiFolderOpenDuotone className="text-muted-foreground size-6" />}
+  title="まだゴールがありません"
+  description="最初のゴールを設定して、作業を整理しましょう。"
+  action={{ label: "ゴールを作成する", onClick: handleCreate }}
+/>
+```
+
+**出力されるマークアップ**:
+
+```tsx
+<div className="flex flex-col items-center justify-center gap-3 py-20">
+  <div className="bg-muted flex size-12 items-center justify-center rounded-full">
+    {icon}
+  </div>
+  <p className="text-foreground text-base font-medium">{title}</p>
+  <p className="text-muted-foreground max-w-xs text-center text-sm">{description}</p>
+  {action && (
+    <Button onClick={action.onClick} className="mt-1">
+      {action.label}
+    </Button>
+  )}
+</div>
+```
+
+**各画面の空状態メッセージ**:
+
+| 画面 | title | description |
+|------|-------|-------------|
+| ゴール | まだゴールがありません | 最初のゴールを設定して、作業を整理しましょう。 |
+| インサイト | まだデータがありません | ポモドーロを3回以上記録すると、集中パターンが見えてきます。 |
+| ダッシュボード | 今日のタスクはまだありません | 右上の + ボタンからタスクを追加、または他の日からドラッグできます。 |
+| レビュー | レビューはまだありません | 最初の1週間の記録が溜まると、自動でレビューが生成されます。 |
+
 ---
 
 ## 6. ボーダーラジウス
@@ -317,6 +480,8 @@ className="bg-[#F97316]"                // NG
 
 **ライブラリ**: `react-icons/pi`（Phosphor Icons Duotone / Bold）
 
+**インライン SVG は禁止**。すべてのアイコンは Phosphor Icons を使用する。
+
 | 用途 | スタイル | サイズ |
 |------|---------|--------|
 | ナビゲーション | Duotone | `size-[18px]` |
@@ -324,6 +489,23 @@ className="bg-[#F97316]"                // NG
 | ヒーロー内 | Bold | `size-7 sm:size-8` |
 | 空状態 | Duotone | `size-6` |
 | ボタン内 | Bold | `size-4` |
+| 編集アクション | Bold | `PiPencilSimpleBold` `size-4` |
+| 削除アクション | Bold | `PiTrashBold` `size-4` |
+| 再生 | Bold | `PiPlayBold` `size-4` |
+| 一時停止 | Bold | `PiPauseBold` `size-4` |
+| 停止 | Bold | `PiStopBold` `size-4` |
+| スキップ | Bold | `PiSkipForwardBold` `size-4` |
+
+```tsx
+// ✅ Phosphor Icons を使う
+import { PiPencilSimpleBold, PiTrashBold } from "react-icons/pi";
+<PiPencilSimpleBold className="size-4" />
+
+// ❌ インライン SVG は禁止
+<svg width="16" height="16" viewBox="0 0 24 24" ...>
+  <path d="..." />
+</svg>
+```
 
 ---
 
@@ -463,7 +645,44 @@ BrandPanel: `bg-gradient-to-br from-yellow-400 via-orange-400 to-orange-500`
 
 ---
 
-## 14. 更新ルール
+## 14. コーディングルール
+
+### 14-1. cn() の必須利用
+
+条件付きクラス名はテンプレートリテラル結合ではなく、必ず `cn()` を使う。
+
+```tsx
+import { cn } from "@lib/utils";
+
+// ✅ cn() を使う
+className={cn(
+  "rounded-xl border p-3 transition-all duration-200",
+  isDone
+    ? "from-primary/10 to-primary/5 bg-gradient-to-r shadow-sm"
+    : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md",
+  !hasGoal && "border-l-border/50 border-l-2",
+)}
+
+// ❌ テンプレートリテラル結合は禁止
+className={`rounded-xl ${isDone ? "bg-gradient-to-r" : "bg-card"} ${!hasGoal ? "border-l-2" : ""}`}
+```
+
+### 14-2. ボタンの統一
+
+すべてのボタンは `<Button>` コンポーネントを使用する（section 5-7 参照）。
+
+### 14-3. アイコンの統一
+
+すべてのアイコンは Phosphor Icons を使用する。インライン SVG は禁止（section 8 参照）。
+
+### 14-4. ハードコードカラー禁止
+
+`text-red-500` / `bg-blue-50` / `bg-[#hex]` 等のハードコードカラーは禁止。
+セマンティックトークン（`text-destructive` / `text-warning` / `text-success`）を使用する（section 2-3 参照）。
+
+---
+
+## 15. 更新ルール
 
 コードを変更したときは、対応箇所を必ず更新してください。
 
