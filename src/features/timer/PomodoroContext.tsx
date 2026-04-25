@@ -94,27 +94,31 @@ function recalculateTimeRemaining(state: PomodoroState): number {
 }
 
 export function PomodoroProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<PomodoroState>(() => {
-    const saved = loadState();
-    if (saved && saved.status !== "idle") {
-      const remaining = recalculateTimeRemaining(saved);
-      if (remaining > 0) {
-        return { ...saved, timeRemaining: remaining };
-      } else if (saved.status === "working") {
-        return { ...saved, timeRemaining: 0 };
-      }
-    }
-    return initialState;
-  });
+  const [state, setState] = useState<PomodoroState>(initialState);
   const [isPaused, setIsPaused] = useState(false);
-  const [showCompletionModal, setShowCompletionModal] = useState(() => {
-    const saved = loadState();
-    if (saved && saved.status === "working") {
-      const remaining = recalculateTimeRemaining(saved);
-      return remaining <= 0;
-    }
-    return false;
-  });
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  // Restore state from localStorage after hydration
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(loadState()).then((saved) => {
+      if (cancelled) return;
+      if (saved && saved.status !== "idle") {
+        const remaining = recalculateTimeRemaining(saved);
+        if (remaining > 0) {
+          setState({ ...saved, timeRemaining: remaining });
+        } else if (saved.status === "working") {
+          setState({ ...saved, timeRemaining: 0 });
+          setShowCompletionModal(true);
+        }
+      }
+      setIsHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [showInterruptionModal, setShowInterruptionModal] = useState(false);
   const [interruptedMinutes, setInterruptedMinutes] = useState(0);
   const interruptionStateRef = useRef<{
@@ -127,10 +131,11 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   const sessionStartRef = useRef<string | null>(null);
   const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
 
-  // Persist state changes
+  // Persist state changes (skip before hydration to avoid overwriting localStorage)
   useEffect(() => {
+    if (!isHydrated) return;
     saveState(state);
-  }, [state]);
+  }, [state, isHydrated]);
 
   // Recalculate on tab focus
   useEffect(() => {
