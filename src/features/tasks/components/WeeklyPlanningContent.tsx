@@ -9,9 +9,12 @@ import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboard
 import { moveTask } from "@features/dashboard/fetchers/moveTask";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
 import { createTask } from "@features/goals/fetchers/createTask";
+import { deleteTask } from "@features/goals/fetchers/deleteTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
+
+import { TaskDetailPopover } from "@features/dashboard/components/TaskDetailPopover";
 
 import { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";
 import { useWeeklyKanban } from "../hooks/useWeeklyKanban";
@@ -28,6 +31,7 @@ export function WeeklyPlanningContent() {
   const [editingTask, setEditingTask] = useState<DashboardTask | null>(null);
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
   const [modalKey, setModalKey] = useState(0);
+  const [detailTask, setDetailTask] = useState<DashboardTask | null>(null);
 
   const columns = useWeeklyKanban(tasks);
   const todayStr = useMemo(() => toLocalDateString(new Date()), []);
@@ -141,12 +145,33 @@ export function WeeklyPlanningContent() {
     [tasks, loadTasks],
   );
 
-  const handleEditTask = (task: DashboardTask) => {
-    setEditingTask(task);
+  const handleTaskClick = useCallback((task: DashboardTask) => {
+    setDetailTask(task);
+  }, []);
+
+  const handleEditFromDetail = () => {
+    if (!detailTask) return;
+    setEditingTask(detailTask);
     setDefaultScheduledDate(undefined);
     setModalKey((k) => k + 1);
     setModalOpen(true);
+    setDetailTask(null);
   };
+
+  const handleDeleteTask = useCallback(
+    async (taskId: string) => {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      setDetailTask(null);
+      try {
+        await deleteTask(taskId);
+        toast.success("タスクを削除しました");
+      } catch {
+        toast.error("タスクの削除に失敗しました");
+        await loadTasks();
+      }
+    },
+    [loadTasks],
+  );
 
   const handleAddTask = useCallback(
     (columnId: KanbanColumnId) => {
@@ -231,9 +256,18 @@ export function WeeklyPlanningContent() {
       <WeeklyKanbanBoard
         columns={columns}
         onMoveTask={handleMoveTask}
-        onEditTask={handleEditTask}
+        onTaskClick={handleTaskClick}
         onAddTask={handleAddTask}
         onToggleTaskStatus={handleToggleTaskStatus}
+      />
+
+      <TaskDetailPopover
+        task={detailTask}
+        open={detailTask !== null}
+        onClose={() => setDetailTask(null)}
+        onEdit={handleEditFromDetail}
+        onToggleStatus={handleToggleTaskStatus}
+        onDelete={handleDeleteTask}
       />
 
       <DashboardTaskFormModal

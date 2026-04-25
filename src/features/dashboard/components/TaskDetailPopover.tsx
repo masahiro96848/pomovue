@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   PiCalendarBlankBold,
+  PiCheckCircleBold,
   PiClockBold,
-  PiFlagBold,
+  PiMinusBold,
   PiNotePencilBold,
   PiPlayCircleFill,
   PiStopCircleBold,
   PiTargetBold,
-  PiTextAlignLeftBold,
+  PiTimerBold,
+  PiTrashBold,
+  PiXBold,
 } from "react-icons/pi";
 
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
@@ -21,17 +25,24 @@ import { TASK_STATUS } from "../constants";
 import type { DashboardTask } from "../types";
 
 type Props = {
-  task: DashboardTask;
-  anchorRect: DOMRect;
+  task: DashboardTask | null;
+  open: boolean;
   onClose: () => void;
   onEdit: () => void;
   onToggleStatus: (taskId: string) => void;
+  onDelete: (taskId: string) => void;
 };
 
-const PRIORITY_CONFIG: Record<string, { label: string; className: string }> = {
-  high: { label: "高い", className: "text-destructive" },
-  medium: { label: "普通", className: "text-primary" },
-  low: { label: "低い", className: "text-muted-foreground" },
+const PRIORITY_CONFIG: Record<string, { label: string; dot: string; bg: string }> = {
+  high: { label: "高", dot: "bg-red-500", bg: "bg-red-50 text-red-700" },
+  medium: { label: "中", dot: "bg-amber-400", bg: "bg-amber-50 text-amber-700" },
+  low: { label: "低", dot: "bg-slate-300", bg: "bg-slate-100 text-slate-600" },
+};
+
+const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
+  todo: { label: "未完了", bg: "bg-blue-50 text-blue-700" },
+  in_progress: { label: "進行中", bg: "bg-sky-50 text-sky-700" },
+  done: { label: "完了", bg: "bg-emerald-50 text-emerald-700" },
 };
 
 function formatDate(dateStr: string | null): string | null {
@@ -39,77 +50,162 @@ function formatDate(dateStr: string | null): string | null {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return null;
   const dayNames = ["日", "月", "火", "水", "木", "金", "土"];
-  return `${d.getMonth() + 1}/${d.getDate()}（${dayNames[d.getDay()]}）`;
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${dayNames[d.getDay()]}）`;
 }
 
-function InfoRow({
-  icon,
-  label,
-  children,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  children: React.ReactNode;
-}) {
+function formatTime(timeStr: string | null): string | null {
+  if (!timeStr) return null;
+  return timeStr.slice(0, 5);
+}
+
+/* ── Detail content (shared) ── */
+
+function DetailContent({ task }: { task: DashboardTask }) {
+  const isDone = task.status === TASK_STATUS.DONE;
+  const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
+  const status = STATUS_CONFIG[task.status] ?? STATUS_CONFIG["todo"]!;
+  const scheduledDate = formatDate(task.scheduledDate);
+  const deadline = formatDate(task.deadline);
+  const completedDate = formatDate(task.completedAt);
+  const startTime = formatTime(task.scheduledStartTime);
+  const endTime = formatTime(task.scheduledEndTime);
+  const hasTimeRange = startTime || endTime;
+
   return (
-    <div className="flex items-center gap-2.5 py-1">
-      <span className="text-muted-foreground flex w-20 items-center gap-1.5 text-xs">
-        {icon}
-        {label}
-      </span>
-      <span className="text-foreground min-w-0 flex-1 text-xs">{children}</span>
+    <div className="flex flex-col gap-5">
+      <p
+        className={cn(
+          "text-lg leading-snug font-bold sm:text-xl",
+          isDone && "text-muted-foreground line-through",
+        )}
+      >
+        {task.title}
+      </p>
+
+      <div className="flex flex-wrap gap-2">
+        <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", status.bg)}>
+          {status.label}
+        </span>
+        {priority && (
+          <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", priority.bg)}>
+            <span
+              className={cn("mr-1 inline-block size-1.5 rounded-full align-middle", priority.dot)}
+            />
+            優先度: {priority.label}
+          </span>
+        )}
+      </div>
+
+      <div className="border-border bg-muted/30 flex flex-col gap-3 rounded-2xl border p-4">
+        {task.goal && (
+          <div className="flex items-center gap-3">
+            <PiTargetBold className="text-muted-foreground size-4 shrink-0" />
+            <div>
+              <p className="text-muted-foreground text-xs">ゴール</p>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="size-2.5 shrink-0 rounded"
+                  style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
+                />
+                <p className="text-sm font-medium">{task.goal.name}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {scheduledDate && (
+          <div className="flex items-center gap-3">
+            <PiCalendarBlankBold className="text-muted-foreground size-4 shrink-0" />
+            <div>
+              <p className="text-muted-foreground text-xs">予定日</p>
+              <p className="text-sm font-medium">{scheduledDate}</p>
+            </div>
+          </div>
+        )}
+
+        {hasTimeRange && (
+          <div className="flex items-center gap-3">
+            <PiClockBold className="text-muted-foreground size-4 shrink-0" />
+            <div>
+              <p className="text-muted-foreground text-xs">時間</p>
+              <p className="text-sm font-medium tabular-nums">
+                {startTime ?? "--:--"} - {endTime ?? "--:--"}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {deadline && (
+          <div className="flex items-center gap-3">
+            <PiClockBold className="text-destructive size-4 shrink-0" />
+            <div>
+              <p className="text-muted-foreground text-xs">締切</p>
+              <p className="text-destructive text-sm font-semibold">{deadline}</p>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-3">
+          <PiTimerBold className="text-muted-foreground size-4 shrink-0" />
+          <div>
+            <p className="text-muted-foreground text-xs">ポモドーロ</p>
+            <p className="text-sm font-medium tabular-nums">
+              {task.pomodoroCount}
+              {task.estimatedPomodoros ? ` / ${task.estimatedPomodoros}` : ""} 回
+            </p>
+          </div>
+        </div>
+
+        {isDone && completedDate && (
+          <div className="flex items-center gap-3">
+            <PiCheckCircleBold className="size-4 shrink-0 text-emerald-500" />
+            <div>
+              <p className="text-muted-foreground text-xs">完了日</p>
+              <p className="text-sm font-medium">{completedDate}</p>
+            </div>
+          </div>
+        )}
+
+        {!task.goal && !scheduledDate && !deadline && !hasTimeRange && task.pomodoroCount === 0 && (
+          <p className="text-muted-foreground/50 text-sm">詳細情報なし</p>
+        )}
+      </div>
+
+      <div>
+        <p className="text-muted-foreground mb-2 text-xs font-semibold">説明</p>
+        {task.description ? (
+          <p className="border-border bg-muted/20 rounded-xl border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap">
+            {task.description}
+          </p>
+        ) : (
+          <p className="border-border text-muted-foreground/50 rounded-xl border border-dashed px-4 py-3 text-sm">
+            説明なし
+          </p>
+        )}
+      </div>
     </div>
   );
 }
 
-export function TaskDetailPopover({ task, anchorRect, onClose, onEdit, onToggleStatus }: Props) {
-  const popoverRef = useRef<HTMLDivElement>(null);
+/* ── Footer actions ── */
+
+function DetailFooter({
+  task,
+  onClose,
+  onToggleStatus,
+  onDelete,
+}: {
+  task: DashboardTask;
+  onClose: () => void;
+  onToggleStatus: (taskId: string) => void;
+  onDelete: (taskId: string) => void;
+}) {
   const isDone = task.status === TASK_STATUS.DONE;
   const { state, isPaused, startPomodoro, stopPomodoro } = usePomodoro();
   const isRunning =
     state.status === "working" || state.status === "short_break" || state.status === "long_break";
   const isActiveForThis = isRunning && state.taskId === task.id;
   const isOtherTaskRunning = isRunning && state.taskId !== task.id;
-
-  useEffect(() => {
-    const el = popoverRef.current;
-    if (!el) return;
-
-    // Mobile: bottom sheet, no position calculation needed
-    if (window.innerWidth < 640) {
-      el.style.opacity = "1";
-      el.style.transform = "translateY(0)";
-      return;
-    }
-
-    const rect = el.getBoundingClientRect();
-    const gap = 12;
-
-    let left = anchorRect.right + gap;
-    let top = anchorRect.top;
-
-    if (left + rect.width > window.innerWidth - 16) {
-      left = anchorRect.left - rect.width - gap;
-    }
-    if (left < 16) {
-      left = Math.max(16, (window.innerWidth - rect.width) / 2);
-    }
-    if (top + rect.height > window.innerHeight - 16) {
-      top = window.innerHeight - rect.height - 16;
-    }
-    if (top < 16) {
-      top = 16;
-    }
-
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-    el.style.opacity = "1";
-    el.style.transform = "translateX(0)";
-  }, [anchorRect]);
-
-  const scheduledDate = formatDate(task.scheduledDate);
-  const deadline = formatDate(task.deadline);
-  const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
 
   const handleStartPomodoro = () => {
     if (isActiveForThis) return;
@@ -123,141 +219,201 @@ export function TaskDetailPopover({ task, anchorRect, onClose, onEdit, onToggleS
   };
 
   return (
-    <>
-      {/* Transparent overlay */}
-      <div className="fixed inset-0 z-40" onClick={onClose} />
+    <div className="border-border flex flex-col gap-2 border-t px-5 py-4 sm:px-6">
+      {!isDone &&
+        (isActiveForThis ? (
+          <button
+            type="button"
+            onClick={() => stopPomodoro()}
+            className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors"
+          >
+            <PiStopCircleBold className="size-4" />
+            {isPaused ? "中止する" : "中止する"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleStartPomodoro}
+            disabled={isOtherTaskRunning}
+            className={cn(
+              "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+              isOtherTaskRunning
+                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                : "bg-primary hover:bg-primary/90 text-white",
+            )}
+          >
+            <PiPlayCircleFill className="size-4" />
+            {isOtherTaskRunning ? "他タスク実行中" : "ポモドーロ開始"}
+          </button>
+        ))}
 
-      {/* Popover */}
-      <div
-        ref={popoverRef}
-        className="border-border bg-card fixed inset-x-0 bottom-0 z-50 w-full rounded-t-xl rounded-b-none border pb-[env(safe-area-inset-bottom)] shadow-2xl transition-[opacity,transform] duration-200 sm:inset-auto sm:bottom-auto sm:w-96 sm:rounded-xl sm:pb-0"
-        style={{
-          opacity: 0,
-          transform: window.innerWidth < 640 ? "translateY(16px)" : "translateX(-8px)",
+      <button
+        type="button"
+        onClick={() => {
+          onToggleStatus(task.id);
+          onClose();
         }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header: title + goal */}
-        <div className="px-5 pt-4 pb-3">
-          <h3
-            className={cn(
-              "text-[15px] leading-snug font-bold",
-              isDone && "text-muted-foreground line-through",
-            )}
-          >
-            {task.title}
-          </h3>
-          {task.goal && (
-            <div className="mt-2 flex items-center gap-1.5">
-              <span
-                className="size-2.5 rounded-full"
-                style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
-              />
-              <span className="text-muted-foreground text-xs font-medium">{task.goal.name}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Description */}
-        {task.description && (
-          <div className="border-border/50 mx-5 border-t px-0 pt-3 pb-2">
-            <div className="flex items-start gap-1.5">
-              <PiTextAlignLeftBold className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />
-              <p className="text-muted-foreground text-xs leading-relaxed">{task.description}</p>
-            </div>
-          </div>
+        className={cn(
+          "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+          isDone
+            ? "bg-muted text-muted-foreground hover:bg-muted/80"
+            : "bg-emerald-500 text-white hover:bg-emerald-600",
         )}
+      >
+        <PiCheckCircleBold className="size-4" />
+        {isDone ? "未完了に戻す" : "完了にする"}
+      </button>
 
-        {/* Properties */}
-        <div className="border-border/50 mx-5 border-t py-2.5">
-          {priority && (
-            <InfoRow icon={<PiFlagBold className="size-3.5" />} label="優先度">
-              <span className={cn("font-medium", priority.className)}>{priority.label}</span>
-            </InfoRow>
-          )}
+      <button
+        type="button"
+        onClick={() => {
+          onDelete(task.id);
+          onClose();
+        }}
+        className="text-muted-foreground hover:text-destructive flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs transition-colors"
+      >
+        <PiTrashBold className="size-3.5" />
+        タスクを削除
+      </button>
+    </div>
+  );
+}
 
-          {task.goal && (
-            <InfoRow icon={<PiTargetBold className="size-3.5" />} label="ゴール">
-              <span className="font-medium">{task.goal.name}</span>
-            </InfoRow>
-          )}
+/* ── Main component ── */
 
-          {scheduledDate && (
-            <InfoRow icon={<PiCalendarBlankBold className="size-3.5" />} label="予定日">
-              {scheduledDate}
-            </InfoRow>
-          )}
+export function TaskDetailPopover({ task, open, onClose, onEdit, onToggleStatus, onDelete }: Props) {
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [cachedTask, setCachedTask] = useState<DashboardTask | null>(null);
 
-          {deadline && (
-            <InfoRow icon={<PiClockBold className="size-3.5" />} label="締切">
-              <span className="text-destructive font-medium">{deadline}</span>
-            </InfoRow>
-          )}
+  // Cache task so content stays visible during close animation
+  if (task !== null && task !== cachedTask) {
+    setCachedTask(task);
+  }
+  const displayTask = task ?? cachedTask;
 
-          {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-            <InfoRow icon={<span className="text-sm">🍅</span>} label="ポモドーロ">
-              <span className="font-bold tabular-nums">{task.pomodoroCount}</span>
-              {task.estimatedPomodoros && (
-                <span className="text-muted-foreground"> / {task.estimatedPomodoros}</span>
-              )}
-            </InfoRow>
-          )}
+  // Momentio2 pattern: mounted → visible (2-step for CSS transition)
+  useEffect(() => {
+    if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMounted(true);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setVisible(true));
+      });
+      document.body.style.overflow = "hidden";
+    } else {
+      setVisible(false);
+      const timer = setTimeout(() => setMounted(false), 300);
+      document.body.style.overflow = "";
+      return () => clearTimeout(timer);
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  // Escape to close
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [open, onClose]);
+
+  if (!mounted || !displayTask) return null;
+
+  return createPortal(
+    <>
+      {/* Overlay */}
+      <div
+        className={cn(
+          "fixed inset-0 z-[60] bg-black/40 transition-opacity duration-300",
+          visible ? "opacity-100" : "opacity-0",
+        )}
+        onClick={onClose}
+      />
+
+      {/* Mobile: bottom sheet */}
+      <div
+        className={cn(
+          "bg-card fixed inset-x-0 bottom-0 z-[70] flex max-h-[85dvh] flex-col rounded-t-2xl shadow-2xl",
+          "transition-transform duration-300 ease-out",
+          "sm:hidden",
+          visible ? "translate-y-0" : "translate-y-full",
+        )}
+      >
+        <div className="flex justify-center pt-3 pb-1">
+          <PiMinusBold className="text-muted-foreground/40 size-5" />
         </div>
 
-        {/* Actions */}
-        <div className="border-border/50 flex items-center gap-2 border-t px-5 py-3">
-          {!isDone &&
-            (isActiveForThis ? (
-              <button
-                type="button"
-                onClick={() => stopPomodoro()}
-                className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors"
-              >
-                <PiStopCircleBold className="size-4" />
-                {isPaused ? "中止する" : "中止する"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStartPomodoro}
-                disabled={isOtherTaskRunning}
-                className={cn(
-                  "flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold shadow-sm transition-colors",
-                  isOtherTaskRunning
-                    ? "bg-muted text-muted-foreground cursor-not-allowed shadow-none"
-                    : "bg-primary hover:bg-primary/90 text-white",
-                )}
-              >
-                <PiPlayCircleFill className="size-4" />
-                {isOtherTaskRunning ? "他タスク実行中" : "ポモドーロ開始"}
-              </button>
-            ))}
-
-          <button
-            type="button"
-            onClick={() => onToggleStatus(task.id)}
-            className={cn(
-              "min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-              isDone
-                ? "bg-muted text-muted-foreground hover:bg-muted/80"
-                : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 border",
-            )}
-          >
-            {isDone ? "未完了に戻す" : "完了にする"}
-          </button>
-
-          <span className="flex-1" />
-
-          <button
-            type="button"
-            onClick={onEdit}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-1 rounded-lg p-2 transition-colors"
-            title="編集"
-          >
-            <PiNotePencilBold className="size-4" />
-          </button>
+        <div className="border-border flex items-center justify-between border-b px-5 pb-3">
+          <h2 className="text-base font-bold">タスク詳細</h2>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onEdit}
+              className="text-muted-foreground hover:text-foreground hover:bg-muted flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors"
+            >
+              <PiNotePencilBold className="size-3.5" />
+              編集
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-muted text-muted-foreground hover:text-foreground flex size-9 items-center justify-center rounded-full transition-colors"
+            >
+              <PiXBold className="size-4" />
+            </button>
+          </div>
         </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          <DetailContent task={displayTask} />
+        </div>
+
+        <DetailFooter task={displayTask} onClose={onClose} onToggleStatus={onToggleStatus} onDelete={onDelete} />
+
+        <div className="h-[env(safe-area-inset-bottom)]" />
       </div>
-    </>
+
+      {/* Desktop: side drawer from right */}
+      <div
+        className={cn(
+          "bg-card fixed top-0 right-0 z-[70] hidden h-full w-full max-w-md flex-col shadow-2xl sm:flex",
+          "transition-transform duration-300 ease-in-out",
+          visible ? "translate-x-0" : "translate-x-full",
+        )}
+      >
+        <div className="border-border flex items-center justify-between border-b px-6 py-5">
+          <h2 className="text-base font-bold">タスク詳細</h2>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onEdit}
+              className="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors"
+            >
+              <PiNotePencilBold className="size-4" />
+              編集
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center rounded-lg transition-colors"
+            >
+              <PiXBold className="size-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-6 py-6">
+          <DetailContent task={displayTask} />
+        </div>
+
+        <DetailFooter task={displayTask} onClose={onClose} onToggleStatus={onToggleStatus} onDelete={onDelete} />
+      </div>
+    </>,
+    document.body,
   );
 }

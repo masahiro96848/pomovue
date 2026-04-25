@@ -14,6 +14,7 @@ import type { DashboardTask } from "../types";
 type Props = {
   task: DashboardTask;
   compact?: boolean;
+  sortable?: boolean;
   onEdit: (task: DashboardTask) => void;
   onToggleStatus: (taskId: string) => void;
 };
@@ -30,15 +31,15 @@ const PRIORITY_LABEL: Record<string, string> = {
   low: "低",
 };
 
-export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
+export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleStatus }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
+    disabled: !sortable,
   });
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+  const style = sortable
+    ? { transform: CSS.Transform.toString(transform), transition }
+    : undefined;
 
   if (isDragging) {
     return (
@@ -57,13 +58,14 @@ export function KanbanCard({ task, compact, onEdit, onToggleStatus }: Props) {
 
   return (
     <div
-      ref={setNodeRef}
+      ref={sortable ? setNodeRef : undefined}
       style={style}
-      {...attributes}
-      {...listeners}
+      {...(sortable ? attributes : {})}
+      {...(sortable ? listeners : {})}
       onClick={() => onEdit(task)}
       className={cn(
-        "group cursor-grab rounded-lg border transition-all active:cursor-grabbing",
+        "group rounded-lg border transition-all",
+        sortable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer active:bg-muted/50",
         compact ? "px-2.5 py-2" : "px-3 py-2.5",
         isDone
           ? "border-border/40 bg-muted/40 opacity-60"

@@ -24,7 +24,7 @@ import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types";
 type Props = {
   columns: WeeklyColumn[];
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
-  onEditTask: (task: DashboardTask) => void;
+  onTaskClick: (task: DashboardTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
 };
@@ -88,14 +88,14 @@ function MobileTabBar({
 function MobileColumnContent({
   column,
   columns,
-  onEditTask,
+  onTaskClick,
   onAddTask,
   onToggleTaskStatus,
   onMoveTask,
 }: {
   column: WeeklyColumn;
   columns: WeeklyColumn[];
-  onEditTask: (task: DashboardTask) => void;
+  onTaskClick: (task: DashboardTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
@@ -129,22 +129,18 @@ function MobileColumnContent({
             タスクなし
           </div>
         ) : (
-          <SortableContext
-            items={column.tasks.map((t) => t.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            {column.tasks.map((task) => (
-              <div key={task.id} className="flex flex-col gap-1">
-                <KanbanCard
-                  task={task}
-                  compact={false}
-                  onEdit={onEditTask}
-                  onToggleStatus={onToggleTaskStatus}
-                />
-                <MoveToBar task={task} targets={moveTargets} onMove={onMoveTask} />
-              </div>
-            ))}
-          </SortableContext>
+          column.tasks.map((task) => (
+            <div key={task.id} className="flex flex-col gap-1">
+              <KanbanCard
+                task={task}
+                compact={false}
+                sortable={false}
+                onEdit={onTaskClick}
+                onToggleStatus={onToggleTaskStatus}
+              />
+              <MoveToBar task={task} targets={moveTargets} onMove={onMoveTask} />
+            </div>
+          ))
         )}
       </div>
     </div>
@@ -214,7 +210,7 @@ function MoveToBar({
   );
 }
 
-function MobileView({ columns, onMoveTask, onEditTask, onAddTask, onToggleTaskStatus }: Props) {
+function MobileView({ columns, onMoveTask, onTaskClick, onAddTask, onToggleTaskStatus }: Props) {
   const todayIndex = columns.findIndex((c) => c.isToday);
   const [activeIndex, setActiveIndex] = useState(todayIndex >= 0 ? todayIndex : 0);
 
@@ -232,49 +228,47 @@ function MobileView({ columns, onMoveTask, onEditTask, onAddTask, onToggleTaskSt
   );
 
   return (
-    <DndContext>
-      <div className="flex flex-col gap-3">
-        <MobileTabBar columns={columns} activeIndex={activeIndex} onSelect={setActiveIndex} />
+    <div className="flex flex-col gap-3">
+      <MobileTabBar columns={columns} activeIndex={activeIndex} onSelect={setActiveIndex} />
 
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => goTo(-1)}
-            disabled={activeIndex === 0}
-            className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
-          >
-            <PiCaretLeftBold className="size-4" />
-            {activeIndex > 0 ? columns[activeIndex - 1]!.label.split("（")[0] : ""}
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo(1)}
-            disabled={activeIndex === columns.length - 1}
-            className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
-          >
-            {activeIndex < columns.length - 1
-              ? columns[activeIndex + 1]!.label.split("（")[0]
-              : ""}
-            <PiCaretRightBold className="size-4" />
-          </button>
-        </div>
-
-        <MobileColumnContent
-          column={activeColumn}
-          columns={columns}
-          onEditTask={onEditTask}
-          onAddTask={onAddTask}
-          onToggleTaskStatus={onToggleTaskStatus}
-          onMoveTask={onMoveTask}
-        />
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => goTo(-1)}
+          disabled={activeIndex === 0}
+          className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
+        >
+          <PiCaretLeftBold className="size-4" />
+          {activeIndex > 0 ? columns[activeIndex - 1]!.label.split("（")[0] : ""}
+        </button>
+        <button
+          type="button"
+          onClick={() => goTo(1)}
+          disabled={activeIndex === columns.length - 1}
+          className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
+        >
+          {activeIndex < columns.length - 1
+            ? columns[activeIndex + 1]!.label.split("（")[0]
+            : ""}
+          <PiCaretRightBold className="size-4" />
+        </button>
       </div>
-    </DndContext>
+
+      <MobileColumnContent
+        column={activeColumn}
+        columns={columns}
+        onTaskClick={onTaskClick}
+        onAddTask={onAddTask}
+        onToggleTaskStatus={onToggleTaskStatus}
+        onMoveTask={onMoveTask}
+      />
+    </div>
   );
 }
 
 /* ─── Desktop: 5-column layout ─── */
 
-function DesktopView({ columns, onMoveTask, onEditTask, onAddTask, onToggleTaskStatus }: Props) {
+function DesktopView({ columns, onMoveTask, onTaskClick, onAddTask, onToggleTaskStatus }: Props) {
   const [activeTask, setActiveTask] = useState<DashboardTask | null>(null);
 
   const sensors = useSensors(
@@ -324,7 +318,7 @@ function DesktopView({ columns, onMoveTask, onEditTask, onAddTask, onToggleTaskS
             tasks={column.tasks}
             isToday={column.isToday}
             isDragging={isDragging}
-            onEditTask={onEditTask}
+            onTaskClick={onTaskClick}
             onAddTask={onAddTask}
             onToggleTaskStatus={onToggleTaskStatus}
           />

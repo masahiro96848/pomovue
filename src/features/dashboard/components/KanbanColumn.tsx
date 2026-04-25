@@ -16,7 +16,7 @@ type Props = {
   tasks: DashboardTask[];
   isToday: boolean;
   isDragging: boolean;
-  onEditTask: (task: DashboardTask) => void;
+  onTaskClick: (task: DashboardTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
 };
@@ -27,7 +27,7 @@ export function KanbanColumn({
   tasks,
   isToday,
   isDragging,
-  onEditTask,
+  onTaskClick,
   onAddTask,
   onToggleTaskStatus,
 }: Props) {
@@ -85,7 +85,7 @@ export function KanbanColumn({
               key={task.id}
               task={task}
               compact={id === "done"}
-              onEdit={onEditTask}
+              onEdit={onTaskClick}
               onToggleStatus={onToggleTaskStatus}
             />
           ))}
