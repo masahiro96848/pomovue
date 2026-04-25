@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
@@ -23,25 +23,27 @@ function formatMinutes(minutes: number): string {
 export function TodayPomodoroProgress({ todayStr, estimatedTotal }: Props) {
   const [stats, setStats] = useState<TodayPomodoroStats>({ completedCount: 0, totalMinutes: 0 });
   const { onSessionComplete } = usePomodoro();
-
-  const load = useCallback(async () => {
-    try {
-      const data = await fetchTodayPomodoroStats(todayStr);
-      setStats(data);
-    } catch {
-      // silently fail
-    }
-  }, [todayStr]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    fetchTodayPomodoroStats(todayStr)
+      .then((data) => {
+        if (!cancelled) setStats(data);
+      })
+      .catch(() => {
+        // silently fail
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [todayStr, refreshKey]);
 
   useEffect(() => {
     return onSessionComplete(() => {
-      load();
+      setRefreshKey((k) => k + 1);
     });
-  }, [onSessionComplete, load]);
+  }, [onSessionComplete]);
 
   const { completedCount, totalMinutes } = stats;
   const ratio = estimatedTotal > 0 ? completedCount / estimatedTotal : 0;
