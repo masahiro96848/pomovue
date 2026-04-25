@@ -34,8 +34,8 @@ export function PomodoroTimer() {
     <div
       className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm shadow-lg ${
         isBreak
-          ? "bg-gradient-to-r from-teal-500 to-emerald-400 shadow-teal-500/25"
-          : "bg-gradient-to-r from-red-500 to-orange-400 shadow-red-500/25"
+          ? "from-primary/60 to-primary/40 shadow-primary/25 bg-gradient-to-r"
+          : "from-primary to-primary/80 shadow-primary/25 bg-gradient-to-r"
       }`}
     >
       {/* Goal color dot + task title */}

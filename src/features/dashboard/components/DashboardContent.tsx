@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { createTask } from "@features/goals/fetchers/createTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
-import { PomodoroTimer } from "@features/timer/components/PomodoroTimer";
+import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
 import { DailyCalendarGrid } from "./DailyCalendarGrid";
 import { DashboardSkeleton } from "./DashboardSkeleton";
@@ -87,6 +87,7 @@ export const DashboardContent = () => {
   }, [dateRange, todayStr]);
 
   const { handleDayDrop, handleUnschedule } = useCalendarDragDrop(setTasks, loadTasks);
+  const { onSessionComplete } = usePomodoro();
 
   useEffect(() => {
     async function init() {
@@ -99,6 +100,13 @@ export const DashboardContent = () => {
     }
     init();
   }, [loadTasks]);
+
+  // Refresh tasks when a pomodoro session completes
+  useEffect(() => {
+    return onSessionComplete(() => {
+      loadTasks();
+    });
+  }, [onSessionComplete, loadTasks]);
 
   // Today's tasks: scheduled for today OR addedToTodayAt is today
   const allTodayTasks = useMemo(() => {
@@ -252,7 +260,6 @@ export const DashboardContent = () => {
       {/* Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <h1 className="text-xl font-bold">{todayFormatted}</h1>
-        <PomodoroTimer />
       </div>
 
       {/* Main content */}
