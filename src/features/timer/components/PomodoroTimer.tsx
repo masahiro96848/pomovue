@@ -36,7 +36,7 @@ function CircularProgress({
         fill="none"
         stroke="currentColor"
         strokeWidth={strokeWidth}
-        className={isBreak ? "text-primary/15" : "text-primary/15"}
+        className="text-primary/15"
       />
       <circle
         cx={size / 2}
@@ -88,78 +88,68 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
   const isBreak = state.status === "short_break" || state.status === "long_break";
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
 
+  const statusEmoji = isBreak ? "☕" : isPaused ? "⏸️" : "🍅";
+  const statusText = isBreak
+    ? state.status === "long_break"
+      ? "リフレッシュタイム"
+      : "ちょっと休憩"
+    : isPaused
+      ? "止まっています"
+      : "作業中...がんばれ!";
+
   return (
     <>
       {/* Backdrop */}
       <div className="fixed inset-0 z-40" onClick={onClose} />
 
       {/* Panel */}
-      <div className="border-border bg-card animate-in fade-in slide-in-from-top-2 absolute top-full right-0 z-50 mt-2 w-72 rounded-2xl border p-5 shadow-xl duration-200">
-        {/* Status label */}
+      <div className="border-border bg-card animate-in fade-in slide-in-from-top-2 fixed top-16 right-4 z-50 w-80 overflow-y-auto rounded-2xl border p-6 shadow-xl duration-200" style={{ maxHeight: "calc(100vh - 5rem)" }}>
+        {/* Status */}
         <div className="mb-4 text-center">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-              isBreak
-                ? "bg-primary/10 text-primary/70"
-                : isPaused
-                  ? "bg-muted text-muted-foreground"
-                  : "bg-primary/10 text-primary"
+          <span className="mb-1 block text-2xl">{statusEmoji}</span>
+          <p
+            className={`text-sm font-bold ${
+              isPaused && !isBreak ? "text-muted-foreground" : "text-foreground"
             }`}
           >
-            <span
-              className={`size-1.5 rounded-full ${
-                isPaused
-                  ? "bg-muted-foreground animate-pulse"
-                  : isBreak
-                    ? "bg-primary/60"
-                    : "bg-primary"
-              }`}
-            />
-            {isBreak
-              ? state.status === "long_break"
-                ? "長い休憩"
-                : "小休憩"
-              : isPaused
-                ? "一時停止中"
-                : "集中中"}
-          </span>
+            {statusText}
+          </p>
         </div>
 
         {/* Circular timer */}
-        <div className="relative mx-auto mb-4 flex size-36 items-center justify-center">
+        <div className="relative mx-auto mb-4 flex items-center justify-center" style={{ width: 200, height: 200 }}>
           <CircularProgress
             progress={progress}
-            size={144}
-            strokeWidth={6}
+            size={200}
+            strokeWidth={8}
             isBreak={isBreak}
             isPaused={isPaused}
           />
           <div className="absolute flex flex-col items-center">
-            <span className="text-foreground font-mono text-3xl leading-none font-black tabular-nums">
+            <span className="text-foreground font-mono text-4xl font-black tabular-nums leading-none">
               {formatTime(state.timeRemaining)}
             </span>
-            <span className="text-muted-foreground mt-1 text-xs">
+            <span className="text-muted-foreground mt-1.5 text-sm">
               / {formatTime(state.totalDuration)}
             </span>
           </div>
         </div>
 
-        {/* Session dots */}
-        <div className="mb-4 flex items-center justify-center gap-2">
+        {/* Session progress */}
+        <div className="mb-4 flex items-center justify-center gap-3">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex flex-col items-center gap-1">
-              <span
-                className={`flex size-6 items-center justify-center rounded-full text-xs transition-all ${
-                  i < state.sessionCount
-                    ? "bg-primary text-white shadow-sm"
-                    : i === state.sessionCount && !isBreak
-                      ? "bg-primary/20 text-primary ring-primary/30 ring-2"
-                      : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {i < state.sessionCount ? "✓" : i + 1}
-              </span>
-            </div>
+            <span
+              key={i}
+              className={`flex size-10 items-center justify-center rounded-full text-sm font-bold transition-all ${
+                i < state.sessionCount
+                  ? "bg-primary text-white shadow-sm"
+                  : i === state.sessionCount && !isBreak
+                    ? "bg-primary/20 text-primary ring-2 ring-primary/30"
+                    : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {i < state.sessionCount ? "✓" : i + 1}
+            </span>
           ))}
         </div>
 
@@ -169,18 +159,9 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={skipBreak}
-              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors"
+              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="5 4 15 12 5 20 5 4" />
                 <line x1="19" y1="5" x2="19" y2="19" />
               </svg>
@@ -190,18 +171,9 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={resumePomodoro}
-              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors"
+              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="6 3 20 12 6 21 6 3" />
               </svg>
               再開
@@ -210,18 +182,9 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={pausePomodoro}
-              className="bg-muted hover:bg-muted/80 text-foreground flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
+              className="bg-muted hover:bg-muted/80 text-foreground flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition-colors"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="6" y="4" width="4" height="16" />
                 <rect x="14" y="4" width="4" height="16" />
               </svg>
@@ -234,21 +197,12 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
               stopPomodoro();
               onClose();
             }}
-            className="hover:bg-destructive/10 hover:text-destructive text-muted-foreground flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
+            className="hover:bg-destructive/10 hover:text-destructive text-muted-foreground flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition-colors"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" />
             </svg>
-            停止
+            やめる
           </button>
         </div>
       </div>
