@@ -44,6 +44,7 @@ export type PomodoroContextValue = {
   stopPomodoro: () => void;
   completeSession: (focusLevel: "high" | "medium" | "low") => void;
   dismissCompletionModal: () => void;
+  onSessionComplete: (callback: () => void) => () => void;
 };
 
 const initialState: PomodoroState = {
@@ -110,6 +111,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   });
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionStartRef = useRef<string | null>(null);
+  const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
 
   // Persist state changes
   useEffect(() => {
@@ -267,6 +269,8 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         };
         try {
           await createTimeEntry(entry);
+          // Notify listeners (e.g. dashboard) to refresh data
+          sessionCompleteListenersRef.current.forEach((cb) => cb());
         } catch {
           // Silently fail — user can see it in the UI later
         }
@@ -297,6 +301,13 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     setShowCompletionModal(false);
   }, []);
 
+  const onSessionComplete = useCallback((callback: () => void) => {
+    sessionCompleteListenersRef.current.add(callback);
+    return () => {
+      sessionCompleteListenersRef.current.delete(callback);
+    };
+  }, []);
+
   return (
     <PomodoroContext.Provider
       value={{
@@ -310,6 +321,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         stopPomodoro,
         completeSession,
         dismissCompletionModal,
+        onSessionComplete,
       }}
     >
       {children}

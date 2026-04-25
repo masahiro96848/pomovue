@@ -2,19 +2,16 @@
 
 import { useEffect, useRef } from "react";
 
-import { Button } from "@components/ui/Button";
-import { Modal } from "@components/ui/Modal";
-
 import { usePomodoro } from "../hooks/usePomodoro";
 
 const AUTO_CLOSE_SECONDS = 60;
 
 type FocusLevel = "high" | "medium" | "low";
 
-const focusOptions: { value: FocusLevel; label: string }[] = [
-  { value: "high", label: "高集中" },
-  { value: "medium", label: "普通" },
-  { value: "low", label: "低集中" },
+const focusOptions: { value: FocusLevel; emoji: string; label: string; description: string }[] = [
+  { value: "high", emoji: "🔥", label: "高集中", description: "とても集中できた" },
+  { value: "medium", emoji: "👍", label: "普通", description: "まあまあ集中できた" },
+  { value: "low", emoji: "😴", label: "低集中", description: "集中できなかった" },
 ];
 
 export function PomodoroCompletionModal() {
@@ -53,46 +50,58 @@ export function PomodoroCompletionModal() {
     };
   }, [showCompletionModal, completeSession]);
 
-  const handleSelect = (level: FocusLevel) => {
-    completeSession(level);
-  };
+  if (!showCompletionModal) return null;
 
   return (
-    <Modal
-      open={showCompletionModal}
-      onClose={dismissCompletionModal}
-      title="ポモドーロ完了!"
-      size="sm"
-    >
-      <div className="flex flex-col items-center gap-4">
-        <p className="text-muted-foreground text-sm">
-          <span className="text-foreground font-medium">{state.taskTitle}</span>{" "}
-          の作業セッションが完了しました
-        </p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      {/* Backdrop */}
+      <div
+        className="animate-in fade-in absolute inset-0 bg-black/50 backdrop-blur-sm duration-200"
+        onClick={dismissCompletionModal}
+      />
 
-        <div className="w-full">
-          <p className="text-foreground mb-2 text-center text-sm font-medium">
-            集中度を選択してください
-          </p>
-          <div className="flex gap-2">
-            {focusOptions.map((option) => (
-              <Button
-                key={option.value}
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={() => handleSelect(option.value)}
-              >
-                {option.label}
-              </Button>
-            ))}
+      {/* Card */}
+      <div className="animate-in fade-in zoom-in-95 relative w-[calc(100vw-2rem)] max-w-sm duration-300 sm:w-sm">
+        {/* Primary accent header */}
+        <div className="from-primary to-primary/80 rounded-t-2xl bg-gradient-to-r px-6 py-6 text-center text-white">
+          <span className="mb-2 inline-block text-5xl">🎉</span>
+          <h2 className="text-xl font-bold drop-shadow-sm">ポモドーロ完了!</h2>
+          <p className="mt-1 text-sm text-white/80">{state.taskTitle}</p>
+          <div className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
+            🍅 セッション {state.sessionCount + 1} 完了
           </div>
         </div>
 
-        <p className="text-muted-foreground text-xs">
-          <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に自動的に「普通」で記録されます
-        </p>
+        {/* Focus level selection */}
+        <div className="bg-card rounded-b-2xl px-6 py-6">
+          <p className="text-foreground mb-4 text-center text-sm font-bold">
+            集中度を評価してください
+          </p>
+          <div className="flex gap-3">
+            {focusOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => completeSession(option.value)}
+                className="border-border hover:border-primary hover:bg-primary/5 hover:shadow-primary/10 group flex flex-1 flex-col items-center gap-2 rounded-2xl border-2 px-2 py-4 transition-all hover:shadow-md"
+              >
+                <span className="text-3xl transition-transform group-hover:scale-110">
+                  {option.emoji}
+                </span>
+                <span className="text-foreground text-sm font-bold">{option.label}</span>
+                <span className="text-muted-foreground text-[10px] leading-tight">
+                  {option.description}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Auto-close countdown */}
+          <p className="text-muted-foreground mt-4 text-center text-xs">
+            <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に「普通」で自動記録されます
+          </p>
+        </div>
       </div>
-    </Modal>
+    </div>
   );
 }

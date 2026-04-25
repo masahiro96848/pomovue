@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { usePomodoro } from "../hooks/usePomodoro";
 
 function formatTime(seconds: number): string {
@@ -8,140 +10,265 @@ function formatTime(seconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-function SessionDots({ count, total }: { count: number; total: number }) {
+function CircularProgress({
+  progress,
+  size,
+  strokeWidth,
+  isBreak,
+  isPaused,
+}: {
+  progress: number;
+  size: number;
+  strokeWidth: number;
+  isBreak: boolean;
+  isPaused: boolean;
+}) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - progress);
+
   return (
-    <span className="flex items-center gap-1">
-      {Array.from({ length: total }, (_, i) => (
-        <span
-          key={i}
-          className={`inline-block size-2 rounded-full transition-all ${
-            i < count ? "bg-white shadow-sm shadow-white/50" : "bg-white/30"
-          }`}
+    <svg width={size} height={size} className={`-rotate-90 ${isPaused ? "animate-pulse" : ""}`}>
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        className="text-primary/15"
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+        className={`transition-all duration-1000 ${isBreak ? "text-primary/60" : "text-primary"}`}
+      />
+    </svg>
+  );
+}
+
+function CompactTimer() {
+  const { state, isPaused } = usePomodoro();
+  const isBreak = state.status === "short_break" || state.status === "long_break";
+  const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative flex items-center justify-center">
+        <CircularProgress
+          progress={progress}
+          size={32}
+          strokeWidth={3}
+          isBreak={isBreak}
+          isPaused={isPaused}
         />
-      ))}
-    </span>
+        <span className="absolute text-[9px]">{isBreak ? "☕" : "🍅"}</span>
+      </div>
+      <span className="text-foreground font-mono text-sm font-bold tabular-nums">
+        {formatTime(state.timeRemaining)}
+      </span>
+      {isBreak && (
+        <span className="text-muted-foreground text-[10px] font-medium">
+          {state.status === "long_break" ? "長い休憩" : "休憩"}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ExpandedPanel({ onClose }: { onClose: () => void }) {
+  const { state, isPaused, pausePomodoro, resumePomodoro, stopPomodoro, skipBreak } = usePomodoro();
+  const isBreak = state.status === "short_break" || state.status === "long_break";
+  const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
+
+  const statusEmoji = isBreak ? "☕" : isPaused ? "⏸️" : "🍅";
+  const statusText = isBreak
+    ? state.status === "long_break"
+      ? "リフレッシュタイム"
+      : "ちょっと休憩"
+    : isPaused
+      ? "止まっています"
+      : "作業中...がんばれ!";
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div className="fixed inset-0 z-40" onClick={onClose} />
+
+      {/* Panel */}
+      <div
+        className="border-border bg-card animate-in fade-in slide-in-from-top-2 fixed top-16 right-4 z-50 w-80 overflow-y-auto rounded-2xl border p-6 shadow-xl duration-200"
+        style={{ maxHeight: "calc(100vh - 5rem)" }}
+      >
+        {/* Status */}
+        <div className="mb-4 text-center">
+          <span className="mb-1 block text-2xl">{statusEmoji}</span>
+          <p
+            className={`text-sm font-bold ${
+              isPaused && !isBreak ? "text-muted-foreground" : "text-foreground"
+            }`}
+          >
+            {statusText}
+          </p>
+        </div>
+
+        {/* Circular timer */}
+        <div
+          className="relative mx-auto mb-4 flex items-center justify-center"
+          style={{ width: 200, height: 200 }}
+        >
+          <CircularProgress
+            progress={progress}
+            size={200}
+            strokeWidth={8}
+            isBreak={isBreak}
+            isPaused={isPaused}
+          />
+          <div className="absolute flex flex-col items-center">
+            <span className="text-foreground font-mono text-4xl leading-none font-black tabular-nums">
+              {formatTime(state.timeRemaining)}
+            </span>
+            <span className="text-muted-foreground mt-1.5 text-sm">
+              / {formatTime(state.totalDuration)}
+            </span>
+          </div>
+        </div>
+
+        {/* Session progress */}
+        <div className="mb-4 flex items-center justify-center gap-3">
+          {Array.from({ length: 4 }, (_, i) => (
+            <span
+              key={i}
+              className={`flex size-10 items-center justify-center rounded-full text-sm font-bold transition-all ${
+                i < state.sessionCount
+                  ? "bg-primary text-white shadow-sm"
+                  : i === state.sessionCount && !isBreak
+                    ? "bg-primary/20 text-primary ring-primary/30 ring-2"
+                    : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {i < state.sessionCount ? "✓" : i + 1}
+            </span>
+          ))}
+        </div>
+
+        {/* Controls */}
+        <div className="flex items-center justify-center gap-2">
+          {isBreak ? (
+            <button
+              type="button"
+              onClick={skipBreak}
+              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polygon points="5 4 15 12 5 20 5 4" />
+                <line x1="19" y1="5" x2="19" y2="19" />
+              </svg>
+              スキップ
+            </button>
+          ) : isPaused ? (
+            <button
+              type="button"
+              onClick={resumePomodoro}
+              className="bg-primary hover:bg-primary/90 flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polygon points="6 3 20 12 6 21 6 3" />
+              </svg>
+              再開
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={pausePomodoro}
+              className="bg-muted hover:bg-muted/80 text-foreground flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg>
+              一時停止
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              stopPomodoro();
+              onClose();
+            }}
+            className="hover:bg-destructive/10 hover:text-destructive text-muted-foreground flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-colors"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+            </svg>
+            やめる
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
 
 export function PomodoroTimer() {
-  const { state, isPaused, pausePomodoro, resumePomodoro, stopPomodoro, skipBreak } = usePomodoro();
+  const { state } = usePomodoro();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   if (state.status === "idle") return null;
 
-  const isBreak = state.status === "short_break" || state.status === "long_break";
-
   return (
-    <div
-      className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm shadow-lg ${
-        isBreak
-          ? "bg-gradient-to-r from-teal-500 to-emerald-400 shadow-teal-500/25"
-          : "bg-gradient-to-r from-red-500 to-orange-400 shadow-red-500/25"
-      }`}
-    >
-      {/* Goal color dot + task title */}
-      {state.goalColor && (
-        <span
-          className="inline-block size-2.5 shrink-0 rounded-full ring-2 ring-white/40"
-          style={{ backgroundColor: state.goalColor }}
-        />
-      )}
-      <span className="max-w-[120px] truncate text-xs font-semibold text-white">
-        {isBreak ? (state.status === "long_break" ? "長い休憩" : "休憩中") : state.taskTitle}
-      </span>
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="border-border hover:bg-muted/50 flex items-center rounded-xl border px-2.5 py-1.5 transition-colors"
+      >
+        <CompactTimer />
+      </button>
 
-      {/* Timer */}
-      <span className="font-mono text-base font-black text-white tabular-nums drop-shadow-sm">
-        {formatTime(state.timeRemaining)}
-      </span>
-
-      {/* Session dots */}
-      <SessionDots count={state.sessionCount} total={4} />
-
-      {/* Controls */}
-      <div className="flex items-center gap-1">
-        {isBreak ? (
-          <button
-            type="button"
-            onClick={skipBreak}
-            className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
-            title="休憩をスキップ"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polygon points="5 4 15 12 5 20 5 4" />
-              <line x1="19" y1="5" x2="19" y2="19" />
-            </svg>
-          </button>
-        ) : isPaused ? (
-          <button
-            type="button"
-            onClick={resumePomodoro}
-            className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
-            title="再開"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polygon points="6 3 20 12 6 21 6 3" />
-            </svg>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={pausePomodoro}
-            className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
-            title="一時停止"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="6" y="4" width="4" height="16" />
-              <rect x="14" y="4" width="4" height="16" />
-            </svg>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={stopPomodoro}
-          className="rounded-lg p-1 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
-          title="停止"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-          </svg>
-        </button>
-      </div>
+      {isExpanded && <ExpandedPanel onClose={() => setIsExpanded(false)} />}
     </div>
   );
 }
