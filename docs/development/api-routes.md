@@ -47,7 +47,8 @@ src/app/api/v1/
 │       └── route.ts           # GET / PATCH / DELETE
 ├── insights/
 │   └── route.ts               # GET（インサイト集計）
-├── time-entries/              # （Phase 2 で実装）
+├── time-entries/
+│   └── route.ts              # GET / POST
 └── weekly-reviews/
     ├── route.ts               # GET（一覧 + 自動生成）
     └── [id]/
@@ -154,6 +155,19 @@ src/app/api/v1/
 - `today`: 今日の日付（ISO 日付文字列、例: `2026-04-24`）
 
 レスポンスにはタスクに紐付くゴール情報（`id`, `name`, `color`）が含まれる。
+
+### タイムエントリ（`/api/v1/time-entries`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/v1/time-entries` | タイムエントリ一覧（フィルタ対応） | 必要 |
+| POST | `/api/v1/time-entries` | タイムエントリ作成 | 必要 |
+
+GET クエリパラメータ（すべて任意）:
+- `taskId`: タスクIDで絞り込み
+- `date`: 日付（`YYYY-MM-DD`）で `startedAt` を絞り込み
+- `completed`: `true` / `false` で完了フラグ絞り込み
+- `sessionType`: `pomodoro` / `manual` でセッション種別絞り込み
 
 ### 週次レビュー（`/api/v1/weekly-reviews`）
 
