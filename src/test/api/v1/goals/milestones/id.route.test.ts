@@ -1,9 +1,9 @@
+import { createRequest } from "@test/utils/create-request";
+import { mockAuth } from "@test/utils/mock-auth";
+
 import { prisma } from "@lib/prisma";
 
 import { DELETE, GET, PATCH } from "@/app/api/v1/milestones/[id]/route";
-
-import { createRequest } from "@test/utils/create-request";
-import { mockAuth } from "@test/utils/mock-auth";
 
 import type { Milestone } from "@/generated/prisma/client";
 
