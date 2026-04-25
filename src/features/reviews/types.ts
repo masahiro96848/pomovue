@@ -49,8 +49,16 @@ export type GoalStat = {
   totalMinutes: number;
 };
 
+export type InterruptionStats = {
+  completedCount: number;
+  interruptedCount: number;
+  interruptionRate: number;
+  byReason: { reason: string; count: number }[];
+};
+
 export type WeeklyReviewStats = {
   byDayOfWeek: DayOfWeekStat[];
   byGoal: GoalStat[];
   byFocusLevel: FocusLevelStat[];
+  interruptionStats: InterruptionStats;
 };

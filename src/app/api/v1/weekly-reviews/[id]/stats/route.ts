@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
     weekEnd.setDate(weekEnd.getDate() + 6);
     weekEnd.setHours(23, 59, 59, 999);
 
-    // その週のポモドーロセッションを取得
+    // その週のポモドーロセッション（完了分）を取得
     const timeEntries = await prisma.timeEntry.findMany({
       where: {
         userId: user.id,
@@ -34,6 +34,16 @@ export async function GET(_req: Request, { params }: RouteParams) {
         startedAt: { gte: review.weekStartDate, lte: weekEnd },
       },
       include: { goal: { select: { name: true, color: true } } },
+    });
+
+    // その週の中断ポモドーロを取得
+    const interruptedEntries = await prisma.timeEntry.findMany({
+      where: {
+        userId: user.id,
+        sessionType: "pomodoro",
+        completed: false,
+        startedAt: { gte: review.weekStartDate, lte: weekEnd },
+      },
     });
 
     // 曜日別ポモドーロ数
@@ -87,7 +97,30 @@ export async function GET(_req: Request, { params }: RouteParams) {
       };
     });
 
-    return successResponse({ byDayOfWeek, byGoal, byFocusLevel });
+    // 中断統計
+    const completedCount = timeEntries.length;
+    const interruptedCount = interruptedEntries.length;
+    const totalSessions = completedCount + interruptedCount;
+    const interruptionRate =
+      totalSessions > 0 ? Math.round((interruptedCount / totalSessions) * 100) : 0;
+
+    const reasonCountMap = new Map<string, number>();
+    for (const entry of interruptedEntries) {
+      const reason = entry.interruptionReason ?? "other";
+      reasonCountMap.set(reason, (reasonCountMap.get(reason) ?? 0) + 1);
+    }
+    const byReason = Array.from(reasonCountMap.entries())
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const interruptionStats = {
+      completedCount,
+      interruptedCount,
+      interruptionRate,
+      byReason,
+    };
+
+    return successResponse({ byDayOfWeek, byGoal, byFocusLevel, interruptionStats });
   } catch (error) {
     return handleApiError(error);
   }

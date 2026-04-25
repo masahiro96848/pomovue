@@ -58,6 +58,13 @@ enum SessionType {
   manual
 }
 
+enum InterruptionReason {
+  external  // 割り込み
+  self      // 自己中断
+  meeting   // 会議
+  other     // その他
+}
+
 // =============================================================
 // Models
 // =============================================================
@@ -172,7 +179,8 @@ model TimeEntry {
   durationMinutes Int         @map("duration_minutes")
   focusLevel      FocusLevel  @map("focus_level")
   sessionType     SessionType @map("session_type")
-  completed       Boolean     @default(true)
+  completed           Boolean              @default(true)
+  interruptionReason  InterruptionReason?  @map("interruption_reason")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

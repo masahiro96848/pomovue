@@ -1,5 +1,6 @@
 import { AppLayout } from "@components/layouts/AppLayout";
 
+import { InterruptionModal } from "@features/timer/components/InterruptionModal";
 import { PomodoroCompletionModal } from "@features/timer/components/PomodoroCompletionModal";
 import { PomodoroProvider } from "@features/timer/PomodoroContext";
 
@@ -11,6 +12,7 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
       <PomodoroProvider>
         <AppLayout>{children}</AppLayout>
         <PomodoroCompletionModal />
+        <InterruptionModal />
       </PomodoroProvider>
     </AuthProvider>
   );

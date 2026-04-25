@@ -228,6 +228,8 @@ async function main() {
     durationMinutes: number;
     focusLevel: "high" | "medium" | "low";
     sessionType: "pomodoro" | "manual";
+    completed: boolean;
+    interruptionReason: "external" | "self" | "meeting" | "other" | null;
   };
 
   const entries: EntryInput[] = [];
@@ -310,14 +312,24 @@ async function main() {
       const durationMinutes = 25;
       const endedAt = new Date(startedAt.getTime() + durationMinutes * 60 * 1000);
 
+      // 約5%の確率で中断記録にする
+      const isInterrupted = Math.random() < 0.05;
+      const actualDuration = isInterrupted ? rand(5, 20) : durationMinutes;
+      const actualEndedAt = isInterrupted
+        ? new Date(startedAt.getTime() + actualDuration * 60 * 1000)
+        : endedAt;
+      const interruptionReasons = ["external", "self", "meeting", "other"] as const;
+
       entries.push({
         taskId: task.id,
         goalId: task.goalId,
         startedAt,
-        endedAt,
-        durationMinutes,
-        focusLevel,
+        endedAt: actualEndedAt,
+        durationMinutes: actualDuration,
+        focusLevel: isInterrupted ? "low" : focusLevel,
         sessionType: "pomodoro",
+        completed: !isInterrupted,
+        interruptionReason: isInterrupted ? pick([...interruptionReasons]) : null,
       });
     }
   }
@@ -328,7 +340,6 @@ async function main() {
       data: {
         id: randomUUID(),
         userId: user.id,
-        completed: true,
         ...entry,
       },
     });
