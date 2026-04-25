@@ -6,6 +6,7 @@ import { PiArrowLeftBold } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { FocusLevelSection } from "./components/FocusLevelSection";
+import { InterruptionStatsSection } from "./components/InterruptionStatsSection";
 import { SummaryCards } from "./components/SummaryCards";
 import { TaskRankingSection } from "./components/TaskRankingSection";
 import { WeeklyStatsSection } from "./components/WeeklyStatsSection";
@@ -96,6 +97,9 @@ export function WeeklyReviewDetailPage({ id }: WeeklyReviewDetailPageProps) {
 
         {/* 集中度分布 */}
         <FocusLevelSection data={stats.byFocusLevel} />
+
+        {/* 中断統計 */}
+        <InterruptionStatsSection data={stats.interruptionStats} />
 
         {/* タスク別ランキング */}
         <TaskRankingSection tasks={review.taskRanking} />

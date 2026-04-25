@@ -14,6 +14,8 @@ const STORAGE_KEY = "pomovue:pomodoro";
 
 type Status = "idle" | "working" | "short_break" | "long_break";
 
+type InterruptionReason = "external" | "self" | "meeting" | "other";
+
 type PomodoroState = {
   status: Status;
   taskId: string | null;
@@ -37,6 +39,8 @@ export type PomodoroContextValue = {
   state: PomodoroState;
   isPaused: boolean;
   showCompletionModal: boolean;
+  showInterruptionModal: boolean;
+  interruptedMinutes: number;
   startPomodoro: (task: PomodoroTask) => void;
   pausePomodoro: () => void;
   resumePomodoro: () => void;
@@ -44,6 +48,8 @@ export type PomodoroContextValue = {
   stopPomodoro: () => void;
   completeSession: (focusLevel: "high" | "medium" | "low") => void;
   dismissCompletionModal: () => void;
+  confirmInterruption: (saveEntry: boolean, reason: InterruptionReason | null) => void;
+  dismissInterruptionModal: () => void;
   onSessionComplete: (callback: () => void) => () => void;
 };
 
@@ -109,6 +115,14 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     }
     return false;
   });
+  const [showInterruptionModal, setShowInterruptionModal] = useState(false);
+  const [interruptedMinutes, setInterruptedMinutes] = useState(0);
+  const interruptionStateRef = useRef<{
+    taskId: string;
+    goalId: string | null;
+    startedAt: string;
+    durationMinutes: number;
+  } | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionStartRef = useRef<string | null>(null);
   const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
@@ -242,10 +256,75 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   }, [state.status]);
 
   const stopPomodoro = useCallback(() => {
+    if (state.status === "working") {
+      const elapsedSeconds = state.totalDuration - state.timeRemaining;
+      const minutes = Math.max(1, Math.round(elapsedSeconds / 60));
+      const startedAt =
+        sessionStartRef.current ?? new Date(Date.now() - elapsedSeconds * 1000).toISOString();
+
+      if (state.taskId) {
+        interruptionStateRef.current = {
+          taskId: state.taskId,
+          goalId: state.goalId,
+          startedAt,
+          durationMinutes: minutes,
+        };
+      }
+
+      setInterruptedMinutes(minutes);
+      setShowInterruptionModal(true);
+
+      // Reset timer state but keep modal open
+      setState(initialState);
+      setIsPaused(false);
+      setShowCompletionModal(false);
+      sessionStartRef.current = null;
+      return;
+    }
+
+    // 休憩中の停止は従来通り即リセット
     setState(initialState);
     setIsPaused(false);
     setShowCompletionModal(false);
     sessionStartRef.current = null;
+  }, [state.status, state.totalDuration, state.timeRemaining, state.taskId, state.goalId]);
+
+  const confirmInterruption = useCallback(
+    async (saveEntry: boolean, reason: InterruptionReason | null) => {
+      if (saveEntry && interruptionStateRef.current) {
+        const { taskId, goalId, startedAt, durationMinutes } = interruptionStateRef.current;
+        const endedAt = new Date().toISOString();
+
+        const entry: CreateTimeEntryInput = {
+          taskId,
+          goalId: goalId ?? undefined,
+          startedAt,
+          endedAt,
+          durationMinutes,
+          focusLevel: "low",
+          sessionType: "pomodoro",
+          completed: false,
+          interruptionReason: reason,
+        };
+        try {
+          await createTimeEntry(entry);
+          sessionCompleteListenersRef.current.forEach((cb) => cb());
+        } catch {
+          // Silently fail
+        }
+      }
+
+      interruptionStateRef.current = null;
+      setShowInterruptionModal(false);
+      setInterruptedMinutes(0);
+    },
+    [],
+  );
+
+  const dismissInterruptionModal = useCallback(() => {
+    interruptionStateRef.current = null;
+    setShowInterruptionModal(false);
+    setInterruptedMinutes(0);
   }, []);
 
   const completeSession = useCallback(
@@ -314,6 +393,8 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         state,
         isPaused,
         showCompletionModal,
+        showInterruptionModal,
+        interruptedMinutes,
         startPomodoro,
         pausePomodoro,
         resumePomodoro,
@@ -321,6 +402,8 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         stopPomodoro,
         completeSession,
         dismissCompletionModal,
+        confirmInterruption,
+        dismissInterruptionModal,
         onSessionComplete,
       }}
     >

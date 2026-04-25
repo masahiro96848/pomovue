@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const focusLevelSchema = z.enum(["high", "medium", "low"]);
 export const sessionTypeSchema = z.enum(["pomodoro", "manual"]);
+export const interruptionReasonSchema = z.enum(["external", "self", "meeting", "other"]);
 
 export const createTimeEntrySchema = z.object({
   taskId: z.string().uuid("タスクを選択してください"),
@@ -12,6 +13,7 @@ export const createTimeEntrySchema = z.object({
   focusLevel: focusLevelSchema,
   sessionType: sessionTypeSchema,
   completed: z.boolean().default(true),
+  interruptionReason: interruptionReasonSchema.nullable().optional(),
 });
 
 export type CreateTimeEntryInput = z.infer<typeof createTimeEntrySchema>;
