@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { BREAK_TIPS, LONG_BREAK_TIPS } from "../constants/break-tips";
+import { fetchTodayTasks } from "../fetchers/fetchTodayTasks";
 import { usePomodoro } from "../hooks/usePomodoro";
+
+import type { TodayTask } from "../fetchers/fetchTodayTasks";
 
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -313,11 +316,115 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
+function TaskSelectorPanel({ onClose }: { onClose: () => void }) {
+  const { startPomodoro } = usePomodoro();
+  const [tasks, setTasks] = useState<TodayTask[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchTodayTasks()
+      .then((result) => {
+        if (!cancelled) setTasks(result);
+      })
+      .catch(() => {
+        // silently fail
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSelect = (task: TodayTask) => {
+    startPomodoro({
+      id: task.id,
+      title: task.title,
+      goalId: task.goalId,
+      goalColor: task.goalColor,
+    });
+    onClose();
+  };
+
+  return (
+    <>
+      <div className="fixed inset-0 z-40" onClick={onClose} />
+      <div className="border-border bg-card animate-in fade-in slide-in-from-top-2 fixed top-16 right-4 z-50 w-72 overflow-hidden rounded-2xl border shadow-xl duration-200">
+        <div className="border-border border-b px-4 py-3">
+          <p className="text-sm font-bold">タスクを選んで開始</p>
+        </div>
+        <div className="max-h-64 overflow-y-auto">
+          {isLoading ? (
+            <p className="text-muted-foreground px-4 py-6 text-center text-xs">読み込み中...</p>
+          ) : tasks.length === 0 ? (
+            <p className="text-muted-foreground px-4 py-6 text-center text-xs">
+              今日のタスクがありません。
+              <br />
+              ダッシュボードからタスクを追加してください。
+            </p>
+          ) : (
+            <div className="flex flex-col py-1">
+              {tasks.map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => handleSelect(task)}
+                  className="hover:bg-muted/50 flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
+                >
+                  {task.goalColor && (
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: task.goalColor }}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm leading-snug font-medium">{task.title}</p>
+                    {task.goalName && (
+                      <p className="text-muted-foreground truncate text-[11px]">{task.goalName}</p>
+                    )}
+                  </div>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    stroke="none"
+                    className="text-muted-foreground shrink-0"
+                  >
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function PomodoroTimer() {
   const { state } = usePomodoro();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showTaskSelector, setShowTaskSelector] = useState(false);
 
-  if (state.status === "idle") return null;
+  if (state.status === "idle") {
+    return (
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setShowTaskSelector(!showTaskSelector)}
+          className="border-border hover:bg-muted/50 flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold transition-colors"
+        >
+          <span>🍅</span>
+          <span>開始</span>
+        </button>
+        {showTaskSelector && <TaskSelectorPanel onClose={() => setShowTaskSelector(false)} />}
+      </div>
+    );
+  }
 
   return (
     <div className="relative">

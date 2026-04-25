@@ -1,9 +1,9 @@
-import { createRequest } from "@test/utils/create-request";
-import { mockAuth } from "@test/utils/mock-auth";
-
 import { prisma } from "@lib/prisma";
 
 import { GET } from "@/app/api/v1/dashboard/tasks/route";
+
+import { createRequest } from "@test/utils/create-request";
+import { mockAuth } from "@test/utils/mock-auth";
 
 vi.mock("@lib/supabase/server", () => ({
   createClient: vi.fn(),

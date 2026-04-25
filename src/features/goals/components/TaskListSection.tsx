@@ -16,6 +16,7 @@ type Props = {
   tasks: Task[];
   milestones: Milestone[];
   milestoneFilter: MilestoneFilter;
+  goalColor: string | null;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
   onCreateTask: () => void;
@@ -25,6 +26,7 @@ export function TaskListSection({
   tasks,
   milestones,
   milestoneFilter,
+  goalColor,
   onEdit,
   onDelete,
   onCreateTask,
@@ -84,7 +86,13 @@ export function TaskListSection({
       {shownTasks.length > 0 ? (
         <div className="flex flex-col gap-2">
           {shownTasks.map((t) => (
-            <TaskListRow key={t.id} task={t} onEdit={onEdit} onDelete={onDelete} />
+            <TaskListRow
+              key={t.id}
+              task={t}
+              goalColor={goalColor}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
           ))}
         </div>
       ) : (
