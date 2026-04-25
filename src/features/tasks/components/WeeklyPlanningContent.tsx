@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { DashboardTaskFormModal } from "@features/dashboard/components/DashboardTaskFormModal";
+import { TodayPomodoroProgress } from "@features/dashboard/components/TodayPomodoroProgress";
 import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
 import { buildMovePayload, moveTask } from "@features/dashboard/fetchers/moveTask";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
 import { createTask } from "@features/goals/fetchers/createTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
+import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
 import { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";
 import { useWeeklyKanban } from "../hooks/useWeeklyKanban";
@@ -29,16 +31,18 @@ export function WeeklyPlanningContent() {
 
   const columns = useWeeklyKanban(tasks);
   const weekDates = useMemo(() => getWeekDateStrings(new Date()), []);
+  const todayStr = useMemo(() => toLocalDateString(new Date()), []);
+  const { onSessionComplete } = usePomodoro();
 
   const loadTasks = useCallback(async () => {
     const today = new Date();
     const dateStrings = getWeekDateStrings(today);
-    const todayStr = toLocalDateString(today);
+    const todayLocal = toLocalDateString(today);
 
     const weekStart = dateStrings["mon"]!;
     const weekEnd = dateStrings["sun"]!;
 
-    const data = await fetchDashboardTasks(weekStart, weekEnd, todayStr);
+    const data = await fetchDashboardTasks(weekStart, weekEnd, todayLocal);
     setTasks(data);
   }, []);
 
@@ -53,6 +57,13 @@ export function WeeklyPlanningContent() {
     }
     init();
   }, [loadTasks]);
+
+  // Refresh tasks when a pomodoro session completes
+  useEffect(() => {
+    return onSessionComplete(() => {
+      loadTasks();
+    });
+  }, [onSessionComplete, loadTasks]);
 
   const handleMoveTask = useCallback(
     async (taskId: string, toColumn: KanbanColumnId) => {
@@ -152,6 +163,13 @@ export function WeeklyPlanningContent() {
   const completedTasks = tasks.filter((t) => t.status === "done").length;
   const scheduledTasks = tasks.filter((t) => t.scheduledDate).length;
 
+  // Today's estimated pomodoros for progress display
+  const todayColumn = columns.find((c) => c.isToday);
+  const estimatedTotal = useMemo(
+    () => (todayColumn?.tasks ?? []).reduce((sum, t) => sum + (t.estimatedPomodoros ?? 0), 0),
+    [todayColumn],
+  );
+
   if (loading) {
     return (
       <div className="flex flex-col gap-6 p-6">
@@ -174,18 +192,17 @@ export function WeeklyPlanningContent() {
     <div className="flex flex-col gap-4 p-3 sm:gap-6 sm:p-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">週次プランニング</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">ダッシュボード</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             タスクをドラッグして曜日に割り当てましょう
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="border-border/60 flex items-center gap-2 rounded-xl border bg-white px-3 py-1.5 shadow-sm sm:gap-4 sm:px-4 sm:py-2">
-            <span className="text-muted-foreground text-xs sm:text-sm">全{totalTasks}件</span>
-            <span className="text-xs font-bold text-emerald-600 sm:text-sm">
-              {completedTasks}件完了
-            </span>
-            <span className="text-xs font-bold text-orange-600 sm:text-sm">
+          <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
+          <div className="border-border/60 hidden items-center gap-4 rounded-xl border bg-white px-4 py-2 shadow-sm sm:flex">
+            <span className="text-muted-foreground text-sm">全{totalTasks}件</span>
+            <span className="text-sm font-bold text-emerald-600">{completedTasks}件完了</span>
+            <span className="text-sm font-bold text-orange-600">
               {scheduledTasks}件スケジュール済
             </span>
           </div>

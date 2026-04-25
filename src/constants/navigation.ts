@@ -1,7 +1,6 @@
 import {
   PiChartBarDuotone,
   PiGearDuotone,
-  PiHouseDuotone,
   PiKanbanDuotone,
   PiNotePencilDuotone,
   PiTargetDuotone,
@@ -24,8 +23,7 @@ export const sidebarNavGroups: NavGroup[] = [
   {
     label: "メニュー",
     items: [
-      { href: "/dashboard", label: "ダッシュボード", icon: PiHouseDuotone },
-      { href: "/tasks", label: "タスク", icon: PiKanbanDuotone },
+      { href: "/dashboard", label: "ダッシュボード", icon: PiKanbanDuotone },
       { href: "/goals", label: "ゴール", icon: PiTargetDuotone },
       { href: "/review", label: "レビュー", icon: PiNotePencilDuotone },
       { href: "/insights", label: "インサイト", icon: PiChartBarDuotone },

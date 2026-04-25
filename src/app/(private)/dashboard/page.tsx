@@ -1,4 +1,4 @@
-import { DashboardContent } from "@features/dashboard/components/DashboardContent";
+import { WeeklyPlanningContent } from "@features/tasks/components/WeeklyPlanningContent";
 
 import type { Metadata } from "next";
 
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardContent />;
+  return <WeeklyPlanningContent />;
 }
