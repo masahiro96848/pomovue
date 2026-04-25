@@ -180,6 +180,8 @@ GET クエリパラメータ（すべて任意）:
 一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
 各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
 
+詳細取得（`/[id]`）の `taskRanking` にはタスクの `estimatedPomodoros` も含まれ、見積もり vs 実績の比較に使用される。
+
 ### インサイト（`/api/v1/insights`）
 
 | メソッド | パス | 説明 | 認証 |

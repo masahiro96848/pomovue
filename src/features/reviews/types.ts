@@ -24,6 +24,7 @@ export type TaskPomodoroRanking = {
   goalName: string | null;
   pomodoroCount: number;
   totalMinutes: number;
+  estimatedPomodoros: number | null;
 };
 
 export type FocusLevelStat = {
