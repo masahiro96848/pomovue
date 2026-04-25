@@ -71,14 +71,14 @@ function CompactTimer() {
         />
         <span className="absolute text-[9px]">{isBreak ? "☕" : "🍅"}</span>
       </div>
-      <div className="flex flex-col">
-        <span className="text-foreground font-mono text-sm leading-tight font-bold tabular-nums">
-          {formatTime(state.timeRemaining)}
+      <span className="text-foreground font-mono text-sm font-bold tabular-nums">
+        {formatTime(state.timeRemaining)}
+      </span>
+      {isBreak && (
+        <span className="text-muted-foreground text-[10px] font-medium">
+          {state.status === "long_break" ? "長い休憩" : "休憩"}
         </span>
-        <span className="text-muted-foreground max-w-[100px] truncate text-[10px] leading-tight">
-          {isBreak ? (state.status === "long_break" ? "長い休憩" : "休憩中") : state.taskTitle}
-        </span>
-      </div>
+      )}
     </div>
   );
 }
@@ -142,19 +142,6 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
               / {formatTime(state.totalDuration)}
             </span>
           </div>
-        </div>
-
-        {/* Task info */}
-        <div className="mb-4 text-center">
-          {state.goalColor && (
-            <span
-              className="mx-auto mb-1.5 inline-block max-w-full truncate rounded px-2 py-0.5 text-[10px] font-semibold text-white"
-              style={{ backgroundColor: state.goalColor }}
-            >
-              {/* Goal name is not stored, show as color badge */}
-            </span>
-          )}
-          <p className="text-foreground truncate text-sm font-semibold">{state.taskTitle}</p>
         </div>
 
         {/* Session dots */}
