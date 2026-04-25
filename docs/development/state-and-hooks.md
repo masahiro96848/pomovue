@@ -266,7 +266,37 @@ useEffect(() => {
 }, [version])
 ```
 
-#### （B）依存配列を省略 / 嘘をつく
+#### （B）useState の初期化関数で localStorage / sessionStorage を読む
+
+```ts
+// ❌ ハイドレーション不整合（サーバー: null / クライアント: 値あり）
+const [state, setState] = useState(() => {
+  const saved = localStorage.getItem("key")
+  return saved ? JSON.parse(saved) : defaultValue
+})
+```
+
+**理由**: `useState` の初期化関数は SSR でも実行される。`localStorage` はブラウザにしか存在しないため、サーバーとクライアントで異なる初期値になりハイドレーション不整合が発生する。`typeof window !== "undefined"` で分岐しても同じ問題が起きる。
+
+**修正方針**: デフォルト値で初期化し、`useEffect` + 非同期パターンで復元する。
+
+```ts
+// ✅ サーバー/クライアントで同じ初期値 → useEffect で復元
+const [state, setState] = useState(defaultValue)
+
+useEffect(() => {
+  let cancelled = false
+  Promise.resolve(localStorage.getItem("key")).then((saved) => {
+    if (cancelled) return
+    if (saved) setState(JSON.parse(saved))
+  })
+  return () => { cancelled = true }
+}, [])
+```
+
+> **注意**: `Promise.resolve()` でラップするのは `react-hooks/set-state-in-effect` ルールを満たすため。同期的に `setState` を呼ぶとカスケードレンダリングの原因になる。
+
+#### （C）依存配列を省略 / 嘘をつく
 
 ```ts
 // ❌ exhaustive-deps エラー: taskId を使っているのに依存配列が空
@@ -285,7 +315,7 @@ useEffect(() => {
 
 **修正方針**: effect で参照する値はすべて依存配列に入れる。「1 回だけ」にしたいなら、その値が変わらない構造にリファクタする（例: `useCallback` で関数を安定化させる）。
 
-#### （C）イベント用ロジックを effect に入れる
+#### （D）イベント用ロジックを effect に入れる
 
 ```ts
 // ❌ ボタンクリックで走るべき処理を effect に入れている
@@ -299,7 +329,7 @@ useEffect(() => {
 
 **修正方針**: クリックハンドラの中で直接 `submitForm()` を呼ぶ。`shouldSubmit` state 自体を消す。
 
-#### （D）props から state を導出するために effect を使う
+#### （E）props から state を導出するために effect を使う
 
 ```ts
 // ❌ props が変わるたびに 2 回再描画される
