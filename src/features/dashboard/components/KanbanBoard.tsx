@@ -19,7 +19,7 @@ import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 type Props = {
   columns: KanbanColumnData[];
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
-  onEditTask: (task: DashboardTask) => void;
+  onTaskClick: (task: DashboardTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
 };
@@ -27,7 +27,7 @@ type Props = {
 export function KanbanBoard({
   columns,
   onMoveTask,
-  onEditTask,
+  onTaskClick,
   onAddTask,
   onToggleTaskStatus,
 }: Props) {
@@ -87,9 +87,8 @@ export function KanbanBoard({
               label={column.label}
               tasks={column.tasks}
               isToday={column.isToday}
-              isPast={column.isPast}
               isDragging={isDragging}
-              onEditTask={onEditTask}
+              onTaskClick={onTaskClick}
               onAddTask={onAddTask}
               onToggleTaskStatus={onToggleTaskStatus}
             />
@@ -108,9 +107,8 @@ export function KanbanBoard({
               label={column.label}
               tasks={column.tasks}
               isToday={column.isToday}
-              isPast={column.isPast}
               isDragging={isDragging}
-              onEditTask={onEditTask}
+              onTaskClick={onTaskClick}
               onAddTask={onAddTask}
               onToggleTaskStatus={onToggleTaskStatus}
             />

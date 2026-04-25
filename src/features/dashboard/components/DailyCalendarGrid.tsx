@@ -3,7 +3,14 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
-import { PiCheckBold, PiPlusBold, PiStarFill } from "react-icons/pi";
+import { useState } from "react";
+import {
+  PiCaretDownBold,
+  PiCaretRightBold,
+  PiCheckBold,
+  PiPlusBold,
+  PiStarFill,
+} from "react-icons/pi";
 
 import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
 
@@ -133,7 +140,7 @@ function TaskCard({
           <div className="mt-1 flex items-center gap-1">
             {task.goal && (
               <span
-                className="max-w-[70px] truncate rounded px-1 py-0.5 text-[9px] font-semibold text-white"
+                className="max-w-[70px] truncate rounded px-1 py-0.5 text-[9px] font-semibold text-white sm:max-w-[70px]"
                 style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
               >
                 {task.goal.name}
@@ -262,7 +269,176 @@ function EmptyColumnState({ message }: { message: string }) {
   );
 }
 
-export function DailyCalendarGrid({
+/* ─── Mobile: vertical stacked layout ─── */
+
+function MobileDailyView({
+  todayTasks,
+  doneTasks,
+  futureDays,
+  futureTasksByDate,
+  onEditTask,
+  onToggleStatus,
+  onAddTask,
+  selectedTaskId,
+}: Props) {
+  const [doneOpen, setDoneOpen] = useState(false);
+  const [expandedDay, setExpandedDay] = useState<string | null>(null);
+
+  return (
+    <div className="flex flex-1 flex-col overflow-y-auto">
+      {/* Today section */}
+      <div className="bg-primary/5 border-b">
+        <div className="bg-primary flex items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2">
+            <PiStarFill className="size-4 text-white drop-shadow-sm" />
+            <h2 className="text-base font-bold text-white drop-shadow-sm">Today</h2>
+            <span className="text-primary min-w-[22px] rounded-full bg-white/90 px-2 py-0.5 text-center text-xs font-bold">
+              {todayTasks.length}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onAddTask}
+            className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-white/80 transition-colors hover:text-white"
+          >
+            <PiPlusBold className="size-4" />
+            追加
+          </button>
+        </div>
+        <DroppableColumn id={DROP_ID.TODAY} className="gap-2 p-3">
+          {todayTasks.length === 0 ? (
+            <div className="text-muted-foreground/50 flex items-center justify-center rounded-xl border border-dashed py-10 text-sm">
+              + ボタンからタスクを追加
+            </div>
+          ) : (
+            todayTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                onEdit={onEditTask}
+                onToggleStatus={onToggleStatus}
+                isSelected={selectedTaskId === task.id}
+              />
+            ))
+          )}
+        </DroppableColumn>
+      </div>
+
+      {/* Done section (collapsible) */}
+      <div className="border-b">
+        <button
+          type="button"
+          onClick={() => setDoneOpen(!doneOpen)}
+          className="flex min-h-[48px] w-full items-center gap-2 px-4 py-3"
+        >
+          {doneOpen ? (
+            <PiCaretDownBold className="text-muted-foreground size-3.5" />
+          ) : (
+            <PiCaretRightBold className="text-muted-foreground size-3.5" />
+          )}
+          <PiCheckBold className="text-primary size-4" />
+          <span className="text-primary text-base font-bold">Done</span>
+          <span className="bg-primary/15 text-primary min-w-[22px] rounded-full px-2 py-0.5 text-center text-xs font-bold">
+            {doneTasks.length}
+          </span>
+        </button>
+        {doneOpen && (
+          <DroppableColumn id={DROP_ID.DONE} className="gap-2 px-3 pt-0 pb-3">
+            {doneTasks.length === 0 ? (
+              <div className="text-muted-foreground/50 py-4 text-center text-sm">
+                完了タスクなし
+              </div>
+            ) : (
+              doneTasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onEdit={onEditTask}
+                  onToggleStatus={onToggleStatus}
+                  isSelected={selectedTaskId === task.id}
+                />
+              ))
+            )}
+          </DroppableColumn>
+        )}
+      </div>
+
+      {/* Coming up — future days */}
+      <div className="px-4 pt-3 pb-1">
+        <h2 className="text-muted-foreground text-sm font-bold">Coming up</h2>
+      </div>
+      <div className="flex flex-col gap-1 px-3 pb-4">
+        {futureDays.map((day) => {
+          const tasks = futureTasksByDate.get(day.dateStr) ?? [];
+          const isExpanded = expandedDay === day.dateStr;
+
+          return (
+            <div key={day.dateStr}>
+              <button
+                type="button"
+                onClick={() => setExpandedDay(isExpanded ? null : day.dateStr)}
+                className={cn(
+                  "flex min-h-[48px] w-full items-center gap-3 rounded-xl px-4 py-3 transition-colors",
+                  isExpanded ? "bg-muted" : "hover:bg-muted/50",
+                )}
+              >
+                {isExpanded ? (
+                  <PiCaretDownBold className="text-muted-foreground size-3.5 flex-shrink-0" />
+                ) : (
+                  <PiCaretRightBold className="text-muted-foreground size-3.5 flex-shrink-0" />
+                )}
+                <span
+                  className={cn(
+                    "text-sm font-bold",
+                    day.isWeekend
+                      ? isSunday(day.dayLabel)
+                        ? "text-destructive"
+                        : "text-primary"
+                      : "text-foreground",
+                  )}
+                >
+                  {day.dayLabel}
+                </span>
+                <span className="text-foreground text-sm">{day.label}</span>
+                <span className="flex-1" />
+                {tasks.length > 0 && (
+                  <span className="bg-muted text-muted-foreground min-w-[22px] rounded-full px-2 py-0.5 text-center text-xs font-bold">
+                    {tasks.length}
+                  </span>
+                )}
+              </button>
+              {isExpanded && (
+                <DroppableColumn
+                  id={`${DROP_ID.dayPrefix}${day.dateStr}`}
+                  className="gap-2 px-3 pt-1 pb-2"
+                >
+                  {tasks.length === 0 ? (
+                    <div className="text-muted-foreground/50 py-4 text-center text-sm">
+                      タスクなし
+                    </div>
+                  ) : (
+                    tasks.map((task) => (
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        onEdit={onEditTask}
+                        onToggleStatus={onToggleStatus}
+                      />
+                    ))
+                  )}
+                </DroppableColumn>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Desktop: original horizontal columns ─── */
+
+function DesktopDailyView({
   todayTasks,
   doneTasks,
   futureDays,
@@ -363,5 +539,20 @@ export function DailyCalendarGrid({
         );
       })}
     </div>
+  );
+}
+
+/* ─── Export: switches between mobile / desktop ─── */
+
+export function DailyCalendarGrid(props: Props) {
+  return (
+    <>
+      <div className="flex min-h-0 flex-1 sm:hidden">
+        <MobileDailyView {...props} />
+      </div>
+      <div className="hidden min-w-0 flex-1 sm:flex">
+        <DesktopDailyView {...props} />
+      </div>
+    </>
   );
 }

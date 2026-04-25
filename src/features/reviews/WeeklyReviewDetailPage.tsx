@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PiArrowLeftBold } from "react-icons/pi";
+import { PiArrowLeftBold, PiArrowRightBold, PiKanbanDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { PageLoading } from "@components/shared/PageLoading";
@@ -105,6 +105,46 @@ export function WeeklyReviewDetailPage({ id }: WeeklyReviewDetailPageProps) {
 
         {/* タスク別ランキング */}
         <TaskRankingSection tasks={review.taskRanking} />
+
+        {/* 来週を計画する */}
+        <section className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">
+          <div className="flex items-center gap-2 border-b px-5 py-4">
+            <PiKanbanDuotone className="text-primary size-5" />
+            <h2 className="text-base font-bold">来週を計画する</h2>
+          </div>
+          <div className="flex flex-col gap-4 p-5">
+            {stats.byGoal.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <p className="text-muted-foreground text-sm">今週のゴール別ポモドーロ</p>
+                <div className="flex flex-wrap gap-2">
+                  {stats.byGoal.map((g) => (
+                    <span
+                      key={g.goalName}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+                    >
+                      <span
+                        className="size-2.5 rounded-full"
+                        style={{ backgroundColor: g.goalColor ?? "#6B7280" }}
+                      />
+                      {g.goalName}
+                      <span className="text-muted-foreground font-normal">{g.pomodoroCount}回</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="text-muted-foreground text-sm">
+              レビューの結果をもとに、ダッシュボードで来週のタスクを計画しましょう。
+            </p>
+            <Link
+              href="/dashboard"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex w-fit items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors"
+            >
+              ダッシュボードで計画する
+              <PiArrowRightBold className="size-3.5" />
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   );

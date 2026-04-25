@@ -1,8 +1,12 @@
 "use client";
 
-import { PiCalendarDotsDuotone, PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
-
-import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
+import {
+  PiArrowRightBold,
+  PiCalendarDotsDuotone,
+  PiCheckBold,
+  PiPencilSimpleDuotone,
+  PiTrashDuotone,
+} from "react-icons/pi";
 
 import { cn } from "@lib/utils";
 
@@ -13,6 +17,8 @@ type Props = {
   goalColor: string | null;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
+  onAddToWeek?: ((task: Task) => void) | undefined;
+  isInThisWeek?: boolean | undefined;
 };
 
 const PRIORITY_CONFIG: Record<string, { bg: string; text: string; label: string }> = {
@@ -26,7 +32,14 @@ function formatDate(dateStr: string) {
   return `${y}/${m}/${d}`;
 }
 
-export function TaskListRow({ task, goalColor, onEdit, onDelete }: Props) {
+export function TaskListRow({
+  task,
+  goalColor: _goalColor,
+  onEdit,
+  onDelete,
+  onAddToWeek,
+  isInThisWeek,
+}: Props) {
   const priorityCfg = task.priority ? PRIORITY_CONFIG[task.priority] : null;
   const isDone = task.status === "done";
   const deadline = task.deadline ? formatDate(task.deadline) : null;
@@ -70,37 +83,57 @@ export function TaskListRow({ task, goalColor, onEdit, onDelete }: Props) {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-            {!isDone && (
-              <PomodoroStartButton
-                task={{
-                  id: task.id,
-                  title: task.title,
-                  goalId: task.goalId,
-                  goalColor,
+          <div className="flex shrink-0 items-center gap-1">
+            {!isDone && onAddToWeek && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!isInThisWeek) onAddToWeek(task);
                 }}
-              />
+                disabled={isInThisWeek}
+                className={cn(
+                  "flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors",
+                  isInThisWeek
+                    ? "bg-emerald-50 text-emerald-600"
+                    : "text-primary hover:bg-primary/10",
+                )}
+                aria-label={isInThisWeek ? "今週に追加済み" : "今週に追加"}
+              >
+                {isInThisWeek ? (
+                  <>
+                    <PiCheckBold className="size-3" />
+                    <span>追加済</span>
+                  </>
+                ) : (
+                  <>
+                    <PiArrowRightBold className="size-3" />
+                    <span>今週</span>
+                  </>
+                )}
+              </button>
             )}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(task);
-              }}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 items-center justify-center rounded-lg transition-colors"
-              aria-label="編集"
-            >
-              <PiPencilSimpleDuotone className="size-3.5" />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(task);
-              }}
-              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex size-7 items-center justify-center rounded-lg transition-colors"
-              aria-label="削除"
-            >
-              <PiTrashDuotone className="size-3.5" />
-            </button>
+            <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(task);
+                }}
+                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 items-center justify-center rounded-lg transition-colors"
+                aria-label="編集"
+              >
+                <PiPencilSimpleDuotone className="size-3.5" />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(task);
+                }}
+                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex size-7 items-center justify-center rounded-lg transition-colors"
+                aria-label="削除"
+              >
+                <PiTrashDuotone className="size-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -36,6 +36,18 @@ export async function GET(req: Request) {
               lte: weekEndDate,
             },
           },
+          // 過去の未完了タスク（自動繰り越し）
+          {
+            scheduledDate: {
+              lt: weekStartDate,
+            },
+            status: { not: "done" },
+          },
+          // 未割当タスク（scheduledDate なし・未完了）
+          {
+            scheduledDate: null,
+            status: { not: "done" },
+          },
           // 今日に追加されたタスク
           {
             addedToTodayAt: {

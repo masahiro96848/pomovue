@@ -95,7 +95,7 @@ export function DashboardTaskFormModal({
               title: task.title,
               description: task.description ?? "",
               priority: task.priority ?? "",
-              scheduledDate: task.scheduledDate ?? "",
+              scheduledDate: task.scheduledDate?.slice(0, 10) ?? "",
             }
           : {
               goalId: "",

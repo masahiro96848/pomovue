@@ -4,12 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { DashboardTaskFormModal } from "@features/dashboard/components/DashboardTaskFormModal";
+import { TaskDetailPopover } from "@features/dashboard/components/TaskDetailPopover";
+import { TodayPomodoroProgress } from "@features/dashboard/components/TodayPomodoroProgress";
 import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
-import { buildMovePayload, moveTask } from "@features/dashboard/fetchers/moveTask";
+import { moveTask } from "@features/dashboard/fetchers/moveTask";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
 import { createTask } from "@features/goals/fetchers/createTask";
+import { deleteTask } from "@features/goals/fetchers/deleteTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
+import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
 import { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";
 import { useWeeklyKanban } from "../hooks/useWeeklyKanban";
@@ -26,20 +30,31 @@ export function WeeklyPlanningContent() {
   const [editingTask, setEditingTask] = useState<DashboardTask | null>(null);
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
   const [modalKey, setModalKey] = useState(0);
+  const [detailTask, setDetailTask] = useState<DashboardTask | null>(null);
 
   const columns = useWeeklyKanban(tasks);
-  const weekDates = useMemo(() => getWeekDateStrings(new Date()), []);
+  const todayStr = useMemo(() => toLocalDateString(new Date()), []);
+  const { onSessionComplete } = usePomodoro();
+
+  // Build a map of columnId → dateStr from columns
+  const columnDateMap = useMemo(() => {
+    const map: Record<string, string | undefined> = {};
+    for (const col of columns) {
+      map[col.id] = col.dateStr;
+    }
+    return map;
+  }, [columns]);
 
   const loadTasks = useCallback(async () => {
     const today = new Date();
     const dateStrings = getWeekDateStrings(today);
-    const todayStr = toLocalDateString(today);
+    const todayLocal = toLocalDateString(today);
 
     const weekStart = dateStrings["mon"]!;
     const weekEnd = dateStrings["sun"]!;
 
-    const data = await fetchDashboardTasks(weekStart, weekEnd, todayStr);
-    setTasks(data);
+    const fetched = await fetchDashboardTasks(weekStart, weekEnd, todayLocal);
+    setTasks(fetched);
   }, []);
 
   useEffect(() => {
@@ -54,17 +69,40 @@ export function WeeklyPlanningContent() {
     init();
   }, [loadTasks]);
 
+  useEffect(() => {
+    return onSessionComplete(() => {
+      loadTasks();
+    });
+  }, [onSessionComplete, loadTasks]);
+
   const handleMoveTask = useCallback(
     async (taskId: string, toColumn: KanbanColumnId) => {
-      const payload = buildMovePayload(toColumn, weekDates, "");
+      type MovePayload = {
+        status?: "todo" | "done";
+        scheduledDate?: string | null;
+        addedToTodayAt?: string | null;
+      };
+
+      let payload: MovePayload;
+
+      if (toColumn === "done") {
+        payload = { status: "done" };
+      } else if (toColumn === "unassigned") {
+        payload = { scheduledDate: null, addedToTodayAt: null, status: "todo" };
+      } else {
+        const dateStr = columnDateMap[toColumn];
+        payload = { scheduledDate: dateStr ?? null, addedToTodayAt: null, status: "todo" };
+      }
+
       setTasks((prev) =>
         prev.map((t) => {
           if (t.id !== taskId) return t;
           return {
             ...t,
-            ...(payload.status && { status: payload.status }),
-            ...(payload.scheduledDate !== undefined && { scheduledDate: payload.scheduledDate }),
-            ...(payload.addedToTodayAt !== undefined && { addedToTodayAt: payload.addedToTodayAt }),
+            ...payload,
+            ...(toColumn === "done"
+              ? { completedAt: new Date().toISOString() }
+              : { completedAt: null }),
           };
         }),
       );
@@ -76,7 +114,7 @@ export function WeeklyPlanningContent() {
         await loadTasks();
       }
     },
-    [weekDates, loadTasks],
+    [columnDateMap, loadTasks],
   );
 
   const handleToggleTaskStatus = useCallback(
@@ -106,36 +144,57 @@ export function WeeklyPlanningContent() {
     [tasks, loadTasks],
   );
 
-  const handleEditTask = (task: DashboardTask) => {
-    setEditingTask(task);
+  const handleTaskClick = useCallback((task: DashboardTask) => {
+    setDetailTask(task);
+  }, []);
+
+  const handleEditFromDetail = () => {
+    if (!detailTask) return;
+    setEditingTask(detailTask);
     setDefaultScheduledDate(undefined);
     setModalKey((k) => k + 1);
     setModalOpen(true);
+    setDetailTask(null);
   };
+
+  const handleDeleteTask = useCallback(
+    async (taskId: string) => {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      setDetailTask(null);
+      try {
+        await deleteTask(taskId);
+        toast.success("タスクを削除しました");
+      } catch {
+        toast.error("タスクの削除に失敗しました");
+        await loadTasks();
+      }
+    },
+    [loadTasks],
+  );
 
   const handleAddTask = useCallback(
     (columnId: KanbanColumnId) => {
       setEditingTask(null);
 
-      if (columnId === "unassigned") {
+      if (columnId === "unassigned" || columnId === "done") {
         setDefaultScheduledDate(undefined);
       } else {
-        setDefaultScheduledDate(weekDates[columnId]);
+        setDefaultScheduledDate(columnDateMap[columnId]);
       }
 
       setModalKey((k) => k + 1);
       setModalOpen(true);
     },
-    [weekDates],
+    [columnDateMap],
   );
 
-  const handleSubmit = async (data: CreateTaskInput, keepOpen?: boolean) => {
+  const handleSubmit = async (formData: CreateTaskInput, keepOpen?: boolean) => {
     try {
       if (editingTask) {
-        await updateTask(editingTask.id, data as unknown as Record<string, unknown>);
+        await updateTask(editingTask.id, formData as unknown as Record<string, unknown>);
         toast.success("タスクを更新しました");
       } else {
-        await createTask(data);
+        await createTask(formData);
         toast.success("タスクを作成しました");
       }
       if (!keepOpen) {
@@ -150,7 +209,12 @@ export function WeeklyPlanningContent() {
 
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter((t) => t.status === "done").length;
-  const scheduledTasks = tasks.filter((t) => t.scheduledDate).length;
+
+  const todayColumn = columns.find((c) => c.isToday);
+  const estimatedTotal = useMemo(
+    () => (todayColumn?.tasks ?? []).reduce((sum, t) => sum + (t.estimatedPomodoros ?? 0), 0),
+    [todayColumn],
+  );
 
   if (loading) {
     return (
@@ -161,8 +225,8 @@ export function WeeklyPlanningContent() {
             <div className="bg-muted h-4 w-56 animate-pulse rounded" />
           </div>
         </div>
-        <div className="grid grid-cols-8 gap-3">
-          {Array.from({ length: 8 }, (_, i) => (
+        <div className="grid grid-cols-5 gap-3">
+          {Array.from({ length: 5 }, (_, i) => (
             <div key={i} className="bg-muted h-64 animate-pulse rounded-xl" />
           ))}
         </div>
@@ -171,19 +235,19 @@ export function WeeklyPlanningContent() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-4 p-3 sm:gap-6 sm:p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">週次プランニング</h1>
-          <p className="text-muted-foreground mt-1">タスクをドラッグして曜日に割り当てましょう</p>
+          <h1 className="text-xl font-bold sm:text-2xl">ダッシュボード</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            タスクをドラッグして日付に割り当てましょう
+          </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="border-border/60 flex items-center gap-4 rounded-xl border bg-white px-4 py-2 shadow-sm">
+          <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
+          <div className="border-border/60 hidden items-center gap-4 rounded-xl border bg-white px-4 py-2 shadow-sm sm:flex">
             <span className="text-muted-foreground text-sm">全{totalTasks}件</span>
             <span className="text-sm font-bold text-emerald-600">{completedTasks}件完了</span>
-            <span className="text-sm font-bold text-orange-600">
-              {scheduledTasks}件スケジュール済
-            </span>
           </div>
         </div>
       </div>
@@ -191,9 +255,18 @@ export function WeeklyPlanningContent() {
       <WeeklyKanbanBoard
         columns={columns}
         onMoveTask={handleMoveTask}
-        onEditTask={handleEditTask}
+        onTaskClick={handleTaskClick}
         onAddTask={handleAddTask}
         onToggleTaskStatus={handleToggleTaskStatus}
+      />
+
+      <TaskDetailPopover
+        task={detailTask}
+        open={detailTask !== null}
+        onClose={() => setDetailTask(null)}
+        onEdit={handleEditFromDetail}
+        onToggleStatus={handleToggleTaskStatus}
+        onDelete={handleDeleteTask}
       />
 
       <DashboardTaskFormModal

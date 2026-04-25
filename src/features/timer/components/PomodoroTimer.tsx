@@ -35,7 +35,12 @@ function CircularProgress({
   const offset = circumference * (1 - progress);
 
   return (
-    <svg width={size} height={size} className={cn("-rotate-90", isPaused && "animate-pulse")}>
+    <svg
+      width="100%"
+      height="100%"
+      viewBox={`0 0 ${size} ${size}`}
+      className={cn("-rotate-90", isPaused && "animate-pulse")}
+    >
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -149,8 +154,8 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
 
       {/* Panel */}
       <div
-        className="border-border bg-card animate-in fade-in slide-in-from-top-2 fixed top-16 right-4 z-50 w-80 overflow-y-auto rounded-2xl border p-6 shadow-xl duration-200"
-        style={{ maxHeight: "calc(100vh - 5rem)" }}
+        className="border-border bg-card animate-in fade-in slide-in-from-top-2 fixed inset-x-3 top-16 z-50 overflow-y-auto rounded-2xl border p-6 shadow-xl duration-200 sm:inset-x-auto sm:right-4 sm:w-80"
+        style={{ maxHeight: "calc(100dvh - 5rem)" }}
       >
         {/* Status */}
         <div className="mb-4 text-center">
@@ -171,10 +176,7 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Circular timer */}
-        <div
-          className="relative mx-auto mb-4 flex items-center justify-center"
-          style={{ width: 200, height: 200 }}
-        >
+        <div className="relative mx-auto mb-4 flex size-[160px] items-center justify-center sm:size-[200px]">
           <CircularProgress
             progress={progress}
             size={200}
@@ -266,7 +268,7 @@ export function PomodoroTimer() {
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="border-border hover:bg-muted/50 flex items-center rounded-xl border px-2.5 py-1.5 transition-colors"
+        className="border-border hover:bg-muted/50 flex min-h-[44px] items-center rounded-xl border px-2.5 py-1.5 transition-colors"
       >
         <CompactTimer />
       </button>

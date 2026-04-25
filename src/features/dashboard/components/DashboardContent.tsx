@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { createTask } from "@features/goals/fetchers/createTask";
+import { deleteTask } from "@features/goals/fetchers/deleteTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
@@ -70,7 +71,6 @@ export const DashboardContent = () => {
   const [modalKey, setModalKey] = useState(0);
   const [activeTask, setActiveTask] = useState<DashboardTask | null>(null);
   const [popoverTask, setPopoverTask] = useState<DashboardTask | null>(null);
-  const [popoverRect, setPopoverRect] = useState<DOMRect | null>(null);
 
   const todayStr = useMemo(() => {
     const today = new Date();
@@ -175,9 +175,8 @@ export const DashboardContent = () => {
     [tasks, loadTasks],
   );
 
-  const handleTaskClick = (task: DashboardTask, rect: DOMRect) => {
+  const handleTaskClick = (task: DashboardTask) => {
     setPopoverTask(task);
-    setPopoverRect(rect);
   };
 
   const handleOpenEditModal = () => {
@@ -188,8 +187,22 @@ export const DashboardContent = () => {
       setModalOpen(true);
     }
     setPopoverTask(null);
-    setPopoverRect(null);
   };
+
+  const handleDeleteTask = useCallback(
+    async (taskId: string) => {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      setPopoverTask(null);
+      try {
+        await deleteTask(taskId);
+        toast.success("タスクを削除しました");
+      } catch {
+        toast.error("タスクの削除に失敗しました");
+        await loadTasks();
+      }
+    },
+    [loadTasks],
+  );
 
   const handleSubmit = async (data: CreateTaskInput, keepOpen?: boolean) => {
     try {
@@ -274,10 +287,10 @@ export const DashboardContent = () => {
   }
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-dvh flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between border-b px-6 py-4">
-        <h1 className="text-xl font-bold">{todayFormatted}</h1>
+      <div className="flex items-center justify-between border-b px-3 py-2 sm:px-6 sm:py-4">
+        <h1 className="text-base font-bold sm:text-xl">{todayFormatted}</h1>
         <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
       </div>
 
@@ -310,18 +323,14 @@ export const DashboardContent = () => {
         </DragOverlay>
       </DndContext>
 
-      {popoverTask && popoverRect && (
-        <TaskDetailPopover
-          task={popoverTask}
-          anchorRect={popoverRect}
-          onClose={() => {
-            setPopoverTask(null);
-            setPopoverRect(null);
-          }}
-          onEdit={handleOpenEditModal}
-          onToggleStatus={handleToggleTaskStatus}
-        />
-      )}
+      <TaskDetailPopover
+        task={popoverTask}
+        open={popoverTask !== null}
+        onClose={() => setPopoverTask(null)}
+        onEdit={handleOpenEditModal}
+        onToggleStatus={handleToggleTaskStatus}
+        onDelete={handleDeleteTask}
+      />
 
       <DashboardTaskFormModal
         key={modalKey}
