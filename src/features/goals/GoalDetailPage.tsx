@@ -304,7 +304,7 @@ export function GoalDetailPage({ goalId }: Props) {
             <button
               onClick={handleDeleteGoal}
               aria-label="ゴールを削除"
-              className="inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150 hover:bg-red-500/60"
+              className="hover:bg-destructive/60 inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150"
             >
               <PiTrashDuotone className="size-3.5" />
             </button>

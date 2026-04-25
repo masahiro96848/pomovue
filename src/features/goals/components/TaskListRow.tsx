@@ -13,9 +13,9 @@ type Props = {
 };
 
 const PRIORITY_CONFIG: Record<string, { bg: string; text: string; label: string }> = {
-  high: { bg: "bg-red-100", text: "text-red-600", label: "高" },
-  medium: { bg: "bg-orange-100", text: "text-orange-600", label: "中" },
-  low: { bg: "bg-slate-100", text: "text-slate-500", label: "低" },
+  high: { bg: "bg-destructive/15", text: "text-destructive", label: "高" },
+  medium: { bg: "bg-primary/15", text: "text-primary", label: "中" },
+  low: { bg: "bg-muted", text: "text-muted-foreground", label: "低" },
 };
 
 function formatDate(dateStr: string) {
@@ -83,7 +83,7 @@ export function TaskListRow({ task, onEdit, onDelete }: Props) {
                 e.stopPropagation();
                 onDelete(task);
               }}
-              className="text-muted-foreground flex size-7 items-center justify-center rounded-lg transition-colors hover:bg-rose-50 hover:text-rose-500"
+              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex size-7 items-center justify-center rounded-lg transition-colors"
               aria-label="削除"
             >
               <PiTrashDuotone className="size-3.5" />

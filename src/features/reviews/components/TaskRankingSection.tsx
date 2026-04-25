@@ -37,7 +37,7 @@ export function TaskRankingSection({ tasks }: TaskRankingSectionProps) {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
-                <span className="font-semibold text-red-600">x{task.pomodoroCount}</span>
+                <span className="text-primary font-semibold">x{task.pomodoroCount}</span>
                 <span className="text-muted-foreground">{formatMinutes(task.totalMinutes)}</span>
               </div>
             </li>

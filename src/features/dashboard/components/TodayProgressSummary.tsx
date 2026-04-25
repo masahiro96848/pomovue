@@ -18,23 +18,21 @@ export function TodayProgressSummary({ completed, total, pomodoros }: Props) {
         </span>
         <div className="bg-muted h-2.5 w-24 overflow-hidden rounded-full">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              allDone ? "bg-emerald-500" : "bg-gradient-to-r from-orange-400 to-amber-400"
-            }`}
+            className="bg-primary h-full rounded-full transition-all duration-500"
             style={{ width: `${percentage}%` }}
           />
         </div>
       </div>
 
       {pomodoros > 0 && (
-        <span className="flex items-center gap-1 rounded-md bg-orange-500/10 px-1.5 py-0.5 text-sm font-bold text-orange-600">
+        <span className="bg-primary/10 text-primary flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-bold">
           <span>&#x1F345;</span>
           {pomodoros}
         </span>
       )}
 
       {allDone && (
-        <span className="flex items-center gap-1 text-sm font-bold text-emerald-600">
+        <span className="text-primary flex items-center gap-1 text-sm font-bold">
           <svg
             width="16"
             height="16"

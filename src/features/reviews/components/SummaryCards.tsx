@@ -1,4 +1,4 @@
-import { cn } from "@lib/utils";
+import { PiClockBold, PiLightningBold, PiTimerBold, PiTrendUpBold } from "react-icons/pi";
 
 import type { WeeklySummary } from "../types";
 
@@ -18,53 +18,46 @@ const CARDS = [
     label: "ポモドーロ",
     sublabel: "合計",
     format: (v: number) => `${v} 回`,
-    wrapper: "bg-red-50 border-red-200",
-    labelColor: "text-red-600",
-    valueColor: "text-red-800",
+    icon: PiLightningBold,
   },
   {
     key: "totalMinutes" as const,
     label: "作業時間",
     sublabel: "合計",
     format: (v: number) => formatMinutes(v),
-    wrapper: "bg-blue-50 border-blue-200",
-    labelColor: "text-blue-600",
-    valueColor: "text-blue-800",
+    icon: PiClockBold,
   },
   {
     key: "avgPomodorosPerDay" as const,
     label: "ポモドーロ",
     sublabel: "1日平均",
     format: (v: number) => `${v} 回`,
-    wrapper: "bg-amber-50 border-amber-200",
-    labelColor: "text-amber-600",
-    valueColor: "text-amber-800",
+    icon: PiTrendUpBold,
   },
   {
     key: "avgMinutesPerDay" as const,
     label: "作業時間",
     sublabel: "1日平均",
     format: (v: number) => formatMinutes(v),
-    wrapper: "bg-emerald-50 border-emerald-200",
-    labelColor: "text-emerald-600",
-    valueColor: "text-emerald-800",
+    icon: PiTimerBold,
   },
 ];
 
 export function SummaryCards({ summary }: SummaryCardsProps) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {CARDS.map(({ key, label, sublabel, format, wrapper, labelColor, valueColor }) => (
-        <div key={key} className={cn("flex flex-col gap-1 rounded-xl border px-4 py-4", wrapper)}>
-          <span className={cn("text-[10px] font-semibold tracking-[0.12em] uppercase", labelColor)}>
-            {sublabel}
-          </span>
-          <span
-            className={cn("text-xl leading-none font-bold tabular-nums sm:text-2xl", valueColor)}
-          >
+      {CARDS.map(({ key, label, sublabel, format, icon: Icon }) => (
+        <div key={key} className="bg-card flex flex-col gap-1 rounded-xl border px-4 py-4">
+          <div className="flex items-center gap-1.5">
+            <Icon className="text-primary size-3.5" />
+            <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.12em] uppercase">
+              {sublabel}
+            </span>
+          </div>
+          <span className="text-foreground text-xl leading-none font-bold tabular-nums sm:text-2xl">
             {format(summary[key])}
           </span>
-          <span className={cn("text-[11px] font-medium", labelColor)}>{label}</span>
+          <span className="text-muted-foreground text-[11px] font-medium">{label}</span>
         </div>
       ))}
     </div>

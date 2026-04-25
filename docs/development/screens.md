@@ -1,6 +1,6 @@
 # 画面仕様書 — 全体概要
 
-**更新日**: 2026-04-25（インサイトページ実装）
+**更新日**: 2026-04-25（全ページデザイン統一 #66）
 
 ---
 
@@ -188,6 +188,18 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 
 ---
 
+## ゴール一覧（`/goals`）— 実装済み
+
+ゴールの一覧・作成・編集・削除を行うページ。
+
+### デザイン
+
+- 統計カード: `bg-card border` + `text-primary` アイコン（PiTargetDuotone / PiPlayBold / PiCheckCircleBold）
+- フィルター pills: アクティブ `bg-primary text-white` / 非アクティブ `bg-muted text-muted-foreground`
+- ステータス: `text-primary`（進行中）/ `text-muted-foreground`（完了・アーカイブ）
+
+---
+
 ## 週次レビュー（`/review`）— 実装済み
 
 ポモドーロ実績にフォーカスした週次レポートページ。一覧と詳細の2画面構成。
@@ -227,6 +239,15 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 - ゴール別ポモドーロ数+作業時間（色付き横バー）
 - 集中度分布（high/medium/low の割合バー）
 - タスク別ポモドーロランキング（ポモドーロ数順、ゴール名・作業時間付き）
+
+### デザイン
+
+- 全コンポーネントで "Warm Orange" デザインシステムに統一
+- サマリーカード: `bg-card border` + `text-primary` アイコン（PiLightningBold / PiClockBold / PiTrendUpBold / PiTimerBold）
+- ReviewCard バッジ: `bg-primary/15 text-primary`、前週比: `text-primary` / `text-destructive`
+- SectionCard: `rounded-2xl`
+- 集中度分布: `bg-primary` / `bg-primary/60` / `bg-primary/30`
+- タスクランキング: `text-primary`
 
 ### API
 

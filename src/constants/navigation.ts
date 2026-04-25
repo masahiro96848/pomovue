@@ -1,12 +1,10 @@
 import {
-  PiCalendarDuotone,
   PiChartBarDuotone,
   PiGearDuotone,
   PiHouseDuotone,
   PiKanbanDuotone,
   PiNotePencilDuotone,
   PiTargetDuotone,
-  PiTimerDuotone,
 } from "react-icons/pi";
 
 import type { ComponentType } from "react";
@@ -27,10 +25,8 @@ export const sidebarNavGroups: NavGroup[] = [
     label: "メニュー",
     items: [
       { href: "/dashboard", label: "ダッシュボード", icon: PiHouseDuotone },
-      { href: "/focus", label: "フォーカス", icon: PiTimerDuotone },
       { href: "/tasks", label: "タスク", icon: PiKanbanDuotone },
       { href: "/goals", label: "ゴール", icon: PiTargetDuotone },
-      { href: "/calendar", label: "カレンダー", icon: PiCalendarDuotone },
       { href: "/review", label: "レビュー", icon: PiNotePencilDuotone },
       { href: "/insights", label: "インサイト", icon: PiChartBarDuotone },
     ],

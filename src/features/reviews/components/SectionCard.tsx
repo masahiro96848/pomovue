@@ -9,7 +9,7 @@ type SectionCardProps = {
 
 export function SectionCard({ title, icon, children, className }: SectionCardProps) {
   return (
-    <div className={cn("border-border bg-card rounded-xl border", className)}>
+    <div className={cn("border-border bg-card rounded-2xl border", className)}>
       <div className="border-border flex items-center gap-2 border-b px-4 py-3 sm:px-5">
         {icon && <span className="text-muted-foreground">{icon}</span>}
         <h3 className="text-foreground text-sm font-semibold">{title}</h3>
