@@ -40,7 +40,7 @@ import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import type { Goal } from "@features/goals/types";
 import type { CreateTaskInput } from "@schemas/task";
 
-function getFutureDayColumns(todayStr: string) {
+function getFutureDayColumns(_todayStr: string) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -86,7 +86,7 @@ export const DashboardContent = () => {
     setTasks(data);
   }, [dateRange, todayStr]);
 
-  const { handleDayDrop, handleUnschedule } = useCalendarDragDrop(setTasks, loadTasks);
+  const { handleDayDrop } = useCalendarDragDrop(setTasks, loadTasks);
   const { onSessionComplete } = usePomodoro();
 
   useEffect(() => {
