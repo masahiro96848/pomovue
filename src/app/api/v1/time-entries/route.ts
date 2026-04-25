@@ -14,9 +14,19 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const taskId = searchParams.get("taskId");
+    const date = searchParams.get("date");
+    const completed = searchParams.get("completed");
+    const sessionType = searchParams.get("sessionType");
 
     const where: Record<string, unknown> = { userId: user.id };
     if (taskId) where.taskId = taskId;
+    if (completed !== null) where.completed = completed === "true";
+    if (sessionType) where.sessionType = sessionType;
+    if (date) {
+      const dayStart = new Date(`${date}T00:00:00`);
+      const dayEnd = new Date(`${date}T23:59:59.999`);
+      where.startedAt = { gte: dayStart, lte: dayEnd };
+    }
 
     const entries = await prisma.timeEntry.findMany({
       where,

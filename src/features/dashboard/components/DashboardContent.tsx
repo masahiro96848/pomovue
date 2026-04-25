@@ -19,6 +19,7 @@ import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 import { DailyCalendarGrid } from "./DailyCalendarGrid";
 import { DashboardSkeleton } from "./DashboardSkeleton";
 import { DashboardTaskFormModal } from "./DashboardTaskFormModal";
+import { TodayPomodoroProgress } from "./TodayPomodoroProgress";
 import {
   DAY_LABELS_EN,
   DAY_LABELS_JA,
@@ -248,6 +249,11 @@ export const DashboardContent = () => {
     setModalOpen(true);
   }, [todayStr]);
 
+  const estimatedTotal = useMemo(
+    () => allTodayTasks.reduce((sum, t) => sum + (t.estimatedPomodoros ?? 0), 0),
+    [allTodayTasks],
+  );
+
   const todayDate = new Date();
   const todayFormatted = `${todayDate.getFullYear()}年${todayDate.getMonth() + 1}月${todayDate.getDate()}日（${DAY_LABELS_JA[todayDate.getDay()] ?? ""}）`;
 
@@ -260,6 +266,7 @@ export const DashboardContent = () => {
       {/* Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <h1 className="text-xl font-bold">{todayFormatted}</h1>
+        <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
       </div>
 
       {/* Main content */}
