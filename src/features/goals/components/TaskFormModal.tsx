@@ -13,16 +13,9 @@ import { createTaskSchema, taskPrioritySchema, taskStatusSchema } from "@schemas
 
 import type { Milestone, Task } from "../types";
 import type { CreateTaskInput } from "@schemas/task";
+import type { z } from "zod";
 
-type TaskFormValues = {
-  goalId: string;
-  title: string;
-  milestoneId?: string;
-  description?: string;
-  priority?: string;
-  category?: string;
-  deadline?: string;
-};
+type TaskFormValues = z.input<typeof createTaskSchema>;
 
 type Props = {
   open: boolean;
@@ -65,9 +58,8 @@ export function TaskFormModal({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<TaskFormValues>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Zod transform と exactOptionalPropertyTypes の型不一致を回避
-    resolver: zodResolver(createTaskSchema) as any,
+  } = useForm<TaskFormValues, unknown, CreateTaskInput>({
+    resolver: zodResolver(createTaskSchema),
   });
 
   useEffect(() => {
@@ -109,7 +101,7 @@ export function TaskFormModal({
     >
       <form
         id="task-form"
-        onSubmit={handleSubmit((data) => onSubmit(data as unknown as CreateTaskInput))}
+        onSubmit={handleSubmit((data) => onSubmit(data))}
         className="flex flex-col gap-5"
       >
         <input type="hidden" {...register("goalId")} />

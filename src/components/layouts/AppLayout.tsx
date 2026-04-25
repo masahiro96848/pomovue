@@ -26,7 +26,7 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <Sidebar isMobileOpen={isMobileOpen} onMobileClose={() => setIsMobileOpen(false)} />
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="border-border bg-card flex h-14 shrink-0 items-center justify-between border-b px-4">
+        <header className="border-border bg-card flex h-14 shrink-0 items-center border-b px-4">
           <div className="flex items-center gap-3 md:hidden">
             <button
               onClick={() => setIsMobileOpen(true)}
@@ -37,8 +37,9 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
             </button>
             <BrandLogo asLink size="sm" accent="primary" />
           </div>
-          <div className="hidden md:block" />
-          <PomodoroTimer />
+          <div className="ml-auto">
+            <PomodoroTimer />
+          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto">{children}</main>

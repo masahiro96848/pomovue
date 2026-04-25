@@ -5,6 +5,7 @@ import {
   PiBellDuotone,
   PiLockDuotone,
   PiShieldWarningDuotone,
+  PiTimerDuotone,
   PiUserCircleDuotone,
 } from "react-icons/pi";
 
@@ -14,6 +15,7 @@ import { ChangePasswordForm } from "./components/ChangePasswordForm";
 import { DangerZone } from "./components/DangerZone";
 import { EditProfileForm } from "./components/EditProfileForm";
 import { NotificationSettings } from "./components/NotificationSettings";
+import { PomodoroSettings } from "./components/PomodoroSettings";
 import { ProfileCard } from "./components/ProfileCard";
 import { SettingsTabNav, type SettingsTab } from "./components/SettingsTabNav";
 
@@ -30,6 +32,12 @@ const TABS: TabItem[] = [
     label: "プロフィール",
     icon: PiUserCircleDuotone,
     description: "名前の変更",
+  },
+  {
+    value: "pomodoro",
+    label: "ポモドーロ",
+    icon: PiTimerDuotone,
+    description: "作業時間・休憩時間の設定",
   },
   {
     value: "security",
@@ -75,6 +83,7 @@ export function SettingsPage() {
               <EditProfileForm />
             </div>
           )}
+          {activeTab === "pomodoro" && <PomodoroSettings />}
           {activeTab === "security" && <ChangePasswordForm />}
           {activeTab === "notifications" && <NotificationSettings />}
           {activeTab === "account" && <DangerZone />}

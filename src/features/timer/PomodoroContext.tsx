@@ -2,14 +2,21 @@
 
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
+import { loadPomodoroSettings } from "./constants/pomodoro-settings";
 import { createTimeEntry } from "./fetchers/createTimeEntry";
 
 import type { CreateTimeEntryInput } from "@schemas/time-entry";
 
-const WORK_DURATION = 25 * 60;
-const SHORT_BREAK_DURATION = 5 * 60;
-const LONG_BREAK_DURATION = 15 * 60;
-const SESSIONS_BEFORE_LONG_BREAK = 4;
+function getSettings() {
+  const s = loadPomodoroSettings();
+  return {
+    WORK_DURATION: s.workMinutes * 60,
+    SHORT_BREAK_DURATION: s.shortBreakMinutes * 60,
+    LONG_BREAK_DURATION: s.longBreakMinutes * 60,
+    SESSIONS_BEFORE_LONG_BREAK: s.sessionsBeforeLongBreak,
+    workMinutes: s.workMinutes,
+  };
+}
 const STORAGE_KEY = "pomovue:pomodoro";
 
 type Status = "idle" | "working" | "short_break" | "long_break";
@@ -197,6 +204,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
           }
 
           if (prev.status === "short_break" || prev.status === "long_break") {
+            const { WORK_DURATION } = getSettings();
             const now = new Date().toISOString();
             sessionStartRef.current = now;
             return {
@@ -222,6 +230,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   }, [state.status, isPaused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startPomodoro = useCallback((task: PomodoroTask) => {
+    const { WORK_DURATION } = getSettings();
     const now = new Date().toISOString();
     sessionStartRef.current = now;
     setState({
@@ -253,6 +262,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
 
   const skipBreak = useCallback(() => {
     if (state.status !== "short_break" && state.status !== "long_break") return;
+    const { WORK_DURATION } = getSettings();
     const now = new Date().toISOString();
     sessionStartRef.current = now;
     setState((prev) => ({
@@ -360,6 +370,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     async (focusLevel: "high" | "medium" | "low") => {
       const newCount = state.sessionCount + 1;
       const endedAt = new Date().toISOString();
+      const { WORK_DURATION, workMinutes } = getSettings();
       const startedAt =
         sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
 
@@ -370,7 +381,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
           goalId: state.goalId ?? undefined,
           startedAt,
           endedAt,
-          durationMinutes: 25,
+          durationMinutes: workMinutes,
           focusLevel,
           sessionType: "pomodoro",
           completed: true,
@@ -388,6 +399,8 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       setTodayPomodoroCount((prev) => prev + 1);
 
       // Determine next break
+      const { SHORT_BREAK_DURATION, LONG_BREAK_DURATION, SESSIONS_BEFORE_LONG_BREAK } =
+        getSettings();
       const isLongBreak = newCount >= SESSIONS_BEFORE_LONG_BREAK;
       const breakDuration = isLongBreak ? LONG_BREAK_DURATION : SHORT_BREAK_DURATION;
       const breakStatus: Status = isLongBreak ? "long_break" : "short_break";
