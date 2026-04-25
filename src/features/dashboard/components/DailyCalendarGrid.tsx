@@ -3,8 +3,11 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
+import { PiCheckBold, PiPlusBold, PiStarFill } from "react-icons/pi";
 
 import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
+
+import { cn } from "@lib/utils";
 
 import { DEFAULT_GOAL_COLOR, DROP_ID, TASK_STATUS, isSunday } from "../constants";
 
@@ -72,13 +75,13 @@ function TaskCard({
       {...attributes}
       {...listeners}
       onClick={() => onEdit(task)}
-      className={`cursor-grab rounded-lg border p-2 transition-all duration-200 active:cursor-grabbing ${
-        !hasGoal ? "border-l-border/50 border-l-2" : ""
-      } ${
+      className={cn(
+        "cursor-grab rounded-lg border p-2 transition-all duration-200 active:cursor-grabbing",
+        !hasGoal && "border-l-border/50 border-l-2",
         isDone
           ? "from-primary/10 to-primary/5 bg-gradient-to-r shadow-sm"
-          : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md"
-      }`}
+          : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md",
+      )}
     >
       <div className="flex items-start gap-1.5">
         <button
@@ -87,11 +90,12 @@ function TaskCard({
             e.stopPropagation();
             onToggleStatus(task.id);
           }}
-          className={`mt-0.5 flex size-4 flex-shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+          className={cn(
+            "mt-0.5 flex size-4 flex-shrink-0 items-center justify-center rounded-full border-2 transition-all",
             isDone
               ? "border-primary bg-primary shadow-primary/30 text-white shadow-sm"
-              : "border-muted-foreground/30 hover:border-primary hover:bg-primary/10"
-          }`}
+              : "border-muted-foreground/30 hover:border-primary hover:bg-primary/10",
+          )}
           aria-label={isDone ? "未完了に戻す" : "完了にする"}
         >
           {isDone && (
@@ -114,9 +118,10 @@ function TaskCard({
         </button>
         <div className="min-w-0 flex-1">
           <p
-            className={`text-xs leading-snug font-semibold ${
-              isDone ? "text-muted-foreground line-through" : "text-foreground"
-            }`}
+            className={cn(
+              "text-xs leading-snug font-semibold",
+              isDone ? "text-muted-foreground line-through" : "text-foreground",
+            )}
           >
             {task.title}
           </p>
@@ -131,7 +136,7 @@ function TaskCard({
             )}
             <span className="flex-1" />
             {(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-              <span className="bg-primary/10 text-primary flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-bold">
+              <span className="bg-primary/10 text-primary flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-bold tabular-nums">
                 <span>&#x1F345;</span>
                 {task.estimatedPomodoros
                   ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
@@ -168,59 +173,33 @@ function ColumnHeader({
 }) {
   return (
     <div
-      className={`flex items-center justify-between px-3 py-2.5 ${
-        variant === "today"
-          ? "from-primary to-primary/80 bg-gradient-to-r text-white"
-          : variant === "done"
-            ? "from-primary/60 to-primary/40 bg-gradient-to-r text-white"
-            : ""
-      }`}
+      className={cn(
+        "flex items-center justify-between px-3 py-2.5",
+        variant === "today" && "bg-primary text-white",
+        variant === "done" && "bg-primary/15 text-primary",
+      )}
     >
       <div className="flex items-center gap-2">
-        {variant === "today" && (
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="drop-shadow-sm"
-          >
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-          </svg>
-        )}
-        {variant === "done" && (
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="drop-shadow-sm"
-          >
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
-        )}
+        {variant === "today" && <PiStarFill className="size-3.5 drop-shadow-sm" />}
+        {variant === "done" && <PiCheckBold className="size-3.5" />}
         <h3
-          className={`text-sm font-bold ${
-            variant === "today" || variant === "done"
-              ? "text-white drop-shadow-sm"
-              : "text-foreground"
-          }`}
+          className={cn(
+            "text-sm font-bold",
+            variant === "today" && "text-white drop-shadow-sm",
+            variant === "done" && "text-primary",
+            variant === "day" && "text-foreground",
+          )}
         >
           {label}
         </h3>
         {count > 0 && (
           <span
-            className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold ${
-              variant === "today"
-                ? "text-primary bg-white/90"
-                : variant === "done"
-                  ? "text-primary bg-white/90"
-                  : "bg-muted text-muted-foreground"
-            }`}
+            className={cn(
+              "min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold",
+              variant === "today" && "text-primary bg-white/90",
+              variant === "done" && "bg-primary/20 text-primary",
+              variant === "day" && "bg-muted text-muted-foreground",
+            )}
           >
             {count}
           </span>
@@ -230,25 +209,15 @@ function ColumnHeader({
         <button
           type="button"
           onClick={onAdd}
-          className={`rounded-md p-0.5 transition-colors ${
-            variant === "today" || variant === "done"
+          className={cn(
+            "rounded-md p-0.5 transition-colors",
+            variant === "today"
               ? "text-white/70 hover:bg-white/20 hover:text-white"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted"
-          }`}
+              : "text-muted-foreground hover:text-foreground hover:bg-muted",
+          )}
           aria-label="タスクを追加"
         >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <line x1="8" y1="3" x2="8" y2="13" />
-            <line x1="3" y1="8" x2="13" y2="8" />
-          </svg>
+          <PiPlusBold className="size-4" />
         </button>
       )}
     </div>
@@ -269,16 +238,18 @@ function DroppableColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-1 flex-col gap-1.5 overflow-y-auto p-2 transition-colors ${
-        isOver ? "bg-primary/5" : ""
-      } ${className ?? ""}`}
+      className={cn(
+        "flex flex-1 flex-col gap-1.5 overflow-y-auto p-2 transition-colors",
+        isOver && "bg-primary/5 ring-primary/20 ring-2 ring-inset",
+        className,
+      )}
     >
       {children}
     </div>
   );
 }
 
-function EmptyState({ message }: { message: string }) {
+function EmptyColumnState({ message }: { message: string }) {
   return (
     <div className="text-muted-foreground/50 flex flex-1 items-center justify-center py-8 text-xs">
       {message}
@@ -302,7 +273,7 @@ export function DailyCalendarGrid({
         <ColumnHeader label="Today" count={todayTasks.length} variant="today" onAdd={onAddTask} />
         <DroppableColumn id={DROP_ID.TODAY}>
           {todayTasks.length === 0 ? (
-            <EmptyState message="タスクをドラッグ" />
+            <EmptyColumnState message="+ ボタンからタスクを追加、または他の日からドラッグ" />
           ) : (
             todayTasks.map((task) => (
               <TaskCard
@@ -321,7 +292,7 @@ export function DailyCalendarGrid({
         <ColumnHeader label="Done" count={doneTasks.length} variant="done" />
         <DroppableColumn id={DROP_ID.DONE}>
           {doneTasks.length === 0 ? (
-            <EmptyState message="完了タスクなし" />
+            <EmptyColumnState message="完了タスクなし" />
           ) : (
             doneTasks.map((task) => (
               <TaskCard
@@ -341,32 +312,34 @@ export function DailyCalendarGrid({
         return (
           <div
             key={day.dateStr}
-            className={`border-border/50 flex min-w-0 flex-1 flex-col border-r last:border-r-0 ${
-              day.isWeekend ? "bg-muted/40" : "bg-white"
-            }`}
+            className={cn(
+              "border-border/50 flex min-w-0 flex-1 flex-col border-r last:border-r-0",
+              day.isWeekend ? "bg-muted/40" : "bg-white",
+            )}
           >
             <div className="border-border/50 border-b py-2.5 text-center">
               <span
-                className={`text-sm font-medium ${
+                className={cn(
+                  "text-sm font-medium",
                   day.isWeekend
                     ? isSunday(day.dayLabel)
                       ? "text-destructive"
                       : "text-primary"
-                    : "text-muted-foreground"
-                }`}
+                    : "text-muted-foreground",
+                )}
               >
                 {day.dayLabel}
               </span>
               <span className="text-foreground ml-1 text-sm font-medium">{day.label}</span>
               {tasks.length > 0 && (
-                <span className="bg-muted text-muted-foreground ml-1.5 min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold">
+                <span className="bg-muted text-muted-foreground ml-1.5 min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold tabular-nums">
                   {tasks.length}
                 </span>
               )}
             </div>
             <DroppableColumn id={`${DROP_ID.dayPrefix}${day.dateStr}`}>
               {tasks.length === 0 ? (
-                <EmptyState message="タスクなし" />
+                <EmptyColumnState message="タスクなし" />
               ) : (
                 tasks.map((task) => (
                   <TaskCard

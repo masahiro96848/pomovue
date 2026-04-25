@@ -44,10 +44,10 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: P
           { sm: "sm:w-sm", md: "sm:w-md", lg: "sm:w-lg", xl: "sm:w-xl", "2xl": "sm:w-2xl" }[size],
         )}
       >
-        <div className="border-border border-b px-6 py-4">
+        <div className="border-border border-b px-6 py-5">
           <h2 className="text-foreground text-base font-bold">{title}</h2>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        <div className="px-6 py-6">{children}</div>
         {footer && (
           <div className="border-border flex justify-end gap-3 border-t px-6 py-4">{footer}</div>
         )}

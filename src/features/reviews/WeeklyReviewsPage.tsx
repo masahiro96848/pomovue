@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { PiNotebookDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
+import { EmptyState } from "@components/shared/EmptyState";
+import { PageHeader } from "@components/shared/PageHeader";
+import { PageLoading } from "@components/shared/PageLoading";
+
 import { MonthSection } from "./components/MonthSection";
 import { fetchWeeklyReviews } from "./fetchers/fetchWeeklyReviews";
 
@@ -56,37 +60,26 @@ export function WeeklyReviewsPage() {
   if (state.isLoading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-        <div className="text-muted-foreground py-12 text-center text-sm">読み込み中...</div>
+        <PageLoading />
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-      {/* ヘッダー */}
-      <div className="mb-6 sm:mb-8">
-        <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
-          Reviews
-        </p>
-        <h1 className="text-foreground text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">
-          週次レビュー
-        </h1>
-        <p className="text-muted-foreground mt-1.5 max-w-prose text-sm leading-relaxed">
-          1週間を振り返り、次の週をより良くするための場所。
-        </p>
-      </div>
+      <PageHeader
+        englishLabel="Reviews"
+        title="週次レビュー"
+        description="1週間を振り返り、次の週をより良くするための場所。"
+      />
 
       {/* レビューリスト */}
       {grouped.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-20">
-          <div className="bg-muted flex size-12 items-center justify-center rounded-full">
-            <PiNotebookDuotone className="text-muted-foreground size-6" />
-          </div>
-          <p className="text-foreground text-base font-medium">まだレビューがありません</p>
-          <p className="text-muted-foreground text-sm">
-            週が始まると自動的にレビューが作成されます
-          </p>
-        </div>
+        <EmptyState
+          icon={<PiNotebookDuotone className="text-muted-foreground size-6" />}
+          title="レビューはまだありません"
+          description="最初の1週間の記録が溜まると、自動でレビューが生成されます。"
+        />
       ) : (
         <div className="flex flex-col gap-6">
           {grouped.map(([label, reviews]) => (

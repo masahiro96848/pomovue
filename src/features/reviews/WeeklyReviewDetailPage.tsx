@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { PiArrowLeftBold } from "react-icons/pi";
 import { toast } from "sonner";
 
+import { PageLoading } from "@components/shared/PageLoading";
+
 import { FocusLevelSection } from "./components/FocusLevelSection";
 import { InterruptionStatsSection } from "./components/InterruptionStatsSection";
 import { SummaryCards } from "./components/SummaryCards";
@@ -57,7 +59,7 @@ export function WeeklyReviewDetailPage({ id }: WeeklyReviewDetailPageProps) {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-        <div className="text-muted-foreground py-12 text-center text-sm">読み込み中...</div>
+        <PageLoading />
       </div>
     );
   }
@@ -75,7 +77,7 @@ export function WeeklyReviewDetailPage({ id }: WeeklyReviewDetailPageProps) {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       {/* ヘッダー */}
-      <div className="mb-6 sm:mb-8">
+      <div className="mb-8">
         <Link
           href="/review"
           className="text-muted-foreground hover:text-foreground mb-3 inline-flex items-center gap-1.5 text-sm transition-colors"
