@@ -17,6 +17,8 @@ import { Label } from "@components/ui/Label";
 
 import { updatePassword } from "@features/settings/fetchers/updatePassword";
 
+import { getErrorMessage } from "@lib/api-client";
+
 import { changePasswordSchema } from "@schemas/settings";
 
 import type { ChangePasswordFormData } from "@schemas/settings";
@@ -74,7 +76,7 @@ export function ChangePasswordForm() {
       toast.success("パスワードを変更しました");
       reset();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "パスワードの変更に失敗しました";
+      const message = getErrorMessage(e, "パスワードの変更に失敗しました");
       if (message.includes("現在のパスワード")) {
         setError("currentPassword", { message });
       } else {

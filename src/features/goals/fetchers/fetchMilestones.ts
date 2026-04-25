@@ -1,20 +1,14 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { Milestone } from "../types";
+import { throwApiError } from "@lib/api-client";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import type { Milestone } from "../types";
 
 export async function fetchMilestones(goalId: string): Promise<Milestone[]> {
   const response = await fetch(`${API_ROUTES.milestones.list}?goalId=${goalId}`);
 
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, "マイルストーンの取得に失敗しました");
   }
 
   const json = (await response.json()) as { data: Milestone[] };

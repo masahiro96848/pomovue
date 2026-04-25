@@ -1,11 +1,6 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import { throwApiError } from "@lib/api-client";
 
 export async function updatePassword(input: {
   currentPassword: string;
@@ -18,7 +13,6 @@ export async function updatePassword(input: {
   });
 
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, "パスワードの更新に失敗しました");
   }
 }

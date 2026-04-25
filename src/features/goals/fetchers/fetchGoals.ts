@@ -1,13 +1,8 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { Goal } from "../types";
+import { throwApiError } from "@lib/api-client";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import type { Goal } from "../types";
 
 export async function fetchGoals(status?: string): Promise<Goal[]> {
   const url = status ? `${API_ROUTES.goals.list}?status=${status}` : API_ROUTES.goals.list;
@@ -15,8 +10,7 @@ export async function fetchGoals(status?: string): Promise<Goal[]> {
   const response = await fetch(url);
 
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, "ゴールの取得に失敗しました");
   }
 
   const json = (await response.json()) as { data: Goal[] };

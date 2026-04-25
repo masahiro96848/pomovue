@@ -7,6 +7,8 @@ import { toast } from "sonner";
 
 import { signup } from "@features/auth/api";
 
+import { showErrorToast } from "@lib/api-client";
+
 import { signupSchema } from "@schemas/auth";
 
 import type { SignupFormData } from "@schemas/auth";
@@ -25,8 +27,7 @@ export const useSignup = () => {
       router.push("/dashboard");
       router.refresh();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "登録に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "登録に失敗しました");
     }
   };
 

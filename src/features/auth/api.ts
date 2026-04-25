@@ -1,16 +1,10 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import { throwApiError } from "@lib/api-client";
 
-async function handleResponse<T>(response: Response): Promise<T> {
+async function handleResponse<T>(response: Response, fallbackMessage: string): Promise<T> {
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, fallbackMessage);
   }
   const json = (await response.json()) as { data: T };
   return json.data;
@@ -32,7 +26,7 @@ export const signup = async (input: SignupInput) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  return handleResponse<{ id: string; email: string }>(response);
+  return handleResponse<{ id: string; email: string }>(response, "サインアップに失敗しました");
 };
 
 export const login = async (input: LoginInput) => {
@@ -41,12 +35,12 @@ export const login = async (input: LoginInput) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  return handleResponse<{ id: string; email: string }>(response);
+  return handleResponse<{ id: string; email: string }>(response, "ログインに失敗しました");
 };
 
 export const logout = async () => {
   const response = await fetch(API_ROUTES.auth.logout, {
     method: "POST",
   });
-  return handleResponse<{ message: string }>(response);
+  return handleResponse<{ message: string }>(response, "ログアウトに失敗しました");
 };

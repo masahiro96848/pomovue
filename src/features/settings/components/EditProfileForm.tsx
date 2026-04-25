@@ -14,6 +14,7 @@ import { updateProfile } from "@features/settings/fetchers/updateProfile";
 
 import { useAuth } from "@hooks/useAuth";
 
+import { showErrorToast } from "@lib/api-client";
 import { getUserDisplayName } from "@lib/auth";
 
 import { updateProfileSchema } from "@schemas/settings";
@@ -45,8 +46,7 @@ export function EditProfileForm() {
       await updateProfile({ name: data.name });
       toast.success("プロフィールを更新しました");
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "プロフィールの更新に失敗しました";
-      toast.error(message);
+      showErrorToast(e, "プロフィールの更新に失敗しました");
     }
   };
 

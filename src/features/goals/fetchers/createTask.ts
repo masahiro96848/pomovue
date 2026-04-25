@@ -1,13 +1,8 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { CreateTaskInput } from "@schemas/task";
+import { throwApiError } from "@lib/api-client";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import type { CreateTaskInput } from "@schemas/task";
 
 export async function createTask(input: CreateTaskInput): Promise<void> {
   const response = await fetch(API_ROUTES.tasks.list, {
@@ -17,14 +12,6 @@ export async function createTask(input: CreateTaskInput): Promise<void> {
   });
 
   if (!response.ok) {
-    const text = await response.text();
-    let message = "タスクの作成に失敗しました";
-    try {
-      const body = JSON.parse(text) as ApiErrorResponse;
-      message = body.error.message;
-    } catch {
-      // JSON でないレスポンス
-    }
-    throw new Error(message);
+    await throwApiError(response, "タスクの作成に失敗しました");
   }
 }

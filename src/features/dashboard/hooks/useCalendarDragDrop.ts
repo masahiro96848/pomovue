@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { toast } from "sonner";
+
+import { showErrorToast } from "@lib/api-client";
 
 import { TASK_STATUS } from "../constants";
 import { moveTask } from "../fetchers/moveTask";
@@ -34,7 +35,7 @@ export function useCalendarDragDrop(
           status: TASK_STATUS.TODO,
         });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "スケジュールの変更に失敗しました");
+        showErrorToast(e, "スケジュールの変更に失敗しました");
         await loadTasks();
       }
     },
@@ -61,7 +62,7 @@ export function useCalendarDragDrop(
           scheduledEndTime: null,
         });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "スケジュールの変更に失敗しました");
+        showErrorToast(e, "スケジュールの変更に失敗しました");
         await loadTasks();
       }
     },

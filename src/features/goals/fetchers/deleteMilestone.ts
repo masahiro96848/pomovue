@@ -1,11 +1,6 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import { throwApiError } from "@lib/api-client";
 
 export async function deleteMilestone(id: string): Promise<void> {
   const response = await fetch(API_ROUTES.milestones.detail(id), {
@@ -13,14 +8,6 @@ export async function deleteMilestone(id: string): Promise<void> {
   });
 
   if (!response.ok) {
-    const text = await response.text();
-    let message = "マイルストーンの削除に失敗しました";
-    try {
-      const body = JSON.parse(text) as ApiErrorResponse;
-      message = body.error.message;
-    } catch {
-      // JSON でないレスポンス
-    }
-    throw new Error(message);
+    await throwApiError(response, "マイルストーンの削除に失敗しました");
   }
 }

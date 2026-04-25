@@ -1,20 +1,14 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { WeeklyReview } from "../types";
+import { throwApiError } from "@lib/api-client";
 
-type ApiErrorResponse = {
-  error: {
-    code: string;
-    message: string;
-  };
-};
+import type { WeeklyReview } from "../types";
 
 export async function fetchWeeklyReviews(): Promise<WeeklyReview[]> {
   const response = await fetch(API_ROUTES.weeklyReviews.list);
 
   if (!response.ok) {
-    const body = (await response.json()) as ApiErrorResponse;
-    throw new Error(body.error.message);
+    await throwApiError(response, "週次レビューの取得に失敗しました");
   }
 
   const json = (await response.json()) as { data: WeeklyReview[] };
