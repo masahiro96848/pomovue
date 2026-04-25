@@ -13,6 +13,9 @@ import { createMilestoneSchema } from "@schemas/milestone";
 
 import type { Milestone } from "../types";
 import type { CreateMilestoneInput } from "@schemas/milestone";
+import type { z } from "zod";
+
+type MilestoneFormValues = z.input<typeof createMilestoneSchema>;
 
 type Props = {
   open: boolean;
@@ -29,9 +32,8 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CreateMilestoneInput>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Zod transform と exactOptionalPropertyTypes の型不一致を回避
-    resolver: zodResolver(createMilestoneSchema) as any,
+  } = useForm<MilestoneFormValues, unknown, CreateMilestoneInput>({
+    resolver: zodResolver(createMilestoneSchema),
   });
 
   useEffect(() => {
