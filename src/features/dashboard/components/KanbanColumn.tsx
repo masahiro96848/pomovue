@@ -43,6 +43,32 @@ function getHeaderGradient(id: KanbanColumnId) {
   return "";
 }
 
+function TodayPomodoroSummary({ tasks }: { tasks: DashboardTask[] }) {
+  let totalPomodoros = 0;
+  let unsetCount = 0;
+
+  for (const task of tasks) {
+    if (task.estimatedPomodoros != null && task.estimatedPomodoros > 0) {
+      totalPomodoros += task.estimatedPomodoros;
+    } else {
+      unsetCount++;
+    }
+  }
+
+  if (totalPomodoros === 0 && unsetCount === 0) return null;
+
+  return (
+    <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold text-white">
+      {totalPomodoros > 0 && <>{totalPomodoros}🍅</>}
+      {unsetCount > 0 && (
+        <span className="text-white/70">
+          {totalPomodoros > 0 ? ` + ${unsetCount}件未設定` : `${unsetCount}件未設定`}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function KanbanColumn({
   id,
   label,
@@ -139,6 +165,7 @@ export function KanbanColumn({
           >
             {tasks.length}
           </span>
+          {id === "today" && tasks.length > 0 && <TodayPomodoroSummary tasks={tasks} />}
         </div>
         <button
           type="button"
