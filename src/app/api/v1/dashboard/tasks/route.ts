@@ -43,6 +43,11 @@ export async function GET(req: Request) {
             },
             status: { not: "done" },
           },
+          // 未割当タスク（scheduledDate なし・未完了）
+          {
+            scheduledDate: null,
+            status: { not: "done" },
+          },
           // 今日に追加されたタスク
           {
             addedToTodayAt: {

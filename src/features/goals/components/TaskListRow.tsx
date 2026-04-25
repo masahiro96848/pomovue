@@ -34,7 +34,7 @@ function formatDate(dateStr: string) {
 
 export function TaskListRow({
   task,
-  goalColor,
+  goalColor: _goalColor,
   onEdit,
   onDelete,
   onAddToWeek,

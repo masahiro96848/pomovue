@@ -87,7 +87,6 @@ export function KanbanBoard({
               label={column.label}
               tasks={column.tasks}
               isToday={column.isToday}
-              isPast={column.isPast}
               isDragging={isDragging}
               onEditTask={onEditTask}
               onAddTask={onAddTask}
@@ -108,7 +107,6 @@ export function KanbanBoard({
               label={column.label}
               tasks={column.tasks}
               isToday={column.isToday}
-              isPast={column.isPast}
               isDragging={isDragging}
               onEditTask={onEditTask}
               onAddTask={onAddTask}
