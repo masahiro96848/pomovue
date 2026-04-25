@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   PiArrowLeft,
   PiCalendarDotsDuotone,
@@ -11,6 +11,8 @@ import {
   PiTrashDuotone,
 } from "react-icons/pi";
 import { toast } from "sonner";
+
+import { getWeekDateStrings } from "@features/dashboard/hooks/useKanbanColumns";
 
 import { getErrorMessage, showErrorToast } from "@lib/api-client";
 
@@ -195,6 +197,34 @@ export function GoalDetailPage({ goalId }: Props) {
     }
   };
 
+  // --- 今週に追加 ---
+  const weekDates = useMemo(() => getWeekDateStrings(new Date()), []);
+  const mondayStr = weekDates["mon"]!;
+  const sundayStr = weekDates["sun"]!;
+
+  const weekTaskIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const t of tasks) {
+      if (t.scheduledDate) {
+        const d = t.scheduledDate.slice(0, 10);
+        if (d >= mondayStr && d <= sundayStr) {
+          ids.add(t.id);
+        }
+      }
+    }
+    return ids;
+  }, [tasks, mondayStr, sundayStr]);
+
+  const handleAddToWeek = async (task: Task) => {
+    try {
+      await updateTask(task.id, { scheduledDate: mondayStr });
+      toast.success("今週のタスクに追加しました");
+      reload();
+    } catch (e: unknown) {
+      showErrorToast(e, "タスクの追加に失敗しました");
+    }
+  };
+
   // --- 派生値 ---
   const doneCount = tasks.filter((t) => t.status === "done").length;
   const totalCount = tasks.length;
@@ -349,6 +379,8 @@ export function GoalDetailPage({ goalId }: Props) {
           onEdit={setEditingTask}
           onDelete={handleDeleteTask}
           onCreateTask={() => setIsTaskModalOpen(true)}
+          onAddToWeek={handleAddToWeek}
+          weekTaskIds={weekTaskIds}
         />
       </div>
 
