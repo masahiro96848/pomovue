@@ -19,6 +19,7 @@ import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 import { DailyCalendarGrid } from "./DailyCalendarGrid";
 import { DashboardSkeleton } from "./DashboardSkeleton";
 import { DashboardTaskFormModal } from "./DashboardTaskFormModal";
+import { TaskDetailPopover } from "./TaskDetailPopover";
 import { TodayPomodoroProgress } from "./TodayPomodoroProgress";
 import {
   DAY_LABELS_EN,
@@ -68,6 +69,8 @@ export const DashboardContent = () => {
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
   const [modalKey, setModalKey] = useState(0);
   const [activeTask, setActiveTask] = useState<DashboardTask | null>(null);
+  const [popoverTask, setPopoverTask] = useState<DashboardTask | null>(null);
+  const [popoverRect, setPopoverRect] = useState<DOMRect | null>(null);
 
   const todayStr = useMemo(() => {
     const today = new Date();
@@ -172,11 +175,20 @@ export const DashboardContent = () => {
     [tasks, loadTasks],
   );
 
-  const handleEditTask = (task: DashboardTask) => {
-    setEditingTask(task);
-    setDefaultScheduledDate(undefined);
-    setModalKey((k) => k + 1);
-    setModalOpen(true);
+  const handleTaskClick = (task: DashboardTask, rect: DOMRect) => {
+    setPopoverTask(task);
+    setPopoverRect(rect);
+  };
+
+  const handleOpenEditModal = () => {
+    if (popoverTask) {
+      setEditingTask(popoverTask);
+      setDefaultScheduledDate(undefined);
+      setModalKey((k) => k + 1);
+      setModalOpen(true);
+    }
+    setPopoverTask(null);
+    setPopoverRect(null);
   };
 
   const handleSubmit = async (data: CreateTaskInput, keepOpen?: boolean) => {
@@ -277,9 +289,10 @@ export const DashboardContent = () => {
             doneTasks={todayDoneTasks}
             futureDays={futureDays}
             futureTasksByDate={futureTasksByDate}
-            onEditTask={handleEditTask}
+            onEditTask={handleTaskClick}
             onToggleStatus={handleToggleTaskStatus}
             onAddTask={handleAddTask}
+            selectedTaskId={popoverTask?.id}
           />
         </div>
         <DragOverlay>
@@ -296,6 +309,19 @@ export const DashboardContent = () => {
           )}
         </DragOverlay>
       </DndContext>
+
+      {popoverTask && popoverRect && (
+        <TaskDetailPopover
+          task={popoverTask}
+          anchorRect={popoverRect}
+          onClose={() => {
+            setPopoverTask(null);
+            setPopoverRect(null);
+          }}
+          onEdit={handleOpenEditModal}
+          onToggleStatus={handleToggleTaskStatus}
+        />
+      )}
 
       <DashboardTaskFormModal
         key={modalKey}

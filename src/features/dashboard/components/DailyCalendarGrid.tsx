@@ -25,19 +25,22 @@ type Props = {
   doneTasks: DashboardTask[];
   futureDays: FutureDay[];
   futureTasksByDate: Map<string, DashboardTask[]>;
-  onEditTask: (task: DashboardTask) => void;
+  onEditTask: (task: DashboardTask, rect: DOMRect) => void;
   onToggleStatus: (taskId: string) => void;
   onAddTask: () => void;
+  selectedTaskId?: string | null | undefined;
 };
 
 function TaskCard({
   task,
   onEdit,
   onToggleStatus,
+  isSelected,
 }: {
   task: DashboardTask;
-  onEdit: (task: DashboardTask) => void;
+  onEdit: (task: DashboardTask, rect: DOMRect) => void;
   onToggleStatus: (taskId: string) => void;
+  isSelected?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
@@ -74,13 +77,15 @@ function TaskCard({
       }}
       {...attributes}
       {...listeners}
-      onClick={() => onEdit(task)}
+      onClick={(e) => onEdit(task, e.currentTarget.getBoundingClientRect())}
       className={cn(
         "cursor-grab rounded-lg border p-2 transition-all duration-200 active:cursor-grabbing",
         !hasGoal && "border-l-border/50 border-l-2",
-        isDone
-          ? "from-primary/10 to-primary/5 bg-gradient-to-r shadow-sm"
-          : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md",
+        isSelected
+          ? "ring-primary/40 bg-primary/5 shadow-md ring-2"
+          : isDone
+            ? "from-primary/10 to-primary/5 bg-gradient-to-r shadow-sm"
+            : "bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md",
       )}
     >
       <div className="flex items-start gap-1.5">
@@ -265,6 +270,7 @@ export function DailyCalendarGrid({
   onEditTask,
   onToggleStatus,
   onAddTask,
+  selectedTaskId,
 }: Props) {
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden">
@@ -281,6 +287,7 @@ export function DailyCalendarGrid({
                 task={task}
                 onEdit={onEditTask}
                 onToggleStatus={onToggleStatus}
+                isSelected={selectedTaskId === task.id}
               />
             ))
           )}
@@ -300,6 +307,7 @@ export function DailyCalendarGrid({
                 task={task}
                 onEdit={onEditTask}
                 onToggleStatus={onToggleStatus}
+                isSelected={selectedTaskId === task.id}
               />
             ))
           )}
