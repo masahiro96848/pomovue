@@ -2,8 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-import { Modal } from "@components/ui/Modal";
-
 import { usePomodoro } from "../hooks/usePomodoro";
 
 const AUTO_CLOSE_SECONDS = 60;
@@ -52,57 +50,58 @@ export function PomodoroCompletionModal() {
     };
   }, [showCompletionModal, completeSession]);
 
-  const handleSelect = (level: FocusLevel) => {
-    completeSession(level);
-  };
+  if (!showCompletionModal) return null;
 
   return (
-    <Modal open={showCompletionModal} onClose={dismissCompletionModal} title="" size="sm">
-      <div className="flex flex-col items-center gap-5 py-2">
-        {/* Celebration */}
-        <div className="flex flex-col items-center gap-2">
-          <span className="text-4xl">🎉</span>
-          <h2 className="text-foreground text-lg font-bold">ポモドーロ完了!</h2>
-          <p className="text-muted-foreground text-sm">
-            <span className="text-foreground font-semibold">{state.taskTitle}</span>{" "}
-            の作業お疲れさまでした
-          </p>
-        </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      {/* Backdrop */}
+      <div
+        className="animate-in fade-in absolute inset-0 bg-black/50 backdrop-blur-sm duration-200"
+        onClick={dismissCompletionModal}
+      />
 
-        {/* Session count */}
-        <div className="bg-primary/10 flex items-center gap-2 rounded-full px-4 py-1.5">
-          <span className="text-sm">🍅</span>
-          <span className="text-primary text-sm font-bold">
-            セッション {state.sessionCount + 1} 完了
-          </span>
+      {/* Card */}
+      <div className="animate-in fade-in zoom-in-95 relative w-[calc(100vw-2rem)] max-w-sm duration-300 sm:w-sm">
+        {/* Primary accent header */}
+        <div className="from-primary to-primary/80 rounded-t-2xl bg-gradient-to-r px-6 py-6 text-center text-white">
+          <span className="mb-2 inline-block text-5xl">🎉</span>
+          <h2 className="text-xl font-bold drop-shadow-sm">ポモドーロ完了!</h2>
+          <p className="mt-1 text-sm text-white/80">{state.taskTitle}</p>
+          <div className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
+            🍅 セッション {state.sessionCount + 1} 完了
+          </div>
         </div>
 
         {/* Focus level selection */}
-        <div className="w-full">
-          <p className="text-foreground mb-3 text-center text-sm font-semibold">
-            集中度はどうでしたか？
+        <div className="bg-card rounded-b-2xl px-6 py-6">
+          <p className="text-foreground mb-4 text-center text-sm font-bold">
+            集中度を評価してください
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             {focusOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
-                onClick={() => handleSelect(option.value)}
-                className="border-border hover:border-primary/40 hover:bg-primary/5 flex flex-1 flex-col items-center gap-1.5 rounded-xl border px-3 py-3 transition-all"
+                onClick={() => completeSession(option.value)}
+                className="border-border hover:border-primary hover:bg-primary/5 hover:shadow-primary/10 group flex flex-1 flex-col items-center gap-2 rounded-2xl border-2 px-2 py-4 transition-all hover:shadow-md"
               >
-                <span className="text-2xl">{option.emoji}</span>
-                <span className="text-foreground text-xs font-semibold">{option.label}</span>
-                <span className="text-muted-foreground text-[10px]">{option.description}</span>
+                <span className="text-3xl transition-transform group-hover:scale-110">
+                  {option.emoji}
+                </span>
+                <span className="text-foreground text-sm font-bold">{option.label}</span>
+                <span className="text-muted-foreground text-[10px] leading-tight">
+                  {option.description}
+                </span>
               </button>
             ))}
           </div>
-        </div>
 
-        {/* Auto-close notice */}
-        <p className="text-muted-foreground text-xs">
-          <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に「普通」で自動記録
-        </p>
+          {/* Auto-close countdown */}
+          <p className="text-muted-foreground mt-4 text-center text-xs">
+            <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に「普通」で自動記録されます
+          </p>
+        </div>
       </div>
-    </Modal>
+    </div>
   );
 }
