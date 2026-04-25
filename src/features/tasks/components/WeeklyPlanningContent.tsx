@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { DashboardTaskFormModal } from "@features/dashboard/components/DashboardTaskFormModal";
+import { TaskDetailPopover } from "@features/dashboard/components/TaskDetailPopover";
 import { TodayPomodoroProgress } from "@features/dashboard/components/TodayPomodoroProgress";
 import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
 import { moveTask } from "@features/dashboard/fetchers/moveTask";
@@ -13,8 +14,6 @@ import { deleteTask } from "@features/goals/fetchers/deleteTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
-
-import { TaskDetailPopover } from "@features/dashboard/components/TaskDetailPopover";
 
 import { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";
 import { useWeeklyKanban } from "../hooks/useWeeklyKanban";

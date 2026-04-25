@@ -281,7 +281,14 @@ function DetailFooter({
 
 /* ── Main component ── */
 
-export function TaskDetailPopover({ task, open, onClose, onEdit, onToggleStatus, onDelete }: Props) {
+export function TaskDetailPopover({
+  task,
+  open,
+  onClose,
+  onEdit,
+  onToggleStatus,
+  onDelete,
+}: Props) {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [cachedTask, setCachedTask] = useState<DashboardTask | null>(null);
@@ -373,7 +380,12 @@ export function TaskDetailPopover({ task, open, onClose, onEdit, onToggleStatus,
           <DetailContent task={displayTask} />
         </div>
 
-        <DetailFooter task={displayTask} onClose={onClose} onToggleStatus={onToggleStatus} onDelete={onDelete} />
+        <DetailFooter
+          task={displayTask}
+          onClose={onClose}
+          onToggleStatus={onToggleStatus}
+          onDelete={onDelete}
+        />
 
         <div className="h-[env(safe-area-inset-bottom)]" />
       </div>
@@ -411,7 +423,12 @@ export function TaskDetailPopover({ task, open, onClose, onEdit, onToggleStatus,
           <DetailContent task={displayTask} />
         </div>
 
-        <DetailFooter task={displayTask} onClose={onClose} onToggleStatus={onToggleStatus} onDelete={onDelete} />
+        <DetailFooter
+          task={displayTask}
+          onClose={onClose}
+          onToggleStatus={onToggleStatus}
+          onDelete={onDelete}
+        />
       </div>
     </>,
     document.body,

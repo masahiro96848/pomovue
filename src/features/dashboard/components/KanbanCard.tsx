@@ -37,9 +37,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
     disabled: !sortable,
   });
 
-  const style = sortable
-    ? { transform: CSS.Transform.toString(transform), transition }
-    : undefined;
+  const style = sortable ? { transform: CSS.Transform.toString(transform), transition } : undefined;
 
   if (isDragging) {
     return (
@@ -65,7 +63,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
       onClick={() => onEdit(task)}
       className={cn(
         "group rounded-lg border transition-all",
-        sortable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer active:bg-muted/50",
+        sortable ? "cursor-grab active:cursor-grabbing" : "active:bg-muted/50 cursor-pointer",
         compact ? "px-2.5 py-2" : "px-3 py-2.5",
         isDone
           ? "border-border/40 bg-muted/40 opacity-60"
