@@ -6,11 +6,13 @@ import { PiListBold } from "react-icons/pi";
 import { BrandLogo } from "@components/shared/BrandLogo";
 
 import { PomodoroTimer } from "@features/timer/components/PomodoroTimer";
+import { usePomodoroKeyboard } from "@features/timer/hooks/usePomodoroKeyboard";
 
 import { Sidebar } from "./Sidebar";
 
 export const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  usePomodoroKeyboard();
 
   return (
     <div className="flex h-screen overflow-hidden">

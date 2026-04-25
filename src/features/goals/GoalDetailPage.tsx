@@ -347,6 +347,7 @@ export function GoalDetailPage({ goalId }: Props) {
           tasks={tasks}
           milestones={milestones}
           milestoneFilter={milestoneFilter}
+          goalColor={goal.color}
           onEdit={setEditingTask}
           onDelete={handleDeleteTask}
           onCreateTask={() => setIsTaskModalOpen(true)}

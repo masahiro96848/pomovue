@@ -1,11 +1,11 @@
-import { createRequest } from "@test/utils/create-request";
-import { mockAuth } from "@test/utils/mock-auth";
-
 import { API_ROUTES } from "@constants/api-routes";
 
 import { prisma } from "@lib/prisma";
 
 import { GET, PATCH } from "@/app/api/v1/settings/profile/route";
+
+import { createRequest } from "@test/utils/create-request";
+import { mockAuth } from "@test/utils/mock-auth";
 
 import type { User } from "@/generated/prisma/client";
 

@@ -1,9 +1,9 @@
-import { createRequest } from "@test/utils/create-request";
-import { mockAuth } from "@test/utils/mock-auth";
-
 import { prisma } from "@lib/prisma";
 
 import { GET, POST } from "@/app/api/v1/tasks/route";
+
+import { createRequest } from "@test/utils/create-request";
+import { mockAuth } from "@test/utils/mock-auth";
 
 import type { Goal, Task } from "@/generated/prisma/client";
 

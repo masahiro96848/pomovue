@@ -2,12 +2,15 @@
 
 import { PiCalendarDotsDuotone, PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
 
+import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
+
 import { cn } from "@lib/utils";
 
 import type { Task } from "../types";
 
 type Props = {
   task: Task;
+  goalColor: string | null;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
 };
@@ -23,7 +26,7 @@ function formatDate(dateStr: string) {
   return `${y}/${m}/${d}`;
 }
 
-export function TaskListRow({ task, onEdit, onDelete }: Props) {
+export function TaskListRow({ task, goalColor, onEdit, onDelete }: Props) {
   const priorityCfg = task.priority ? PRIORITY_CONFIG[task.priority] : null;
   const isDone = task.status === "done";
   const deadline = task.deadline ? formatDate(task.deadline) : null;
@@ -68,6 +71,16 @@ export function TaskListRow({ task, onEdit, onDelete }: Props) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+            {!isDone && (
+              <PomodoroStartButton
+                task={{
+                  id: task.id,
+                  title: task.title,
+                  goalId: task.goalId,
+                  goalColor,
+                }}
+              />
+            )}
             <button
               onClick={(e) => {
                 e.stopPropagation();
