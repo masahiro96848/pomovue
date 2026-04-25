@@ -9,9 +9,17 @@ export type ApiErrorBody = {
 
 /**
  * APIレスポンスからエラーメッセージを抽出して Error を throw する。
+ * 401 の場合はログイン画面へリダイレクトする。
  * レスポンスが JSON でない場合は fallbackMessage を使用。
  */
 export async function throwApiError(response: Response, fallbackMessage: string): Promise<never> {
+  if (response.status === 401) {
+    toast.error("セッションが切れました。再度ログインしてください");
+    window.location.href = "/login";
+    // リダイレクト後も処理が続かないよう throw
+    throw new Error("Unauthorized");
+  }
+
   const text = await response.text();
   let message = fallbackMessage;
   try {
