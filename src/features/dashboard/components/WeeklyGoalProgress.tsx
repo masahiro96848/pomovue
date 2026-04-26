@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { loadPomodoroSettings } from "@features/timer/constants/pomodoro-settings";
@@ -26,9 +26,9 @@ export function WeeklyGoalProgress({ weekStart, weekEnd }: Props) {
   const [stats, setStats] = useState<WeeklyPomodoroStats>({ completedCount: 0, totalMinutes: 0 });
   const { onSessionComplete } = usePomodoro();
   const [refreshKey, setRefreshKey] = useState(0);
-  const goalReachedRef = useRef(false);
 
   const weeklyGoal = loadPomodoroSettings().weeklyGoalPomodoros;
+  const notifiedKey = `pomovue:weekly-goal-notified:${weekStart}`;
 
   const loadStats = useCallback(async () => {
     try {
@@ -50,13 +50,14 @@ export function WeeklyGoalProgress({ weekStart, weekEnd }: Props) {
     });
   }, [onSessionComplete]);
 
-  // 目標達成時のお祝い
+  // 目標達成時のお祝い（同じ週で1回だけ通知）
   useEffect(() => {
-    if (stats.completedCount >= weeklyGoal && !goalReachedRef.current && stats.completedCount > 0) {
-      goalReachedRef.current = true;
+    const alreadyNotified = sessionStorage.getItem(notifiedKey) === "true";
+    if (stats.completedCount >= weeklyGoal && !alreadyNotified && stats.completedCount > 0) {
+      sessionStorage.setItem(notifiedKey, "true");
       toast.success("週間目標を達成しました！", { duration: 5000 });
     }
-  }, [stats.completedCount, weeklyGoal]);
+  }, [stats.completedCount, weeklyGoal, notifiedKey]);
 
   const { completedCount, totalMinutes } = stats;
   const ratio = weeklyGoal > 0 ? completedCount / weeklyGoal : 0;
