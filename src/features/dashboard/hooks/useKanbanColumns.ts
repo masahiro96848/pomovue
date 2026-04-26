@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { extractDateStr } from "../constants";
 
-import type { DashboardTask, KanbanColumnId } from "../types";
+import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
 
 export type KanbanColumn = {
   id: KanbanColumnId;

@@ -24,15 +24,11 @@
     "types": ["vitest/globals"],
     "paths": {
       "@/*": ["./src/*"],
-      "@components/*": ["./src/components/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@external/*": ["./src/external/*"],
       "@constants/*": ["./src/constants/*"],
       "@features/*": ["./src/features/*"],
-      "@hooks/*": ["./src/hooks/*"],
       "@lib/*": ["./src/lib/*"],
-      "@providers/*": ["./src/providers/*"],
-      "@repositories/*": ["./src/repositories/*"],
-      "@schemas/*": ["./src/schemas/*"],
-      "@services/*": ["./src/services/*"],
       "@test/*": ["./src/test/*"]
     }
   },

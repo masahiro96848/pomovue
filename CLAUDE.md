@@ -83,29 +83,42 @@ Issue は https://github.com/masahiro96848/pomovue/issues で管理する。
 
 ```
 src/
-├── app/                  # Next.js App Router（ルーティング）
-│   ├── (public)/         # 認証不要ページ（LP, login, signup）
-│   ├── (private)/        # 認証必須ページ（dashboard, goals, settings 等）
-│   ├── api/              # API Routes（バックエンド）
-│   └── layout.tsx
-├── styles/               # グローバル CSS
-├── components/           # 共通コンポーネント
-│   ├── ui/               # shadcn/ui ベースの基礎コンポーネント
-│   └── layouts/          # レイアウトコンポーネント
-├── features/             # 機能ごとのモジュール
-│   ├── timer/            # タイムトラッキング・フォーカスモード
-│   ├── tasks/            # タスク管理
-│   ├── goals/            # ゴール管理
-│   ├── reviews/          # 週次レビュー
-│   ├── calendar/         # カレンダー表示
-│   └── insights/         # インサイト・エネルギーマップ
-├── lib/                  # ユーティリティ・API クライアント
-│   ├── prisma.ts         # Prisma Client シングルトン
-│   ├── api/              # API 関数
-│   └── utils/            # 汎用ユーティリティ
-├── hooks/                # 共通カスタムフック
-├── types/                # 型定義
-└── constants/            # 定数（API ルート等）
+├── app/                        # Next.js App Router（ルーティング）
+│   ├── (authenticated)/        # 認証必須ページ（dashboard, goals, settings 等）
+│   ├── (guest)/                # 認証不要ページ（LP, login, signup）
+│   ├── api/                 # API Routes（REST エンドポイント）
+│   └── layout.tsx              # ルートレイアウト
+├── features/                   # 機能単位で凝集
+│   └── {feature}/
+│       ├── types/              #   ドメイン型・enum
+│       ├── hooks/              #   単一画面 feature 用
+│       │   ├── query/          #     useGet*.ts — データ取得 + 状態管理
+│       │   └── mutation/       #     useCreate*.ts, useUpdate*.ts, useDelete*.ts
+│       ├── list/               #   一覧画面（list/detail パターン）
+│       │   ├── hooks/          #     一覧用 hooks
+│       │   └── components/     #     一覧用 components
+│       ├── detail/             #   詳細画面（list/detail パターン）
+│       │   ├── hooks/          #     詳細用 hooks
+│       │   └── components/     #     詳細用 components
+│       └── components/
+│           ├── server/         #   RSC テンプレート
+│           └── client/         #   Container/Presenter パターン
+├── shared/                     # アプリ全体で使う汎用リソース
+│   ├── components/
+│   │   ├── ui/                 #   Button, Input, Modal 等
+│   │   ├── layouts/            #   AppLayout, Sidebar
+│   │   └── shared/             #   PageHeader, EmptyState 等
+│   ├── providers/              #   AuthProvider
+│   ├── hooks/                  #   useAuth
+│   └── lib/                    #   utils.ts
+├── external/                   # 外部連携層
+│   ├── dto/                    #   Zod スキーマ + 入出力型
+│   ├── client/                 #   Prisma, Supabase
+│   └── handler/                #   auth.server.ts
+├── lib/                        # サーバー側ユーティリティ
+├── constants/                  # 定数
+├── test/                       # テストセットアップ・ユーティリティのみ
+└── styles/                     # グローバル CSS
 ```
 
 ---

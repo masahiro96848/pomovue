@@ -35,15 +35,11 @@ const eslintConfig = defineConfig([
         {
           groups: [["builtin", "external"], ["internal"], ["parent", "sibling", "index"], ["type"]],
           pathGroups: [
-            { pattern: "@components/**", group: "internal", position: "before" },
+            { pattern: "@shared/**", group: "internal", position: "before" },
+            { pattern: "@external/**", group: "internal", position: "before" },
             { pattern: "@constants/**", group: "internal", position: "before" },
             { pattern: "@features/**", group: "internal", position: "before" },
-            { pattern: "@hooks/**", group: "internal", position: "before" },
             { pattern: "@lib/**", group: "internal", position: "before" },
-            { pattern: "@providers/**", group: "internal", position: "before" },
-            { pattern: "@repositories/**", group: "internal", position: "before" },
-            { pattern: "@schemas/**", group: "internal", position: "before" },
-            { pattern: "@services/**", group: "internal", position: "before" },
             { pattern: "@/**", group: "internal", position: "before" },
           ],
           pathGroupsExcludedImportTypes: ["type"],
@@ -65,14 +61,10 @@ const eslintConfig = defineConfig([
         { type: "app-pages", pattern: ["src/app/**/page.tsx", "src/app/**/layout.tsx"], mode: "file" },
         { type: "api-routes", pattern: ["src/app/api/**"], mode: "file" },
         { type: "features", pattern: ["src/features/**"], mode: "file" },
-        { type: "services", pattern: ["src/services/**"], mode: "file" },
-        { type: "repositories", pattern: ["src/repositories/**"], mode: "file" },
-        { type: "schemas", pattern: ["src/schemas/**"], mode: "file" },
-        { type: "components", pattern: ["src/components/**"], mode: "file" },
-        { type: "hooks", pattern: ["src/hooks/**"], mode: "file" },
-        { type: "providers", pattern: ["src/providers/**"], mode: "file" },
+        { type: "shared", pattern: ["src/shared/**"], mode: "file" },
+        { type: "external-dto", pattern: ["src/external/dto/**"], mode: "file" },
+        { type: "external", pattern: ["src/external/**"], mode: "file" },
         { type: "lib", pattern: ["src/lib/**"], mode: "file" },
-        { type: "types", pattern: ["src/types/**"], mode: "file" },
         { type: "constants", pattern: ["src/constants/**"], mode: "file" },
         { type: "middleware", pattern: ["src/middleware.ts"], mode: "file" },
       ],
@@ -85,29 +77,30 @@ const eslintConfig = defineConfig([
         {
           default: "allow",
           rules: [
-            // features/ → services/, repositories/ への直接 import を禁止
+            // features/ → external/ の直接 import を禁止（API Route 経由）
+            // ただし external/dto/ は許可（DTO 型は features から参照可能）
             {
               from: ["features"],
-              disallow: ["services", "repositories"],
-              message: "features/ から services/, repositories/ を直接 import できません。API Route 経由でアクセスしてください。",
+              disallow: ["external"],
+              message: "features/ から external/ を直接 import できません。API Route 経由でアクセスしてください（external/dto/ は除く）。",
             },
-            // API Routes → repositories/ への直接 import を禁止（services 経由）
+            // shared/ → features/, api-routes/ への import を禁止
             {
-              from: ["api-routes"],
-              disallow: ["repositories"],
-              message: "API Routes から repositories/ を直接 import できません。services/ 経由でアクセスしてください。",
+              from: ["shared"],
+              disallow: ["features", "api-routes"],
+              message: "shared/ は features/, api-routes/ を参照できません。",
             },
-            // repositories/ → services/, features/ への import を禁止
+            // external/ → features/, shared/, api-routes/ への import を禁止
             {
-              from: ["repositories"],
-              disallow: ["services", "features", "api-routes", "components", "hooks", "providers"],
-              message: "repositories/ は Prisma と schemas/ のみ参照できます。",
+              from: ["external"],
+              disallow: ["features", "shared", "api-routes"],
+              message: "external/ は features/, shared/, api-routes/ を参照できません。",
             },
-            // services/ → features/, components/, hooks/ への import を禁止
+            // external-dto/ → features/, shared/, api-routes/ への import を禁止
             {
-              from: ["services"],
-              disallow: ["features", "api-routes", "components", "hooks", "providers"],
-              message: "services/ は repositories/, schemas/, lib/ のみ参照できます。",
+              from: ["external-dto"],
+              disallow: ["features", "shared", "api-routes"],
+              message: "external/dto/ は features/, shared/, api-routes/ を参照できません。",
             },
           ],
         },

@@ -1,6 +1,6 @@
 # テスト設計
 
-**更新日**: 2026-04-24
+**更新日**: 2026-04-26
 
 ---
 
@@ -27,25 +27,25 @@
 
 | レイヤー | テスト種別 | ツール | 優先度 |
 |---------|-----------|-------|--------|
-| `lib/` ユーティリティ | ユニットテスト | Vitest | **最高** |
-| `schemas/` バリデーション | ユニットテスト | Vitest + Zod | **最高** |
+| `shared/lib/` ユーティリティ | ユニットテスト | Vitest | **最高** |
+| `external/dto/` バリデーション | ユニットテスト | Vitest + Zod | **最高** |
 | `app/api/*/_logic/` ビジネスロジック | ユニットテスト | Vitest | **高** |
 | `app/api/` API Routes | 統合テスト | Vitest + fetch | **高** |
-| `features/` フック | ユニットテスト（MSW で API モック） | Vitest + MSW + Testing Library | **高** |
-| `features/` フォーム・UI | コンポーネントテスト | Testing Library + user-event | **中** |
-| `components/` 共通コンポーネント | コンポーネントテスト | Testing Library | **中** |
-| 表示専用コンポーネント | 任意 | - | **低** |
+| `features/*/hooks/` フック | ユニットテスト（MSW で API モック） | Vitest + MSW + Testing Library | **高** |
+| `features/*/components/` Presenter | コンポーネントテスト | Testing Library + user-event | **中** |
+| `shared/components/` 共通コンポーネント | コンポーネントテスト | Testing Library | **中** |
+| 表示専用 Presenter | 任意 | - | **低** |
 
 ### カバレッジ目標
 
 | 領域 | カバレッジ目標 | 理由 |
 |------|--------------|------|
-| `lib/` | **90%以上** | 純粋関数で書きやすく全体に影響する |
-| `schemas/` | **90%以上** | バリデーションの正確性は重要 |
+| `shared/lib/` | **90%以上** | 純粋関数で書きやすく全体に影響する |
+| `external/dto/` | **90%以上** | バリデーションの正確性は重要 |
 | `app/api/*/_logic/` | **80%以上** | API Route から切り出したロジックの中心 |
-| `features/` フック | **80%以上** | API と UI の橋渡しでバグが出やすい |
-| `features/` UI | **60%以上** | フォーム・インタラクションの確認 |
-| `components/` | **50%以上** | 条件分岐がある共有コンポーネント |
+| `features/*/hooks/` | **80%以上** | API と UI の橋渡しでバグが出やすい |
+| `features/*/components/` Presenter | **60%以上** | フォーム・インタラクションの確認 |
+| `shared/components/` | **50%以上** | 条件分岐がある共有コンポーネント |
 
 ### 何をテストしないか
 
@@ -78,7 +78,7 @@
 
 ## 4. ディレクトリ構成
 
-テストファイルはソースファイルと同じディレクトリにコロケーションする。グローバルセットアップは `src/test/` に置く。
+テストファイルはソースファイルと同じディレクトリにコロケーションする。`src/test/` にはグローバルセットアップとユーティリティのみ配置する。
 
 ```
 src/
@@ -90,49 +90,43 @@ src/
 │   ├── fixture/                    # 型付きダミーデータ
 │   │   └── index.ts
 │   └── utils/                      # 共通テストユーティリティ
-│       └── index.ts
+│       ├── mock-auth.ts            # 認証モックヘルパー
+│       └── create-request.ts       # API テスト用リクエストファクトリ
 │
-├── lib/
+├── shared/lib/
 │   ├── utils.ts
-│   ├── utils.test.ts               # ← コロケーション
-│   ├── errors.ts
-│   └── errors.test.ts
+│   └── utils.test.ts               # ← コロケーション
 │
-├── schemas/
-│   ├── auth.ts
-│   ├── auth.test.ts
-│   ├── task.ts
-│   ├── task.test.ts
-│   ├── settings.ts
-│   ├── settings.test.ts
-│   ├── goal.ts
-│   ├── goal.test.ts
-│   ├── time-entry.ts
-│   ├── time-entry.test.ts
-│   ├── weekly-review.ts
-│   └── weekly-review.test.ts
+├── external/dto/
+│   └── goal/
+│       ├── goal.dto.ts
+│       └── goal.dto.test.ts         # ← コロケーション
 │
-├── app/api/v1/
-│   ├── auth/
-│   │   ├── _logic/                 # API Route 固有のロジック
-│   │   │   └── auth-service.ts
-│   │   ├── login/route.ts
-│   │   ├── signup/route.ts
-│   │   └── logout/route.ts
+├── app/api/
+│   ├── goals/
+│   │   ├── route.ts
+│   │   └── route.test.ts           # ← コロケーション
 │   └── tasks/
-│       ├── _logic/                 # 複雑なロジックがあるときだけ作る
+│       ├── _logic/
 │       │   ├── build-task-filters.ts
 │       │   └── build-task-filters.test.ts
 │       └── route.ts
 │
 └── features/
-    └── auth/
+    └── goals/
         ├── hooks/
-        │   ├── useLogin.ts
-        │   └── useLogin.test.ts
+        │   ├── query/
+        │   │   ├── useGetGoals.ts
+        │   │   └── useGetGoals.test.ts      # ← コロケーション
+        │   └── mutation/
+        │       ├── useCreateGoal.ts
+        │       └── useCreateGoal.test.ts
         └── components/
-            ├── LoginForm.tsx
-            └── LoginForm.test.tsx
+            └── client/
+                └── GoalsList/
+                    ├── GoalsListContainer.tsx
+                    ├── GoalsListPresenter.tsx
+                    └── GoalsListPresenter.test.tsx  # ← コロケーション
 ```
 
 ### `_logic/` ディレクトリの役割
@@ -152,8 +146,11 @@ API Route（`route.ts`）から **テスト可能なロジックを切り出す�
 | 種別 | 命名 | 例 |
 |------|------|----|
 | ユニットテスト | `{name}.test.ts` | `utils.test.ts` |
-| フックのテスト | `use{Name}.test.ts` | `useLogin.test.ts` |
-| コンポーネントのテスト | `{Name}.test.tsx` | `LoginForm.test.tsx` |
+| query hook のテスト | `useGet{Name}.test.ts` | `useGetGoals.test.ts` |
+| mutation hook のテスト | `useCreate{Name}.test.ts` | `useCreateGoal.test.ts` |
+| Presenter のテスト | `{Name}Presenter.test.tsx` | `GoalsListPresenter.test.tsx` |
+| API Route のテスト | `route.test.ts` | `app/api/goals/route.test.ts` |
+| DTO のテスト | `{domain}.dto.test.ts` | `goal.dto.test.ts` |
 
 ---
 
@@ -190,7 +187,7 @@ describe("createTaskSchema", () => {
 #### スキーマ（バリデーション）
 
 ```ts
-import { createTaskSchema } from "@schemas/task";
+import { createTaskSchema } from "@external/dto/task/task.dto";
 
 const validInput = {
   goalId: "550e8400-e29b-41d4-a716-446655440000",
@@ -225,7 +222,7 @@ describe("createTaskSchema", () => {
 `.refine()` はフィールド間の依存関係を持つため、壊れやすい。必ずテストする。
 
 ```ts
-import { signupSchema } from "@schemas/auth";
+import { signupSchema } from "@external/dto/auth/auth.dto";
 
 const validInput = {
   email: "test@example.com",
@@ -252,7 +249,7 @@ describe("signupSchema", () => {
 #### ユーティリティ（純粋関数）
 
 ```ts
-import { cn } from "@lib/utils";
+import { cn } from "@shared/lib/utils";
 
 describe("cn", () => {
   it("クラス名を結合する", () => {
@@ -297,14 +294,14 @@ Route Handler 関数を直接 import し、`Request` を渡して `Response` を
 
 ```ts
 import { GET, PATCH } from "./route";
-import { createClient } from "@lib/supabase/server";
-import { prisma } from "@lib/prisma";
+import { createClient } from "@external/client/supabase/server";
+import { prisma } from "@external/client/db/prisma";
 
-vi.mock("@lib/supabase/server", () => ({
+vi.mock("@external/client/supabase/server", () => ({
   createClient: vi.fn(),
 }));
 
-vi.mock("@lib/prisma", () => ({
+vi.mock("@external/client/db/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn(), update: vi.fn() },
   },
@@ -322,7 +319,7 @@ function mockAuth(user: { id: string; email: string } | null) {
   return mockSupabase;
 }
 
-describe("GET /api/v1/settings/profile", () => {
+describe("GET /api/settings/profile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -348,7 +345,7 @@ describe("GET /api/v1/settings/profile", () => {
   });
 });
 
-describe("PATCH /api/v1/settings/profile", () => {
+describe("PATCH /api/settings/profile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -356,7 +353,7 @@ describe("PATCH /api/v1/settings/profile", () => {
   it("バリデーションエラーの場合 422 を返す", async () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
 
-    const req = new Request("http://localhost/api/v1/settings/profile", {
+    const req = new Request("http://localhost/api/settings/profile", {
       method: "PATCH",
       body: JSON.stringify({ name: "" }),
     });
@@ -531,7 +528,7 @@ vi.mock("@features/auth/api", () => ({
 
 // OK: msw で HTTP レイヤーをモック（実装に依存しない）
 server.use(
-  http.post("/api/v1/auth/login", () =>
+  http.post("/api/auth/login", () =>
     HttpResponse.json({ data: { id: "1" } }),
   ),
 );
@@ -628,7 +625,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
-      include: ["src/lib/**", "src/schemas/**"],
+      include: ["src/shared/lib/**", "src/external/dto/**", "src/features/**/hooks/**"],
       exclude: ["src/test/**", "**/*.d.ts"],
       thresholds: {
         lines: 80,

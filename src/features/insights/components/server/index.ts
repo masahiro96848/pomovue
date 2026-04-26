@@ -1,0 +1,1 @@
+export { InsightsPageTemplate } from "./InsightsPageTemplate";

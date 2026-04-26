@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import { createClient } from "@lib/supabase/server";
+import { createClient } from "@external/client/supabase/server";
 
 type MockUser = { id: string; email: string } | null;
 

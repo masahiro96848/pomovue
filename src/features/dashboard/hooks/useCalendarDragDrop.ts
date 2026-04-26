@@ -3,9 +3,9 @@ import { useCallback } from "react";
 import { showErrorToast } from "@lib/api-client";
 
 import { TASK_STATUS } from "../constants";
-import { moveTask } from "../fetchers/moveTask";
+import { moveTask } from "./mutation/useMoveTask";
 
-import type { DashboardTask } from "../types";
+import type { DashboardTask } from "../types/dashboard";
 
 export function useCalendarDragDrop(
   setTasks: React.Dispatch<React.SetStateAction<DashboardTask[]>>,

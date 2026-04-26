@@ -1,0 +1,1 @@
+export { ReviewDetailPageTemplate } from "./ReviewDetailPageTemplate";
