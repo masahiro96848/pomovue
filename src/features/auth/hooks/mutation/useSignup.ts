@@ -13,7 +13,10 @@ export function useSignup() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     });
-    if (!response.ok) await throwApiError(response, "登録に失敗しました", { skipAuthRedirect: true });
+    if (!response.ok)
+      await throwApiError(response, "登録に失敗しました", {
+        skipAuthRedirect: true,
+      });
   }, []);
 
   return { execute };

@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { showErrorToast } from "@lib/api-client";
-
 import { moveTask } from "@features/dashboard/hooks/mutation/useMoveTask";
 import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
@@ -14,6 +12,8 @@ import { deleteTask } from "@features/goals/detail/hooks/mutation/useDeleteTask"
 import { updateTask } from "@features/goals/detail/hooks/mutation/useUpdateTask";
 import { fetchGoals } from "@features/goals/list/hooks/query/useGetGoals";
 import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+
+import { showErrorToast } from "@lib/api-client";
 
 import { DashboardPresenter } from "./DashboardPresenter";
 

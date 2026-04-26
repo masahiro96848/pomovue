@@ -4,10 +4,10 @@ import { useState } from "react";
 import { PiSignOutDuotone, PiTrashDuotone, PiWarningDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { showErrorToast } from "@lib/api-client";
-
 import { Button } from "@shared/components/ui/Button";
 import { Modal } from "@shared/components/ui/Modal";
+
+import { showErrorToast } from "@lib/api-client";
 
 type Props = {
   onLogout: () => Promise<void>;
