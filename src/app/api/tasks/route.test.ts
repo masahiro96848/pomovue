@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { GET, POST } from "@/app/api/v1/tasks/route";
+import { GET, POST } from "@/app/api/tasks/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -60,7 +60,7 @@ const testTask: Task = {
   updatedAt: new Date("2026-01-01"),
 };
 
-describe("GET /api/v1/tasks", () => {
+describe("GET /api/tasks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -70,7 +70,7 @@ describe("GET /api/v1/tasks", () => {
     vi.mocked(prisma.goal.findUnique).mockResolvedValue(testGoal);
     vi.mocked(prisma.task.findMany).mockResolvedValue([testTask]);
 
-    const req = createRequest({ method: "GET", path: `/api/v1/tasks?goalId=${GOAL_ID}` });
+    const req = createRequest({ method: "GET", path: `/api/tasks?goalId=${GOAL_ID}` });
     const res = await GET(req);
     const json = await res.json();
 
@@ -83,7 +83,7 @@ describe("GET /api/v1/tasks", () => {
     mockAuth({ id: USER_ID, email: "test@example.com" });
     vi.mocked(prisma.task.findMany).mockResolvedValue([testTask]);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/tasks" });
+    const req = createRequest({ method: "GET", path: "/api/tasks" });
     const res = await GET(req);
     const json = await res.json();
 
@@ -97,7 +97,7 @@ describe("GET /api/v1/tasks", () => {
 
     const req = createRequest({
       method: "GET",
-      path: "/api/v1/tasks?goalId=00000000-0000-4000-a000-000000000999",
+      path: "/api/tasks?goalId=00000000-0000-4000-a000-000000000999",
     });
     const res = await GET(req);
 
@@ -107,14 +107,14 @@ describe("GET /api/v1/tasks", () => {
   it("未認証の場合 401 を返す", async () => {
     mockAuth(null);
 
-    const req = createRequest({ method: "GET", path: `/api/v1/tasks?goalId=${GOAL_ID}` });
+    const req = createRequest({ method: "GET", path: `/api/tasks?goalId=${GOAL_ID}` });
     const res = await GET(req);
 
     expect(res.status).toBe(401);
   });
 });
 
-describe("POST /api/v1/tasks", () => {
+describe("POST /api/tasks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -126,7 +126,7 @@ describe("POST /api/v1/tasks", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/tasks",
+      path: "/api/tasks",
       body: { goalId: GOAL_ID, title: "単語帳を作成する" },
     });
     const res = await POST(req);
@@ -142,7 +142,7 @@ describe("POST /api/v1/tasks", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/tasks",
+      path: "/api/tasks",
       body: { goalId: GOAL_ID, title: "" },
     });
     const res = await POST(req);
@@ -156,7 +156,7 @@ describe("POST /api/v1/tasks", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/tasks",
+      path: "/api/tasks",
       body: { title: "テスト" },
     });
     const res = await POST(req);
@@ -170,7 +170,7 @@ describe("POST /api/v1/tasks", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/tasks",
+      path: "/api/tasks",
       body: { goalId: "00000000-0000-4000-a000-000000000999", title: "テスト" },
     });
     const res = await POST(req);
@@ -183,7 +183,7 @@ describe("POST /api/v1/tasks", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/tasks",
+      path: "/api/tasks",
       body: { goalId: GOAL_ID, title: "テスト" },
     });
     const res = await POST(req);

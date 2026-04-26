@@ -198,8 +198,8 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 
 ### API
 
-- `GET /api/v1/dashboard/tasks?weekStart=&weekEnd=&today=`
-- タスク CRUD は `/api/v1/tasks` を使用
+- `GET /api/dashboard/tasks?weekStart=&weekEnd=&today=`
+- タスク CRUD は `/api/tasks` を使用
 
 ---
 
@@ -274,9 +274,9 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 
 ### API
 
-- `GET /api/v1/weekly-reviews` — 一覧（自動生成含む、TimeEntry からポモドーロ統計を集計）
-- `GET /api/v1/weekly-reviews/[id]` — 詳細（サマリー + タスクランキング）
-- `GET /api/v1/weekly-reviews/[id]/stats` — 統計（曜日別・ゴール別・集中度分布・中断統計）
+- `GET /api/weekly-reviews` — 一覧（自動生成含む、TimeEntry からポモドーロ統計を集計）
+- `GET /api/weekly-reviews/[id]` — 詳細（サマリー + タスクランキング）
+- `GET /api/weekly-reviews/[id]/stats` — 統計（曜日別・ゴール別・集中度分布・中断統計）
 
 ---
 
@@ -325,7 +325,7 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 
 ### API
 
-- `GET /api/v1/insights?period=1m|3m|all`
+- `GET /api/insights?period=1m|3m|all`
 
 ---
 

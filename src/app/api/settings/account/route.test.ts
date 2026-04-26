@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { DELETE } from "@/app/api/v1/settings/account/route";
+import { DELETE } from "@/app/api/settings/account/route";
 
 import { mockAuth } from "@test/utils/mock-auth";
 
@@ -28,7 +28,7 @@ vi.mock("@supabase/supabase-js", () => ({
   }),
 }));
 
-describe("DELETE /api/v1/settings/account", () => {
+describe("DELETE /api/settings/account", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

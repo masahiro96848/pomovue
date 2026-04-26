@@ -102,7 +102,7 @@ src/
 │       ├── goal.dto.ts
 │       └── goal.dto.test.ts         # ← コロケーション
 │
-├── app/api/v1/
+├── app/api/
 │   ├── goals/
 │   │   ├── route.ts
 │   │   └── route.test.ts           # ← コロケーション
@@ -149,7 +149,7 @@ API Route（`route.ts`）から **テスト可能なロジックを切り出す�
 | query hook のテスト | `useGet{Name}.test.ts` | `useGetGoals.test.ts` |
 | mutation hook のテスト | `useCreate{Name}.test.ts` | `useCreateGoal.test.ts` |
 | Presenter のテスト | `{Name}Presenter.test.tsx` | `GoalsListPresenter.test.tsx` |
-| API Route のテスト | `route.test.ts` | `app/api/v1/goals/route.test.ts` |
+| API Route のテスト | `route.test.ts` | `app/api/goals/route.test.ts` |
 | DTO のテスト | `{domain}.dto.test.ts` | `goal.dto.test.ts` |
 
 ---
@@ -319,7 +319,7 @@ function mockAuth(user: { id: string; email: string } | null) {
   return mockSupabase;
 }
 
-describe("GET /api/v1/settings/profile", () => {
+describe("GET /api/settings/profile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -345,7 +345,7 @@ describe("GET /api/v1/settings/profile", () => {
   });
 });
 
-describe("PATCH /api/v1/settings/profile", () => {
+describe("PATCH /api/settings/profile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -353,7 +353,7 @@ describe("PATCH /api/v1/settings/profile", () => {
   it("バリデーションエラーの場合 422 を返す", async () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
 
-    const req = new Request("http://localhost/api/v1/settings/profile", {
+    const req = new Request("http://localhost/api/settings/profile", {
       method: "PATCH",
       body: JSON.stringify({ name: "" }),
     });
@@ -528,7 +528,7 @@ vi.mock("@features/auth/api", () => ({
 
 // OK: msw で HTTP レイヤーをモック（実装に依存しない）
 server.use(
-  http.post("/api/v1/auth/login", () =>
+  http.post("/api/auth/login", () =>
     HttpResponse.json({ data: { id: "1" } }),
   ),
 );

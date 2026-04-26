@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { DELETE, GET, PATCH } from "@/app/api/v1/goals/[id]/route";
+import { DELETE, GET, PATCH } from "@/app/api/goals/[id]/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -36,7 +36,7 @@ const testGoal: Goal = {
 
 const routeParams = { params: Promise.resolve({ id: "goal-1" }) };
 
-describe("GET /api/v1/goals/[id]", () => {
+describe("GET /api/goals/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -45,7 +45,7 @@ describe("GET /api/v1/goals/[id]", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.goal.findUnique).mockResolvedValue(testGoal);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/goals/goal-1" });
+    const req = createRequest({ method: "GET", path: "/api/goals/goal-1" });
     const res = await GET(req, routeParams);
     const json = await res.json();
 
@@ -57,7 +57,7 @@ describe("GET /api/v1/goals/[id]", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.goal.findUnique).mockResolvedValue(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/goals/goal-999" });
+    const req = createRequest({ method: "GET", path: "/api/goals/goal-999" });
     const res = await GET(req, { params: Promise.resolve({ id: "goal-999" }) });
 
     expect(res.status).toBe(404);
@@ -66,14 +66,14 @@ describe("GET /api/v1/goals/[id]", () => {
   it("未認証の場合 401 を返す", async () => {
     mockAuth(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/goals/goal-1" });
+    const req = createRequest({ method: "GET", path: "/api/goals/goal-1" });
     const res = await GET(req, routeParams);
 
     expect(res.status).toBe(401);
   });
 });
 
-describe("PATCH /api/v1/goals/[id]", () => {
+describe("PATCH /api/goals/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -88,7 +88,7 @@ describe("PATCH /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/goals/goal-1",
+      path: "/api/goals/goal-1",
       body: { name: "英語学習（更新）" },
     });
     const res = await PATCH(req, routeParams);
@@ -108,7 +108,7 @@ describe("PATCH /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/goals/goal-1",
+      path: "/api/goals/goal-1",
       body: { status: "completed" },
     });
     const res = await PATCH(req, routeParams);
@@ -124,7 +124,7 @@ describe("PATCH /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/goals/goal-999",
+      path: "/api/goals/goal-999",
       body: { name: "テスト" },
     });
     const res = await PATCH(req, { params: Promise.resolve({ id: "goal-999" }) });
@@ -138,7 +138,7 @@ describe("PATCH /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/goals/goal-1",
+      path: "/api/goals/goal-1",
       body: { status: "invalid_status" },
     });
     const res = await PATCH(req, routeParams);
@@ -151,7 +151,7 @@ describe("PATCH /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/goals/goal-1",
+      path: "/api/goals/goal-1",
       body: { name: "テスト" },
     });
     const res = await PATCH(req, routeParams);
@@ -160,7 +160,7 @@ describe("PATCH /api/v1/goals/[id]", () => {
   });
 });
 
-describe("DELETE /api/v1/goals/[id]", () => {
+describe("DELETE /api/goals/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -172,7 +172,7 @@ describe("DELETE /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/goals/goal-1",
+      path: "/api/goals/goal-1",
     });
     const res = await DELETE(req, routeParams);
     const json = await res.json();
@@ -187,7 +187,7 @@ describe("DELETE /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/goals/goal-999",
+      path: "/api/goals/goal-999",
     });
     const res = await DELETE(req, { params: Promise.resolve({ id: "goal-999" }) });
 
@@ -199,7 +199,7 @@ describe("DELETE /api/v1/goals/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/goals/goal-1",
+      path: "/api/goals/goal-1",
     });
     const res = await DELETE(req, routeParams);
 

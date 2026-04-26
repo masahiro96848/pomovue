@@ -2,7 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 
 import { API_ROUTES } from "@constants/api-routes";
 
-import { GET, PATCH } from "@/app/api/v1/settings/profile/route";
+import { GET, PATCH } from "@/app/api/settings/profile/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -31,7 +31,7 @@ const testUser: User = {
   updatedAt: new Date("2026-01-01"),
 };
 
-describe("GET /api/v1/settings/profile", () => {
+describe("GET /api/settings/profile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -75,7 +75,7 @@ describe("GET /api/v1/settings/profile", () => {
   });
 });
 
-describe("PATCH /api/v1/settings/profile", () => {
+describe("PATCH /api/settings/profile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

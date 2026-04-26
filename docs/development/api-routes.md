@@ -6,7 +6,7 @@
 
 ## 概要
 
-Next.js App Router の Route Handlers（`app/api/v1/`）でバックエンド API を構築する。
+Next.js App Router の Route Handlers（`app/api/`）でバックエンド API を構築する。
 
 ---
 
@@ -15,14 +15,14 @@ Next.js App Router の Route Handlers（`app/api/v1/`）でバックエンド AP
 シンプルな CRUD は route.ts に直接記述する。認証ロジックなどの共有処理は `src/lib/` に配置する。
 
 ```
-src/app/api/v1/
+src/app/api/
 ├── auth/
 │   ├── signup/
-│   │   └── route.ts           # POST /api/v1/auth/signup
+│   │   └── route.ts           # POST /api/auth/signup
 │   ├── login/
-│   │   └── route.ts           # POST /api/v1/auth/login
+│   │   └── route.ts           # POST /api/auth/login
 │   └── logout/
-│       └── route.ts           # POST /api/v1/auth/logout
+│       └── route.ts           # POST /api/auth/logout
 ├── goals/
 │   ├── route.ts               # GET / POST
 │   └── [id]/
@@ -93,61 +93,61 @@ src/app/api/v1/
 
 ## エンドポイント一覧
 
-### 認証（`/api/v1/auth`）
+### 認証（`/api/auth`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| POST | `/api/v1/auth/signup` | 新規登録 | 不要 |
-| POST | `/api/v1/auth/login` | ログイン | 不要 |
-| POST | `/api/v1/auth/logout` | ログアウト | 不要 |
+| POST | `/api/auth/signup` | 新規登録 | 不要 |
+| POST | `/api/auth/login` | ログイン | 不要 |
+| POST | `/api/auth/logout` | ログアウト | 不要 |
 
-### 設定（`/api/v1/settings`）
-
-| メソッド | パス | 説明 | 認証 |
-|---------|------|------|------|
-| GET | `/api/v1/settings/profile` | プロフィール取得 | 必要 |
-| PATCH | `/api/v1/settings/profile` | プロフィール更新 | 必要 |
-| PATCH | `/api/v1/settings/password` | パスワード変更 | 必要 |
-| DELETE | `/api/v1/settings/account` | アカウント削除 | 必要 |
-
-### ゴール（`/api/v1/goals`）
+### 設定（`/api/settings`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/goals` | ゴール一覧（`?status=` でフィルタ可） | 必要 |
-| POST | `/api/v1/goals` | ゴール作成 | 必要 |
-| PATCH | `/api/v1/goals/[id]` | ゴール更新 | 必要 |
-| DELETE | `/api/v1/goals/[id]` | ゴール削除 | 必要 |
+| GET | `/api/settings/profile` | プロフィール取得 | 必要 |
+| PATCH | `/api/settings/profile` | プロフィール更新 | 必要 |
+| PATCH | `/api/settings/password` | パスワード変更 | 必要 |
+| DELETE | `/api/settings/account` | アカウント削除 | 必要 |
 
-### マイルストーン（`/api/v1/milestones`）
+### ゴール（`/api/goals`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/goals` | ゴール一覧（`?status=` でフィルタ可） | 必要 |
+| POST | `/api/goals` | ゴール作成 | 必要 |
+| PATCH | `/api/goals/[id]` | ゴール更新 | 必要 |
+| DELETE | `/api/goals/[id]` | ゴール削除 | 必要 |
+
+### マイルストーン（`/api/milestones`）
 
 フラットルート。一覧・作成時は `goalId` をクエリ / body で指定。認可は親ゴールの `userId` で確認する。
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/milestones?goalId=xxx` | マイルストーン一覧 | 必要 |
-| POST | `/api/v1/milestones` | マイルストーン作成（body に `goalId`） | 必要 |
-| GET | `/api/v1/milestones/[id]` | マイルストーン詳細 | 必要 |
-| PATCH | `/api/v1/milestones/[id]` | マイルストーン更新（ステータス変更含む） | 必要 |
-| DELETE | `/api/v1/milestones/[id]` | マイルストーン削除 | 必要 |
+| GET | `/api/milestones?goalId=xxx` | マイルストーン一覧 | 必要 |
+| POST | `/api/milestones` | マイルストーン作成（body に `goalId`） | 必要 |
+| GET | `/api/milestones/[id]` | マイルストーン詳細 | 必要 |
+| PATCH | `/api/milestones/[id]` | マイルストーン更新（ステータス変更含む） | 必要 |
+| DELETE | `/api/milestones/[id]` | マイルストーン削除 | 必要 |
 
-### タスク（`/api/v1/tasks`）
+### タスク（`/api/tasks`）
 
 フラットルート。`goalId` はオプショナル（ゴール未紐付けタスクも作成可能）。認可は `userId` で確認する。
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/tasks?goalId=xxx` | タスク一覧（goalId 省略時は全タスク） | 必要 |
-| POST | `/api/v1/tasks` | タスク作成（body に `goalId`（任意）） | 必要 |
-| GET | `/api/v1/tasks/[id]` | タスク詳細 | 必要 |
-| PATCH | `/api/v1/tasks/[id]` | タスク更新（ステータス・scheduledDate・addedToTodayAt 変更含む） | 必要 |
-| DELETE | `/api/v1/tasks/[id]` | タスク削除 | 必要 |
+| GET | `/api/tasks?goalId=xxx` | タスク一覧（goalId 省略時は全タスク） | 必要 |
+| POST | `/api/tasks` | タスク作成（body に `goalId`（任意）） | 必要 |
+| GET | `/api/tasks/[id]` | タスク詳細 | 必要 |
+| PATCH | `/api/tasks/[id]` | タスク更新（ステータス・scheduledDate・addedToTodayAt 変更含む） | 必要 |
+| DELETE | `/api/tasks/[id]` | タスク削除 | 必要 |
 
-### ダッシュボード（`/api/v1/dashboard`）
+### ダッシュボード（`/api/dashboard`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/dashboard/tasks?weekStart=&weekEnd=&today=` | かんばん用タスク取得（今週＋今日＋完了） | 必要 |
+| GET | `/api/dashboard/tasks?weekStart=&weekEnd=&today=` | かんばん用タスク取得（今週＋今日＋完了） | 必要 |
 
 クエリパラメータ:
 - `weekStart`: 週の開始日（ISO 日付文字列、例: `2026-04-20`）
@@ -156,12 +156,12 @@ src/app/api/v1/
 
 レスポンスにはタスクに紐付くゴール情報（`id`, `name`, `color`）が含まれる。
 
-### タイムエントリ（`/api/v1/time-entries`）
+### タイムエントリ（`/api/time-entries`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/time-entries` | タイムエントリ一覧（フィルタ対応） | 必要 |
-| POST | `/api/v1/time-entries` | タイムエントリ作成 | 必要 |
+| GET | `/api/time-entries` | タイムエントリ一覧（フィルタ対応） | 必要 |
+| POST | `/api/time-entries` | タイムエントリ作成 | 必要 |
 
 GET クエリパラメータ（すべて任意）:
 - `taskId`: タスクIDで絞り込み
@@ -170,24 +170,24 @@ GET クエリパラメータ（すべて任意）:
 - `completed`: `true` / `false` で完了フラグ絞り込み
 - `sessionType`: `pomodoro` / `manual` でセッション種別絞り込み
 
-### 週次レビュー（`/api/v1/weekly-reviews`）
+### 週次レビュー（`/api/weekly-reviews`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/weekly-reviews` | レビュー一覧（今週分がなければ自動生成） | 必要 |
-| GET | `/api/v1/weekly-reviews/[id]` | レビュー詳細（サマリー + タスクランキング） | 必要 |
-| GET | `/api/v1/weekly-reviews/[id]/stats` | 週次統計（曜日別・ゴール別・集中度分布） | 必要 |
+| GET | `/api/weekly-reviews` | レビュー一覧（今週分がなければ自動生成） | 必要 |
+| GET | `/api/weekly-reviews/[id]` | レビュー詳細（サマリー + タスクランキング） | 必要 |
+| GET | `/api/weekly-reviews/[id]/stats` | 週次統計（曜日別・ゴール別・集中度分布） | 必要 |
 
 一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
 各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
 
 詳細取得（`/[id]`）の `taskRanking` にはタスクの `estimatedPomodoros` も含まれ、見積もり vs 実績の比較に使用される。
 
-### インサイト（`/api/v1/insights`）
+### インサイト（`/api/insights`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/v1/insights?period=1m\|3m\|all` | インサイト集計データ取得 | 必要 |
+| GET | `/api/insights?period=1m\|3m\|all` | インサイト集計データ取得 | 必要 |
 
 クエリパラメータ:
 - `period`: 集計期間（`1m`=1ヶ月、`3m`=3ヶ月、`all`=全期間。デフォルト: `1m`）

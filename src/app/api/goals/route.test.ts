@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { GET, POST } from "@/app/api/v1/goals/route";
+import { GET, POST } from "@/app/api/goals/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -33,7 +33,7 @@ const testGoal: Goal = {
   updatedAt: new Date("2026-01-01"),
 };
 
-describe("GET /api/v1/goals", () => {
+describe("GET /api/goals", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -42,7 +42,7 @@ describe("GET /api/v1/goals", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.goal.findMany).mockResolvedValue([testGoal]);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/goals" });
+    const req = createRequest({ method: "GET", path: "/api/goals" });
     const res = await GET(req);
     const json = await res.json();
 
@@ -55,7 +55,7 @@ describe("GET /api/v1/goals", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.goal.findMany).mockResolvedValue([testGoal]);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/goals?status=active" });
+    const req = createRequest({ method: "GET", path: "/api/goals?status=active" });
     const res = await GET(req);
 
     expect(res.status).toBe(200);
@@ -69,14 +69,14 @@ describe("GET /api/v1/goals", () => {
   it("未認証の場合 401 を返す", async () => {
     mockAuth(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/goals" });
+    const req = createRequest({ method: "GET", path: "/api/goals" });
     const res = await GET(req);
 
     expect(res.status).toBe(401);
   });
 });
 
-describe("POST /api/v1/goals", () => {
+describe("POST /api/goals", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -87,7 +87,7 @@ describe("POST /api/v1/goals", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/goals",
+      path: "/api/goals",
       body: { name: "英語学習", description: "TOEIC 900点を目指す", color: "#3b82f6" },
     });
     const res = await POST(req);
@@ -102,7 +102,7 @@ describe("POST /api/v1/goals", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/goals",
+      path: "/api/goals",
       body: { name: "" },
     });
     const res = await POST(req);
@@ -115,7 +115,7 @@ describe("POST /api/v1/goals", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/goals",
+      path: "/api/goals",
       body: { name: "テスト" },
     });
     const res = await POST(req);

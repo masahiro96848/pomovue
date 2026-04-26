@@ -1,6 +1,6 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import { PATCH } from "@/app/api/v1/settings/password/route";
+import { PATCH } from "@/app/api/settings/password/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -11,7 +11,7 @@ vi.mock("@lib/supabase/server", () => ({
 
 const PATH = API_ROUTES.settings.password;
 
-describe("PATCH /api/v1/settings/password", () => {
+describe("PATCH /api/settings/password", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

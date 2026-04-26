@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { GET, POST } from "@/app/api/v1/milestones/route";
+import { GET, POST } from "@/app/api/milestones/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -48,7 +48,7 @@ const testMilestone: Milestone = {
   updatedAt: new Date("2026-01-01"),
 };
 
-describe("GET /api/v1/milestones", () => {
+describe("GET /api/milestones", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -58,7 +58,7 @@ describe("GET /api/v1/milestones", () => {
     vi.mocked(prisma.goal.findUnique).mockResolvedValue(testGoal);
     vi.mocked(prisma.milestone.findMany).mockResolvedValue([testMilestone]);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones?goalId=goal-1" });
+    const req = createRequest({ method: "GET", path: "/api/milestones?goalId=goal-1" });
     const res = await GET(req);
     const json = await res.json();
 
@@ -70,7 +70,7 @@ describe("GET /api/v1/milestones", () => {
   it("goalId がない場合 422 を返す", async () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones" });
+    const req = createRequest({ method: "GET", path: "/api/milestones" });
     const res = await GET(req);
 
     expect(res.status).toBe(422);
@@ -80,7 +80,7 @@ describe("GET /api/v1/milestones", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.goal.findUnique).mockResolvedValue(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones?goalId=goal-999" });
+    const req = createRequest({ method: "GET", path: "/api/milestones?goalId=goal-999" });
     const res = await GET(req);
 
     expect(res.status).toBe(404);
@@ -89,14 +89,14 @@ describe("GET /api/v1/milestones", () => {
   it("未認証の場合 401 を返す", async () => {
     mockAuth(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones?goalId=goal-1" });
+    const req = createRequest({ method: "GET", path: "/api/milestones?goalId=goal-1" });
     const res = await GET(req);
 
     expect(res.status).toBe(401);
   });
 });
 
-describe("POST /api/v1/milestones", () => {
+describe("POST /api/milestones", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -108,7 +108,7 @@ describe("POST /api/v1/milestones", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/milestones",
+      path: "/api/milestones",
       body: { goalId: "goal-1", title: "基礎文法マスター", description: "基礎文法を完了する" },
     });
     const res = await POST(req);
@@ -124,7 +124,7 @@ describe("POST /api/v1/milestones", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/milestones",
+      path: "/api/milestones",
       body: { goalId: "goal-1", title: "" },
     });
     const res = await POST(req);
@@ -137,7 +137,7 @@ describe("POST /api/v1/milestones", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/milestones",
+      path: "/api/milestones",
       body: { title: "テスト" },
     });
     const res = await POST(req);
@@ -151,7 +151,7 @@ describe("POST /api/v1/milestones", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/milestones",
+      path: "/api/milestones",
       body: { goalId: "goal-999", title: "テスト" },
     });
     const res = await POST(req);
@@ -164,7 +164,7 @@ describe("POST /api/v1/milestones", () => {
 
     const req = createRequest({
       method: "POST",
-      path: "/api/v1/milestones",
+      path: "/api/milestones",
       body: { goalId: "goal-1", title: "テスト" },
     });
     const res = await POST(req);

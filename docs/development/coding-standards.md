@@ -58,8 +58,8 @@ const MAX_TASK_COUNT = 100
 
 // API_ROUTES のキーも SCREAMING_SNAKE_CASE
 export const API_ROUTES = {
-  GOALS: '/api/v1/goals',
-  TASK: (id: number) => `/api/v1/tasks/${id}`,
+  GOALS: '/api/goals',
+  TASK: (id: number) => `/api/tasks/${id}`,
 } as const
 ```
 

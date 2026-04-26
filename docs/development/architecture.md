@@ -56,7 +56,7 @@ src/
 │   │   ├── signup/page.tsx
 │   │   ├── page.tsx                     #   LP
 │   │   └── layout.tsx
-│   ├── api/v1/                          # API Route（REST エンドポイント）
+│   ├── api/                          # API Route（REST エンドポイント）
 │   └── layout.tsx                       # ルートレイアウト（フォント, Toaster）
 │
 ├── features/                            # 機能単位で凝集
@@ -263,7 +263,7 @@ features/goals/
 | hooks/query | `hooks/query/useGetGoals.test.ts` |
 | hooks/mutation | `hooks/mutation/useCreateGoal.test.ts` |
 | Presenter | `GoalsList/GoalsListPresenter.test.tsx` |
-| API routes | `app/api/v1/goals/route.test.ts` |
+| API routes | `app/api/goals/route.test.ts` |
 | shared/lib | `shared/lib/utils.test.ts` |
 
 `src/test/` にはグローバルセットアップとユーティリティのみ配置する。

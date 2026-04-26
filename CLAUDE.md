@@ -86,7 +86,7 @@ src/
 ├── app/                        # Next.js App Router（ルーティング）
 │   ├── (authenticated)/        # 認証必須ページ（dashboard, goals, settings 等）
 │   ├── (guest)/                # 認証不要ページ（LP, login, signup）
-│   ├── api/v1/                 # API Routes（REST エンドポイント）
+│   ├── api/                 # API Routes（REST エンドポイント）
 │   └── layout.tsx              # ルートレイアウト
 ├── features/                   # 機能単位で凝集
 │   └── {feature}/

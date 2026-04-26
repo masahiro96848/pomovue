@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { GET } from "@/app/api/v1/dashboard/tasks/route";
+import { GET } from "@/app/api/dashboard/tasks/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -42,7 +42,7 @@ const testTask = {
   _count: { timeEntries: 2 },
 };
 
-describe("GET /api/v1/dashboard/tasks", () => {
+describe("GET /api/dashboard/tasks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -53,7 +53,7 @@ describe("GET /api/v1/dashboard/tasks", () => {
 
     const req = createRequest({
       method: "GET",
-      path: "/api/v1/dashboard/tasks?weekStart=2026-04-20&weekEnd=2026-04-26&today=2026-04-24",
+      path: "/api/dashboard/tasks?weekStart=2026-04-20&weekEnd=2026-04-26&today=2026-04-24",
     });
     const res = await GET(req);
     const json = await res.json();
@@ -70,7 +70,7 @@ describe("GET /api/v1/dashboard/tasks", () => {
 
     const req = createRequest({
       method: "GET",
-      path: "/api/v1/dashboard/tasks",
+      path: "/api/dashboard/tasks",
     });
     const res = await GET(req);
 
@@ -82,7 +82,7 @@ describe("GET /api/v1/dashboard/tasks", () => {
 
     const req = createRequest({
       method: "GET",
-      path: "/api/v1/dashboard/tasks?weekStart=2026-04-20",
+      path: "/api/dashboard/tasks?weekStart=2026-04-20",
     });
     const res = await GET(req);
 
@@ -94,7 +94,7 @@ describe("GET /api/v1/dashboard/tasks", () => {
 
     const req = createRequest({
       method: "GET",
-      path: "/api/v1/dashboard/tasks?weekStart=2026-04-20&weekEnd=2026-04-26&today=2026-04-24",
+      path: "/api/dashboard/tasks?weekStart=2026-04-20&weekEnd=2026-04-26&today=2026-04-24",
     });
     const res = await GET(req);
 

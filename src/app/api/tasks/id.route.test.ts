@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { DELETE, GET, PATCH } from "@/app/api/v1/tasks/[id]/route";
+import { DELETE, GET, PATCH } from "@/app/api/tasks/[id]/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -44,7 +44,7 @@ const testTask: Task = {
 
 const routeParams = { params: Promise.resolve({ id: "task-1" }) };
 
-describe("GET /api/v1/tasks/[id]", () => {
+describe("GET /api/tasks/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -53,7 +53,7 @@ describe("GET /api/v1/tasks/[id]", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.task.findUnique).mockResolvedValue(testTask);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/tasks/task-1" });
+    const req = createRequest({ method: "GET", path: "/api/tasks/task-1" });
     const res = await GET(req, routeParams);
     const json = await res.json();
 
@@ -65,7 +65,7 @@ describe("GET /api/v1/tasks/[id]", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.task.findUnique).mockResolvedValue(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/tasks/task-999" });
+    const req = createRequest({ method: "GET", path: "/api/tasks/task-999" });
     const res = await GET(req, { params: Promise.resolve({ id: "task-999" }) });
 
     expect(res.status).toBe(404);
@@ -74,14 +74,14 @@ describe("GET /api/v1/tasks/[id]", () => {
   it("未認証の場合 401 を返す", async () => {
     mockAuth(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/tasks/task-1" });
+    const req = createRequest({ method: "GET", path: "/api/tasks/task-1" });
     const res = await GET(req, routeParams);
 
     expect(res.status).toBe(401);
   });
 });
 
-describe("PATCH /api/v1/tasks/[id]", () => {
+describe("PATCH /api/tasks/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -96,7 +96,7 @@ describe("PATCH /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/tasks/task-1",
+      path: "/api/tasks/task-1",
       body: { title: "単語帳を作成する（更新）" },
     });
     const res = await PATCH(req, routeParams);
@@ -117,7 +117,7 @@ describe("PATCH /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/tasks/task-1",
+      path: "/api/tasks/task-1",
       body: { status: "done" },
     });
     const res = await PATCH(req, routeParams);
@@ -144,7 +144,7 @@ describe("PATCH /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/tasks/task-1",
+      path: "/api/tasks/task-1",
       body: { status: "todo" },
     });
     const res = await PATCH(req, routeParams);
@@ -165,7 +165,7 @@ describe("PATCH /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/tasks/task-999",
+      path: "/api/tasks/task-999",
       body: { title: "テスト" },
     });
     const res = await PATCH(req, { params: Promise.resolve({ id: "task-999" }) });
@@ -179,7 +179,7 @@ describe("PATCH /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/tasks/task-1",
+      path: "/api/tasks/task-1",
       body: { status: "invalid_status" },
     });
     const res = await PATCH(req, routeParams);
@@ -192,7 +192,7 @@ describe("PATCH /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/tasks/task-1",
+      path: "/api/tasks/task-1",
       body: { title: "テスト" },
     });
     const res = await PATCH(req, routeParams);
@@ -201,7 +201,7 @@ describe("PATCH /api/v1/tasks/[id]", () => {
   });
 });
 
-describe("DELETE /api/v1/tasks/[id]", () => {
+describe("DELETE /api/tasks/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -213,7 +213,7 @@ describe("DELETE /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/tasks/task-1",
+      path: "/api/tasks/task-1",
     });
     const res = await DELETE(req, routeParams);
     const json = await res.json();
@@ -228,7 +228,7 @@ describe("DELETE /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/tasks/task-999",
+      path: "/api/tasks/task-999",
     });
     const res = await DELETE(req, { params: Promise.resolve({ id: "task-999" }) });
 
@@ -240,7 +240,7 @@ describe("DELETE /api/v1/tasks/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/tasks/task-1",
+      path: "/api/tasks/task-1",
     });
     const res = await DELETE(req, routeParams);
 

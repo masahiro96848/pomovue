@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
 
-import { DELETE, GET, PATCH } from "@/app/api/v1/milestones/[id]/route";
+import { DELETE, GET, PATCH } from "@/app/api/milestones/[id]/route";
 
 import { createRequest } from "@test/utils/create-request";
 import { mockAuth } from "@test/utils/mock-auth";
@@ -36,7 +36,7 @@ const testMilestone: Milestone & { goal: { userId: string } } = {
 
 const routeParams = { params: Promise.resolve({ id: "ms-1" }) };
 
-describe("GET /api/v1/milestones/[id]", () => {
+describe("GET /api/milestones/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -45,7 +45,7 @@ describe("GET /api/v1/milestones/[id]", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.milestone.findUnique).mockResolvedValue(testMilestone);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones/ms-1" });
+    const req = createRequest({ method: "GET", path: "/api/milestones/ms-1" });
     const res = await GET(req, routeParams);
     const json = await res.json();
 
@@ -57,7 +57,7 @@ describe("GET /api/v1/milestones/[id]", () => {
     mockAuth({ id: "user-1", email: "test@example.com" });
     vi.mocked(prisma.milestone.findUnique).mockResolvedValue(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones/ms-999" });
+    const req = createRequest({ method: "GET", path: "/api/milestones/ms-999" });
     const res = await GET(req, { params: Promise.resolve({ id: "ms-999" }) });
 
     expect(res.status).toBe(404);
@@ -67,7 +67,7 @@ describe("GET /api/v1/milestones/[id]", () => {
     mockAuth({ id: "user-2", email: "other@example.com" });
     vi.mocked(prisma.milestone.findUnique).mockResolvedValue(testMilestone);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones/ms-1" });
+    const req = createRequest({ method: "GET", path: "/api/milestones/ms-1" });
     const res = await GET(req, routeParams);
 
     expect(res.status).toBe(404);
@@ -76,14 +76,14 @@ describe("GET /api/v1/milestones/[id]", () => {
   it("未認証の場合 401 を返す", async () => {
     mockAuth(null);
 
-    const req = createRequest({ method: "GET", path: "/api/v1/milestones/ms-1" });
+    const req = createRequest({ method: "GET", path: "/api/milestones/ms-1" });
     const res = await GET(req, routeParams);
 
     expect(res.status).toBe(401);
   });
 });
 
-describe("PATCH /api/v1/milestones/[id]", () => {
+describe("PATCH /api/milestones/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -98,7 +98,7 @@ describe("PATCH /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/milestones/ms-1",
+      path: "/api/milestones/ms-1",
       body: { title: "基礎文法マスター（更新）" },
     });
     const res = await PATCH(req, routeParams);
@@ -118,7 +118,7 @@ describe("PATCH /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/milestones/ms-1",
+      path: "/api/milestones/ms-1",
       body: { status: "closed" },
     });
     const res = await PATCH(req, routeParams);
@@ -134,7 +134,7 @@ describe("PATCH /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/milestones/ms-999",
+      path: "/api/milestones/ms-999",
       body: { title: "テスト" },
     });
     const res = await PATCH(req, { params: Promise.resolve({ id: "ms-999" }) });
@@ -148,7 +148,7 @@ describe("PATCH /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/milestones/ms-1",
+      path: "/api/milestones/ms-1",
       body: { status: "invalid_status" },
     });
     const res = await PATCH(req, routeParams);
@@ -161,7 +161,7 @@ describe("PATCH /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "PATCH",
-      path: "/api/v1/milestones/ms-1",
+      path: "/api/milestones/ms-1",
       body: { title: "テスト" },
     });
     const res = await PATCH(req, routeParams);
@@ -170,7 +170,7 @@ describe("PATCH /api/v1/milestones/[id]", () => {
   });
 });
 
-describe("DELETE /api/v1/milestones/[id]", () => {
+describe("DELETE /api/milestones/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -182,7 +182,7 @@ describe("DELETE /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/milestones/ms-1",
+      path: "/api/milestones/ms-1",
     });
     const res = await DELETE(req, routeParams);
     const json = await res.json();
@@ -197,7 +197,7 @@ describe("DELETE /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/milestones/ms-999",
+      path: "/api/milestones/ms-999",
     });
     const res = await DELETE(req, { params: Promise.resolve({ id: "ms-999" }) });
 
@@ -209,7 +209,7 @@ describe("DELETE /api/v1/milestones/[id]", () => {
 
     const req = createRequest({
       method: "DELETE",
-      path: "/api/v1/milestones/ms-1",
+      path: "/api/milestones/ms-1",
     });
     const res = await DELETE(req, routeParams);
 
