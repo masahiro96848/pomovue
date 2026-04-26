@@ -4,6 +4,8 @@ import { useState } from "react";
 import { PiSignOutDuotone, PiTrashDuotone, PiWarningDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
+import { showErrorToast } from "@lib/api-client";
+
 import { Button } from "@shared/components/ui/Button";
 import { Modal } from "@shared/components/ui/Modal";
 
@@ -21,8 +23,8 @@ export function AccountPresenter({ onLogout, onDeleteAccount }: Props) {
     try {
       await onDeleteAccount();
       toast.success("アカウントを削除しました");
-    } catch {
-      toast.error("アカウントの削除に失敗しました");
+    } catch (e: unknown) {
+      showErrorToast(e, "アカウントの削除に失敗しました");
       setIsDeleting(false);
       setShowModal(false);
     }

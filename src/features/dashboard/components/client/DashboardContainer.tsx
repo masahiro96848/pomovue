@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { showErrorToast } from "@lib/api-client";
+
 import { moveTask } from "@features/dashboard/hooks/mutation/useMoveTask";
 import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
@@ -110,8 +112,8 @@ export function DashboardContainer() {
 
       try {
         await moveTask(taskId, payload);
-      } catch {
-        toast.error("タスクの移動に失敗しました");
+      } catch (e: unknown) {
+        showErrorToast(e, "タスクの移動に失敗しました");
         await loadTasks();
       }
     },
@@ -137,8 +139,8 @@ export function DashboardContainer() {
 
       try {
         await moveTask(taskId, { status: newStatus });
-      } catch {
-        toast.error("ステータスの変更に失敗しました");
+      } catch (e: unknown) {
+        showErrorToast(e, "ステータスの変更に失敗しました");
         await loadTasks();
       }
     },
@@ -165,8 +167,8 @@ export function DashboardContainer() {
       try {
         await deleteTask(taskId);
         toast.success("タスクを削除しました");
-      } catch {
-        toast.error("タスクの削除に失敗しました");
+      } catch (e: unknown) {
+        showErrorToast(e, "タスクの削除に失敗しました");
         await loadTasks();
       }
     },
@@ -203,8 +205,8 @@ export function DashboardContainer() {
         setEditingTask(null);
       }
       await loadTasks();
-    } catch {
-      toast.error(editingTask ? "タスクの更新に失敗しました" : "タスクの作成に失敗しました");
+    } catch (e: unknown) {
+      showErrorToast(e, editingTask ? "タスクの更新に失敗しました" : "タスクの作成に失敗しました");
     }
   };
 
