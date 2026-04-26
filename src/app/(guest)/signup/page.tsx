@@ -1,4 +1,4 @@
-import { SignupFormContainer } from "@features/auth/components/client/SignupForm";
+import { SignupPageTemplate } from "@features/auth/components/server";
 
 import type { Metadata } from "next";
 
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SignupPage() {
-  return <SignupFormContainer />;
+  return <SignupPageTemplate />;
 }

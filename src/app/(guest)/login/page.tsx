@@ -1,4 +1,4 @@
-import { LoginFormContainer } from "@features/auth/components/client/LoginForm";
+import { LoginPageTemplate } from "@features/auth/components/server";
 
 import type { Metadata } from "next";
 
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <LoginFormContainer />;
+  return <LoginPageTemplate />;
 }
