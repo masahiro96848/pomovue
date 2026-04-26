@@ -5,7 +5,7 @@ import { TaskDetailPopover } from "@features/dashboard/components/ui/TaskDetailP
 import { TodayPomodoroProgress } from "@features/dashboard/components/ui/TodayPomodoroProgress";
 import { WeeklyGoalProgress } from "@features/dashboard/components/ui/WeeklyGoalProgress";
 import { WeeklyKanbanBoard } from "@features/dashboard/components/ui/WeeklyKanbanBoard";
-import { StreakBadge } from "@features/insights/components/StreakBadge";
+import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 
 import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 import type { CreateTaskInput } from "@external/dto/task/task.dto";

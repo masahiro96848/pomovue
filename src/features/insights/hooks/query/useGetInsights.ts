@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { InsightsData } from "../../../types/insights";
+import type { InsightsData } from "../../types/insights";
 
 export function useGetInsights() {
   const [data, setData] = useState<InsightsData | null>(null);

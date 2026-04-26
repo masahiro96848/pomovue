@@ -1,4 +1,4 @@
-import { InsightsDashboardContainer } from "../client/InsightsDashboard";
+import { InsightsDashboardContainer } from "../client/InsightsDashboardContainer";
 
 export function InsightsPageTemplate() {
   return <InsightsDashboardContainer />;

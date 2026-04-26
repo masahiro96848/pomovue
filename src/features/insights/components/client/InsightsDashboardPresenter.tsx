@@ -13,9 +13,9 @@ import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
-import { ActivityCalendar } from "./ActivityCalendar";
+import { ActivityCalendar } from "../ui/ActivityCalendar";
 
-import type { InsightsData } from "../../../types/insights";
+import type { InsightsData } from "../../types/insights";
 
 type Props = {
   data: InsightsData | null;
