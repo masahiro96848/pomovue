@@ -1,1 +1,1 @@
-export { WeeklyKanbanBoard } from "../../WeeklyKanbanBoard";
+export { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";

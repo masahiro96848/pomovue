@@ -1,1 +1,1 @@
-export { TodayPomodoroProgress } from "../../TodayPomodoroProgress";
+export { TodayPomodoroProgress } from "./TodayPomodoroProgress";

@@ -1,1 +1,1 @@
-export { DailyCalendarGrid } from "../../DailyCalendarGrid";
+export { DailyCalendarGrid } from "./DailyCalendarGrid";

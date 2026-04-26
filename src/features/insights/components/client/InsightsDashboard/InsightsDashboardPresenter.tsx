@@ -13,7 +13,7 @@ import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
-import { ActivityCalendar } from "../../ActivityCalendar";
+import { ActivityCalendar } from "./ActivityCalendar";
 
 import type { InsightsData } from "../../../types/insights";
 

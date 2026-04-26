@@ -1,1 +1,1 @@
-export { DashboardTaskFormModal } from "../../DashboardTaskFormModal";
+export { DashboardTaskFormModal } from "./DashboardTaskFormModal";

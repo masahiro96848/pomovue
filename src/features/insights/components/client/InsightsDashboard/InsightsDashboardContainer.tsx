@@ -1,7 +1,7 @@
 "use client";
 
 import { InsightsDashboardPresenter } from "./InsightsDashboardPresenter";
-import { useGetInsights } from "../../../hooks/query/useGetInsights";
+import { useGetInsights } from "./useGetInsights";
 
 export function InsightsDashboardContainer() {
   const { data, isLoading } = useGetInsights();

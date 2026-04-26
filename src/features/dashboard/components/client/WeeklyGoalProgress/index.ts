@@ -1,1 +1,1 @@
-export { WeeklyGoalProgress } from "../../WeeklyGoalProgress";
+export { WeeklyGoalProgress } from "./WeeklyGoalProgress";

@@ -1,1 +1,1 @@
-export { TaskDetailPopover } from "../../TaskDetailPopover";
+export { TaskDetailPopover } from "./TaskDetailPopover";
