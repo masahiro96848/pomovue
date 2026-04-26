@@ -60,7 +60,7 @@ src/
 │   └── layout.tsx                       # ルートレイアウト（フォント, Toaster）
 │
 ├── features/                            # 機能単位で凝集
-│   ├── {feature}/
+│   ├── {feature}/                       # 単一画面の feature
 │   │   ├── types/                       #   ドメイン型・enum
 │   │   │   └── {domain}.ts
 │   │   ├── hooks/
@@ -75,11 +75,29 @@ src/
 │   │               ├── XxxContainer.tsx
 │   │               └── XxxPresenter.tsx
 │   │
+│   ├── {feature}/                       # list/detail パターンを持つ feature
+│   │   ├── types/                       #   feature 全体で共有するドメイン型
+│   │   ├── fetchers/                    #   レガシー（将来廃止）
+│   │   ├── list/                        #   一覧画面
+│   │   │   ├── hooks/
+│   │   │   │   ├── query/
+│   │   │   │   └── mutation/
+│   │   │   └── components/
+│   │   │       ├── server/
+│   │   │       └── client/
+│   │   └── detail/                      #   詳細画面
+│   │       ├── hooks/
+│   │       │   ├── query/
+│   │       │   └── mutation/
+│   │       └── components/
+│   │           ├── server/
+│   │           └── client/
+│   │
 │   ├── tasks/                           # ダッシュボード・カンバンボード
 │   ├── dashboard/                       # ダッシュボード関連コンポーネント
-│   ├── goals/                           # ゴール管理
+│   ├── goals/                           # ゴール管理（list/detail パターン）
 │   ├── insights/                        # インサイト・統計
-│   ├── reviews/                         # 週次レビュー
+│   ├── reviews/                         # 週次レビュー（list/detail パターン）
 │   ├── settings/                        # 設定
 │   ├── auth/                            # 認証
 │   └── timer/                           # ポモドーロタイマー（PomodoroContext）
@@ -149,21 +167,54 @@ src/
 ### データフロー
 
 ```
-app/(authenticated)/goals/page.tsx        # thin shell
-  -> features/goals/components/server/
-      GoalsPageTemplate.tsx                # RSC テンプレート
+app/(authenticated)/goals/page.tsx               # thin shell
+  -> features/goals/list/components/server/
+      GoalsPageTemplate.tsx                       # RSC テンプレート
         |
-  -> features/goals/components/client/
+  -> features/goals/list/components/client/
       GoalsList/
-        GoalsListContainer.tsx             # hooks を呼ぶ
+        GoalsListContainer.tsx                    # hooks を呼ぶ
           |
-        features/goals/hooks/query/
-          useGetGoals.ts                   # API fetch + 状態管理
-        features/goals/hooks/mutation/
-          useCreateGoal.ts                 # API mutation
+        features/goals/list/hooks/query/
+          useGetGoals.ts                          # API fetch + 状態管理
+        features/goals/list/hooks/mutation/
+          useCreateGoal.ts                        # API mutation
           |
-        GoalsListPresenter.tsx             # props -> JSX
+        GoalsListPresenter.tsx                    # props -> JSX
 ```
+
+### list/detail パターン
+
+一覧画面と詳細画面を持つ feature（goals, reviews）では、`list/` と `detail/` サブディレクトリで画面単位にグループ化する。
+
+```
+features/goals/
+├── types/          # feature 全体で共有（list/detail 両方から参照）
+├── fetchers/       # レガシー（将来廃止）
+├── list/           # 一覧画面 (/goals)
+│   ├── hooks/
+│   │   ├── query/
+│   │   └── mutation/
+│   └── components/
+│       ├── server/
+│       └── client/GoalsList/
+└── detail/         # 詳細画面 (/goals/[id])
+    ├── hooks/
+    │   ├── query/
+    │   └── mutation/
+    └── components/
+        ├── server/
+        └── client/
+            ├── GoalDetail/
+            ├── GoalFormModal.tsx
+            ├── TaskFormModal.tsx
+            └── ...
+```
+
+**ルール**:
+- `types/` は feature ルートに置き、list/detail 両方から `../../../types/` で参照する
+- 共有コンポーネント（例: GoalFormModal）は主に使用する側（detail）に配置し、他方（list）からは相対パスで import する
+- 同名の hook（useUpdateGoal 等）が list/detail 両方に存在してよい（画面ごとの独立性を優先）
 
 ---
 

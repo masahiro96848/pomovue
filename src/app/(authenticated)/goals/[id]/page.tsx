@@ -2,7 +2,7 @@
 
 import { use } from "react";
 
-import { GoalDetailPageTemplate } from "@features/goals/components/server/GoalDetailPageTemplate";
+import { GoalDetailPageTemplate } from "@features/goals/detail/components/server/GoalDetailPageTemplate";
 
 type Props = {
   params: Promise<{ id: string }>;

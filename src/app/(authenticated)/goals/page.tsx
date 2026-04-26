@@ -1,4 +1,4 @@
-import { GoalsPageTemplate } from "@features/goals/components/server/GoalsPageTemplate";
+import { GoalsPageTemplate } from "@features/goals/list/components/server/GoalsPageTemplate";
 
 import type { Metadata } from "next";
 

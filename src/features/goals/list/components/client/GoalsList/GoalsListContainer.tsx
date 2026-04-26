@@ -1,0 +1,99 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { showErrorToast } from "@lib/api-client";
+
+import { GoalsListPresenter } from "./GoalsListPresenter";
+import { useCreateGoal } from "../../../hooks/mutation/useCreateGoal";
+import { useDeleteGoal } from "../../../hooks/mutation/useDeleteGoal";
+import { useUpdateGoal } from "../../../hooks/mutation/useUpdateGoal";
+import { useGetGoals } from "../../../hooks/query/useGetGoals";
+
+import type { Goal } from "../../../../types/goal";
+import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
+
+type FilterStatus = Goal["status"] | "all";
+
+export function GoalsListContainer() {
+  const { data, isLoading, refetch } = useGetGoals();
+  const { execute: createGoal } = useCreateGoal();
+  const { execute: updateGoal } = useUpdateGoal();
+  const { execute: deleteGoal } = useDeleteGoal();
+
+  const [filterStatus, setFilterStatus] = useState<FilterStatus>("active");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+
+  const counts = useMemo(() => {
+    const active = data.filter((g) => g.status === "active").length;
+    const completed = data.filter((g) => g.status === "completed").length;
+    return { total: data.length, active, completed };
+  }, [data]);
+
+  const filtered = useMemo(() => {
+    if (filterStatus === "all") return data;
+    return data.filter((g) => g.status === filterStatus);
+  }, [data, filterStatus]);
+
+  const filterCounts = useMemo(() => {
+    const archived = data.filter((g) => g.status === "archived").length;
+    return { all: data.length, active: counts.active, completed: counts.completed, archived };
+  }, [data, counts]);
+
+  const handleCreate = () => {
+    setEditingGoal(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (goal: Goal) => {
+    setEditingGoal(goal);
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = async (goal: Goal) => {
+    if (!window.confirm(`「${goal.name}」を削除しますか？`)) return;
+    try {
+      await deleteGoal(goal.id);
+      toast.success("ゴールを削除しました");
+      refetch();
+    } catch (e: unknown) {
+      showErrorToast(e, "ゴールの削除に失敗しました");
+    }
+  };
+
+  const handleSubmit = async (formData: Record<string, unknown>) => {
+    try {
+      if (editingGoal) {
+        await updateGoal(editingGoal.id, formData);
+        toast.success("ゴールを更新しました");
+      } else {
+        await createGoal(formData as CreateGoalInput);
+        toast.success("ゴールを作成しました");
+      }
+      setIsModalOpen(false);
+      refetch();
+    } catch (e: unknown) {
+      showErrorToast(e, "ゴールの保存に失敗しました");
+    }
+  };
+
+  return (
+    <GoalsListPresenter
+      goals={filtered}
+      isLoading={isLoading}
+      counts={counts}
+      filterStatus={filterStatus}
+      filterCounts={filterCounts}
+      isModalOpen={isModalOpen}
+      editingGoal={editingGoal}
+      onFilterChange={setFilterStatus}
+      onCreate={handleCreate}
+      onEdit={handleEdit}
+      onDelete={handleDelete}
+      onSubmit={handleSubmit}
+      onModalClose={() => setIsModalOpen(false)}
+    />
+  );
+}

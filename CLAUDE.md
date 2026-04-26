@@ -91,9 +91,15 @@ src/
 ├── features/                   # 機能単位で凝集
 │   └── {feature}/
 │       ├── types/              #   ドメイン型・enum
-│       ├── hooks/
-│       │   ├── query/          #   useGet*.ts — データ取得 + 状態管理
-│       │   └── mutation/       #   useCreate*.ts, useUpdate*.ts, useDelete*.ts
+│       ├── hooks/              #   単一画面 feature 用
+│       │   ├── query/          #     useGet*.ts — データ取得 + 状態管理
+│       │   └── mutation/       #     useCreate*.ts, useUpdate*.ts, useDelete*.ts
+│       ├── list/               #   一覧画面（list/detail パターン）
+│       │   ├── hooks/          #     一覧用 hooks
+│       │   └── components/     #     一覧用 components
+│       ├── detail/             #   詳細画面（list/detail パターン）
+│       │   ├── hooks/          #     詳細用 hooks
+│       │   └── components/     #     詳細用 components
 │       └── components/
 │           ├── server/         #   RSC テンプレート
 │           └── client/         #   Container/Presenter パターン

@@ -1,4 +1,4 @@
-import { ReviewsPageTemplate } from "@features/reviews/components/server/ReviewsPageTemplate";
+import { ReviewsPageTemplate } from "@features/reviews/list/components/server/ReviewsPageTemplate";
 
 import type { Metadata } from "next";
 

@@ -1,1 +1,0 @@
-export { WeeklyReviewDetailContainer } from "./WeeklyReviewDetailContainer";

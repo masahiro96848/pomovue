@@ -489,6 +489,36 @@ features/{feature}/components/client/
     └── XxxPresenter.tsx      # JSX 描画のみ
 ```
 
+### list/detail パターンでの構造
+
+一覧画面と詳細画面を持つ feature では、`list/` と `detail/` でサブグループ化する。
+
+```
+features/{feature}/
+├── types/                              # feature 全体で共有
+├── list/                               # 一覧画面
+│   ├── hooks/query/                    # 一覧用の query hooks
+│   ├── hooks/mutation/                 # 一覧用の mutation hooks
+│   └── components/
+│       ├── server/XxxPageTemplate.tsx
+│       └── client/XxxList/
+│           ├── XxxListContainer.tsx
+│           └── XxxListPresenter.tsx
+└── detail/                             # 詳細画面
+    ├── hooks/query/                    # 詳細用の query hooks
+    ├── hooks/mutation/                 # 詳細用の mutation hooks
+    └── components/
+        ├── server/XxxDetailPageTemplate.tsx
+        └── client/
+            ├── XxxDetail/
+            │   ├── XxxDetailContainer.tsx
+            │   └── XxxDetailPresenter.tsx
+            └── XxxFormModal.tsx         # 詳細画面のサブコンポーネント
+```
+
+**適用条件**: 一覧ページと詳細ページの両方を持つ feature（goals, reviews）に適用する。
+単一画面の feature（dashboard, settings 等）はフラット構成のまま。
+
 ### Container の責務
 
 - hooks（query / mutation）を呼び出す
@@ -665,7 +695,7 @@ import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
 
 ```tsx
 // app/(authenticated)/goals/page.tsx
-import { GoalsPageTemplate } from "@features/goals/components/server/GoalsPageTemplate";
+import { GoalsPageTemplate } from "@features/goals/list/components/server/GoalsPageTemplate";
 
 export default function GoalsPage() {
   return <GoalsPageTemplate />;
@@ -673,7 +703,7 @@ export default function GoalsPage() {
 ```
 
 ```tsx
-// features/goals/components/server/GoalsPageTemplate.tsx
+// features/goals/list/components/server/GoalsPageTemplate.tsx
 import { GoalsListContainer } from "../client/GoalsList";
 
 export function GoalsPageTemplate() {
