@@ -1,4 +1,4 @@
-import { WeeklyReviewsListContainer } from "../client/WeeklyReviewsList";
+import { WeeklyReviewsListContainer } from "../client/WeeklyReviewsListContainer";
 
 export function ReviewsPageTemplate() {
   return <WeeklyReviewsListContainer />;

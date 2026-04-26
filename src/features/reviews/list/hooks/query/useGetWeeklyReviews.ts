@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { WeeklyReview } from "../../../types/review";
+import type { WeeklyReview } from "../../types/review";
 
 export function useGetWeeklyReviews() {
   const [data, setData] = useState<WeeklyReview[]>([]);

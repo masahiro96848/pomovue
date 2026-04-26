@@ -3,7 +3,7 @@ import { PiCaretRight } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
-import type { WeeklyReview } from "../../../types/review";
+import type { WeeklyReview } from "../../types/review";
 
 type ReviewCardProps = {
   review: WeeklyReview;

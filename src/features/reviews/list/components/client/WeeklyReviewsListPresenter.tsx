@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { PiNotebookDuotone } from "react-icons/pi";
-import { toast } from "sonner";
 
 import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
-import { MonthSection } from "../../../../detail/components/client/MonthSection";
-import { fetchWeeklyReviews } from "../../../../fetchers/fetchWeeklyReviews";
+import { MonthSection } from "../../../detail/components/ui/MonthSection";
 
-import type { WeeklyReview } from "../../../../types/review";
+import type { WeeklyReview } from "../../types/review";
 
-type ReviewsState = {
+type Props = {
   data: WeeklyReview[];
   isLoading: boolean;
 };
@@ -23,29 +21,10 @@ function getMonthLabel(dateStr: string): string {
   return `${d.getFullYear()}年${d.getMonth() + 1}月`;
 }
 
-export function WeeklyReviewsListPresenter() {
-  const [state, setState] = useState<ReviewsState>({ data: [], isLoading: true });
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchWeeklyReviews()
-      .then((data) => {
-        if (!cancelled) setState({ data, isLoading: false });
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setState({ data: [], isLoading: false });
-          toast.error("レビューの取得に失敗しました");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
   const grouped = useMemo(() => {
     const map = new Map<string, WeeklyReview[]>();
-    for (const review of state.data) {
+    for (const review of data) {
       const label = getMonthLabel(review.weekStartDate);
       const group = map.get(label);
       if (group) {
@@ -55,9 +34,9 @@ export function WeeklyReviewsListPresenter() {
       }
     }
     return Array.from(map.entries());
-  }, [state.data]);
+  }, [data]);
 
-  if (state.isLoading) {
+  if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
         <PageLoading />

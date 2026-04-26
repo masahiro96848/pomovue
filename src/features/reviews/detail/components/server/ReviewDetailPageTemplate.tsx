@@ -1,4 +1,4 @@
-import { WeeklyReviewDetailContainer } from "../client/WeeklyReviewDetail";
+import { WeeklyReviewDetailContainer } from "../client/WeeklyReviewDetailContainer";
 
 type Props = {
   id: string;

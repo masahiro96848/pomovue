@@ -1,61 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { PiArrowLeftBold, PiArrowRightBold, PiKanbanDuotone } from "react-icons/pi";
-import { toast } from "sonner";
 
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
-import { fetchWeeklyReview } from "../../../../fetchers/fetchWeeklyReview";
-import { fetchWeeklyReviewStats } from "../../../../fetchers/fetchWeeklyReviewStats";
-import { FocusLevelSection } from "../FocusLevelSection";
-import { InterruptionStatsSection } from "../InterruptionStatsSection";
-import { SummaryCards } from "../SummaryCards";
-import { TaskRankingSection } from "../TaskRankingSection";
-import { WeeklyStatsSection } from "../WeeklyStatsSection";
+import { FocusLevelSection } from "../ui/FocusLevelSection";
+import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
+import { SummaryCards } from "../ui/SummaryCards";
+import { TaskRankingSection } from "../ui/TaskRankingSection";
+import { WeeklyStatsSection } from "../ui/WeeklyStatsSection";
 
-import type { WeeklyReviewDetail, WeeklyReviewStats } from "../../../../types/review";
+import type { WeeklyReviewDetail, WeeklyReviewStats } from "../../types/review";
 
-type WeeklyReviewDetailPageProps = {
-  id: string;
+type Props = {
+  review: WeeklyReviewDetail | null;
+  stats: WeeklyReviewStats | null;
+  isLoading: boolean;
 };
 
 const DAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 
 function formatHeaderDate(dateStr: string) {
   const d = new Date(dateStr);
-  return `${d.getMonth() + 1}/${d.getDate()}（${DAY_LABELS[d.getDay()]}）`;
+  return `${d.getMonth() + 1}/${d.getDate()}（${DAY_LABELS[d.getDay()]}��`;
 }
 
-export function WeeklyReviewDetailPresenter({ id }: WeeklyReviewDetailPageProps) {
-  const [review, setReview] = useState<WeeklyReviewDetail | null>(null);
-  const [stats, setStats] = useState<WeeklyReviewStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    Promise.all([fetchWeeklyReview(id), fetchWeeklyReviewStats(id)])
-      .then(([reviewData, statsData]) => {
-        if (!cancelled) {
-          setReview(reviewData);
-          setStats(statsData);
-          setIsLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-          toast.error("レビューの取得に失敗しました");
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
+export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props) {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">

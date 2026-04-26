@@ -1,6 +1,6 @@
 import { SectionCard } from "./SectionCard";
 
-import type { TaskPomodoroRanking } from "../../../types/review";
+import type { TaskPomodoroRanking } from "../../types/review";
 
 type TaskRankingSectionProps = {
   tasks: TaskPomodoroRanking[];

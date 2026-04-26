@@ -2,7 +2,7 @@ import { cn } from "@shared/lib/utils";
 
 import { SectionCard } from "./SectionCard";
 
-import type { InterruptionStats } from "../../../types/review";
+import type { InterruptionStats } from "../../types/review";
 
 type InterruptionStatsSectionProps = {
   data: InterruptionStats;
