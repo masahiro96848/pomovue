@@ -1,7 +1,7 @@
 "use client";
 
 import { SecurityPresenter } from "./SecurityPresenter";
-import { useUpdatePassword } from "./useUpdatePassword";
+import { useUpdatePassword } from "../../../hooks/mutation/useUpdatePassword";
 
 export function SecurityContainer() {
   const { execute: updatePassword } = useUpdatePassword();

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
 import { loadPomodoroSettings } from "./constants/pomodoro-settings";
-import { createTimeEntry } from "./fetchers/createTimeEntry";
+import { createTimeEntry } from "./hooks/mutation/useCreateTimeEntry";
 
 import type { CreateTimeEntryInput } from "@external/dto/time-entry/time-entry.dto";
 
