@@ -20,9 +20,9 @@ import { cn } from "@shared/lib/utils";
 
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
-import { TASK_STATUS } from "../../../constants";
+import { TASK_STATUS } from "../../constants";
 
-import type { DashboardTask } from "../../../types/dashboard";
+import type { DashboardTask } from "../../types/dashboard";
 
 type Props = {
   task: DashboardTask | null;

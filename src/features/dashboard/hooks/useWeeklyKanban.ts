@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 
-import { DAY_LABELS_JA } from "@features/dashboard/constants";
+import { DAY_LABELS_JA } from "../constants";
 
-import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
+import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
 
 export type WeeklyColumn = {
   id: KanbanColumnId;

@@ -13,12 +13,12 @@ import { PiCaretLeftBold, PiCaretRightBold, PiPlusBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
-import { KanbanCard } from "@features/dashboard/components/KanbanCard";
-import { KanbanColumn } from "@features/dashboard/components/KanbanColumn";
+import { KanbanCard } from "./KanbanCard";
+import { KanbanColumn } from "./KanbanColumn";
 
-import type { WeeklyColumn } from "../../../hooks/useWeeklyKanban";
+import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
+import type { DashboardTask, KanbanColumnId } from "../../types/dashboard";
 
 type Props = {
   columns: WeeklyColumn[];

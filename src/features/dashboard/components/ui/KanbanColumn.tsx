@@ -8,7 +8,7 @@ import { cn } from "@shared/lib/utils";
 
 import { KanbanCard } from "./KanbanCard";
 
-import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
+import type { DashboardTask, KanbanColumnId } from "../../types/dashboard";
 
 type Props = {
   id: KanbanColumnId;

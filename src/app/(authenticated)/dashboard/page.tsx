@@ -1,4 +1,4 @@
-import { DashboardPageTemplate } from "@features/tasks/components/server/DashboardPageTemplate";
+import { DashboardPageTemplate } from "@features/dashboard/components/server/DashboardPageTemplate";
 
 import type { Metadata } from "next";
 

@@ -16,9 +16,9 @@ import { cn } from "@shared/lib/utils";
 
 import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
 
-import { DEFAULT_GOAL_COLOR, DROP_ID, TASK_STATUS, isSunday } from "../../../constants";
+import { DEFAULT_GOAL_COLOR, DROP_ID, TASK_STATUS, isSunday } from "../../constants";
 
-import type { DashboardTask } from "../../../types/dashboard";
+import type { DashboardTask } from "../../types/dashboard";
 
 type FutureDay = {
   dateStr: string;

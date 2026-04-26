@@ -56,14 +56,18 @@ export function buildMovePayload(
   };
 }
 
+export async function moveTask(id: string, payload: MoveTaskPayload): Promise<void> {
+  const response = await fetch(API_ROUTES.tasks.detail(id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) await throwApiError(response, "タスクの移動に失敗しました");
+}
+
 export function useMoveTask() {
   const execute = useCallback(async (id: string, payload: MoveTaskPayload) => {
-    const response = await fetch(API_ROUTES.tasks.detail(id), {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) await throwApiError(response, "タスクの移動に失敗しました");
+    await moveTask(id, payload);
   }, []);
 
   return { execute };

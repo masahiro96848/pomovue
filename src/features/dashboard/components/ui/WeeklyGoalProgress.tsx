@@ -1,14 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { loadPomodoroSettings } from "@features/timer/constants/pomodoro-settings";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
-import { fetchWeeklyPomodoroStats } from "../../../fetchers/fetchWeeklyPomodoroStats";
-
-import type { WeeklyPomodoroStats } from "../../../fetchers/fetchWeeklyPomodoroStats";
+import { useGetWeeklyPomodoroStats } from "../../hooks/query/useGetWeeklyPomodoroStats";
 
 type Props = {
   weekStart: string;
@@ -23,32 +21,17 @@ function formatMinutes(minutes: number): string {
 }
 
 export function WeeklyGoalProgress({ weekStart, weekEnd }: Props) {
-  const [stats, setStats] = useState<WeeklyPomodoroStats>({ completedCount: 0, totalMinutes: 0 });
+  const { data: stats, refetch } = useGetWeeklyPomodoroStats(weekStart, weekEnd);
   const { onSessionComplete } = usePomodoro();
-  const [refreshKey, setRefreshKey] = useState(0);
   const goalReachedRef = useRef(false);
 
   const weeklyGoal = loadPomodoroSettings().weeklyGoalPomodoros;
 
-  const loadStats = useCallback(async () => {
-    try {
-      const data = await fetchWeeklyPomodoroStats(weekStart, weekEnd);
-      setStats(data);
-    } catch {
-      // silently fail
-    }
-  }, [weekStart, weekEnd]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadStats();
-  }, [loadStats, refreshKey]);
-
   useEffect(() => {
     return onSessionComplete(() => {
-      setRefreshKey((k) => k + 1);
+      refetch();
     });
-  }, [onSessionComplete]);
+  }, [onSessionComplete, refetch]);
 
   // 目標達成時のお祝い
   useEffect(() => {

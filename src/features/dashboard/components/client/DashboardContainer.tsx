@@ -3,23 +3,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
-import { moveTask } from "@features/dashboard/fetchers/moveTask";
+import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
+import { moveTask } from "@features/dashboard/hooks/mutation/useMoveTask";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
+import { useWeeklyKanban } from "@features/dashboard/hooks/useWeeklyKanban";
 import { createTask } from "@features/goals/fetchers/createTask";
 import { deleteTask } from "@features/goals/fetchers/deleteTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
-import { WeeklyPlanningPresenter } from "./WeeklyPlanningPresenter";
-import { useWeeklyKanban } from "../../../hooks/useWeeklyKanban";
+import { DashboardPresenter } from "./DashboardPresenter";
 
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
 import type { Goal } from "@features/goals/types/goal";
 
-export function WeeklyPlanningContainer() {
+export function DashboardContainer() {
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -225,7 +225,7 @@ export function WeeklyPlanningContainer() {
   );
 
   return (
-    <WeeklyPlanningPresenter
+    <DashboardPresenter
       loading={loading}
       columns={columns}
       todayStr={todayStr}

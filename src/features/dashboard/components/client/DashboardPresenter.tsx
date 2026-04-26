@@ -1,14 +1,13 @@
 "use client";
 
-import { DashboardTaskFormModal } from "@features/dashboard/components/client/DashboardTaskFormModal";
-import { TaskDetailPopover } from "@features/dashboard/components/client/TaskDetailPopover";
-import { TodayPomodoroProgress } from "@features/dashboard/components/client/TodayPomodoroProgress";
-import { WeeklyGoalProgress } from "@features/dashboard/components/client/WeeklyGoalProgress";
+import { DashboardTaskFormModal } from "@features/dashboard/components/ui/DashboardTaskFormModal";
+import { TaskDetailPopover } from "@features/dashboard/components/ui/TaskDetailPopover";
+import { TodayPomodoroProgress } from "@features/dashboard/components/ui/TodayPomodoroProgress";
+import { WeeklyGoalProgress } from "@features/dashboard/components/ui/WeeklyGoalProgress";
+import { WeeklyKanbanBoard } from "@features/dashboard/components/ui/WeeklyKanbanBoard";
 import { StreakBadge } from "@features/insights/components/StreakBadge";
 
-import { WeeklyKanbanBoard } from "../WeeklyKanbanBoard";
-
-import type { WeeklyColumn } from "../../../hooks/useWeeklyKanban";
+import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
 import type { Goal } from "@features/goals/types/goal";
@@ -37,7 +36,7 @@ type Props = {
   onCloseDetail: () => void;
 };
 
-export function WeeklyPlanningPresenter({
+export function DashboardPresenter({
   loading,
   columns,
   todayStr,

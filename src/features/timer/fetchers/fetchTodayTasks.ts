@@ -1,4 +1,4 @@
-import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
+import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
 
 import type { DashboardTask } from "@features/dashboard/types/dashboard";
 
