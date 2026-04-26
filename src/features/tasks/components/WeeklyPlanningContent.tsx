@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { DashboardTaskFormModal } from "@features/dashboard/components/DashboardTaskFormModal";
 import { TaskDetailPopover } from "@features/dashboard/components/TaskDetailPopover";
 import { TodayPomodoroProgress } from "@features/dashboard/components/TodayPomodoroProgress";
+import { WeeklyGoalProgress } from "@features/dashboard/components/WeeklyGoalProgress";
 import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
 import { moveTask } from "@features/dashboard/fetchers/moveTask";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
@@ -13,6 +14,7 @@ import { createTask } from "@features/goals/fetchers/createTask";
 import { deleteTask } from "@features/goals/fetchers/deleteTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
+import { StreakBadge } from "@features/insights/components/StreakBadge";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
 import { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";
@@ -34,6 +36,11 @@ export function WeeklyPlanningContent() {
 
   const columns = useWeeklyKanban(tasks);
   const todayStr = useMemo(() => toLocalDateString(new Date()), []);
+  const { weekStart, weekEnd } = useMemo(() => {
+    const today = new Date();
+    const dateStrings = getWeekDateStrings(today);
+    return { weekStart: dateStrings["mon"]!, weekEnd: dateStrings["sun"]! };
+  }, []);
   const { onSessionComplete } = usePomodoro();
 
   // Build a map of columnId → dateStr from columns
@@ -207,9 +214,6 @@ export function WeeklyPlanningContent() {
     }
   };
 
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((t) => t.status === "done").length;
-
   const todayColumn = columns.find((c) => c.isToday);
   const estimatedTotal = useMemo(
     () => (todayColumn?.tasks ?? []).reduce((sum, t) => sum + (t.estimatedPomodoros ?? 0), 0),
@@ -243,12 +247,10 @@ export function WeeklyPlanningContent() {
             タスクをドラッグして日付に割り当てましょう
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <StreakBadge />
+          <WeeklyGoalProgress weekStart={weekStart} weekEnd={weekEnd} />
           <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
-          <div className="border-border/60 hidden items-center gap-4 rounded-xl border bg-white px-4 py-2 shadow-sm sm:flex">
-            <span className="text-muted-foreground text-sm">全{totalTasks}件</span>
-            <span className="text-sm font-bold text-emerald-600">{completedTasks}件完了</span>
-          </div>
         </div>
       </div>
 

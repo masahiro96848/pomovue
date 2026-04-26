@@ -14,14 +14,9 @@ import { createTaskSchema, taskPrioritySchema } from "@schemas/task";
 import type { DashboardTask } from "../types";
 import type { Goal } from "@features/goals/types";
 import type { CreateTaskInput } from "@schemas/task";
+import type { z } from "zod";
 
-type FormValues = {
-  goalId?: string;
-  title: string;
-  description?: string;
-  priority?: string;
-  scheduledDate?: string;
-};
+type FormValues = z.input<typeof createTaskSchema>;
 
 type Props = {
   open: boolean;
@@ -66,17 +61,16 @@ export function DashboardTaskFormModal({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Zod transform と exactOptionalPropertyTypes の型不一致を回避
-    resolver: zodResolver(createTaskSchema) as any,
+  } = useForm<FormValues, unknown, CreateTaskInput>({
+    resolver: zodResolver(createTaskSchema),
   });
 
   const submitAndClose = handleSubmit(async (data) => {
-    await onSubmit(data as unknown as CreateTaskInput, false);
+    await onSubmit(data, false);
   });
 
   const submitAndContinue = handleSubmit(async (data) => {
-    await onSubmit(data as unknown as CreateTaskInput, true);
+    await onSubmit(data, true);
     reset({
       goalId: data.goalId ?? "",
       title: "",

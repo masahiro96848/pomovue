@@ -2,7 +2,7 @@
 
 import { cn } from "@lib/utils";
 
-export type SettingsTab = "profile" | "security" | "notifications" | "account";
+export type SettingsTab = "profile" | "pomodoro" | "security" | "notifications" | "account";
 
 type TabItem = {
   value: SettingsTab;
