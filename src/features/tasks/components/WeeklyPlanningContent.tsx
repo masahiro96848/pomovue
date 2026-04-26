@@ -13,6 +13,7 @@ import { createTask } from "@features/goals/fetchers/createTask";
 import { deleteTask } from "@features/goals/fetchers/deleteTask";
 import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
 import { updateTask } from "@features/goals/fetchers/updateTask";
+import { StreakBadge } from "@features/insights/components/StreakBadge";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
 import { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";
@@ -207,9 +208,6 @@ export function WeeklyPlanningContent() {
     }
   };
 
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((t) => t.status === "done").length;
-
   const todayColumn = columns.find((c) => c.isToday);
   const estimatedTotal = useMemo(
     () => (todayColumn?.tasks ?? []).reduce((sum, t) => sum + (t.estimatedPomodoros ?? 0), 0),
@@ -244,11 +242,8 @@ export function WeeklyPlanningContent() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <StreakBadge />
           <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
-          <div className="border-border/60 hidden items-center gap-4 rounded-xl border bg-white px-4 py-2 shadow-sm sm:flex">
-            <span className="text-muted-foreground text-sm">全{totalTasks}件</span>
-            <span className="text-sm font-bold text-emerald-600">{completedTasks}件完了</span>
-          </div>
         </div>
       </div>
 
