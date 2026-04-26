@@ -1,6 +1,6 @@
-import { cn } from "@lib/utils";
+import { cn } from "@shared/lib/utils";
 
-import type { CalendarDay } from "../types";
+import type { CalendarDay } from "../types/insights";
 
 type ActivityCalendarProps = {
   data: CalendarDay[];

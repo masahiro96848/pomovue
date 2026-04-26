@@ -2,7 +2,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { WeeklyReview } from "../types";
+import type { WeeklyReview } from "../types/review";
 
 export async function fetchWeeklyReviews(): Promise<WeeklyReview[]> {
   const response = await fetch(API_ROUTES.weeklyReviews.list);

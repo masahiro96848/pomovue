@@ -1,6 +1,6 @@
 # コーディング規約
 
-**更新日**: 2026-04-24
+**更新日**: 2026-04-26
 
 ---
 
@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | コンポーネントファイル | PascalCase | `TimerCard.tsx`, `GoalProgress.tsx` |
 | features/ ディレクトリ | kebab-case | `timer/`, `goals/`, `reviews/` |
-| フックファイル | camelCase（`use` プレフィックス） | `useTimer.ts`, `useGoals.ts` |
+| フックファイル | camelCase（`use` プレフィックス） | `useGetGoals.ts`, `useCreateGoal.ts` |
 | ユーティリティ | camelCase | `formatTime.ts`, `apiClient.ts` |
 | 型定義ファイル | PascalCase | `TimeEntry.ts` |
 | 定数ファイル | kebab-case | `api-routes.ts` |
@@ -474,4 +474,223 @@ PC とモバイルでレイアウトが異なるコンポーネントでは、**
 ```bash
 npm run lint
 ```
+
+---
+
+## 5. Container/Presenter パターン
+
+### 構造
+
+```
+features/{feature}/components/client/
+└── Xxx/
+    ├── index.ts              # re-export
+    ├── XxxContainer.tsx      # hooks を呼び出し、Presenter に props を渡す
+    └── XxxPresenter.tsx      # JSX 描画のみ
+```
+
+### Container の責務
+
+- hooks（query / mutation）を呼び出す
+- ローカル状態の管理（モーダル開閉、フィルター等）
+- Presenter への props 渡し
+- **含まないもの**: JSX（Presenter への委譲のみ）、直接の fetch
+
+```tsx
+"use client";
+
+export const GoalsListContainer = () => {
+  const { data, isLoading, refetch } = useGetGoals();
+  const { execute: createGoal } = useCreateGoal();
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+
+  const handleCreate = async (input: CreateGoalInput): Promise<void> => {
+    await createGoal(input);
+    refetch();
+    setIsModalOpen(false);
+  };
+
+  return (
+    <GoalsListPresenter
+      goals={data}
+      isLoading={isLoading}
+      isModalOpen={isModalOpen}
+      onOpenModal={() => setIsModalOpen(true)}
+      onCloseModal={() => setIsModalOpen(false)}
+      onSubmit={handleCreate}
+    />
+  );
+};
+```
+
+### Presenter の責務
+
+- props を受け取り JSX を描画する
+- **含まないもの**: useState, useEffect, fetch, hooks
+
+```tsx
+type GoalsListPresenterProps = {
+  goals: Goal[];
+  isLoading: boolean;
+  isModalOpen: boolean;
+  onOpenModal: () => void;
+  onCloseModal: () => void;
+  onSubmit: (input: CreateGoalInput) => Promise<void>;
+};
+
+export const GoalsListPresenter = ({ goals, isLoading, ...props }: GoalsListPresenterProps) => {
+  if (isLoading) return <Skeleton />;
+  return <div>{/* JSX */}</div>;
+};
+```
+
+---
+
+## 6. hooks の設計
+
+### ディレクトリ構成と命名規則
+
+| ディレクトリ | ファイル命名 | 関数命名 |
+|------------|-----------|---------|
+| `hooks/query/` | `useGet{Resource}.ts` | `useGet{Resource}` |
+| `hooks/mutation/` | `useCreate{Resource}.ts` | `useCreate{Resource}` |
+| `hooks/mutation/` | `useUpdate{Resource}.ts` | `useUpdate{Resource}` |
+| `hooks/mutation/` | `useDelete{Resource}.ts` | `useDelete{Resource}` |
+
+### query hook パターン
+
+```tsx
+"use client";
+
+export function useGetGoals(status?: string) {
+  const [data, setData] = useState<Goal[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [version, setVersion] = useState<number>(0);
+
+  const refetch = useCallback(() => {
+    setIsLoading(true);
+    setVersion((v) => v + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetch(API_ROUTES.goals.list);
+        if (!response.ok) await throwApiError(response, "取得に失敗しました");
+        const json = (await response.json()) as { data: Goal[] };
+        if (!cancelled) setData(json.data);
+      } catch {
+        if (!cancelled) setData([]);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [version, status]);
+
+  return { data, isLoading, refetch };
+}
+```
+
+### mutation hook パターン
+
+```tsx
+"use client";
+
+export function useCreateGoal() {
+  const execute = useCallback(async (input: CreateGoalInput) => {
+    const response = await fetch(API_ROUTES.goals.list, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    if (!response.ok) await throwApiError(response, "作成に失敗しました");
+  }, []);
+
+  return { execute };
+}
+```
+
+---
+
+## 7. DTO（Data Transfer Object）
+
+### 配置
+
+```
+external/dto/
+├── auth/auth.dto.ts
+├── goal/goal.dto.ts
+├── task/task.dto.ts
+├── milestone/milestone.dto.ts
+├── time-entry/time-entry.dto.ts
+├── settings/settings.dto.ts
+└── weekly-review/weekly-review.dto.ts
+```
+
+### 役割
+
+- Zod スキーマ + 入出力型を定義する（API の契約）
+- API Route で `schema.parse(body)` に使用する
+- mutation hooks で入力型として参照する
+
+```ts
+import { z } from "zod";
+
+export const createGoalSchema = z.object({
+  name: z.string().min(1).max(100),
+  description: z.string().max(500).optional(),
+});
+
+export type CreateGoalInput = z.infer<typeof createGoalSchema>;
+```
+
+### import パス
+
+```ts
+// API Route から
+import { createGoalSchema } from "@external/dto/goal/goal.dto";
+
+// mutation hook から（型のみ）
+import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
+```
+
+---
+
+## 8. RSC テンプレートパターン
+
+`page.tsx` は thin shell として RSC テンプレートを呼ぶだけにする。
+
+```tsx
+// app/(authenticated)/goals/page.tsx
+import { GoalsPageTemplate } from "@features/goals/components/server/GoalsPageTemplate";
+
+export default function GoalsPage() {
+  return <GoalsPageTemplate />;
+}
+```
+
+```tsx
+// features/goals/components/server/GoalsPageTemplate.tsx
+import { GoalsListContainer } from "../client/GoalsList";
+
+export function GoalsPageTemplate() {
+  return <GoalsListContainer />;
+}
+```
+
+---
+
+## 9. types の配置ルール
+
+| スコープ | 配置先 | 例 |
+|---------|--------|-----|
+| feature 内のドメイン型 | `features/{feature}/types/{domain}.ts` | `features/goals/types/goal.ts` |
+| ユーザー型（全体共有） | `shared/types/user.ts` | `User` 型 |
+| Props 型 | コンポーネントファイル内で定義 | `type GoalsListPresenterProps = { ... }` |
+
+- 1 ドメイン 1 ファイル
+- enum / union type もここに集約
 

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { PiCaretRight } from "react-icons/pi";
 
-import { cn } from "@lib/utils";
+import { cn } from "@shared/lib/utils";
 
-import type { WeeklyReview } from "../types";
+import type { WeeklyReview } from "../types/review";
 
 type ReviewCardProps = {
   review: WeeklyReview;

@@ -4,16 +4,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button } from "@components/ui/Button";
-import { Input } from "@components/ui/Input";
-import { Label } from "@components/ui/Label";
-import { Modal } from "@components/ui/Modal";
+import { Button } from "@shared/components/ui/Button";
+import { Input } from "@shared/components/ui/Input";
+import { Label } from "@shared/components/ui/Label";
+import { Modal } from "@shared/components/ui/Modal";
 
-import { createTaskSchema, taskPrioritySchema } from "@schemas/task";
+import { createTaskSchema, taskPrioritySchema } from "@external/dto/task/task.dto";
 
-import type { DashboardTask } from "../types";
-import type { Goal } from "@features/goals/types";
-import type { CreateTaskInput } from "@schemas/task";
+import type { DashboardTask } from "../types/dashboard";
+import type { CreateTaskInput } from "@external/dto/task/task.dto";
+import type { Goal } from "@features/goals/types/goal";
 import type { z } from "zod";
 
 type FormValues = z.input<typeof createTaskSchema>;

@@ -4,15 +4,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button } from "@components/ui/Button";
-import { Input } from "@components/ui/Input";
-import { Label } from "@components/ui/Label";
-import { Modal } from "@components/ui/Modal";
+import { Button } from "@shared/components/ui/Button";
+import { Input } from "@shared/components/ui/Input";
+import { Label } from "@shared/components/ui/Label";
+import { Modal } from "@shared/components/ui/Modal";
 
-import { createMilestoneSchema } from "@schemas/milestone";
+import { createMilestoneSchema } from "@external/dto/milestone/milestone.dto";
 
-import type { Milestone } from "../types";
-import type { CreateMilestoneInput } from "@schemas/milestone";
+import type { Milestone } from "../types/milestone";
+import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
 import type { z } from "zod";
 
 type MilestoneFormValues = z.input<typeof createMilestoneSchema>;

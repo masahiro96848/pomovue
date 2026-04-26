@@ -1,6 +1,6 @@
 import { PiClockBold, PiLightningBold, PiTimerBold, PiTrendUpBold } from "react-icons/pi";
 
-import type { WeeklySummary } from "../types";
+import type { WeeklySummary } from "../types/review";
 
 type SummaryCardsProps = {
   summary: WeeklySummary;

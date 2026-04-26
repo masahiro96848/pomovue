@@ -11,17 +11,17 @@ import {
 } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { Button } from "@components/ui/Button";
-import { Input } from "@components/ui/Input";
-import { Label } from "@components/ui/Label";
+import { Button } from "@shared/components/ui/Button";
+import { Input } from "@shared/components/ui/Input";
+import { Label } from "@shared/components/ui/Label";
+
+import { changePasswordSchema } from "@external/dto/settings/settings.dto";
 
 import { updatePassword } from "@features/settings/fetchers/updatePassword";
 
 import { getErrorMessage } from "@lib/api-client";
 
-import { changePasswordSchema } from "@schemas/settings";
-
-import type { ChangePasswordFormData } from "@schemas/settings";
+import type { ChangePasswordFormData } from "@external/dto/settings/settings.dto";
 
 function PasswordInput({
   id,

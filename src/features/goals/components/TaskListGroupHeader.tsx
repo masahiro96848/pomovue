@@ -2,9 +2,9 @@
 
 import { PiFlagDuotone, PiTrayDuotone } from "react-icons/pi";
 
-import { cn } from "@lib/utils";
+import { cn } from "@shared/lib/utils";
 
-import type { Milestone } from "../types";
+import type { Milestone } from "../types/milestone";
 
 type Props = {
   milestone: Milestone | null;

@@ -3,13 +3,13 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
+import { cn } from "@shared/lib/utils";
 
-import { cn } from "@lib/utils";
+import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
 
 import { TASK_STATUS } from "../constants";
 
-import type { DashboardTask } from "../types";
+import type { DashboardTask } from "../types/dashboard";
 
 type Props = {
   task: DashboardTask;

@@ -4,11 +4,11 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { PiPlusBold } from "react-icons/pi";
 
-import { cn } from "@lib/utils";
+import { cn } from "@shared/lib/utils";
 
 import { KanbanCard } from "./KanbanCard";
 
-import type { DashboardTask, KanbanColumnId } from "../types";
+import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
 
 type Props = {
   id: KanbanColumnId;

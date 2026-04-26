@@ -1,5 +1,6 @@
+import { logoutUser } from "@external/handler/auth/auth.server";
+
 import { handleApiError, successResponse } from "@lib/api-response";
-import { logoutUser } from "@lib/auth-server";
 
 export async function POST() {
   try {

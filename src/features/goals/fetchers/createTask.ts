@@ -2,7 +2,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { CreateTaskInput } from "@schemas/task";
+import type { CreateTaskInput } from "@external/dto/task/task.dto";
 
 export async function createTask(input: CreateTaskInput): Promise<void> {
   const response = await fetch(API_ROUTES.tasks.list, {

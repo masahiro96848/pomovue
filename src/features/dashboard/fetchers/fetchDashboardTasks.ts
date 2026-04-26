@@ -2,7 +2,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { DashboardTask } from "../types";
+import type { DashboardTask } from "../types/dashboard";
 
 export async function fetchDashboardTasks(
   weekStart: string,

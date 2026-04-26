@@ -1,6 +1,6 @@
 import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
 
-import type { DashboardTask } from "@features/dashboard/types";
+import type { DashboardTask } from "@features/dashboard/types/dashboard";
 
 export type TodayTask = {
   id: string;

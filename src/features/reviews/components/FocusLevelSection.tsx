@@ -1,8 +1,8 @@
-import { cn } from "@lib/utils";
+import { cn } from "@shared/lib/utils";
 
 import { SectionCard } from "./SectionCard";
 
-import type { FocusLevelStat } from "../types";
+import type { FocusLevelStat } from "../types/review";
 
 type FocusLevelSectionProps = {
   data: FocusLevelStat[];

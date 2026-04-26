@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 
 
 import { SectionCard } from "./SectionCard";
 
-import type { DayOfWeekStat, GoalStat } from "../types";
+import type { DayOfWeekStat, GoalStat } from "../types/review";
 
 type WeeklyStatsSectionProps = {
   byDayOfWeek: DayOfWeekStat[];

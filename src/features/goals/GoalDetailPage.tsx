@@ -33,9 +33,11 @@ import { updateMilestone } from "./fetchers/updateMilestone";
 import { updateTask } from "./fetchers/updateTask";
 
 import type { MilestoneFilter } from "./components/TaskListSection";
-import type { Goal, Milestone, Task } from "./types";
-import type { CreateMilestoneInput } from "@schemas/milestone";
-import type { CreateTaskInput } from "@schemas/task";
+import type { Goal } from "./types/goal";
+import type { Milestone } from "./types/milestone";
+import type { Task } from "./types/task";
+import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
+import type { CreateTaskInput } from "@external/dto/task/task.dto";
 
 type GoalDetailState =
   | { goal: null; isLoading: true }

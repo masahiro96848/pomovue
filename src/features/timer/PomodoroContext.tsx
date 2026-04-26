@@ -5,7 +5,7 @@ import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { loadPomodoroSettings } from "./constants/pomodoro-settings";
 import { createTimeEntry } from "./fetchers/createTimeEntry";
 
-import type { CreateTimeEntryInput } from "@schemas/time-entry";
+import type { CreateTimeEntryInput } from "@external/dto/time-entry/time-entry.dto";
 
 function getSettings() {
   const s = loadPomodoroSettings();

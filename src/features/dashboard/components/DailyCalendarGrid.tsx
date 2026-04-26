@@ -12,13 +12,13 @@ import {
   PiStarFill,
 } from "react-icons/pi";
 
-import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
+import { cn } from "@shared/lib/utils";
 
-import { cn } from "@lib/utils";
+import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
 
 import { DEFAULT_GOAL_COLOR, DROP_ID, TASK_STATUS, isSunday } from "../constants";
 
-import type { DashboardTask } from "../types";
+import type { DashboardTask } from "../types/dashboard";
 
 type FutureDay = {
   dateStr: string;

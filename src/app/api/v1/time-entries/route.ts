@@ -1,8 +1,8 @@
-import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { prisma } from "@lib/prisma";
-import { createClient } from "@lib/supabase/server";
+import { prisma } from "@external/client/db/prisma";
+import { createClient } from "@external/client/supabase/server";
+import { createTimeEntrySchema } from "@external/dto/time-entry/time-entry.dto";
 
-import { createTimeEntrySchema } from "@schemas/time-entry";
+import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 
 export async function GET(req: Request) {
   try {

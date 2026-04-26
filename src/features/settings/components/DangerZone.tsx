@@ -5,12 +5,11 @@ import { useState } from "react";
 import { PiSignOutDuotone, PiTrashDuotone, PiWarningDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { Button } from "@components/ui/Button";
-import { Modal } from "@components/ui/Modal";
+import { Button } from "@shared/components/ui/Button";
+import { Modal } from "@shared/components/ui/Modal";
+import { useAuth } from "@shared/hooks/useAuth";
 
 import { deleteAccount } from "@features/settings/fetchers/deleteAccount";
-
-import { useAuth } from "@hooks/useAuth";
 
 export function DangerZone() {
   const { signOut } = useAuth();

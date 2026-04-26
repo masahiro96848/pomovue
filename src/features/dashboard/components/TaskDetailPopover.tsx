@@ -16,13 +16,13 @@ import {
   PiXBold,
 } from "react-icons/pi";
 
-import { usePomodoro } from "@features/timer/hooks/usePomodoro";
+import { cn } from "@shared/lib/utils";
 
-import { cn } from "@lib/utils";
+import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
 import { TASK_STATUS } from "../constants";
 
-import type { DashboardTask } from "../types";
+import type { DashboardTask } from "../types/dashboard";
 
 type Props = {
   task: DashboardTask | null;

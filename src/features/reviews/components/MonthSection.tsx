@@ -1,6 +1,6 @@
 import { ReviewCard } from "./ReviewCard";
 
-import type { WeeklyReview } from "../types";
+import type { WeeklyReview } from "../types/review";
 
 type MonthSectionProps = {
   label: string;

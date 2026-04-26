@@ -2,7 +2,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { KanbanColumnId } from "../types";
+import type { KanbanColumnId } from "../types/dashboard";
 
 type MoveTaskPayload = {
   scheduledDate?: string | null;

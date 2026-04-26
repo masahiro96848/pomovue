@@ -15,14 +15,14 @@ import {
 } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { EmptyState } from "@components/shared/EmptyState";
-import { PageHeader } from "@components/shared/PageHeader";
-import { PageLoading } from "@components/shared/PageLoading";
-import { Button } from "@components/ui/Button";
-import { Select } from "@components/ui/Select";
+import { EmptyState } from "@shared/components/shared/EmptyState";
+import { PageHeader } from "@shared/components/shared/PageHeader";
+import { PageLoading } from "@shared/components/shared/PageLoading";
+import { Button } from "@shared/components/ui/Button";
+import { Select } from "@shared/components/ui/Select";
+import { cn } from "@shared/lib/utils";
 
 import { showErrorToast } from "@lib/api-client";
-import { cn } from "@lib/utils";
 
 import { GoalFormModal } from "./components/GoalFormModal";
 import { createGoal } from "./fetchers/createGoal";
@@ -30,8 +30,8 @@ import { deleteGoal } from "./fetchers/deleteGoal";
 import { fetchGoals } from "./fetchers/fetchGoals";
 import { updateGoal } from "./fetchers/updateGoal";
 
-import type { Goal } from "./types";
-import type { CreateGoalInput } from "@schemas/goal";
+import type { Goal } from "./types/goal";
+import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
 
 type GoalStatus = Goal["status"];
 type FilterStatus = GoalStatus | "all";

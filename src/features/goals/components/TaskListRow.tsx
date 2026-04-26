@@ -8,9 +8,9 @@ import {
   PiTrashDuotone,
 } from "react-icons/pi";
 
-import { cn } from "@lib/utils";
+import { cn } from "@shared/lib/utils";
 
-import type { Task } from "../types";
+import type { Task } from "../types/task";
 
 type Props = {
   task: Task;

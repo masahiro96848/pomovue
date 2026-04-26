@@ -1,8 +1,9 @@
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
+import { prisma } from "@external/client/db/prisma";
+import { createClient } from "@external/client/supabase/server";
+
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { prisma } from "@lib/prisma";
-import { createClient } from "@lib/supabase/server";
 
 export async function DELETE() {
   try {

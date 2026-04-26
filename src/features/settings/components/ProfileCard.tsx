@@ -2,7 +2,7 @@
 
 import { PiCalendarDotsDuotone, PiEnvelopeDuotone } from "react-icons/pi";
 
-import { useAuth } from "@hooks/useAuth";
+import { useAuth } from "@shared/hooks/useAuth";
 
 import { getUserDisplayName, getUserInitial } from "@lib/auth";
 

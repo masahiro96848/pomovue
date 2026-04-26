@@ -1,6 +1,7 @@
+import { prisma } from "@external/client/db/prisma";
+import { createClient } from "@external/client/supabase/server";
+
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { prisma } from "@lib/prisma";
-import { createClient } from "@lib/supabase/server";
 
 /** 今週の月曜日（月曜始まり）を取得 */
 function getMonday(date: Date): Date {

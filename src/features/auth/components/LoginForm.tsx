@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 
-import { BrandLogo } from "@components/shared/BrandLogo";
-import { BrandPanel } from "@components/shared/BrandPanel";
-import { Button } from "@components/ui/Button";
-import { Input } from "@components/ui/Input";
-import { Label } from "@components/ui/Label";
+import { BrandLogo } from "@shared/components/shared/BrandLogo";
+import { BrandPanel } from "@shared/components/shared/BrandPanel";
+import { Button } from "@shared/components/ui/Button";
+import { Input } from "@shared/components/ui/Input";
+import { Label } from "@shared/components/ui/Label";
 
-import { useLogin } from "@features/auth/hooks/useLogin";
+import { useLogin } from "@features/auth/hooks/mutation/useLogin";
 
 export const LoginForm = () => {
   const { form, onSubmit } = useLogin();

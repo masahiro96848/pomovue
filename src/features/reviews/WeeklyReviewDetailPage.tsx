@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { PiArrowLeftBold, PiArrowRightBold, PiKanbanDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { PageLoading } from "@components/shared/PageLoading";
+import { PageLoading } from "@shared/components/shared/PageLoading";
 
 import { FocusLevelSection } from "./components/FocusLevelSection";
 import { InterruptionStatsSection } from "./components/InterruptionStatsSection";
@@ -15,7 +15,7 @@ import { WeeklyStatsSection } from "./components/WeeklyStatsSection";
 import { fetchWeeklyReview } from "./fetchers/fetchWeeklyReview";
 import { fetchWeeklyReviewStats } from "./fetchers/fetchWeeklyReviewStats";
 
-import type { WeeklyReviewDetail, WeeklyReviewStats } from "./types";
+import type { WeeklyReviewDetail, WeeklyReviewStats } from "./types/review";
 
 type WeeklyReviewDetailPageProps = {
   id: string;

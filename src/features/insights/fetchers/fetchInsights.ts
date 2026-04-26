@@ -1,6 +1,6 @@
 import { API_ROUTES } from "@constants/api-routes";
 
-import type { InsightsData } from "../types";
+import type { InsightsData } from "../types/insights";
 
 export async function fetchInsights(): Promise<InsightsData> {
   const response = await fetch(API_ROUTES.insights.root);

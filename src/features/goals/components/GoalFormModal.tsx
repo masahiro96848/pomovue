@@ -4,18 +4,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@components/ui/Button";
-import { Input } from "@components/ui/Input";
-import { Label } from "@components/ui/Label";
-import { Modal } from "@components/ui/Modal";
-import { Select } from "@components/ui/Select";
+import { Button } from "@shared/components/ui/Button";
+import { Input } from "@shared/components/ui/Input";
+import { Label } from "@shared/components/ui/Label";
+import { Modal } from "@shared/components/ui/Modal";
+import { Select } from "@shared/components/ui/Select";
+import { cn } from "@shared/lib/utils";
 
-import { cn } from "@lib/utils";
+import { createGoalSchema, goalStatusSchema } from "@external/dto/goal/goal.dto";
 
-import { createGoalSchema, goalStatusSchema } from "@schemas/goal";
-
-import type { Goal } from "../types";
-import type { CreateGoalInput } from "@schemas/goal";
+import type { Goal } from "../types/goal";
+import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
 
 type GoalFormValues = {
   name: string;

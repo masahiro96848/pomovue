@@ -9,7 +9,7 @@ import {
   PiUserCircleDuotone,
 } from "react-icons/pi";
 
-import { PageHeader } from "@components/shared/PageHeader";
+import { PageHeader } from "@shared/components/shared/PageHeader";
 
 import { ChangePasswordForm } from "./components/ChangePasswordForm";
 import { DangerZone } from "./components/DangerZone";

@@ -6,20 +6,19 @@ import { useForm } from "react-hook-form";
 import { PiUserCircleDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { Button } from "@components/ui/Button";
-import { Input } from "@components/ui/Input";
-import { Label } from "@components/ui/Label";
+import { Button } from "@shared/components/ui/Button";
+import { Input } from "@shared/components/ui/Input";
+import { Label } from "@shared/components/ui/Label";
+import { useAuth } from "@shared/hooks/useAuth";
+
+import { updateProfileSchema } from "@external/dto/settings/settings.dto";
 
 import { updateProfile } from "@features/settings/fetchers/updateProfile";
-
-import { useAuth } from "@hooks/useAuth";
 
 import { showErrorToast } from "@lib/api-client";
 import { getUserDisplayName } from "@lib/auth";
 
-import { updateProfileSchema } from "@schemas/settings";
-
-import type { UpdateProfileFormData } from "@schemas/settings";
+import type { UpdateProfileFormData } from "@external/dto/settings/settings.dto";
 
 export function EditProfileForm() {
   const { user } = useAuth();

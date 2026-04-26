@@ -1,0 +1,1 @@
+export { GoalDetailContainer } from "./GoalDetailContainer";

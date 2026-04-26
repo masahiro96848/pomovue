@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { handleApiError, successResponse } from "@lib/api-response";
-import { loginUser } from "@lib/auth-server";
+import { loginSchema } from "@external/dto/auth/auth.dto";
+import { loginUser } from "@external/handler/auth/auth.server";
 
-import { loginSchema } from "@schemas/auth";
+import { handleApiError, successResponse } from "@lib/api-response";
 
 import type { NextRequest } from "next/server";
 

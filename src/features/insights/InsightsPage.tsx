@@ -11,14 +11,14 @@ import {
 } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { EmptyState } from "@components/shared/EmptyState";
-import { PageHeader } from "@components/shared/PageHeader";
-import { PageLoading } from "@components/shared/PageLoading";
+import { EmptyState } from "@shared/components/shared/EmptyState";
+import { PageHeader } from "@shared/components/shared/PageHeader";
+import { PageLoading } from "@shared/components/shared/PageLoading";
 
 import { ActivityCalendar } from "./components/ActivityCalendar";
 import { fetchInsights } from "./fetchers/fetchInsights";
 
-import type { InsightsData } from "./types";
+import type { InsightsData } from "./types/insights";
 
 function formatMinutes(minutes: number): string {
   const h = Math.floor(minutes / 60);

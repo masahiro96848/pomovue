@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { PiNotebookDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { EmptyState } from "@components/shared/EmptyState";
-import { PageHeader } from "@components/shared/PageHeader";
-import { PageLoading } from "@components/shared/PageLoading";
+import { EmptyState } from "@shared/components/shared/EmptyState";
+import { PageHeader } from "@shared/components/shared/PageHeader";
+import { PageLoading } from "@shared/components/shared/PageLoading";
 
 import { MonthSection } from "./components/MonthSection";
 import { fetchWeeklyReviews } from "./fetchers/fetchWeeklyReviews";
 
-import type { WeeklyReview } from "./types";
+import type { WeeklyReview } from "./types/review";
 
 type ReviewsState = {
   data: WeeklyReview[];

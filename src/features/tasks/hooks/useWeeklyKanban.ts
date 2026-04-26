@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { DAY_LABELS_JA } from "@features/dashboard/constants";
 
-import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types";
+import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
 
 export type WeeklyColumn = {
   id: KanbanColumnId;

@@ -2,7 +2,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { Task } from "../types";
+import type { Task } from "../types/task";
 
 export async function fetchTasks(goalId: string): Promise<Task[]> {
   const response = await fetch(`${API_ROUTES.tasks.list}?goalId=${goalId}`);

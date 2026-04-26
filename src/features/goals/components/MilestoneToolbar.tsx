@@ -2,11 +2,11 @@
 
 import { PiPlusBold } from "react-icons/pi";
 
-import { Button } from "@components/ui/Button";
-import { Label } from "@components/ui/Label";
+import { Button } from "@shared/components/ui/Button";
+import { Label } from "@shared/components/ui/Label";
 
 import type { MilestoneFilter } from "./TaskListSection";
-import type { Milestone } from "../types";
+import type { Milestone } from "../types/milestone";
 
 type Props = {
   milestones: Milestone[];

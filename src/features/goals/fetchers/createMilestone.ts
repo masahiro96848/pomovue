@@ -2,7 +2,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { CreateMilestoneInput } from "@schemas/milestone";
+import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
 
 export async function createMilestone(goalId: string, input: CreateMilestoneInput): Promise<void> {
   const response = await fetch(API_ROUTES.milestones.list, {

@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { PiPauseBold, PiPlayBold, PiSkipForwardBold, PiStopBold } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { Button } from "@components/ui/Button";
-
-import { cn } from "@lib/utils";
+import { Button } from "@shared/components/ui/Button";
+import { cn } from "@shared/lib/utils";
 
 import { BREAK_TIPS, LONG_BREAK_TIPS } from "../constants/break-tips";
 import { usePomodoro } from "../hooks/usePomodoro";

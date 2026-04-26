@@ -1,8 +1,8 @@
-import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { prisma } from "@lib/prisma";
-import { createClient } from "@lib/supabase/server";
+import { prisma } from "@external/client/db/prisma";
+import { createClient } from "@external/client/supabase/server";
+import { updateTaskSchema } from "@external/dto/task/task.dto";
 
-import { updateTaskSchema } from "@schemas/task";
+import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 
 type RouteParams = { params: Promise<{ id: string }> };
 

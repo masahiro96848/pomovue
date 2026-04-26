@@ -2,7 +2,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { CreateTimeEntryInput } from "@schemas/time-entry";
+import type { CreateTimeEntryInput } from "@external/dto/time-entry/time-entry.dto";
 
 export async function createTimeEntry(input: CreateTimeEntryInput): Promise<void> {
   const response = await fetch(API_ROUTES.timeEntries.list, {

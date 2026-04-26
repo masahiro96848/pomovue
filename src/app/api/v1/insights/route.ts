@@ -1,6 +1,7 @@
+import { prisma } from "@external/client/db/prisma";
+import { createClient } from "@external/client/supabase/server";
+
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { prisma } from "@lib/prisma";
-import { createClient } from "@lib/supabase/server";
 
 function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

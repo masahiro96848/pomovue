@@ -4,9 +4,8 @@ import { useState } from "react";
 import { PiBellDuotone } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { Button } from "@components/ui/Button";
-
-import { cn } from "@lib/utils";
+import { Button } from "@shared/components/ui/Button";
+import { cn } from "@shared/lib/utils";
 
 type ToggleItem = {
   id: string;

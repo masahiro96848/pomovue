@@ -1,7 +1,7 @@
-import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { createClient } from "@lib/supabase/server";
+import { createClient } from "@external/client/supabase/server";
+import { changePasswordApiSchema } from "@external/dto/settings/settings.dto";
 
-import { changePasswordApiSchema } from "@schemas/settings";
+import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 
 export async function PATCH(req: Request) {
   try {

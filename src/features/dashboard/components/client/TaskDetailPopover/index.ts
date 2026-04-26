@@ -1,0 +1,1 @@
+export { TaskDetailPopover } from "../../TaskDetailPopover";

@@ -1,8 +1,8 @@
-import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { prisma } from "@lib/prisma";
-import { createClient } from "@lib/supabase/server";
+import { prisma } from "@external/client/db/prisma";
+import { createClient } from "@external/client/supabase/server";
+import { updateProfileSchema } from "@external/dto/settings/settings.dto";
 
-import { updateProfileSchema } from "@schemas/settings";
+import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 
 export async function GET() {
   try {

@@ -20,9 +20,9 @@ import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 import { WeeklyKanbanBoard } from "./WeeklyKanbanBoard";
 import { useWeeklyKanban } from "../hooks/useWeeklyKanban";
 
-import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types";
-import type { Goal } from "@features/goals/types";
-import type { CreateTaskInput } from "@schemas/task";
+import type { CreateTaskInput } from "@external/dto/task/task.dto";
+import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
+import type { Goal } from "@features/goals/types/goal";
 
 export function WeeklyPlanningContent() {
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
