@@ -34,5 +34,8 @@ export const API_ROUTES = {
     detail: (id: string) => `${API_V1}/weekly-reviews/${id}`,
     stats: (id: string) => `${API_V1}/weekly-reviews/${id}/stats`,
   },
-  insights: `${API_V1}/insights`,
+  insights: {
+    root: `${API_V1}/insights`,
+    streak: `${API_V1}/insights/streak`,
+  },
 } as const;
