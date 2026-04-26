@@ -10,7 +10,7 @@ import {
 
 import { cn } from "@shared/lib/utils";
 
-import type { Task } from "../../../types/task";
+import type { Task } from "../../types/task";
 
 type Props = {
   task: Task;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   PiArrowLeft,
   PiCalendarDotsDuotone,
@@ -14,35 +14,30 @@ import { toast } from "sonner";
 
 import { getWeekDateStrings } from "@features/dashboard/hooks/useKanbanColumns";
 
-import { getErrorMessage, showErrorToast } from "@lib/api-client";
+import { showErrorToast } from "@lib/api-client";
 
-import { createMilestone } from "../../../../fetchers/createMilestone";
-import { createTask } from "../../../../fetchers/createTask";
-import { deleteGoal } from "../../../../fetchers/deleteGoal";
-import { deleteTask } from "../../../../fetchers/deleteTask";
-import { fetchGoal } from "../../../../fetchers/fetchGoal";
-import { fetchMilestones } from "../../../../fetchers/fetchMilestones";
-import { fetchTasks } from "../../../../fetchers/fetchTasks";
-import { updateGoal } from "../../../../fetchers/updateGoal";
-import { updateMilestone } from "../../../../fetchers/updateMilestone";
-import { updateTask } from "../../../../fetchers/updateTask";
-import { GoalFormModal } from "../GoalFormModal";
-import { MilestoneFormModal } from "../MilestoneFormModal";
-import { MilestoneToolbar } from "../MilestoneToolbar";
-import { TaskFormModal } from "../TaskFormModal";
-import { TaskListSection } from "../TaskListSection";
+import { useCreateMilestone } from "../../hooks/mutation/useCreateMilestone";
+import { useCreateTask } from "../../hooks/mutation/useCreateTask";
+import { useDeleteGoal } from "../../hooks/mutation/useDeleteGoal";
+import { useDeleteTask } from "../../hooks/mutation/useDeleteTask";
+import { useUpdateGoal } from "../../hooks/mutation/useUpdateGoal";
+import { useUpdateMilestone } from "../../hooks/mutation/useUpdateMilestone";
+import { useUpdateTask } from "../../hooks/mutation/useUpdateTask";
+import { useGetGoal } from "../../hooks/query/useGetGoal";
+import { useGetMilestones } from "../../hooks/query/useGetMilestones";
+import { useGetTasks } from "../../hooks/query/useGetTasks";
+import { GoalFormModal } from "../ui/GoalFormModal";
+import { MilestoneFormModal } from "../ui/MilestoneFormModal";
+import { MilestoneToolbar } from "../ui/MilestoneToolbar";
+import { TaskFormModal } from "../ui/TaskFormModal";
+import { TaskListSection } from "../ui/TaskListSection";
 
-import type { Goal } from "../../../../types/goal";
-import type { Milestone } from "../../../../types/milestone";
-import type { Task } from "../../../../types/task";
-import type { MilestoneFilter } from "../TaskListSection";
+import type { Goal } from "../../types/goal";
+import type { Milestone } from "../../types/milestone";
+import type { Task } from "../../types/task";
+import type { MilestoneFilter } from "../ui/TaskListSection";
 import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
-
-type GoalDetailState =
-  | { goal: null; isLoading: true }
-  | { goal: Goal; isLoading: false }
-  | { goal: null; isLoading: false; error: string };
 
 type Props = {
   goalId: string;
@@ -64,11 +59,25 @@ function formatDate(dateStr: string) {
 export function GoalDetailPresenter({ goalId }: Props) {
   const router = useRouter();
 
-  // --- データ ---
-  const [state, setState] = useState<GoalDetailState>({ goal: null, isLoading: true });
-  const [milestones, setMilestones] = useState<Milestone[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [version, setVersion] = useState(0);
+  // --- データ取得（hooks） ---
+  const { data: goal, isLoading: goalLoading, refetch: refetchGoal } = useGetGoal(goalId);
+  const {
+    data: milestones,
+    isLoading: milestonesLoading,
+    refetch: refetchMilestones,
+  } = useGetMilestones(goalId);
+  const { data: tasks, isLoading: tasksLoading, refetch: refetchTasks } = useGetTasks(goalId);
+
+  const isLoading = goalLoading || milestonesLoading || tasksLoading;
+
+  // --- ミューテーション（hooks） ---
+  const { execute: execCreateMilestone } = useCreateMilestone();
+  const { execute: execCreateTask } = useCreateTask();
+  const { execute: execDeleteGoal } = useDeleteGoal();
+  const { execute: execDeleteTask } = useDeleteTask();
+  const { execute: execUpdateGoal } = useUpdateGoal();
+  const { execute: execUpdateMilestone } = useUpdateMilestone();
+  const { execute: execUpdateTask } = useUpdateTask();
 
   // --- モーダル状態 ---
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
@@ -80,41 +89,18 @@ export function GoalDetailPresenter({ goalId }: Props) {
   // --- フィルター ---
   const [milestoneFilter, setMilestoneFilter] = useState<MilestoneFilter>(null);
 
-  // --- データ取得 ---
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchGoal(goalId), fetchMilestones(goalId), fetchTasks(goalId)])
-      .then(([goal, ms, ts]) => {
-        if (!cancelled) {
-          setState({ goal, isLoading: false });
-          setMilestones(ms);
-          setTasks(ts);
-        }
-      })
-      .catch((e: unknown) => {
-        if (!cancelled) {
-          setState({
-            goal: null,
-            isLoading: false,
-            error: getErrorMessage(e, "データの取得に失敗しました"),
-          });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [goalId, version]);
-
   const reload = () => {
-    setVersion((v) => v + 1);
+    refetchGoal();
+    refetchMilestones();
+    refetchTasks();
   };
 
   // --- ゴール操作 ---
   const handleDeleteGoal = async () => {
-    if (!state.goal || state.isLoading) return;
-    if (!window.confirm(`「${state.goal.name}」を削除しますか？`)) return;
+    if (!goal || isLoading) return;
+    if (!window.confirm(`「${goal.name}」を削除しますか？`)) return;
     try {
-      await deleteGoal(state.goal.id);
+      await execDeleteGoal(goal.id);
       toast.success("ゴールを削除しました");
       router.push("/goals");
     } catch (e: unknown) {
@@ -123,9 +109,9 @@ export function GoalDetailPresenter({ goalId }: Props) {
   };
 
   const handleUpdateGoal = async (data: Record<string, unknown>) => {
-    if (!state.goal) return;
+    if (!goal) return;
     try {
-      await updateGoal(state.goal.id, data);
+      await execUpdateGoal(goal.id, data);
       toast.success("ゴールを更新しました");
       setIsGoalModalOpen(false);
       reload();
@@ -137,7 +123,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
   // --- マイルストーン操作 ---
   const handleCreateMilestone = async (data: CreateMilestoneInput) => {
     try {
-      await createMilestone(goalId, data);
+      await execCreateMilestone(goalId, data);
       toast.success("マイルストーンを作成しました");
       setIsMilestoneModalOpen(false);
       reload();
@@ -149,7 +135,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
   const handleUpdateMilestone = async (data: CreateMilestoneInput) => {
     if (!editingMilestone) return;
     try {
-      await updateMilestone(editingMilestone.id, data);
+      await execUpdateMilestone(editingMilestone.id, data);
       toast.success("マイルストーンを更新しました");
       setEditingMilestone(null);
       reload();
@@ -161,7 +147,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
   // --- タスク操作 ---
   const handleCreateTask = async (data: CreateTaskInput) => {
     try {
-      await createTask(data);
+      await execCreateTask(data);
       toast.success("タスクを追加しました");
       setIsTaskModalOpen(false);
       reload();
@@ -179,7 +165,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
       );
       const input: Record<string, unknown> = { ...data };
       if (statusEl) input.status = statusEl.value;
-      await updateTask(editingTask.id, input);
+      await execUpdateTask(editingTask.id, input);
       toast.success("タスクを更新しました");
       setEditingTask(null);
       reload();
@@ -191,7 +177,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
   const handleDeleteTask = async (task: Task) => {
     if (!window.confirm(`「${task.title}」を削除しますか？`)) return;
     try {
-      await deleteTask(task.id);
+      await execDeleteTask(task.id);
       toast.success("タスクを削除しました");
       reload();
     } catch (e: unknown) {
@@ -219,7 +205,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
 
   const handleAddToWeek = async (task: Task) => {
     try {
-      await updateTask(task.id, { scheduledDate: mondayStr });
+      await execUpdateTask(task.id, { scheduledDate: mondayStr });
       toast.success("今週のタスクに追加しました");
       reload();
     } catch (e: unknown) {
@@ -233,7 +219,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
   const pct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
 
   // --- ローディング・エラー ---
-  if (state.isLoading) {
+  if (isLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 sm:py-6">
         <div className="text-muted-foreground py-12 text-center text-sm">読み込み中...</div>
@@ -241,8 +227,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
     );
   }
 
-  if (!state.goal) {
-    const errorMessage = "error" in state ? state.error : "ゴールが見つかりません";
+  if (!goal) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 sm:py-6">
         <Link
@@ -252,12 +237,13 @@ export function GoalDetailPresenter({ goalId }: Props) {
           <PiArrowLeft className="size-4" />
           ゴール一覧
         </Link>
-        <div className="text-muted-foreground py-12 text-center text-sm">{errorMessage}</div>
+        <div className="text-muted-foreground py-12 text-center text-sm">
+          ゴールが見つかりません
+        </div>
       </div>
     );
   }
 
-  const { goal } = state;
   const color = goal.color ?? DEFAULT_GOAL_COLOR;
   const statusCfg = STATUS_CONFIG[goal.status];
   const startDate = goal.startDate ? formatDate(goal.startDate) : null;

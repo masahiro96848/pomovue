@@ -1,4 +1,4 @@
-import { GoalDetailContainer } from "../client/GoalDetail";
+import { GoalDetailContainer } from "../client/GoalDetailContainer";
 
 type Props = {
   goalId: string;

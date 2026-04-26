@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { Task } from "../../../types/task";
+import type { Task } from "../../types/task";
 
 export function useGetTasks(goalId: string) {
   const [data, setData] = useState<Task[]>([]);

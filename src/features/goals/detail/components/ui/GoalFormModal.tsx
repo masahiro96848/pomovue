@@ -13,7 +13,7 @@ import { cn } from "@shared/lib/utils";
 
 import { createGoalSchema, goalStatusSchema } from "@external/dto/goal/goal.dto";
 
-import type { Goal } from "../../../types/goal";
+import type { Goal } from "../../types/goal";
 import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
 
 type GoalFormValues = {

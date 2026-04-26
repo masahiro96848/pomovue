@@ -20,9 +20,9 @@ import { Button } from "@shared/components/ui/Button";
 import { Select } from "@shared/components/ui/Select";
 import { cn } from "@shared/lib/utils";
 
-import { GoalFormModal } from "../../../../detail/components/client/GoalFormModal";
+import { GoalFormModal } from "../../../detail/components/ui/GoalFormModal";
 
-import type { Goal } from "../../../../types/goal";
+import type { Goal } from "../../types/goal";
 
 type GoalStatus = Goal["status"];
 type FilterStatus = GoalStatus | "all";

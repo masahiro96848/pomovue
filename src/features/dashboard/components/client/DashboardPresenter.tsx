@@ -10,7 +10,7 @@ import { StreakBadge } from "@features/insights/components/StreakBadge";
 import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
-import type { Goal } from "@features/goals/types/goal";
+import type { Goal } from "@features/goals/list/types/goal";
 
 type Props = {
   loading: boolean;

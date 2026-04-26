@@ -15,8 +15,8 @@ import {
   taskStatusSchema,
 } from "@external/dto/task/task.dto";
 
-import type { Milestone } from "../../../types/milestone";
-import type { Task } from "../../../types/task";
+import type { Milestone } from "../../types/milestone";
+import type { Task } from "../../types/task";
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { z } from "zod";
 

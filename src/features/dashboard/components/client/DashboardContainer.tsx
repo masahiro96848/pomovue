@@ -7,17 +7,17 @@ import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashb
 import { moveTask } from "@features/dashboard/hooks/mutation/useMoveTask";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
 import { useWeeklyKanban } from "@features/dashboard/hooks/useWeeklyKanban";
-import { createTask } from "@features/goals/fetchers/createTask";
-import { deleteTask } from "@features/goals/fetchers/deleteTask";
-import { fetchGoals } from "@features/goals/fetchers/fetchGoals";
-import { updateTask } from "@features/goals/fetchers/updateTask";
+import { createTask } from "@features/goals/detail/hooks/mutation/useCreateTask";
+import { deleteTask } from "@features/goals/detail/hooks/mutation/useDeleteTask";
+import { updateTask } from "@features/goals/detail/hooks/mutation/useUpdateTask";
+import { fetchGoals } from "@features/goals/list/hooks/query/useGetGoals";
 import { usePomodoro } from "@features/timer/hooks/usePomodoro";
 
 import { DashboardPresenter } from "./DashboardPresenter";
 
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
-import type { Goal } from "@features/goals/types/goal";
+import type { Goal } from "@features/goals/list/types/goal";
 
 export function DashboardContainer() {
   const [tasks, setTasks] = useState<DashboardTask[]>([]);

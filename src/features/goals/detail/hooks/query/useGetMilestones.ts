@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-import type { Milestone } from "../../../types/milestone";
+import type { Milestone } from "../../types/milestone";
 
 export function useGetMilestones(goalId: string) {
   const [data, setData] = useState<Milestone[]>([]);

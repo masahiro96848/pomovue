@@ -13,7 +13,7 @@ import { createTaskSchema, taskPrioritySchema } from "@external/dto/task/task.dt
 
 import type { DashboardTask } from "../../types/dashboard";
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
-import type { Goal } from "@features/goals/types/goal";
+import type { Goal } from "@features/goals/list/types/goal";
 import type { z } from "zod";
 
 type FormValues = z.input<typeof createTaskSchema>;

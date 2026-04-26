@@ -1,4 +1,4 @@
-import type { Task } from "@features/goals/types/task";
+import type { Task } from "@features/goals/detail/types/task";
 
 export type DashboardViewMode = "board" | "calendar";
 

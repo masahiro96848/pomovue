@@ -1,4 +1,4 @@
-import { GoalsListContainer } from "../client/GoalsList";
+import { GoalsListContainer } from "../client/GoalsListContainer";
 
 export function GoalsPageTemplate() {
   return <GoalsListContainer />;
