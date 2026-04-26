@@ -27,6 +27,13 @@ const FIELDS: { key: keyof Settings; label: string; min: number; max: number; un
     max: 10,
     unit: "回",
   },
+  {
+    key: "weeklyGoalPomodoros",
+    label: "週間目標ポモドーロ数",
+    min: 1,
+    max: 100,
+    unit: "回",
+  },
 ];
 
 export function PomodoroSettings() {

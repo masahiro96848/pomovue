@@ -15,6 +15,8 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const taskId = searchParams.get("taskId");
     const date = searchParams.get("date");
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
     const completed = searchParams.get("completed");
     const sessionType = searchParams.get("sessionType");
 
@@ -26,6 +28,11 @@ export async function GET(req: Request) {
       const dayStart = new Date(`${date}T00:00:00`);
       const dayEnd = new Date(`${date}T23:59:59.999`);
       where.startedAt = { gte: dayStart, lte: dayEnd };
+    } else if (startDate && endDate) {
+      where.startedAt = {
+        gte: new Date(`${startDate}T00:00:00`),
+        lte: new Date(`${endDate}T23:59:59.999`),
+      };
     }
 
     const entries = await prisma.timeEntry.findMany({
