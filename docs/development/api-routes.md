@@ -165,7 +165,8 @@ src/app/api/v1/
 
 GET クエリパラメータ（すべて任意）:
 - `taskId`: タスクIDで絞り込み
-- `date`: 日付（`YYYY-MM-DD`）で `startedAt` を絞り込み
+- `date`: 日付（`YYYY-MM-DD`）で `startedAt` を絞り込み（単日）
+- `startDate` / `endDate`: 日付範囲（`YYYY-MM-DD`）で `startedAt` を絞り込み（`date` と排他）
 - `completed`: `true` / `false` で完了フラグ絞り込み
 - `sessionType`: `pomodoro` / `manual` でセッション種別絞り込み
 

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { DashboardTaskFormModal } from "@features/dashboard/components/DashboardTaskFormModal";
 import { TaskDetailPopover } from "@features/dashboard/components/TaskDetailPopover";
 import { TodayPomodoroProgress } from "@features/dashboard/components/TodayPomodoroProgress";
+import { WeeklyGoalProgress } from "@features/dashboard/components/WeeklyGoalProgress";
 import { fetchDashboardTasks } from "@features/dashboard/fetchers/fetchDashboardTasks";
 import { moveTask } from "@features/dashboard/fetchers/moveTask";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
@@ -35,6 +36,11 @@ export function WeeklyPlanningContent() {
 
   const columns = useWeeklyKanban(tasks);
   const todayStr = useMemo(() => toLocalDateString(new Date()), []);
+  const { weekStart, weekEnd } = useMemo(() => {
+    const today = new Date();
+    const dateStrings = getWeekDateStrings(today);
+    return { weekStart: dateStrings["mon"]!, weekEnd: dateStrings["sun"]! };
+  }, []);
   const { onSessionComplete } = usePomodoro();
 
   // Build a map of columnId → dateStr from columns
@@ -241,8 +247,9 @@ export function WeeklyPlanningContent() {
             タスクをドラッグして日付に割り当てましょう
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <StreakBadge />
+          <WeeklyGoalProgress weekStart={weekStart} weekEnd={weekEnd} />
           <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
         </div>
       </div>

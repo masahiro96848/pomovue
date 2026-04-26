@@ -5,6 +5,7 @@ export type PomodoroSettings = {
   shortBreakMinutes: number;
   longBreakMinutes: number;
   sessionsBeforeLongBreak: number;
+  weeklyGoalPomodoros: number;
 };
 
 export const DEFAULT_SETTINGS: PomodoroSettings = {
@@ -12,6 +13,7 @@ export const DEFAULT_SETTINGS: PomodoroSettings = {
   shortBreakMinutes: 5,
   longBreakMinutes: 15,
   sessionsBeforeLongBreak: 4,
+  weeklyGoalPomodoros: 20,
 };
 
 export function loadPomodoroSettings(): PomodoroSettings {

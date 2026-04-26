@@ -176,10 +176,16 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 - カード移動時に `scheduledDate` / `addedToTodayAt` / `status` を楽観的更新
 - ゴール未紐付けタスクの作成が可能（`goalId` は任意）
 - タスクカードにゴール色ラベルと優先度バッジを表示
-- ダッシュボードヘッダーに今日のポモドーロ進捗を常時表示（例: `🍅 8/14 | 3h 20m`）
-  - 分子: 今日完了した TimeEntry（`completed: true`, `sessionType: pomodoro`）の件数
-  - 分母: 今日カラムのタスクの `estimatedPomodoros` 合計
-  - プログレスバーで視覚的に進捗表現（80%以上で緑色）
+- ダッシュボードヘッダーに連続ストリーク・週間目標・今日の進捗を常時表示
+  - **StreakBadge**: 連続日数（`🔥 N日連続`）、0日の場合は非表示
+  - **WeeklyGoalProgress**: 今週の累計ポモドーロ数と週間目標（設定で変更可能、デフォルト20回）
+    - 分子: 今週（月〜日）の完了 TimeEntry 件数
+    - 分母: `weeklyGoalPomodoros`（localStorage 設定値）
+    - 目標達成時にトースト通知
+  - **TodayPomodoroProgress**: 今日のポモドーロ進捗（例: `🍅 8/14 | 3h 20m`）
+    - 分子: 今日完了した TimeEntry（`completed: true`, `sessionType: pomodoro`）の件数
+    - 分母: 今日カラムのタスクの `estimatedPomodoros` 合計
+    - プログレスバーで視覚的に進捗表現（80%以上で緑色）
   - ポモドーロ完了時に自動リフレッシュ
 - タスクカードクリックでタスク詳細ドロワーを表示（モバイル: ボトムシート / PC: 右サイドドロワー）
 - タスク詳細からポモドーロ開始・完了切替・編集・削除が可能
