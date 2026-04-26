@@ -5,7 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { cn } from "@shared/lib/utils";
 
-import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
+import { PomodoroStartButton } from "@features/pomodoroTimer/components/PomodoroStartButton";
 
 import { TASK_STATUS } from "../../constants";
 

@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
-import { loadPomodoroSettings } from "@features/timer/constants/pomodoro-settings";
-import { usePomodoro } from "@features/timer/hooks/usePomodoro";
+import { loadPomodoroSettings } from "@features/pomodoroTimer/constants/pomodoro-settings";
+import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
 
 import { useGetWeeklyPomodoroStats } from "../../hooks/query/useGetWeeklyPomodoroStats";
 

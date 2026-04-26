@@ -14,7 +14,7 @@ import {
 
 import { cn } from "@shared/lib/utils";
 
-import { PomodoroStartButton } from "@features/timer/components/PomodoroStartButton";
+import { PomodoroStartButton } from "@features/pomodoroTimer/components/PomodoroStartButton";
 
 import { DEFAULT_GOAL_COLOR, DROP_ID, TASK_STATUS, isSunday } from "../../constants";
 

@@ -6,9 +6,9 @@ import { PiListBold } from "react-icons/pi";
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
 // eslint-disable-next-line boundaries/dependencies -- タイマーはレイアウトに常駐するため例外的に許可
-import { PomodoroTimer } from "@features/timer/components/PomodoroTimer";
+import { PomodoroTimer } from "@features/pomodoroTimer/components/PomodoroTimer";
 // eslint-disable-next-line boundaries/dependencies -- タイマーはレイアウトに常駐するため例外的に許可
-import { usePomodoroKeyboard } from "@features/timer/hooks/usePomodoroKeyboard";
+import { usePomodoroKeyboard } from "@features/pomodoroTimer/hooks/usePomodoroKeyboard";
 
 import { Sidebar } from "./Sidebar";
 

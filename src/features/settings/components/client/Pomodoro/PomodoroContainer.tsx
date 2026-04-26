@@ -7,11 +7,11 @@ import {
   DEFAULT_SETTINGS,
   loadPomodoroSettings,
   savePomodoroSettings,
-} from "@features/timer/constants/pomodoro-settings";
+} from "@features/pomodoroTimer/constants/pomodoro-settings";
 
 import { PomodoroPresenter } from "./PomodoroPresenter";
 
-import type { PomodoroSettings } from "@features/timer/constants/pomodoro-settings";
+import type { PomodoroSettings } from "@features/pomodoroTimer/constants/pomodoro-settings";
 
 export function PomodoroContainer() {
   const [settings, setSettings] = useState<PomodoroSettings>(loadPomodoroSettings);

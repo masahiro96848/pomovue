@@ -18,7 +18,7 @@ import {
 
 import { cn } from "@shared/lib/utils";
 
-import { usePomodoro } from "@features/timer/hooks/usePomodoro";
+import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
 
 import { TASK_STATUS } from "../../constants";
 

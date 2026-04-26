@@ -6,7 +6,7 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 
-import type { PomodoroSettings } from "@features/timer/constants/pomodoro-settings";
+import type { PomodoroSettings } from "@features/pomodoroTimer/constants/pomodoro-settings";
 
 const FIELDS: {
   key: keyof PomodoroSettings;
