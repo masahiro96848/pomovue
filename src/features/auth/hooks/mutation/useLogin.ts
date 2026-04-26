@@ -13,7 +13,10 @@ export function useLogin() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     });
-    if (!response.ok) await throwApiError(response, "ログインに失敗しました");
+    if (!response.ok)
+      await throwApiError(response, "ログインに失敗しました", {
+        skipAuthRedirect: true,
+      });
   }, []);
 
   return { execute };

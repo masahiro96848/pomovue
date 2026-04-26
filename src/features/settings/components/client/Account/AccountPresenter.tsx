@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@shared/components/ui/Button";
 import { Modal } from "@shared/components/ui/Modal";
 
+import { showErrorToast } from "@lib/api-client";
+
 type Props = {
   onLogout: () => Promise<void>;
   onDeleteAccount: () => Promise<void>;
@@ -21,8 +23,8 @@ export function AccountPresenter({ onLogout, onDeleteAccount }: Props) {
     try {
       await onDeleteAccount();
       toast.success("アカウントを削除しました");
-    } catch {
-      toast.error("アカウントの削除に失敗しました");
+    } catch (e: unknown) {
+      showErrorToast(e, "アカウントの削除に失敗しました");
       setIsDeleting(false);
       setShowModal(false);
     }
