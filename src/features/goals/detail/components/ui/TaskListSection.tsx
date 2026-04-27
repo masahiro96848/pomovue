@@ -34,7 +34,7 @@ export function TaskListSection({
   onCreateTask,
   onTaskClick,
 }: Props) {
-  const [completionTab, setCompletionTab] = useState<CompletionTab>("active");
+  const [completionTab, setCompletionTab] = useState<CompletionTab>("todo");
 
   // milestoneFilter: null = マイルストーンなし, string = 指定マイルストーン
   const scopeFiltered =
@@ -71,9 +71,22 @@ export function TaskListSection({
     );
   }
 
-  const activeTasks = scopeFiltered.filter((t) => t.status !== "done");
+  const todoTasks = scopeFiltered.filter((t) => t.status === "todo");
+  const inProgressTasks = scopeFiltered.filter((t) => t.status === "in_progress");
   const doneTasks = scopeFiltered.filter((t) => t.status === "done");
-  const shownTasks = completionTab === "active" ? activeTasks : doneTasks;
+
+  const shownTasks =
+    completionTab === "todo"
+      ? todoTasks
+      : completionTab === "in_progress"
+        ? inProgressTasks
+        : doneTasks;
+
+  const emptyMessages: Record<CompletionTab, string> = {
+    todo: "未完了のタスクはありません",
+    in_progress: "進行中のタスクはありません",
+    done: "完了したタスクはありません",
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -82,7 +95,8 @@ export function TaskListSection({
       <TaskListCompletionTabs
         value={completionTab}
         onChange={setCompletionTab}
-        activeCount={activeTasks.length}
+        todoCount={todoTasks.length}
+        inProgressCount={inProgressTasks.length}
         doneCount={doneTasks.length}
       />
 
@@ -101,7 +115,7 @@ export function TaskListSection({
         </div>
       ) : (
         <p className="text-muted-foreground/60 bg-muted/20 rounded-xl px-4 py-6 text-center text-xs">
-          {completionTab === "active" ? "未完了のタスクはありません" : "完了したタスクはありません"}
+          {emptyMessages[completionTab]}
         </p>
       )}
     </div>

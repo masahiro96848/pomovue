@@ -13,19 +13,19 @@ import {
   createTaskSchema,
   taskPrioritySchema,
   taskStatusSchema,
+  updateTaskSchema,
 } from "@external/dto/task/task.dto";
 
-import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { z } from "zod";
 import type { Milestone } from "../../types/milestone";
 import type { Task } from "../../types/task";
 
-type TaskFormValues = z.input<typeof createTaskSchema>;
+type TaskFormValues = z.input<typeof updateTaskSchema>;
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateTaskInput) => Promise<void>;
+  onSubmit: (data: Record<string, unknown>) => Promise<void>;
   goalId: string;
   milestones: Milestone[];
   task?: Task | null;
@@ -63,8 +63,8 @@ export function TaskFormModal({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<TaskFormValues, unknown, CreateTaskInput>({
-    resolver: zodResolver(createTaskSchema),
+  } = useForm<TaskFormValues, unknown, Record<string, unknown>>({
+    resolver: zodResolver(isEdit ? updateTaskSchema : createTaskSchema),
   });
 
   useEffect(() => {
@@ -77,7 +77,8 @@ export function TaskFormModal({
               description: task.description ?? "",
               milestoneId: task.milestoneId ?? "",
               priority: task.priority ?? "",
-              deadline: task.deadline ?? "",
+              deadline: task.deadline?.slice(0, 10) ?? "",
+              status: task.status,
             }
           : {
               goalId,
@@ -93,19 +94,8 @@ export function TaskFormModal({
       open={open}
       onClose={onClose}
       title={isEdit ? "タスクを編集" : "タスクを追加"}
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
-            キャンセル
-          </Button>
-          <Button type="submit" form="task-form" disabled={isSubmitting}>
-            {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
-          </Button>
-        </>
-      }
     >
       <form
-        id="task-form"
         onSubmit={handleSubmit((data) => onSubmit(data))}
         className="flex flex-col gap-5"
       >
@@ -137,8 +127,7 @@ export function TaskFormModal({
                     type="radio"
                     value={opt.value}
                     className="peer hidden"
-                    defaultChecked={task?.status === opt.value}
-                    name="task-status-radio"
+                    {...register("status")}
                   />
                   <span className="peer-checked:bg-background peer-checked:text-foreground text-muted-foreground w-full rounded-lg px-3 py-2 text-center text-sm font-medium transition-all peer-checked:shadow-sm">
                     {opt.label}
@@ -198,6 +187,15 @@ export function TaskFormModal({
             <Label htmlFor="task-deadline">期限</Label>
             <Input id="task-deadline" type="date" {...register("deadline")} />
           </div>
+        </div>
+
+        <div className="flex justify-end gap-3 pt-2">
+          <Button variant="outline" type="button" onClick={onClose} disabled={isSubmitting}>
+            キャンセル
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
+          </Button>
         </div>
       </form>
     </Modal>

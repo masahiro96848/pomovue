@@ -11,6 +11,7 @@ import {
 } from "react-icons/pi";
 import { toast } from "sonner";
 
+import { GOAL_STATUS, MILESTONE_STATUS, TASK_STATUS } from "@features/goals/constants";
 import { showErrorToast } from "@lib/api-client";
 
 import { useCreateMilestone } from "../../hooks/mutation/useCreateMilestone";
@@ -61,13 +62,27 @@ export function GoalDetailPresenter({ goalId }: Props) {
   const router = useRouter();
 
   // --- データ取得（hooks） ---
-  const { data: goal, isLoading: goalLoading, refetch: refetchGoal } = useGetGoal(goalId);
+  const {
+    data: goal,
+    setData: setGoal,
+    isLoading: goalLoading,
+    refetch: refetchGoal,
+    silentRefetch: silentRefetchGoal,
+  } = useGetGoal(goalId);
   const {
     data: milestones,
+    setData: setMilestones,
     isLoading: milestonesLoading,
     refetch: refetchMilestones,
+    silentRefetch: silentRefetchMilestones,
   } = useGetMilestones(goalId);
-  const { data: tasks, isLoading: tasksLoading, refetch: refetchTasks } = useGetTasks(goalId);
+  const {
+    data: tasks,
+    setData: setTasks,
+    isLoading: tasksLoading,
+    refetch: refetchTasks,
+    silentRefetch: silentRefetchTasks,
+  } = useGetTasks(goalId);
 
   const isLoading = goalLoading || milestonesLoading || tasksLoading;
 
@@ -126,12 +141,14 @@ export function GoalDetailPresenter({ goalId }: Props) {
   };
 
   const handleChangeGoalStatus = async (_goal: Goal, status: GoalStatus) => {
+    setGoal((prev) => (prev ? { ...prev, status } : prev));
     try {
       await execUpdateGoal(_goal.id, { status });
-      toast.success("ステータスを変更しました");
-      reload();
+      if (status === GOAL_STATUS.COMPLETED) toast.success("ゴールを完了にしました");
+      silentRefetchGoal();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");
+      silentRefetchGoal();
     }
   };
 
@@ -172,19 +189,21 @@ export function GoalDetailPresenter({ goalId }: Props) {
   };
 
   const handleChangeMilestoneStatus = async (milestone: Milestone, status: MilestoneStatus) => {
+    setMilestones((prev) => prev.map((m) => (m.id === milestone.id ? { ...m, status } : m)));
     try {
       await execUpdateMilestone(milestone.id, { status });
-      toast.success("ステータスを変更しました");
-      reload();
+      if (status === MILESTONE_STATUS.CLOSED) toast.success("マイルストーンをクローズしました");
+      silentRefetchMilestones();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");
+      silentRefetchMilestones();
     }
   };
 
   // --- タスク操作 ---
-  const handleCreateTask = async (data: CreateTaskInput) => {
+  const handleCreateTask = async (data: Record<string, unknown>) => {
     try {
-      await execCreateTask(data);
+      await execCreateTask(data as CreateTaskInput);
       toast.success("タスクを追加しました");
       setIsTaskModalOpen(false);
       reload();
@@ -193,16 +212,10 @@ export function GoalDetailPresenter({ goalId }: Props) {
     }
   };
 
-  const handleUpdateTask = async (data: CreateTaskInput) => {
+  const handleUpdateTask = async (data: Record<string, unknown>) => {
     if (!editingTask) return;
     try {
-      // ステータスはフォームの radio から取得
-      const statusEl = document.querySelector<HTMLInputElement>(
-        'input[name="task-status-radio"]:checked',
-      );
-      const input: Record<string, unknown> = { ...data };
-      if (statusEl) input.status = statusEl.value;
-      await execUpdateTask(editingTask.id, input);
+      await execUpdateTask(editingTask.id, data);
       toast.success("タスクを更新しました");
       setEditingTask(null);
       reload();
@@ -223,17 +236,19 @@ export function GoalDetailPresenter({ goalId }: Props) {
   };
 
   const handleChangeTaskStatus = async (task: Task, status: TaskStatus) => {
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status } : t)));
     try {
       await execUpdateTask(task.id, { status });
-      toast.success("ステータスを変更しました");
-      reload();
+      if (status === TASK_STATUS.DONE) toast.success("タスクを完了にしました");
+      silentRefetchTasks();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");
+      silentRefetchTasks();
     }
   };
 
   // --- 派生値 ---
-  const doneCount = tasks.filter((t) => t.status === "done").length;
+  const doneCount = tasks.filter((t) => t.status === TASK_STATUS.DONE).length;
   const totalCount = tasks.length;
   const pct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
 
