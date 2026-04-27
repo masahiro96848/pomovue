@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
 
-import { useGetTodayPomodoroStats } from "../../hooks/query/useGetTodayPomodoroStats";
+import { useGetTodayPomodoroStats } from "../../../hooks/query/useGetTodayPomodoroStats";
 
 type Props = {
   todayStr: string;
