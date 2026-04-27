@@ -73,7 +73,7 @@ export function FocusLevelSection({ data }: FocusLevelSectionProps) {
                   <CircleProgress
                     percentage={percentage}
                     stroke={config.stroke}
-                    opacity={"opacity" in config ? config.opacity : undefined}
+                    {...("opacity" in config ? { opacity: config.opacity } : {})}
                   />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="text-foreground text-lg font-bold tabular-nums">
