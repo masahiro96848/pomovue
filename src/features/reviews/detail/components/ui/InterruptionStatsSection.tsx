@@ -1,4 +1,4 @@
-import { cn } from "@shared/lib/utils";
+import { PiXCircleBold } from "react-icons/pi";
 
 import { SectionCard } from "./SectionCard";
 
@@ -26,40 +26,45 @@ export function InterruptionStatsSection({ data }: InterruptionStatsSectionProps
     );
   }
 
-  const maxReasonCount = Math.max(...data.byReason.map((r) => r.count), 1);
-
   return (
     <SectionCard title="中断統計">
       {/* サマリー */}
-      <div className="mb-4 flex items-baseline gap-1.5 text-sm">
-        <span className="text-foreground font-medium">
-          完了 {data.completedCount} / 中断 {data.interruptedCount}
-        </span>
-        <span className="text-muted-foreground">（中断率 {data.interruptionRate}%）</span>
+      <div className="mb-4 flex items-center gap-3 rounded-xl border px-4 py-3">
+        <PiXCircleBold className="text-destructive size-5 shrink-0" />
+        <div className="flex flex-col">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-foreground text-lg font-bold tabular-nums">
+              {data.interruptedCount}件
+            </span>
+            <span className="text-muted-foreground text-xs">
+              / {totalSessions}件中
+            </span>
+          </div>
+          <span className="text-muted-foreground text-xs">
+            今週のタスクのうち中断されたもの（中断率 {data.interruptionRate}%）
+          </span>
+        </div>
       </div>
 
       {/* 理由別内訳 */}
       {data.byReason.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {data.byReason.map(({ reason, count }) => {
-            const percentage = Math.round((count / maxReasonCount) * 100);
-            return (
-              <div key={reason} className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className={cn("font-medium", "text-foreground")}>
-                    {REASON_LABELS[reason] ?? reason}
-                  </span>
-                  <span className="text-muted-foreground tabular-nums">{count} 回</span>
-                </div>
-                <div className="bg-muted h-2.5 overflow-hidden rounded-full">
-                  <div
-                    className="bg-primary/40 h-full rounded-full transition-all"
-                    style={{ width: `${percentage}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+        <div className="flex flex-col gap-2">
+          <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+            中断理由の内訳
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {data.byReason.map(({ reason, count }) => (
+              <span
+                key={reason}
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm"
+              >
+                <span className="text-foreground font-medium">
+                  {REASON_LABELS[reason] ?? reason}
+                </span>
+                <span className="text-muted-foreground tabular-nums">{count}件</span>
+              </span>
+            ))}
+          </div>
         </div>
       )}
     </SectionCard>

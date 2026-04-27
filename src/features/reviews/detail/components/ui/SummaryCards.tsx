@@ -15,17 +15,21 @@ function formatMinutes(minutes: number): string {
 const CARDS = [
   {
     key: "pomodoroCount" as const,
-    label: "ポモドーロ",
-    sublabel: "合計",
+    label: "",
+    sublabel: "累計ポモドーロ",
     format: (v: number) => `${v} 回`,
     icon: PiLightningBold,
+    gradient: "from-orange-500/15 to-amber-500/10",
+    iconColor: "text-orange-500",
   },
   {
     key: "totalMinutes" as const,
-    label: "作業時間",
-    sublabel: "合計",
+    label: "",
+    sublabel: "合計作業時間",
     format: (v: number) => formatMinutes(v),
     icon: PiClockBold,
+    gradient: "from-blue-500/15 to-cyan-500/10",
+    iconColor: "text-blue-500",
   },
   {
     key: "avgPomodorosPerDay" as const,
@@ -33,6 +37,8 @@ const CARDS = [
     sublabel: "1日平均",
     format: (v: number) => `${v} 回`,
     icon: PiTrendUpBold,
+    gradient: "from-violet-500/15 to-purple-500/10",
+    iconColor: "text-violet-500",
   },
   {
     key: "avgMinutesPerDay" as const,
@@ -40,16 +46,21 @@ const CARDS = [
     sublabel: "1日平均",
     format: (v: number) => formatMinutes(v),
     icon: PiTimerBold,
+    gradient: "from-emerald-500/15 to-teal-500/10",
+    iconColor: "text-emerald-500",
   },
 ];
 
 export function SummaryCards({ summary }: SummaryCardsProps) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {CARDS.map(({ key, label, sublabel, format, icon: Icon }) => (
-        <div key={key} className="bg-card flex flex-col gap-1 rounded-xl border px-4 py-4">
+      {CARDS.map(({ key, label, sublabel, format, icon: Icon, gradient, iconColor }) => (
+        <div
+          key={key}
+          className={`flex flex-col gap-1 rounded-xl border bg-gradient-to-br px-4 py-4 ${gradient}`}
+        >
           <div className="flex items-center gap-1.5">
-            <Icon className="text-primary size-3.5" />
+            <Icon className={`size-3.5 ${iconColor}`} />
             <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.12em] uppercase">
               {sublabel}
             </span>
@@ -57,7 +68,7 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
           <span className="text-foreground text-xl leading-none font-bold tabular-nums sm:text-2xl">
             {format(summary[key])}
           </span>
-          <span className="text-muted-foreground text-[11px] font-medium">{label}</span>
+          {label && <span className="text-muted-foreground text-[11px] font-medium">{label}</span>}
         </div>
       ))}
     </div>
