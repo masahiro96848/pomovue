@@ -13,6 +13,7 @@ import {
   PiXBold,
 } from "react-icons/pi";
 
+import { formatDateWithDay } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import type { Milestone } from "../../types/milestone";
@@ -34,14 +35,6 @@ const PRIORITY_CONFIG: Record<string, { label: string; dot: string; bg: string }
   low: { label: "低", dot: "bg-slate-300", bg: "bg-slate-100 text-slate-600" },
 };
 
-function formatDate(dateStr: string | null): string | null {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  const dayNames = ["日", "月", "火", "水", "木", "金", "土"];
-  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${dayNames[d.getDay()]}）`;
-}
-
 /* ── Detail content ── */
 
 const TASK_STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
@@ -61,7 +54,7 @@ function DetailContent({
 }) {
   const isDone = task.status === "done";
   const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
-  const deadline = formatDate(task.deadline);
+  const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
   const milestone = task.milestoneId
     ? (milestones.find((m) => m.id === task.milestoneId) ?? null)
     : null;
@@ -138,7 +131,7 @@ function DetailContent({
             <PiCalendarBlankBold className="text-muted-foreground size-4 shrink-0" />
             <div>
               <p className="text-muted-foreground text-xs">予定日</p>
-              <p className="text-sm font-medium">{formatDate(task.scheduledDate)}</p>
+              <p className="text-sm font-medium">{formatDateWithDay(task.scheduledDate!)}</p>
             </div>
           </div>
         )}
@@ -148,7 +141,7 @@ function DetailContent({
             <PiCheckCircleBold className="size-4 shrink-0 text-emerald-500" />
             <div>
               <p className="text-muted-foreground text-xs">完了日</p>
-              <p className="text-sm font-medium">{formatDate(task.completedAt)}</p>
+              <p className="text-sm font-medium">{formatDateWithDay(task.completedAt!)}</p>
             </div>
           </div>
         )}

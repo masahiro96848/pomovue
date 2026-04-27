@@ -11,6 +11,8 @@ import { Modal } from "@shared/components/ui/Modal";
 import { Select } from "@shared/components/ui/Select";
 import { cn } from "@shared/lib/utils";
 
+import { toDateString } from "@shared/lib/date";
+
 import { createGoalSchema, goalStatusSchema } from "@external/dto/goal/goal.dto";
 
 import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
@@ -38,11 +40,6 @@ const COLORS = [
 ];
 
 const DEFAULT_COLOR = "#6b7280";
-
-function todayString() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 const STATUS_OPTIONS = goalStatusSchema.options.map((s) => ({
   value: s,
@@ -83,7 +80,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
               name: "",
               description: "",
               color: DEFAULT_COLOR,
-              startDate: todayString(),
+              startDate: toDateString(new Date()),
               endDate: "",
             },
       );

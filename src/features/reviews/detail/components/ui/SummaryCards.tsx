@@ -1,16 +1,12 @@
 import { PiClockBold, PiLightningBold, PiTimerBold, PiTrendUpBold } from "react-icons/pi";
 
+import { formatMinutes } from "@shared/lib/date";
+
 import type { WeeklySummary } from "../../types/review";
 
 type SummaryCardsProps = {
   summary: WeeklySummary;
 };
-
-function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h ${m.toString().padStart(2, "0")}m` : `${m}m`;
-}
 
 const CARDS = [
   {

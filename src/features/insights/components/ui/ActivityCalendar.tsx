@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 
+import { getMonthLabel } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import type { CalendarDay } from "../../types/insights";
@@ -22,11 +23,6 @@ function getIntensity(count: number, max: number): string {
   if (ratio > 0.5) return "bg-primary/75";
   if (ratio > 0.25) return "bg-primary/45";
   return "bg-primary/20";
-}
-
-function getMonthLabel(dateStr: string): string {
-  const d = new Date(dateStr);
-  return `${d.getMonth() + 1}月`;
 }
 
 function getYear(dateStr: string): string {

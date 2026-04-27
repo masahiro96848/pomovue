@@ -2,19 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-
-function toDateStr(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function getMonday(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
+import { getMonday, toDateString } from "@shared/lib/date";
 
 export async function GET() {
   try {
@@ -41,7 +29,7 @@ export async function GET() {
     // 日別カウント
     const dayCountMap = new Map<string, number>();
     for (const entry of timeEntries) {
-      const dateStr = toDateStr(new Date(entry.startedAt));
+      const dateStr = toDateString(new Date(entry.startedAt));
       dayCountMap.set(dateStr, (dayCountMap.get(dateStr) ?? 0) + 1);
     }
 
@@ -52,10 +40,10 @@ export async function GET() {
     let currentStreak = 0;
     const checkDate = new Date(today);
     // 今日にデータがなければ昨日から開始
-    if (!dayCountMap.has(toDateStr(checkDate))) {
+    if (!dayCountMap.has(toDateString(checkDate))) {
       checkDate.setDate(checkDate.getDate() - 1);
     }
-    while (dayCountMap.has(toDateStr(checkDate))) {
+    while (dayCountMap.has(toDateString(checkDate))) {
       currentStreak++;
       checkDate.setDate(checkDate.getDate() - 1);
     }
@@ -113,7 +101,7 @@ export async function GET() {
     calendarStart.setDate(1);
     const calendar: { date: string; count: number }[] = [];
     for (let d = new Date(calendarStart); d <= today; d.setDate(d.getDate() + 1)) {
-      const dateStr = toDateStr(d);
+      const dateStr = toDateString(d);
       calendar.push({ date: dateStr, count: dayCountMap.get(dateStr) ?? 0 });
     }
 

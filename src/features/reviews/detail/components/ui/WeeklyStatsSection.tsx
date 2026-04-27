@@ -2,6 +2,8 @@
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
+import { formatMinutes } from "@shared/lib/date";
+
 import { SectionCard } from "./SectionCard";
 
 import type { DayOfWeekStat, GoalStat } from "../../types/review";
@@ -12,12 +14,6 @@ type WeeklyStatsSectionProps = {
 };
 
 const DEFAULT_GOAL_COLOR = "#6B7280";
-
-function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h ${m.toString().padStart(2, "0")}m` : `${m}m`;
-}
 
 export function WeeklyStatsSection({ byDayOfWeek, byGoal }: WeeklyStatsSectionProps) {
   const maxGoalCount = Math.max(...byGoal.map((g) => g.pomodoroCount), 1);

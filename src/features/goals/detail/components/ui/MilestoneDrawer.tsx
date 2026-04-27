@@ -11,6 +11,7 @@ import {
 } from "react-icons/pi";
 
 import { Drawer } from "@shared/components/ui/Drawer";
+import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import type { Milestone, MilestoneStatus } from "../../types/milestone";
@@ -26,12 +27,6 @@ type Props = {
   onDelete: (milestone: Milestone) => void;
   onChangeStatus: (milestone: Milestone, status: MilestoneStatus) => void;
 };
-
-function formatDate(dateStr: string | null): string | null {
-  if (!dateStr) return null;
-  const [y, m, d] = dateStr.slice(0, 10).split("-");
-  return `${y}/${m}/${d}`;
-}
 
 /* ── マイルストーン詳細ビュー ── */
 
@@ -58,8 +53,8 @@ function MilestoneDetail({
   onChangeStatus: (status: MilestoneStatus) => void;
 }) {
   const isClosed = milestone.status === "closed";
-  const startDate = formatDate(milestone.startDate);
-  const endDate = formatDate(milestone.endDate);
+  const startDate = milestone.startDate ? formatDate(milestone.startDate) : null;
+  const endDate = milestone.endDate ? formatDate(milestone.endDate) : null;
   const hasDateRange = startDate || endDate;
 
   return (

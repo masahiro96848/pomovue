@@ -2,6 +2,7 @@
 
 import { PiCalendarDotsDuotone, PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
 
+import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import type { Task } from "../../types/task";
@@ -19,11 +20,6 @@ const PRIORITY_CONFIG: Record<string, { bg: string; text: string; label: string 
   medium: { bg: "bg-primary/15", text: "text-primary", label: "中" },
   low: { bg: "bg-muted", text: "text-muted-foreground", label: "低" },
 };
-
-function formatDate(dateStr: string) {
-  const [y, m, d] = dateStr.slice(0, 10).split("-");
-  return `${y}/${m}/${d}`;
-}
 
 export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onTaskClick }: Props) {
   const priorityCfg = task.priority ? PRIORITY_CONFIG[task.priority] : null;
