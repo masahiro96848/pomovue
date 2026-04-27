@@ -16,6 +16,7 @@ type Props = {
   tasks: DashboardTask[];
   isToday: boolean;
   isDragging: boolean;
+  isOverColumn: boolean;
   onTaskClick: (task: DashboardTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
@@ -27,23 +28,27 @@ export function KanbanColumn({
   tasks,
   isToday,
   isDragging,
+  isOverColumn,
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,
 }: Props) {
-  const { setNodeRef, isOver } = useDroppable({ id });
+  const { setNodeRef } = useDroppable({ id });
 
   return (
     <div
+      ref={setNodeRef}
       className={cn(
-        "flex min-h-[200px] flex-col rounded-lg border transition-colors",
-        isOver
-          ? "border-primary/50 bg-primary/5"
-          : isToday
-            ? "border-primary/30 bg-primary/[0.02]"
-            : id === "done"
-              ? "border-border/40 bg-muted/20"
-              : "border-border/40 bg-transparent",
+        "flex min-h-[200px] flex-col rounded-lg border-2 transition-all duration-200",
+        isOverColumn
+          ? "border-primary bg-primary/10 shadow-primary/10 scale-[1.02] shadow-lg"
+          : isDragging
+            ? "border-primary/30 bg-primary/[0.02] border-dashed"
+            : isToday
+              ? "border-primary/30 bg-primary/[0.02]"
+              : id === "done"
+                ? "border-border/40 bg-muted/20"
+                : "border-border/40 bg-transparent",
       )}
     >
       {/* Header */}
@@ -51,17 +56,24 @@ export function KanbanColumn({
         <div className="flex items-center gap-2">
           <h3
             className={cn(
-              "text-sm font-semibold",
-              isToday
+              "text-sm font-semibold transition-colors",
+              isOverColumn
                 ? "text-primary"
-                : id === "done"
-                  ? "text-muted-foreground"
-                  : "text-foreground",
+                : isToday
+                  ? "text-primary"
+                  : id === "done"
+                    ? "text-muted-foreground"
+                    : "text-foreground",
             )}
           >
             {label}
           </h3>
-          <span className="text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
+          <span
+            className={cn(
+              "rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums transition-colors",
+              isOverColumn ? "bg-primary/20 text-primary" : "text-muted-foreground bg-muted",
+            )}
+          >
             {tasks.length}
           </span>
         </div>
@@ -78,7 +90,7 @@ export function KanbanColumn({
       </div>
 
       {/* Task list */}
-      <div ref={setNodeRef} className="flex flex-1 flex-col gap-1.5 px-2 pb-2">
+      <div className="flex flex-1 flex-col gap-1.5 px-2 pb-2">
         <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((task) => (
             <KanbanCard
@@ -90,14 +102,14 @@ export function KanbanColumn({
             />
           ))}
         </SortableContext>
-        {tasks.length === 0 && (
+        {tasks.length === 0 ? (
           <div
             className={cn(
-              "flex flex-1 items-center justify-center rounded-md border border-dashed py-8 text-xs",
-              isDragging && isOver
-                ? "border-primary/40 bg-primary/5 text-primary"
+              "flex flex-1 items-center justify-center rounded-md border border-dashed py-8 text-xs transition-all",
+              isDragging && isOverColumn
+                ? "border-primary bg-primary/10 text-primary font-semibold"
                 : isDragging
-                  ? "border-border/30 text-muted-foreground/30"
+                  ? "border-primary/30 text-primary/40"
                   : "text-muted-foreground/40 border-transparent",
             )}
           >
@@ -109,6 +121,19 @@ export function KanbanColumn({
                   ? "完了タスクなし"
                   : "タスクなし"}
           </div>
+        ) : (
+          isDragging && (
+            <div
+              className={cn(
+                "flex items-center justify-center rounded-md border border-dashed py-2 text-xs transition-all",
+                isOverColumn
+                  ? "border-primary bg-primary/10 text-primary font-semibold"
+                  : "border-primary/30 text-primary/40",
+              )}
+            >
+              ここにドロップ
+            </div>
+          )
         )}
       </div>
     </div>
