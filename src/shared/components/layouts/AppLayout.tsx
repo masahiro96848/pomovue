@@ -5,14 +5,15 @@ import { PiListBold } from "react-icons/pi";
 
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
-import { PomodoroTimer } from "@features/pomodoroTimer/components/PomodoroTimer";
-import { usePomodoroKeyboard } from "@features/pomodoroTimer/hooks/usePomodoroKeyboard";
-
 import { Sidebar } from "./Sidebar";
 
-export const AppLayout = ({ children }: { children: React.ReactNode }) => {
+interface AppLayoutProps {
+  children: React.ReactNode;
+  headerRight?: React.ReactNode;
+}
+
+export const AppLayout = ({ children, headerRight }: AppLayoutProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  usePomodoroKeyboard();
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -37,9 +38,7 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
             </button>
             <BrandLogo asLink size="sm" accent="primary" />
           </div>
-          <div className="ml-auto">
-            <PomodoroTimer />
-          </div>
+          {headerRight && <div className="ml-auto">{headerRight}</div>}
         </header>
 
         <main className="flex-1 overflow-y-auto">{children}</main>
