@@ -9,9 +9,12 @@ type ReviewCardProps = {
   review: WeeklyReview;
 };
 
+const DAY_OF_WEEK = ["日", "月", "火", "水", "木", "金", "土"] as const;
+
 function formatShortDate(dateStr: string) {
   const d = new Date(dateStr);
-  return `${d.getMonth() + 1}/${d.getDate()}`;
+  const day = DAY_OF_WEEK[d.getDay()];
+  return `${d.getMonth() + 1}/${d.getDate()}(${day})`;
 }
 
 function formatMinutes(minutes: number): string {

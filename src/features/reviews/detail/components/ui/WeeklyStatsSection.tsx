@@ -55,10 +55,6 @@ export function WeeklyStatsSection({ byDayOfWeek, byGoal }: WeeklyStatsSectionPr
               <div key={goal.goalName} className="flex flex-col gap-1">
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
-                    <span
-                      className="size-2.5 rounded-full"
-                      style={{ backgroundColor: goal.goalColor ?? DEFAULT_GOAL_COLOR }}
-                    />
                     <span className="text-foreground font-medium">{goal.goalName}</span>
                   </div>
                   <span className="text-muted-foreground tabular-nums">

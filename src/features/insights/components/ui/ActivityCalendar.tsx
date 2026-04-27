@@ -1,3 +1,7 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+
 import { cn } from "@shared/lib/utils";
 
 import type { CalendarDay } from "../../types/insights";
@@ -25,13 +29,11 @@ function getMonthLabel(dateStr: string): string {
   return `${d.getMonth() + 1}月`;
 }
 
-export function ActivityCalendar({ data }: ActivityCalendarProps) {
-  if (data.length === 0) {
-    return <p className="text-muted-foreground py-8 text-center text-sm">データがありません</p>;
-  }
+function getYear(dateStr: string): string {
+  return `${new Date(dateStr).getFullYear()}`;
+}
 
-  const max = Math.max(...data.map((d) => d.count), 1);
-
+function buildWeeks(data: CalendarDay[]): (CalendarDay | null)[][] {
   const weeks: (CalendarDay | null)[][] = [];
   let currentWeek: (CalendarDay | null)[] = [];
 
@@ -52,10 +54,19 @@ export function ActivityCalendar({ data }: ActivityCalendarProps) {
     weeks.push(currentWeek);
   }
 
+  return weeks;
+}
+
+function CalendarGrid({ weeks, max }: { weeks: (CalendarDay | null)[][]; max: number }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 最新を左にするため逆順
+  const reversedWeeks = useMemo(() => [...weeks].reverse(), [weeks]);
+
   const monthLabels: { weekIndex: number; label: string }[] = [];
   let lastMonth = "";
-  for (let wi = 0; wi < weeks.length; wi++) {
-    const firstNonNull = weeks[wi]!.find((d) => d !== null);
+  for (let wi = 0; wi < reversedWeeks.length; wi++) {
+    const firstNonNull = reversedWeeks[wi]!.find((d) => d !== null);
     if (firstNonNull) {
       const ml = getMonthLabel(firstNonNull.date);
       if (ml !== lastMonth) {
@@ -66,11 +77,11 @@ export function ActivityCalendar({ data }: ActivityCalendarProps) {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <div style={{ minWidth: weeks.length * (CELL_SIZE + GAP) + 36 }}>
+    <div ref={scrollRef} className="overflow-x-auto">
+      <div style={{ minWidth: reversedWeeks.length * (CELL_SIZE + GAP) + 36 }}>
         {/* 月ラベル */}
         <div className="mb-1.5 flex" style={{ paddingLeft: 36 }}>
-          {weeks.map((_, wi) => {
+          {reversedWeeks.map((_, wi) => {
             const ml = monthLabels.find((m) => m.weekIndex === wi);
             return (
               <div
@@ -101,7 +112,7 @@ export function ActivityCalendar({ data }: ActivityCalendarProps) {
 
           {/* カレンダー本体 */}
           <div className="flex" style={{ gap: GAP }}>
-            {weeks.map((week, wi) => (
+            {reversedWeeks.map((week, wi) => (
               <div key={wi} className="flex flex-col" style={{ gap: GAP }}>
                 {week.map((day, di) => (
                   <div
@@ -134,6 +145,56 @@ export function ActivityCalendar({ data }: ActivityCalendarProps) {
           <span className="text-muted-foreground text-[11px]">多</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+export function ActivityCalendar({ data }: ActivityCalendarProps) {
+  const yearOptions = useMemo(() => {
+    const years = new Set<string>();
+    for (const d of data) {
+      years.add(getYear(d.date));
+    }
+    return Array.from(years).sort((a, b) => Number(b) - Number(a));
+  }, [data]);
+
+  const [selectedYear, setSelectedYear] = useState<string>(
+    () => yearOptions[0] ?? `${new Date().getFullYear()}`,
+  );
+
+  const filteredData = useMemo(
+    () => data.filter((d) => getYear(d.date) === selectedYear),
+    [data, selectedYear],
+  );
+
+  if (data.length === 0) {
+    return <p className="text-muted-foreground py-8 text-center text-sm">データがありません</p>;
+  }
+
+  const max = Math.max(...filteredData.map((d) => d.count), 1);
+  const weeks = buildWeeks(filteredData);
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* 年セレクター */}
+      <div className="flex items-center gap-2">
+        {yearOptions.map((year) => (
+          <button
+            key={year}
+            onClick={() => setSelectedYear(year)}
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+              selectedYear === year
+                ? "bg-primary text-white"
+                : "bg-muted text-muted-foreground hover:bg-muted/80",
+            )}
+          >
+            {year}年
+          </button>
+        ))}
+      </div>
+
+      <CalendarGrid weeks={weeks} max={max} />
     </div>
   );
 }

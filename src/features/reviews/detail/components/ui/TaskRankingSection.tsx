@@ -76,6 +76,8 @@ function EstimationAccuracySummary({ tasks }: { tasks: TaskPomodoroRanking[] }) 
 }
 
 export function TaskRankingSection({ tasks }: TaskRankingSectionProps) {
+  const maxCount = Math.max(...tasks.map((t) => t.pomodoroCount), 1);
+
   return (
     <SectionCard title="タスク別ポモドーロランキング">
       {tasks.length === 0 ? (
@@ -88,44 +90,55 @@ export function TaskRankingSection({ tasks }: TaskRankingSectionProps) {
               const hasEstimate = task.estimatedPomodoros != null && task.estimatedPomodoros > 0;
               const isLargeDeviation =
                 hasEstimate && Math.abs(task.pomodoroCount - task.estimatedPomodoros!) >= 3;
+              const barWidth = (task.pomodoroCount / maxCount) * 100;
 
               return (
                 <li
                   key={task.taskId}
-                  className={`flex items-center gap-3 rounded-lg px-2 py-2 ${
+                  className={`flex flex-col gap-1.5 rounded-lg px-2 py-2 ${
                     isLargeDeviation ? "bg-destructive/5 ring-destructive/20 ring-1" : ""
                   }`}
                 >
-                  <span className="text-muted-foreground w-5 shrink-0 text-right text-sm font-bold tabular-nums">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-foreground truncate text-sm font-medium">
-                        {task.taskTitle}
-                      </span>
-                      {task.goalName && (
-                        <span className="text-muted-foreground shrink-0 text-xs">
-                          ({task.goalName})
+                  <div className="flex items-center gap-3">
+                    <span className="text-muted-foreground w-5 shrink-0 text-right text-sm font-bold tabular-nums">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-foreground truncate text-sm font-medium">
+                          {task.taskTitle}
                         </span>
+                        {task.goalName && (
+                          <span className="text-muted-foreground shrink-0 text-xs">
+                            ({task.goalName})
+                          </span>
+                        )}
+                      </div>
+                      {hasEstimate && (
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                          <span className="text-muted-foreground">
+                            見積: {task.estimatedPomodoros} → 実績: {task.pomodoroCount}
+                          </span>
+                          <EstimateBadge
+                            estimated={task.estimatedPomodoros!}
+                            actual={task.pomodoroCount}
+                          />
+                        </div>
                       )}
                     </div>
-                    {hasEstimate && (
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                        <span className="text-muted-foreground">
-                          見積: {task.estimatedPomodoros} → 実績: {task.pomodoroCount}
-                        </span>
-                        <EstimateBadge
-                          estimated={task.estimatedPomodoros!}
-                          actual={task.pomodoroCount}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
-                    <span className="text-primary font-semibold">x{task.pomodoroCount}</span>
-                    <span className="text-muted-foreground">
+                    <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                       {formatMinutes(task.totalMinutes)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 pl-8">
+                    <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
+                      <div
+                        className="bg-primary h-full rounded-full transition-all"
+                        style={{ width: `${barWidth}%` }}
+                      />
+                    </div>
+                    <span className="text-foreground w-10 shrink-0 text-right text-xs font-semibold tabular-nums">
+                      {task.pomodoroCount}回
                     </span>
                   </div>
                 </li>

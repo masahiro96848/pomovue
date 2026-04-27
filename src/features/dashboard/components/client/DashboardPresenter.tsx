@@ -3,7 +3,6 @@
 import { DashboardTaskFormModal } from "@features/dashboard/components/ui/DashboardTaskFormModal";
 import { TaskDetailPopover } from "@features/dashboard/components/ui/TaskDetailPopover";
 import { TodayPomodoroProgress } from "@features/dashboard/components/ui/TodayPomodoroProgress";
-import { WeeklyGoalProgress } from "@features/dashboard/components/ui/WeeklyGoalProgress";
 import { WeeklyKanbanBoard } from "@features/dashboard/components/ui/WeeklyKanbanBoard";
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 
@@ -40,8 +39,6 @@ export function DashboardPresenter({
   loading,
   columns,
   todayStr,
-  weekStart,
-  weekEnd,
   estimatedTotal,
   goals,
   modalOpen,
@@ -88,7 +85,6 @@ export function DashboardPresenter({
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <StreakBadge />
-          <WeeklyGoalProgress weekStart={weekStart} weekEnd={weekEnd} />
           <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
         </div>
       </div>

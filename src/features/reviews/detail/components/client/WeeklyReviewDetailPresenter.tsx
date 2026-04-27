@@ -8,7 +8,6 @@ import { PageLoading } from "@shared/components/shared/PageLoading";
 import { FocusLevelSection } from "../ui/FocusLevelSection";
 import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
 import { SummaryCards } from "../ui/SummaryCards";
-import { TaskRankingSection } from "../ui/TaskRankingSection";
 import { WeeklyStatsSection } from "../ui/WeeklyStatsSection";
 
 import type { WeeklyReviewDetail, WeeklyReviewStats } from "../../types/review";
@@ -23,7 +22,7 @@ const DAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 
 function formatHeaderDate(dateStr: string) {
   const d = new Date(dateStr);
-  return `${d.getMonth() + 1}/${d.getDate()}（${DAY_LABELS[d.getDay()]}��`;
+  return `${d.getMonth() + 1}/${d.getDate()}（${DAY_LABELS[d.getDay()]}）`;
 }
 
 export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props) {
@@ -73,9 +72,6 @@ export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props)
 
         {/* 中断統計 */}
         <InterruptionStatsSection data={stats.interruptionStats} />
-
-        {/* タスク別ランキング */}
-        <TaskRankingSection tasks={review.taskRanking} />
 
         {/* 来週を計画する */}
         <section className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">
