@@ -32,12 +32,12 @@ import { MilestoneToolbar } from "../ui/MilestoneToolbar";
 import { TaskFormModal } from "../ui/TaskFormModal";
 import { TaskListSection } from "../ui/TaskListSection";
 
+import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
+import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "../../types/goal";
 import type { Milestone } from "../../types/milestone";
 import type { Task } from "../../types/task";
 import type { MilestoneFilter } from "../ui/TaskListSection";
-import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
-import type { CreateTaskInput } from "@external/dto/task/task.dto";
 
 type Props = {
   goalId: string;

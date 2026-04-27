@@ -5,14 +5,14 @@ import { toast } from "sonner";
 
 import { showErrorToast } from "@lib/api-client";
 
-import { GoalsListPresenter } from "./GoalsListPresenter";
 import { useCreateGoal } from "../../hooks/mutation/useCreateGoal";
 import { useDeleteGoal } from "../../hooks/mutation/useDeleteGoal";
 import { useUpdateGoal } from "../../hooks/mutation/useUpdateGoal";
 import { useGetGoals } from "../../hooks/query/useGetGoals";
+import { GoalsListPresenter } from "./GoalsListPresenter";
 
-import type { Goal } from "../../types/goal";
 import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
+import type { Goal } from "../../types/goal";
 
 type FilterStatus = Goal["status"] | "all";
 

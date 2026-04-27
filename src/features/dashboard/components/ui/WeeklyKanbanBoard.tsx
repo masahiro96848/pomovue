@@ -16,9 +16,9 @@ import { cn } from "@shared/lib/utils";
 import { KanbanCard } from "./KanbanCard";
 import { KanbanColumn } from "./KanbanColumn";
 
+import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 import type { DashboardTask, KanbanColumnId } from "../../types/dashboard";
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 
 type Props = {
   columns: WeeklyColumn[];

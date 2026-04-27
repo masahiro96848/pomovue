@@ -7,10 +7,10 @@ import { WeeklyGoalProgress } from "@features/dashboard/components/ui/WeeklyGoal
 import { WeeklyKanbanBoard } from "@features/dashboard/components/ui/WeeklyKanbanBoard";
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 
-import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
 import type { Goal } from "@features/goals/list/types/goal";
+import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 
 type Props = {
   loading: boolean;

@@ -11,9 +11,9 @@ import { Modal } from "@shared/components/ui/Modal";
 
 import { createMilestoneSchema } from "@external/dto/milestone/milestone.dto";
 
-import type { Milestone } from "../../types/milestone";
 import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
 import type { z } from "zod";
+import type { Milestone } from "../../types/milestone";
 
 type MilestoneFormValues = z.input<typeof createMilestoneSchema>;
 

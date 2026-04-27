@@ -5,8 +5,8 @@ import { toast } from "sonner";
 
 import { showErrorToast } from "@lib/api-client";
 
-import { SignupFormPresenter } from "./SignupFormPresenter";
 import { useSignup } from "../../hooks/mutation/useSignup";
+import { SignupFormPresenter } from "./SignupFormPresenter";
 
 import type { SignupFormData } from "@external/dto/auth/auth.dto";
 

@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@shared/hooks/useAuth";
 
-import { AccountPresenter } from "./AccountPresenter";
 import { useDeleteAccount } from "../../../hooks/mutation/useDeleteAccount";
+import { AccountPresenter } from "./AccountPresenter";
 
 export function AccountContainer() {
   const { signOut } = useAuth();
