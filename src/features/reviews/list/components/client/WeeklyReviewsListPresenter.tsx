@@ -33,14 +33,14 @@ export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
       years.add(getYear(review.weekStartDate));
     }
     return Array.from(years).map((y) => {
-      const count = data.filter((r) => getYear(r.weekStartDate) === y).reduce((sum, r) => sum + r.pomodoroCount, 0);
+      const count = data
+        .filter((r) => getYear(r.weekStartDate) === y)
+        .reduce((sum, r) => sum + r.pomodoroCount, 0);
       return { value: y, label: `${y}年（${count}ポモドーロ）` };
     });
   }, [data]);
 
-  const [selectedYear, setSelectedYear] = useState<string>(
-    () => `${new Date().getFullYear()}`,
-  );
+  const [selectedYear, setSelectedYear] = useState<string>(() => `${new Date().getFullYear()}`);
 
   const monthGroups = useMemo(() => {
     const filtered = data.filter((r) => getYear(r.weekStartDate) === selectedYear);

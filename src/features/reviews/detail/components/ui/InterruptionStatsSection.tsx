@@ -36,9 +36,7 @@ export function InterruptionStatsSection({ data }: InterruptionStatsSectionProps
             <span className="text-foreground text-lg font-bold tabular-nums">
               {data.interruptedCount}件
             </span>
-            <span className="text-muted-foreground text-xs">
-              / {totalSessions}件中
-            </span>
+            <span className="text-muted-foreground text-xs">/ {totalSessions}件中</span>
           </div>
           <span className="text-muted-foreground text-xs">
             今週のタスクのうち中断されたもの（中断率 {data.interruptionRate}%）

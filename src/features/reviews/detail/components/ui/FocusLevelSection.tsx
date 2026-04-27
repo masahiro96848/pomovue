@@ -8,8 +8,18 @@ type FocusLevelSectionProps = {
 
 const LEVEL_CONFIG = {
   high: { label: "高集中", stroke: "var(--color-primary)", bgClass: "text-primary" },
-  medium: { label: "普通", stroke: "var(--color-primary)", opacity: 0.5, bgClass: "text-primary/60" },
-  low: { label: "低集中", stroke: "var(--color-primary)", opacity: 0.25, bgClass: "text-primary/30" },
+  medium: {
+    label: "普通",
+    stroke: "var(--color-primary)",
+    opacity: 0.5,
+    bgClass: "text-primary/60",
+  },
+  low: {
+    label: "低集中",
+    stroke: "var(--color-primary)",
+    opacity: 0.25,
+    bgClass: "text-primary/30",
+  },
 } as const;
 
 const CIRCLE_SIZE = 80;

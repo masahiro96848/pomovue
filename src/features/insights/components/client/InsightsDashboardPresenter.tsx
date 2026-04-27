@@ -101,7 +101,7 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
                     <PiFireBold className="size-9 text-white sm:size-11" />
                   </div>
                   <div>
-                    <p className="text-5xl leading-none font-extrabold tabular-nums text-white sm:text-6xl">
+                    <p className="text-5xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
                       {data.currentStreak}
                     </p>
                     <p className="mt-2 text-lg font-bold text-white sm:text-xl">日連続</p>
@@ -113,7 +113,7 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
                     <PiTrophyBold className="size-9 text-white sm:size-11" />
                   </div>
                   <div>
-                    <p className="text-5xl leading-none font-extrabold tabular-nums text-white sm:text-6xl">
+                    <p className="text-5xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
                       {data.longestStreak}
                     </p>
                     <p className="mt-2 text-lg font-bold text-white sm:text-xl">最長記録</p>
