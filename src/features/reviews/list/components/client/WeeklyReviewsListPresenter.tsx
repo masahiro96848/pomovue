@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { PiNotebookDuotone } from "react-icons/pi";
 
 import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
+import { Select } from "@shared/components/ui/Select";
 
 import { MonthSection } from "../../../detail/components/ui/MonthSection";
 
@@ -16,15 +17,35 @@ type Props = {
   isLoading: boolean;
 };
 
+function getYear(dateStr: string): string {
+  return `${new Date(dateStr).getFullYear()}`;
+}
+
 function getMonthLabel(dateStr: string): string {
   const d = new Date(dateStr);
-  return `${d.getFullYear()}年${d.getMonth() + 1}月`;
+  return `${d.getMonth() + 1}月`;
 }
 
 export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
-  const grouped = useMemo(() => {
-    const map = new Map<string, WeeklyReview[]>();
+  const yearOptions = useMemo(() => {
+    const years = new Set<string>();
     for (const review of data) {
+      years.add(getYear(review.weekStartDate));
+    }
+    return Array.from(years).map((y) => {
+      const count = data.filter((r) => getYear(r.weekStartDate) === y).reduce((sum, r) => sum + r.pomodoroCount, 0);
+      return { value: y, label: `${y}年（${count}ポモドーロ）` };
+    });
+  }, [data]);
+
+  const [selectedYear, setSelectedYear] = useState<string>(
+    () => `${new Date().getFullYear()}`,
+  );
+
+  const monthGroups = useMemo(() => {
+    const filtered = data.filter((r) => getYear(r.weekStartDate) === selectedYear);
+    const map = new Map<string, WeeklyReview[]>();
+    for (const review of filtered) {
       const label = getMonthLabel(review.weekStartDate);
       const group = map.get(label);
       if (group) {
@@ -34,7 +55,7 @@ export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
       }
     }
     return Array.from(map.entries());
-  }, [data]);
+  }, [data, selectedYear]);
 
   if (isLoading) {
     return (
@@ -53,7 +74,7 @@ export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
       />
 
       {/* レビューリスト */}
-      {grouped.length === 0 ? (
+      {data.length === 0 ? (
         <EmptyState
           icon={<PiNotebookDuotone className="text-muted-foreground size-6" />}
           title="レビューはまだありません"
@@ -61,9 +82,18 @@ export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
         />
       ) : (
         <div className="flex flex-col gap-6">
-          {grouped.map(([label, reviews]) => (
-            <MonthSection key={label} label={label} reviews={reviews} />
-          ))}
+          <Select
+            value={selectedYear}
+            onChange={setSelectedYear}
+            options={yearOptions}
+            className="max-w-[240px]"
+          />
+
+          <div className="flex flex-col gap-6">
+            {monthGroups.map(([label, reviews]) => (
+              <MonthSection key={label} label={label} reviews={reviews} />
+            ))}
+          </div>
         </div>
       )}
     </div>
