@@ -14,21 +14,15 @@ import { cn } from "@shared/lib/utils";
 import { createGoalSchema, goalStatusSchema } from "@external/dto/goal/goal.dto";
 
 import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
+import type { z } from "zod";
 import type { Goal } from "../../types/goal";
 
-type GoalFormValues = {
-  name: string;
-  description?: string | undefined;
-  color?: string | undefined;
-  startDate?: string | undefined;
-  endDate?: string | undefined;
-  status?: string | undefined;
-};
+type GoalFormValues = z.input<typeof createGoalSchema>;
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: GoalFormValues) => Promise<void>;
+  onSubmit: (data: Record<string, unknown>) => Promise<void>;
   goal?: Goal | null;
 };
 
@@ -44,6 +38,11 @@ const COLORS = [
 ];
 
 const DEFAULT_COLOR = "#6b7280";
+
+function todayString() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 const STATUS_OPTIONS = goalStatusSchema.options.map((s) => ({
   value: s,
@@ -61,7 +60,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
     control,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<CreateGoalInput>({
+  } = useForm<GoalFormValues, unknown, CreateGoalInput>({
     resolver: zodResolver(createGoalSchema),
   });
 
@@ -75,12 +74,18 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
         goal
           ? {
               name: goal.name,
-              description: goal.description ?? undefined,
-              color: goal.color ?? undefined,
-              startDate: goal.startDate ?? undefined,
-              endDate: goal.endDate ?? undefined,
+              description: goal.description ?? "",
+              color: goal.color ?? DEFAULT_COLOR,
+              startDate: goal.startDate?.slice(0, 10) ?? "",
+              endDate: goal.endDate?.slice(0, 10) ?? "",
             }
-          : { name: "", description: undefined, color: DEFAULT_COLOR },
+          : {
+              name: "",
+              description: "",
+              color: DEFAULT_COLOR,
+              startDate: todayString(),
+              endDate: "",
+            },
       );
     }
   }, [open, goal, reset]);

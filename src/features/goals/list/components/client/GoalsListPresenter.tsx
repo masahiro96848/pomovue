@@ -238,7 +238,7 @@ export function GoalsListPresenter({
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex items-center justify-between gap-3">
                         <h3
-                          className="group-hover:text-primary min-w-0 truncate rounded px-2 py-0.5 text-base font-semibold text-white transition-colors"
+                          className="min-w-0 truncate rounded px-2 py-0.5 text-base font-semibold text-white"
                           style={{ backgroundColor: dotHex }}
                         >
                           {goal.name}

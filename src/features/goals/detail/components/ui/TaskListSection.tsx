@@ -21,8 +21,7 @@ type Props = {
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
   onCreateTask: () => void;
-  onAddToWeek?: ((task: Task) => void) | undefined;
-  weekTaskIds?: Set<string> | undefined;
+  onTaskClick?: (task: Task) => void;
 };
 
 export function TaskListSection({
@@ -33,8 +32,7 @@ export function TaskListSection({
   onEdit,
   onDelete,
   onCreateTask,
-  onAddToWeek,
-  weekTaskIds,
+  onTaskClick,
 }: Props) {
   const [completionTab, setCompletionTab] = useState<CompletionTab>("active");
 
@@ -97,8 +95,7 @@ export function TaskListSection({
               goalColor={goalColor}
               onEdit={onEdit}
               onDelete={onDelete}
-              onAddToWeek={onAddToWeek}
-              isInThisWeek={weekTaskIds?.has(t.id)}
+              onTaskClick={onTaskClick}
             />
           ))}
         </div>
