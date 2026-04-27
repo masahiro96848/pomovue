@@ -1,7 +1,7 @@
 "use client";
 
-import { WeeklyReviewsListPresenter } from "./WeeklyReviewsListPresenter";
 import { useGetWeeklyReviews } from "../../hooks/query/useGetWeeklyReviews";
+import { WeeklyReviewsListPresenter } from "./WeeklyReviewsListPresenter";
 
 export function WeeklyReviewsListContainer() {
   const { data, isLoading } = useGetWeeklyReviews();

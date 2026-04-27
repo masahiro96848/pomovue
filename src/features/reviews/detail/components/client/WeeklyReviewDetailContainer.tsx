@@ -1,8 +1,8 @@
 "use client";
 
-import { WeeklyReviewDetailPresenter } from "./WeeklyReviewDetailPresenter";
 import { useGetWeeklyReview } from "../../hooks/query/useGetWeeklyReview";
 import { useGetWeeklyReviewStats } from "../../hooks/query/useGetWeeklyReviewStats";
+import { WeeklyReviewDetailPresenter } from "./WeeklyReviewDetailPresenter";
 
 type Props = {
   id: string;

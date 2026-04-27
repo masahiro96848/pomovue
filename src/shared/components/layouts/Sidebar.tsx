@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { PiSignOutBold, PiSidebarSimpleDuotone } from "react-icons/pi";
+import { PiSidebarSimpleDuotone, PiSignOutBold } from "react-icons/pi";
 
 import { BrandWordmark } from "@shared/components/shared/BrandLogo";
 import { useAuth } from "@shared/hooks/useAuth";

@@ -2,8 +2,8 @@
 
 import { useAuth } from "@shared/hooks/useAuth";
 
-import { ProfilePresenter } from "./ProfilePresenter";
 import { useUpdateProfile } from "../../../hooks/mutation/useUpdateProfile";
+import { ProfilePresenter } from "./ProfilePresenter";
 
 export function ProfileContainer() {
   const { user } = useAuth();
