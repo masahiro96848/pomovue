@@ -10,6 +10,7 @@ import { LandingFooter } from "./ui/LandingFooter";
 import { LandingHeader } from "./ui/LandingHeader";
 import { PainSection } from "./ui/PainSection";
 import { PhilosophySection } from "./ui/PhilosophySection";
+import { PomodoroSection } from "./ui/PomodoroSection";
 
 export function LandingPagePresenter() {
   return (
@@ -18,6 +19,7 @@ export function LandingPagePresenter() {
       <main>
         <HeroSection />
         <PainSection />
+        <PomodoroSection />
         <ConceptSection />
         <FeatureSection />
         <PhilosophySection />

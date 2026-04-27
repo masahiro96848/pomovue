@@ -29,7 +29,7 @@ export function ComparisonSection() {
         <p className="lp-section__subheading">
           Pomovue は「集中」と「振り返り」を一つのアプリで完結できる、 唯一のタイムトラッカーです。
         </p>
-        <div style={{ overflowX: "auto" }}>
+        <div className="lp-comparison__table-wrap">
           <table className="lp-comparison__table">
             <thead>
               <tr>

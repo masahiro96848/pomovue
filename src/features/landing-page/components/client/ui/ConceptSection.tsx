@@ -6,22 +6,22 @@ const STEPS = [
   {
     number: 1,
     title: "計画する",
-    desc: "今週やるべきタスクをリストアップ。優先度を決めて、かんばんボードに並べる。",
+    desc: "週の始めにタスクをかんばんボードへ。優先度を決めて日付に割り当て。",
   },
   {
     number: 2,
     title: "集中する",
-    desc: "ポモドーロタイマーで25分間の深い集中。タスクに紐づけて自動で実績を記録。",
+    desc: "ポモドーロタイマーで25分の深い集中。タスクに紐づけて実績を自動記録。",
   },
   {
     number: 3,
     title: "蓄積する",
-    desc: "完了タスク・ポモドーロ数・作業時間が自動で蓄積。日別・週別のデータが溜まっていく。",
+    desc: "ポモドーロ数・作業時間が蓄積。アクティビティカレンダーで継続を可視化。",
   },
   {
     number: 4,
     title: "振り返る",
-    desc: "週次レビューで「計画 vs 実績」を比較。良かった点・改善点を書き出し、来週に活かす。",
+    desc: "週次レビューで計画 vs 実績を比較。改善点を書き出し、来週に活かす。",
   },
 ];
 
@@ -29,21 +29,24 @@ export function ConceptSection() {
   const ref = useRevealOnScroll();
 
   return (
-    <section className="lp-section">
+    <section className="lp-section lp-section--alt">
       <div ref={ref} className="lp-container lp-reveal">
         <h2 className="lp-section__heading">Pomovue のコアサイクル</h2>
         <p className="lp-section__subheading">
           4つのステップを毎週回すだけ。
           シンプルなループが、あなたの時間感覚を少しずつ磨いていきます。
         </p>
-        <div className="lp-concept__grid">
-          {STEPS.map((step) => (
+        <div className="lp-concept__grid lp-stagger">
+          {STEPS.map((step, i) => (
             <div key={step.number} className="lp-concept__step">
               <span className="lp-concept__number">{step.number}</span>
-              <div>
-                <h3 className="lp-concept__step-title">{step.title}</h3>
-                <p className="lp-concept__step-desc">{step.desc}</p>
-              </div>
+              <h3 className="lp-concept__step-title">{step.title}</h3>
+              <p className="lp-concept__step-desc">{step.desc}</p>
+              {i < STEPS.length - 1 && (
+                <span className="lp-concept__arrow" aria-hidden>
+                  →
+                </span>
+              )}
             </div>
           ))}
         </div>
