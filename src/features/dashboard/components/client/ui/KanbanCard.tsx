@@ -7,9 +7,9 @@ import { cn } from "@shared/lib/utils";
 
 import { PomodoroStartButton } from "@features/pomodoroTimer/components/PomodoroStartButton";
 
-import { TASK_STATUS } from "../../constants";
+import { TASK_STATUS } from "../../../constants";
 
-import type { DashboardTask } from "../../types/dashboard";
+import type { DashboardTask } from "../../../types/dashboard";
 
 type Props = {
   task: DashboardTask;

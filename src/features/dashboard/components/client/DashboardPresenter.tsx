@@ -1,10 +1,10 @@
 "use client";
 
-import { DashboardTaskFormModal } from "@features/dashboard/components/ui/DashboardTaskFormModal";
-import { TaskDetailPopover } from "@features/dashboard/components/ui/TaskDetailPopover";
-import { TodayPomodoroProgress } from "@features/dashboard/components/ui/TodayPomodoroProgress";
-import { WeeklyKanbanBoard } from "@features/dashboard/components/ui/WeeklyKanbanBoard";
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
+import { DashboardTaskFormModal } from "./ui/DashboardTaskFormModal";
+import { TaskDetailPopover } from "./ui/TaskDetailPopover";
+import { TodayPomodoroProgress } from "./ui/TodayPomodoroProgress";
+import { WeeklyKanbanBoard } from "./ui/WeeklyKanbanBoard";
 
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
