@@ -90,15 +90,8 @@ export function TaskFormModal({
   }, [open, task, goalId, initialMilestoneId, reset]);
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={isEdit ? "タスクを編集" : "タスクを追加"}
-    >
-      <form
-        onSubmit={handleSubmit((data) => onSubmit(data))}
-        className="flex flex-col gap-5"
-      >
+    <Modal open={open} onClose={onClose} title={isEdit ? "タスクを編集" : "タスクを追加"}>
+      <form onSubmit={handleSubmit((data) => onSubmit(data))} className="flex flex-col gap-5">
         <input type="hidden" {...register("goalId")} />
 
         <div className="flex flex-col gap-2">
