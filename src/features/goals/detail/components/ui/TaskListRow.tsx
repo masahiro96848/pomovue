@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  PiArrowRightBold,
-  PiCalendarDotsDuotone,
-  PiCheckBold,
-  PiPencilSimpleDuotone,
-  PiTrashDuotone,
-} from "react-icons/pi";
+import { PiCalendarDotsDuotone, PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
@@ -17,8 +11,7 @@ type Props = {
   goalColor: string | null;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
-  onAddToWeek?: ((task: Task) => void) | undefined;
-  isInThisWeek?: boolean | undefined;
+  onTaskClick?: ((task: Task) => void) | undefined;
 };
 
 const PRIORITY_CONFIG: Record<string, { bg: string; text: string; label: string }> = {
@@ -32,14 +25,7 @@ function formatDate(dateStr: string) {
   return `${y}/${m}/${d}`;
 }
 
-export function TaskListRow({
-  task,
-  goalColor: _goalColor,
-  onEdit,
-  onDelete,
-  onAddToWeek,
-  isInThisWeek,
-}: Props) {
+export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onTaskClick }: Props) {
   const priorityCfg = task.priority ? PRIORITY_CONFIG[task.priority] : null;
   const isDone = task.status === "done";
   const deadline = task.deadline ? formatDate(task.deadline) : null;
@@ -49,7 +35,17 @@ export function TaskListRow({
       className={cn(
         "group border-border bg-card overflow-hidden rounded-xl border shadow-sm transition-all",
         isDone && "opacity-60",
+        onTaskClick && "cursor-pointer",
       )}
+      onClick={() => onTaskClick?.(task)}
+      role={onTaskClick ? "button" : undefined}
+      tabIndex={onTaskClick ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (onTaskClick && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onTaskClick(task);
+        }
+      }}
     >
       <div className="flex">
         <div className="flex flex-1 items-start gap-3 px-3 py-3 sm:px-4">
@@ -84,34 +80,6 @@ export function TaskListRow({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            {!isDone && onAddToWeek && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isInThisWeek) onAddToWeek(task);
-                }}
-                disabled={isInThisWeek}
-                className={cn(
-                  "flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors",
-                  isInThisWeek
-                    ? "bg-emerald-50 text-emerald-600"
-                    : "text-primary hover:bg-primary/10",
-                )}
-                aria-label={isInThisWeek ? "今週に追加済み" : "今週に追加"}
-              >
-                {isInThisWeek ? (
-                  <>
-                    <PiCheckBold className="size-3" />
-                    <span>追加済</span>
-                  </>
-                ) : (
-                  <>
-                    <PiArrowRightBold className="size-3" />
-                    <span>今週</span>
-                  </>
-                )}
-              </button>
-            )}
             <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
               <button
                 onClick={(e) => {
