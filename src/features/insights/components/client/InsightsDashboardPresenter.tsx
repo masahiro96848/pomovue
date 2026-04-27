@@ -94,7 +94,7 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
             <div className="absolute -top-8 -right-8 size-32 rounded-full bg-white/10 blur-2xl" />
             <div className="absolute -bottom-6 -left-6 size-24 rounded-full bg-white/10 blur-xl" />
             <div className="relative flex flex-col gap-5">
-              <div className="flex items-center gap-6 sm:gap-10">
+              <div className="grid grid-cols-2">
                 {/* 日連続 */}
                 <div className="flex items-center gap-4">
                   <div className="flex size-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
@@ -107,14 +107,16 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
                     <p className="mt-2 text-lg font-bold text-white sm:text-xl">日連続</p>
                   </div>
                 </div>
-                <div className="hidden h-16 w-px bg-white/20 sm:block" />
                 {/* 最長記録 */}
-                <div className="hidden items-center gap-4 sm:flex">
+                <div className="flex items-center gap-4 border-l border-white/20 pl-6 sm:pl-10">
+                  <div className="flex size-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
+                    <PiTrophyBold className="size-9 text-white sm:size-11" />
+                  </div>
                   <div>
-                    <p className="text-5xl leading-none font-bold tabular-nums text-white">
+                    <p className="text-5xl leading-none font-extrabold tabular-nums text-white sm:text-6xl">
                       {data.longestStreak}
                     </p>
-                    <p className="mt-2 text-lg font-bold text-white">最長記録</p>
+                    <p className="mt-2 text-lg font-bold text-white sm:text-xl">最長記録</p>
                   </div>
                 </div>
               </div>
