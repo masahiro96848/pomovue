@@ -38,16 +38,22 @@ function StatCard({
   label,
   value,
   unit,
+  gradient,
+  iconBg,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   unit?: string;
+  gradient: string;
+  iconBg: string;
 }) {
   return (
-    <div className="bg-card rounded-xl border px-4 py-4">
-      <div className="mb-2 flex items-center gap-1.5">
-        {icon}
+    <div className={`rounded-xl border bg-gradient-to-br px-4 py-4 ${gradient}`}>
+      <div className="mb-3 flex items-center gap-2">
+        <div className={`flex size-9 items-center justify-center rounded-full ${iconBg}`}>
+          {icon}
+        </div>
         <span className="text-muted-foreground text-[11px] font-medium">{label}</span>
       </div>
       <p className="text-foreground text-2xl leading-none font-bold tabular-nums">
@@ -101,24 +107,32 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatCard
-              icon={<PiLightningBold className="text-primary size-4" />}
+              icon={<PiLightningBold className="size-5 text-white" />}
+              gradient="from-amber-50 to-white dark:from-amber-500/10 dark:to-card"
+              iconBg="bg-amber-500"
               label="合計"
               value={String(data.totalPomodoros)}
               unit="回"
             />
             <StatCard
-              icon={<PiClockBold className="text-primary size-4" />}
+              icon={<PiClockBold className="size-5 text-white" />}
+              gradient="from-blue-50 to-white dark:from-blue-500/10 dark:to-card"
+              iconBg="bg-blue-500"
               label="合計時間"
               value={formatMinutes(data.totalMinutes)}
             />
             <StatCard
-              icon={<PiTrendUpBold className="text-primary size-4" />}
+              icon={<PiTrendUpBold className="size-5 text-white" />}
+              gradient="from-emerald-50 to-white dark:from-emerald-500/10 dark:to-card"
+              iconBg="bg-emerald-500"
               label="今週"
               value={String(data.thisWeek)}
               unit="回"
             />
             <StatCard
-              icon={<PiFireBold className="text-primary size-4" />}
+              icon={<PiFireBold className="size-5 text-white" />}
+              gradient="from-orange-50 to-white dark:from-primary/10 dark:to-card"
+              iconBg="bg-primary"
               label="今月"
               value={String(data.thisMonth)}
               unit="回"
