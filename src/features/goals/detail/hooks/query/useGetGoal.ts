@@ -18,6 +18,10 @@ export function useGetGoal(id: string) {
     setVersion((v) => v + 1);
   }, []);
 
+  const silentRefetch = useCallback(() => {
+    setVersion((v) => v + 1);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -40,5 +44,5 @@ export function useGetGoal(id: string) {
     };
   }, [version, id]);
 
-  return { data, isLoading, refetch };
+  return { data, setData, isLoading, refetch, silentRefetch };
 }

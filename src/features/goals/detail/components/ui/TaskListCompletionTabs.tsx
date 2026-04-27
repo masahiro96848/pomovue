@@ -2,18 +2,26 @@
 
 import { cn } from "@shared/lib/utils";
 
-export type CompletionTab = "active" | "done";
+export type CompletionTab = "todo" | "in_progress" | "done";
 
 type Props = {
   value: CompletionTab;
   onChange: (tab: CompletionTab) => void;
-  activeCount: number;
+  todoCount: number;
+  inProgressCount: number;
   doneCount: number;
 };
 
-export function TaskListCompletionTabs({ value, onChange, activeCount, doneCount }: Props) {
+export function TaskListCompletionTabs({
+  value,
+  onChange,
+  todoCount,
+  inProgressCount,
+  doneCount,
+}: Props) {
   const tabs: { value: CompletionTab; label: string; count: number }[] = [
-    { value: "active", label: "未完了", count: activeCount },
+    { value: "todo", label: "未完了", count: todoCount },
+    { value: "in_progress", label: "進行中", count: inProgressCount },
     { value: "done", label: "完了", count: doneCount },
   ];
 

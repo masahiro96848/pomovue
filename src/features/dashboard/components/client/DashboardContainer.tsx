@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { TASK_STATUS } from "@features/dashboard/constants";
 import { moveTask } from "@features/dashboard/hooks/mutation/useMoveTask";
 import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
 import { getWeekDateStrings, toLocalDateString } from "@features/dashboard/hooks/useKanbanColumns";
@@ -125,8 +126,8 @@ export function DashboardContainer() {
       const task = tasks.find((t) => t.id === taskId);
       if (!task) return;
 
-      const isDone = task.status === "done";
-      const newStatus = isDone ? ("todo" as const) : ("done" as const);
+      const isDone = task.status === TASK_STATUS.DONE;
+      const newStatus = isDone ? TASK_STATUS.TODO : TASK_STATUS.DONE;
 
       setTasks((prev) =>
         prev.map((t) => {
@@ -139,6 +140,9 @@ export function DashboardContainer() {
 
       try {
         await moveTask(taskId, { status: newStatus });
+        if (newStatus === TASK_STATUS.DONE) {
+          toast.success("タスクを完了にしました");
+        }
       } catch (e: unknown) {
         showErrorToast(e, "ステータスの変更に失敗しました");
         await loadTasks();
