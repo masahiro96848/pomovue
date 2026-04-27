@@ -18,6 +18,7 @@ import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 import { Button } from "@shared/components/ui/Button";
 import { Select } from "@shared/components/ui/Select";
+import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import { GoalFormModal } from "../../../detail/components/ui/GoalFormModal";
@@ -53,11 +54,6 @@ function getDateStrAfterDays(days: number) {
   const d = new Date();
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
-}
-
-function formatDate(dateStr: string) {
-  const [y, m, d] = dateStr.slice(0, 10).split("-");
-  return `${y}/${m}/${d}`;
 }
 
 function getEndDateUrgency(endDate: string): "overdue" | "soon" | "normal" {

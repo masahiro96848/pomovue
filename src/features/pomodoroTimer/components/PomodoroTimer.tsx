@@ -5,16 +5,11 @@ import { PiPauseBold, PiPlayBold, PiSkipForwardBold, PiStopBold } from "react-ic
 import { toast } from "sonner";
 
 import { Button } from "@shared/components/ui/Button";
+import { formatSeconds } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import { BREAK_TIPS, LONG_BREAK_TIPS } from "../constants/break-tips";
 import { usePomodoro } from "../hooks/usePomodoro";
-
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
 
 function CircularProgress({
   progress,
@@ -83,7 +78,7 @@ function CompactTimer() {
         <span className="absolute text-[9px]">{isBreak ? "☕" : "🍅"}</span>
       </div>
       <span className="text-foreground font-mono text-xs font-bold tabular-nums sm:text-sm">
-        {formatTime(state.timeRemaining)}
+        {formatSeconds(state.timeRemaining)}
       </span>
       {isBreak && (
         <span className="text-muted-foreground hidden text-[10px] font-medium sm:inline">
@@ -185,10 +180,10 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
           />
           <div className="absolute flex flex-col items-center">
             <span className="text-foreground font-mono text-4xl leading-none font-black tabular-nums">
-              {formatTime(state.timeRemaining)}
+              {formatSeconds(state.timeRemaining)}
             </span>
             <span className="text-muted-foreground mt-1.5 text-sm">
-              / {formatTime(state.totalDuration)}
+              / {formatSeconds(state.totalDuration)}
             </span>
           </div>
         </div>

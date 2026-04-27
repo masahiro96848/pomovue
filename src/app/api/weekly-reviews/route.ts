@@ -2,16 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-
-/** 今週の月曜日（月曜始まり）を取得 */
-function getMonday(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
+import { getMonday } from "@shared/lib/date";
 
 function getWeekEnd(monday: Date): Date {
   const sunday = new Date(monday);

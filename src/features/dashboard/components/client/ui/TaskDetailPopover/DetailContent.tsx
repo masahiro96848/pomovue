@@ -8,6 +8,7 @@ import {
   PiTimerBold,
 } from "react-icons/pi";
 
+import { formatDateWithDay, formatTimeString } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import { TASK_STATUS } from "../../../../constants";
@@ -26,28 +27,15 @@ const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
   done: { label: "完了", bg: "bg-emerald-50 text-emerald-700" },
 };
 
-function formatDate(dateStr: string | null): string | null {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return null;
-  const dayNames = ["日", "月", "火", "水", "木", "金", "土"];
-  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${dayNames[d.getDay()]}）`;
-}
-
-function formatTime(timeStr: string | null): string | null {
-  if (!timeStr) return null;
-  return timeStr.slice(0, 5);
-}
-
 export function DetailContent({ task }: { task: DashboardTask }) {
   const isDone = task.status === TASK_STATUS.DONE;
   const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
   const status = STATUS_CONFIG[task.status] ?? STATUS_CONFIG["todo"]!;
-  const scheduledDate = formatDate(task.scheduledDate);
-  const deadline = formatDate(task.deadline);
-  const completedDate = formatDate(task.completedAt);
-  const startTime = formatTime(task.scheduledStartTime);
-  const endTime = formatTime(task.scheduledEndTime);
+  const scheduledDate = task.scheduledDate ? formatDateWithDay(task.scheduledDate) : null;
+  const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
+  const completedDate = task.completedAt ? formatDateWithDay(task.completedAt) : null;
+  const startTime = task.scheduledStartTime ? formatTimeString(task.scheduledStartTime) : null;
+  const endTime = task.scheduledEndTime ? formatTimeString(task.scheduledEndTime) : null;
   const hasTimeRange = startTime || endTime;
 
   return (

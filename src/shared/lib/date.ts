@@ -1,0 +1,119 @@
+// --- 曜日ラベル ---
+
+export const DAY_LABELS_JA: Record<number, string> = {
+  0: "日",
+  1: "月",
+  2: "火",
+  3: "水",
+  4: "木",
+  5: "金",
+  6: "土",
+};
+
+export const DAY_LABELS_EN: Record<number, string> = {
+  0: "Sun",
+  1: "Mon",
+  2: "Tue",
+  3: "Wed",
+  4: "Thu",
+  5: "Fri",
+  6: "Sat",
+};
+
+// --- フォーマット関数 ---
+
+/** Date → "2025-04-28" */
+export function toDateString(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** "2025-04-28" → "2025/4/28" */
+export function formatDate(dateStr: string): string {
+  const [y, m, d] = dateStr.slice(0, 10).split("-");
+  return `${y}/${m}/${d}`;
+}
+
+/** "2025-04-28" → "2025/4/28（月）" */
+export function formatDateWithDay(dateStr: string): string {
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${DAY_LABELS_JA[d.getDay()]}）`;
+}
+
+/** "2025-04-28" → "4/28（月）" */
+export function formatShortDateWithDay(dateStr: string): string {
+  const d = new Date(dateStr);
+  return `${d.getMonth() + 1}/${d.getDate()}（${DAY_LABELS_JA[d.getDay()]}）`;
+}
+
+/** "2025-04-28" → "4月" */
+export function getMonthLabel(dateStr: string): string {
+  const d = new Date(dateStr);
+  return `${d.getMonth() + 1}月`;
+}
+
+/** 93 → "1h 33m" （分は0埋め2桁） */
+export function formatMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h > 0 ? `${h}h ${m.toString().padStart(2, "0")}m` : `${m}m`;
+}
+
+/** 93 → "1時間33分" */
+export function formatMinutesJa(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m}分`;
+  return m === 0 ? `${h}時間` : `${h}時間${m}分`;
+}
+
+/** 1500 → "25:00" */
+export function formatSeconds(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+/** "14:30:00" → "14:30" */
+export function formatTimeString(timeStr: string): string {
+  return timeStr.slice(0, 5);
+}
+
+// --- 日付計算 ---
+
+/** 週の月曜日を取得（月曜始まり） */
+export function getMonday(date: Date): Date {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+/** 同日判定 */
+export function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+/** ISO文字列 → "YYYY-MM-DD" 抽出 */
+export function extractDateStr(isoStr: string | null | undefined): string | undefined {
+  return isoStr?.slice(0, 10);
+}
+
+/** 土日判定 */
+export function isWeekend(dayOfWeek: number): boolean {
+  return dayOfWeek === 0 || dayOfWeek === 6;
+}
+
+/** 英語ラベルの日曜判定 */
+export function isSunday(dayLabel: string): boolean {
+  return dayLabel === DAY_LABELS_EN[0];
+}

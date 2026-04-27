@@ -12,6 +12,7 @@ import {
 import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
+import { formatMinutes } from "@shared/lib/date";
 
 import { ActivityCalendar } from "../ui/ActivityCalendar";
 
@@ -21,12 +22,6 @@ type Props = {
   data: InsightsData | null;
   isLoading: boolean;
 };
-
-function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
 
 function getCheerMessage(totalPomodoros: number): string {
   if (totalPomodoros >= 100) return "🎊 100回突破！もう立派なポモドーロマスターです！";

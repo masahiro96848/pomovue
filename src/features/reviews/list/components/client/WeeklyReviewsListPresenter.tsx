@@ -7,6 +7,7 @@ import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 import { Select } from "@shared/components/ui/Select";
+import { getMonthLabel } from "@shared/lib/date";
 
 import { MonthSection } from "../../../detail/components/ui/MonthSection";
 
@@ -19,11 +20,6 @@ type Props = {
 
 function getYear(dateStr: string): string {
   return `${new Date(dateStr).getFullYear()}`;
-}
-
-function getMonthLabel(dateStr: string): string {
-  const d = new Date(dateStr);
-  return `${d.getMonth() + 1}月`;
 }
 
 export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {

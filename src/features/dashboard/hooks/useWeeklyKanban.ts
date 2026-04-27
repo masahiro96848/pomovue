@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { DAY_LABELS_JA } from "../constants";
+import { DAY_LABELS_JA, toDateString } from "@shared/lib/date";
 
 import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
 
@@ -12,13 +12,6 @@ export type WeeklyColumn = {
   isToday: boolean;
   isPast: boolean;
 };
-
-function toLocalDateString(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
 
 function formatDayLabel(date: Date, isToday: boolean): string {
   const dayOfWeek = DAY_LABELS_JA[date.getDay()] ?? "";
@@ -38,7 +31,7 @@ export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
   return useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const todayStr = toLocalDateString(today);
+    const todayStr = toDateString(today);
 
     // Generate today + 2 future days = 3 day columns
     const dayDates: Date[] = [];
@@ -47,7 +40,7 @@ export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
       d.setDate(today.getDate() + i);
       dayDates.push(d);
     }
-    const dayDateStrings = dayDates.map(toLocalDateString);
+    const dayDateStrings = dayDates.map(toDateString);
 
     const unassigned: DashboardTask[] = [];
     const dayBuckets: DashboardTask[][] = [[], [], []];

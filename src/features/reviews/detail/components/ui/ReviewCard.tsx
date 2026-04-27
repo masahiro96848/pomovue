@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PiCaretRight } from "react-icons/pi";
 
+import { formatMinutes, formatShortDateWithDay } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import type { WeeklyReview } from "../../types/review";
@@ -9,23 +10,9 @@ type ReviewCardProps = {
   review: WeeklyReview;
 };
 
-const DAY_OF_WEEK = ["日", "月", "火", "水", "木", "金", "土"] as const;
-
-function formatShortDate(dateStr: string) {
-  const d = new Date(dateStr);
-  const day = DAY_OF_WEEK[d.getDay()];
-  return `${d.getMonth() + 1}/${d.getDate()}(${day})`;
-}
-
-function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h ${m.toString().padStart(2, "0")}m` : `${m}m`;
-}
-
 export function ReviewCard({ review }: ReviewCardProps) {
-  const startStr = formatShortDate(review.weekStartDate);
-  const endStr = formatShortDate(review.weekEndDate);
+  const startStr = formatShortDateWithDay(review.weekStartDate);
+  const endStr = formatShortDateWithDay(review.weekEndDate);
   const diff = review.pomodoroCount - review.prevPomodoroCount;
 
   return (

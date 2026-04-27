@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 import { GOAL_STATUS, MILESTONE_STATUS, TASK_STATUS } from "@features/goals/constants";
 import { showErrorToast } from "@lib/api-client";
+import { formatDate } from "@shared/lib/date";
 
 import { useCreateMilestone } from "../../hooks/mutation/useCreateMilestone";
 import { useCreateTask } from "../../hooks/mutation/useCreateTask";
@@ -52,11 +53,6 @@ const STATUS_CONFIG: Record<Goal["status"], { label: string }> = {
 };
 
 const DEFAULT_GOAL_COLOR = "#6B7280";
-
-function formatDate(dateStr: string) {
-  const [y, m, d] = dateStr.slice(0, 10).split("-");
-  return `${y}/${m}/${d}`;
-}
 
 export function GoalDetailPresenter({ goalId }: Props) {
   const router = useRouter();

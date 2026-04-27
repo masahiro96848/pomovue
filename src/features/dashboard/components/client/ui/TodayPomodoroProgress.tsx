@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+import { formatMinutesJa } from "@shared/lib/date";
 
 import { useGetTodayPomodoroStats } from "../../../hooks/query/useGetTodayPomodoroStats";
 
@@ -10,13 +11,6 @@ type Props = {
   todayStr: string;
   estimatedTotal: number;
 };
-
-function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m}分`;
-  return m === 0 ? `${h}時間` : `${h}時間${m}分`;
-}
 
 export function TodayPomodoroProgress({ todayStr, estimatedTotal }: Props) {
   const { data: stats, refetch } = useGetTodayPomodoroStats(todayStr);
@@ -46,7 +40,7 @@ export function TodayPomodoroProgress({ todayStr, estimatedTotal }: Props) {
           )}
         </div>
         {totalMinutes > 0 && (
-          <span className="text-muted-foreground text-[11px]">{formatMinutes(totalMinutes)}</span>
+          <span className="text-muted-foreground text-[11px]">{formatMinutesJa(totalMinutes)}</span>
         )}
       </div>
       {estimatedTotal > 0 && (

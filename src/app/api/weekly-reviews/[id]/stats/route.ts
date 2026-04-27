@@ -2,10 +2,9 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { DAY_LABELS_JA } from "@shared/lib/date";
 
 type RouteParams = { params: Promise<{ id: string }> };
-
-const DAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 
 export async function GET(_req: Request, { params }: RouteParams) {
   try {
@@ -56,7 +55,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
     const dayOrder = [1, 2, 3, 4, 5, 6, 0];
     const byDayOfWeek = dayOrder.map((dayIndex) => ({
-      day: DAY_LABELS[dayIndex],
+      day: DAY_LABELS_JA[dayIndex],
       count: dayCountMap.get(dayIndex) ?? 0,
     }));
 

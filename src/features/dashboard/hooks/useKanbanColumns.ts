@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { extractDateStr } from "../constants";
+import { extractDateStr, isSameDay, toDateString } from "@shared/lib/date";
 
 import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
 
@@ -24,21 +24,6 @@ const DAY_LABELS: Record<string, string> = {
   sun: "日",
 };
 
-export function toLocalDateString(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function isSameDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
 function getWeekDates(today: Date): { start: Date; dates: Map<KanbanColumnId, Date> } {
   const day = today.getDay();
   // 月曜始まり: 0(日) → 6, 1(月) → 0, ..., 6(土) → 5
@@ -61,7 +46,7 @@ export function getWeekDateStrings(today: Date): Record<string, string> {
   const { dates } = getWeekDates(today);
   const result: Record<string, string> = {};
   dates.forEach((d, id) => {
-    result[id] = toLocalDateString(d);
+    result[id] = toDateString(d);
   });
   return result;
 }
@@ -71,7 +56,7 @@ export function getNextMondayString(today: Date): string {
   const sunday = dates.get("sun")!;
   const nextMonday = new Date(sunday);
   nextMonday.setDate(sunday.getDate() + 1);
-  return toLocalDateString(nextMonday);
+  return toDateString(nextMonday);
 }
 
 function formatDateLabel(columnId: string, date: Date): string {

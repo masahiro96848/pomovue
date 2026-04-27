@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PiArrowLeftBold, PiArrowRightBold, PiKanbanDuotone } from "react-icons/pi";
 
 import { PageLoading } from "@shared/components/shared/PageLoading";
+import { formatShortDateWithDay } from "@shared/lib/date";
 
 import { FocusLevelSection } from "../ui/FocusLevelSection";
 import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
@@ -17,13 +18,6 @@ type Props = {
   stats: WeeklyReviewStats | null;
   isLoading: boolean;
 };
-
-const DAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
-
-function formatHeaderDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getMonth() + 1}/${d.getDate()}（${DAY_LABELS[d.getDay()]}）`;
-}
 
 export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props) {
   if (isLoading) {
@@ -56,7 +50,8 @@ export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props)
           一覧に戻る
         </Link>
         <h1 className="text-foreground text-2xl leading-tight font-bold tracking-tight sm:text-[28px]">
-          {formatHeaderDate(review.weekStartDate)} 〜 {formatHeaderDate(review.weekEndDate)}
+          {formatShortDateWithDay(review.weekStartDate)} 〜{" "}
+          {formatShortDateWithDay(review.weekEndDate)}
         </h1>
       </div>
 

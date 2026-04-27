@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
+import { toDateString } from "@shared/lib/date";
 
 import type { DashboardTask } from "@features/dashboard/types/dashboard";
 
@@ -13,13 +14,6 @@ export type TodayTask = {
   goalColor: string | null;
   goalName: string | null;
 };
-
-function toDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 function getWeekRange(today: Date): { weekStart: string; weekEnd: string } {
   const day = today.getDay();

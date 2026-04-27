@@ -2,10 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-
-function toDateStr(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+import { toDateString } from "@shared/lib/date";
 
 export async function GET() {
   try {
@@ -27,7 +24,7 @@ export async function GET() {
 
     const daySet = new Set<string>();
     for (const entry of timeEntries) {
-      daySet.add(toDateStr(new Date(entry.startedAt)));
+      daySet.add(toDateString(new Date(entry.startedAt)));
     }
 
     const today = new Date();
@@ -35,10 +32,10 @@ export async function GET() {
 
     let currentStreak = 0;
     const checkDate = new Date(today);
-    if (!daySet.has(toDateStr(checkDate))) {
+    if (!daySet.has(toDateString(checkDate))) {
       checkDate.setDate(checkDate.getDate() - 1);
     }
-    while (daySet.has(toDateStr(checkDate))) {
+    while (daySet.has(toDateString(checkDate))) {
       currentStreak++;
       checkDate.setDate(checkDate.getDate() - 1);
     }
