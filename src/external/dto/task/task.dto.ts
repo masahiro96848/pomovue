@@ -29,9 +29,10 @@ export const createTaskSchema = z.object({
     .pipe(z.string().date().optional()),
   scheduledDate: z
     .string()
+    .nullable()
     .optional()
     .transform((v) => (v === "" ? undefined : v))
-    .pipe(z.string().date().optional()),
+    .pipe(z.string().date().nullable().optional()),
   scheduledStartTime: z.string().datetime().nullable().optional(),
   scheduledEndTime: z.string().datetime().nullable().optional(),
   estimatedPomodoros: z.number().int().min(1).max(20).nullable().optional(),

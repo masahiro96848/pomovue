@@ -16,7 +16,7 @@ import { cn } from "@shared/lib/utils";
 import { KanbanCard } from "./KanbanCard";
 import { KanbanColumn } from "./KanbanColumn";
 
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
+import type { DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
 import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
 import type { DashboardTask, KanbanColumnId } from "../../types/dashboard";
 
@@ -267,6 +267,7 @@ function MobileView({ columns, onMoveTask, onTaskClick, onAddTask, onToggleTaskS
 
 function DesktopView({ columns, onMoveTask, onTaskClick, onAddTask, onToggleTaskStatus }: Props) {
   const [activeTask, setActiveTask] = useState<DashboardTask | null>(null);
+  const [overColumnId, setOverColumnId] = useState<KanbanColumnId | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -275,37 +276,53 @@ function DesktopView({ columns, onMoveTask, onTaskClick, onAddTask, onToggleTask
 
   const allTasks = columns.flatMap((c) => c.tasks);
 
+  function resolveColumnId(elementId: string): KanbanColumnId | null {
+    const col = columns.find((c) => c.id === elementId);
+    if (col) return col.id;
+    const colByTask = columns.find((c) => c.tasks.some((t) => t.id === elementId));
+    return colByTask?.id ?? null;
+  }
+
   function handleDragStart(event: DragStartEvent) {
     const task = allTasks.find((t) => t.id === event.active.id);
     setActiveTask(task ?? null);
   }
 
+  function handleDragOver(event: DragOverEvent) {
+    const { over } = event;
+    if (!over) {
+      setOverColumnId(null);
+      return;
+    }
+    setOverColumnId(resolveColumnId(over.id as string));
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     setActiveTask(null);
+    setOverColumnId(null);
     const { active, over } = event;
     if (!over) return;
 
     const taskId = active.id as string;
     const overId = over.id as string;
 
-    const targetColumn = columns.find((c) => c.id === overId);
-    if (targetColumn) {
-      onMoveTask(taskId, targetColumn.id);
-      return;
-    }
-
-    const targetColumnByTask = columns.find((c) => c.tasks.some((t) => t.id === overId));
-    if (targetColumnByTask) {
+    const targetColId = resolveColumnId(overId);
+    if (targetColId) {
       const sourceColumn = columns.find((c) => c.tasks.some((t) => t.id === taskId));
-      if (sourceColumn?.id === targetColumnByTask.id) return;
-      onMoveTask(taskId, targetColumnByTask.id);
+      if (sourceColumn?.id === targetColId) return;
+      onMoveTask(taskId, targetColId);
     }
   }
 
   const isDragging = activeTask !== null;
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+    >
       <div className="grid grid-cols-5 gap-3">
         {columns.map((column) => (
           <KanbanColumn
@@ -315,6 +332,7 @@ function DesktopView({ columns, onMoveTask, onTaskClick, onAddTask, onToggleTask
             tasks={column.tasks}
             isToday={column.isToday}
             isDragging={isDragging}
+            isOverColumn={overColumnId === column.id}
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
             onToggleTaskStatus={onToggleTaskStatus}
