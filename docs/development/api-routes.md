@@ -96,7 +96,7 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 
 1. **RESTful** — リソース単位で URL を設計する
 2. **シンプル構成** — Route Handler 内で認証・バリデーション・DB 操作を完結。複雑なロジックは `_logic/` に抽出
-3. **認証** — API Route はミドルウェアでリダイレクトせず、各 Route 内で認証チェック
+3. **認証** — `src/lib/api-auth.ts` の `requireAuth()` ヘルパーで認証チェック。未認証時は `AppError` をスローし `handleApiError` が 401 レスポンスに変換
 4. **バリデーション** — `src/schemas/` の Zod スキーマで入力検証
 5. **エラーレスポンス** — `src/lib/api-response.ts` で統一フォーマット
 6. **パス定数** — `src/constants/api-routes.ts` で API パスを一元管理

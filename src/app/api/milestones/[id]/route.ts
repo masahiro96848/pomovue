@@ -1,7 +1,7 @@
 import { prisma } from "@external/client/db/prisma";
-import { createClient } from "@external/client/supabase/server";
 import { updateMilestoneSchema } from "@external/dto/milestone/milestone.dto";
 
+import { requireAuth } from "@lib/api-auth";
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 import { parseJsonBody } from "@lib/api-validation";
 
@@ -9,11 +9,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, { params }: RouteParams) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user } = await requireAuth();
 
     const { id } = await params;
 
@@ -33,11 +29,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
 export async function PATCH(req: Request, { params }: RouteParams) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user } = await requireAuth();
 
     const { id } = await params;
 
@@ -77,11 +69,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
 export async function DELETE(_req: Request, { params }: RouteParams) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user } = await requireAuth();
 
     const { id } = await params;
 

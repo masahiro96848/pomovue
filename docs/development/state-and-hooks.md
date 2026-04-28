@@ -98,6 +98,26 @@ export const useFetchSummary = (): UseFetchSummaryReturn => {
 }
 ```
 
+### 汎用 useQuery フック
+
+データ取得フックの共通パターン（useState + useEffect + version）は `src/shared/hooks/useQuery.ts` に汎用化されている。
+
+```ts
+import { useQuery } from "@shared/hooks/useQuery";
+
+export function useGetGoals(status?: string) {
+  const fetcher = useCallback(async () => fetchGoals(status), [status]);
+  return useQuery<Goal[]>({ fetcher, initialData: [], deps: [status] });
+}
+```
+
+`useQuery` が返すもの:
+- `data` — 取得データ
+- `setData` — 楽観的更新用セッター
+- `isLoading` — ローディング状態
+- `refetch()` — ローディング表示付き再取得
+- `silentRefetch()` — ローディング表示なし再取得
+
 ### フックの命名規則
 
 | 種別 | プレフィックス | 例 |

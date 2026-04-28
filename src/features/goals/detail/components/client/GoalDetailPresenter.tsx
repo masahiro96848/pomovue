@@ -1,35 +1,14 @@
-"use client";
-
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import {
   PiArrowLeft,
   PiCalendarDotsDuotone,
   PiPencilSimpleDuotone,
   PiTrashDuotone,
 } from "react-icons/pi";
-import { toast } from "sonner";
 
-import { GOAL_STATUS, MILESTONE_STATUS, TASK_STATUS } from "@features/goals/constants";
-import {
-  getActivePomodoroGoalId,
-  getActivePomodoroTaskId,
-} from "@features/pomodoroTimer/lib/pomodoro-storage";
-import { showErrorToast } from "@lib/api-client";
+import { TASK_STATUS } from "@features/goals/constants";
 import { formatDate } from "@shared/lib/date";
 
-import { useCreateMilestone } from "../../hooks/mutation/useCreateMilestone";
-import { useCreateTask } from "../../hooks/mutation/useCreateTask";
-import { useDeleteGoal } from "../../hooks/mutation/useDeleteGoal";
-import { useDeleteMilestone } from "../../hooks/mutation/useDeleteMilestone";
-import { useDeleteTask } from "../../hooks/mutation/useDeleteTask";
-import { useUpdateGoal } from "../../hooks/mutation/useUpdateGoal";
-import { useUpdateMilestone } from "../../hooks/mutation/useUpdateMilestone";
-import { useUpdateTask } from "../../hooks/mutation/useUpdateTask";
-import { useGetGoal } from "../../hooks/query/useGetGoal";
-import { useGetMilestones } from "../../hooks/query/useGetMilestones";
-import { useGetTasks } from "../../hooks/query/useGetTasks";
 import { GoalDetailDrawer } from "../ui/GoalDetailDrawer";
 import { GoalFormModal } from "../ui/GoalFormModal";
 import { MilestoneDrawer } from "../ui/MilestoneDrawer";
@@ -41,7 +20,7 @@ import { TaskListSection } from "../ui/TaskListSection";
 
 import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
-import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.dto";
+import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal, GoalStatus } from "../../types/goal";
 import type { Milestone, MilestoneStatus } from "../../types/milestone";
 import type { Task, TaskStatus } from "../../types/task";
@@ -49,6 +28,50 @@ import type { MilestoneFilter } from "../ui/TaskListSection";
 
 type Props = {
   goalId: string;
+  goal: Goal | null;
+  tasks: Task[];
+  milestones: Milestone[];
+  isLoading: boolean;
+
+  // UI 状態
+  isGoalDrawerOpen: boolean;
+  isGoalModalOpen: boolean;
+  isMilestoneModalOpen: boolean;
+  editingMilestone: Milestone | null;
+  isTaskModalOpen: boolean;
+  editingTask: Task | null;
+  selectedTask: Task | null;
+  isMilestoneDrawerOpen: boolean;
+  milestoneFilter: MilestoneFilter;
+
+  // UI コールバック
+  onOpenGoalDrawer: () => void;
+  onCloseGoalDrawer: () => void;
+  onOpenGoalModal: () => void;
+  onCloseGoalModal: () => void;
+  onOpenMilestoneModal: () => void;
+  onCloseMilestoneModal: () => void;
+  onSetEditingMilestone: (m: Milestone | null) => void;
+  onOpenTaskModal: () => void;
+  onCloseTaskModal: () => void;
+  onSetEditingTask: (t: Task | null) => void;
+  onSetSelectedTask: (t: Task | null) => void;
+  onOpenMilestoneDrawer: () => void;
+  onCloseMilestoneDrawer: () => void;
+  onSetMilestoneFilter: (f: MilestoneFilter) => void;
+
+  // ドメイン操作
+  onDeleteGoal: () => void;
+  onUpdateGoal: (data: UpdateGoalInput) => Promise<void>;
+  onChangeGoalStatus: (goal: Goal, status: GoalStatus) => void;
+  onCreateMilestone: (data: CreateMilestoneInput) => Promise<void>;
+  onUpdateMilestone: (data: CreateMilestoneInput) => Promise<void>;
+  onDeleteMilestone: (milestone: Milestone) => void;
+  onChangeMilestoneStatus: (milestone: Milestone, status: MilestoneStatus) => void;
+  onCreateTask: (data: UpdateTaskInput) => Promise<void>;
+  onUpdateTask: (data: UpdateTaskInput) => Promise<void>;
+  onDeleteTask: (task: Task) => void;
+  onChangeTaskStatus: (task: Task, status: TaskStatus) => void;
 };
 
 const STATUS_CONFIG: Record<Goal["status"], { label: string }> = {
@@ -59,209 +82,53 @@ const STATUS_CONFIG: Record<Goal["status"], { label: string }> = {
 
 const DEFAULT_GOAL_COLOR = "#6B7280";
 
-export function GoalDetailPresenter({ goalId }: Props) {
-  const router = useRouter();
-
-  // --- データ取得（hooks） ---
-  const {
-    data: goal,
-    setData: setGoal,
-    isLoading: goalLoading,
-    refetch: refetchGoal,
-    silentRefetch: silentRefetchGoal,
-  } = useGetGoal(goalId);
-  const {
-    data: milestones,
-    setData: setMilestones,
-    isLoading: milestonesLoading,
-    refetch: refetchMilestones,
-    silentRefetch: silentRefetchMilestones,
-  } = useGetMilestones(goalId);
-  const {
-    data: tasks,
-    setData: setTasks,
-    isLoading: tasksLoading,
-    refetch: refetchTasks,
-    silentRefetch: silentRefetchTasks,
-  } = useGetTasks(goalId);
-
-  const isLoading = goalLoading || milestonesLoading || tasksLoading;
-
-  // --- ミューテーション（hooks） ---
-  const { execute: execCreateMilestone } = useCreateMilestone();
-  const { execute: execCreateTask } = useCreateTask();
-  const { execute: execDeleteGoal } = useDeleteGoal();
-  const { execute: execDeleteMilestone } = useDeleteMilestone();
-  const { execute: execDeleteTask } = useDeleteTask();
-  const { execute: execUpdateGoal } = useUpdateGoal();
-  const { execute: execUpdateMilestone } = useUpdateMilestone();
-  const { execute: execUpdateTask } = useUpdateTask();
-
-  // --- モーダル・Drawer状態 ---
-  const [isGoalDrawerOpen, setIsGoalDrawerOpen] = useState<boolean>(false);
-  const [isGoalModalOpen, setIsGoalModalOpen] = useState<boolean>(false);
-  const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState<boolean>(false);
-  const [editingMilestone, setEditingMilestone] = useState<Milestone | null>(null);
-  const [isTaskModalOpen, setIsTaskModalOpen] = useState<boolean>(false);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [isMilestoneDrawerOpen, setIsMilestoneDrawerOpen] = useState<boolean>(false);
-
-  // --- フィルター ---
-  const [milestoneFilter, setMilestoneFilter] = useState<MilestoneFilter>(null);
-
-  const reload = () => {
-    refetchGoal();
-    refetchMilestones();
-    refetchTasks();
-  };
-
-  // --- ゴール操作 ---
-  const handleDeleteGoal = async () => {
-    if (!goal || isLoading) return;
-    if (getActivePomodoroGoalId() === goal.id) {
-      toast.error("ポモドーロ実行中のゴールは削除できません");
-      return;
-    }
-    if (!window.confirm(`「${goal.name}」を削除しますか？`)) return;
-    try {
-      await execDeleteGoal(goal.id);
-      toast.success("ゴールを削除しました");
-      router.push("/goals");
-    } catch (e: unknown) {
-      showErrorToast(e, "ゴールの削除に失敗しました");
-    }
-  };
-
-  const handleUpdateGoal = async (data: UpdateGoalInput): Promise<void> => {
-    if (!goal) return;
-    try {
-      await execUpdateGoal(goal.id, data);
-      toast.success("ゴールを更新しました");
-      setIsGoalModalOpen(false);
-      reload();
-    } catch (e: unknown) {
-      showErrorToast(e, "ゴールの更新に失敗しました");
-    }
-  };
-
-  const handleChangeGoalStatus = async (_goal: Goal, status: GoalStatus) => {
-    setGoal((prev) => (prev ? { ...prev, status } : prev));
-    try {
-      await execUpdateGoal(_goal.id, { status });
-      if (status === GOAL_STATUS.COMPLETED) toast.success("ゴールを完了しました");
-      silentRefetchGoal();
-    } catch (e: unknown) {
-      showErrorToast(e, "ステータスの変更に失敗しました");
-      silentRefetchGoal();
-    }
-  };
-
-  // --- マイルストーン操作 ---
-  const handleCreateMilestone = async (data: CreateMilestoneInput) => {
-    try {
-      await execCreateMilestone(goalId, data);
-      toast.success("マイルストーンを作成しました");
-      setIsMilestoneModalOpen(false);
-      reload();
-    } catch (e: unknown) {
-      showErrorToast(e, "マイルストーンの作成に失敗しました");
-    }
-  };
-
-  const handleUpdateMilestone = async (data: CreateMilestoneInput) => {
-    if (!editingMilestone) return;
-    try {
-      await execUpdateMilestone(editingMilestone.id, data);
-      toast.success("マイルストーンを更新しました");
-      setEditingMilestone(null);
-      reload();
-    } catch (e: unknown) {
-      showErrorToast(e, "マイルストーンの更新に失敗しました");
-    }
-  };
-
-  const handleDeleteMilestone = async (milestone: Milestone) => {
-    if (!window.confirm(`「${milestone.title}」を削除しますか？`)) return;
-    try {
-      await execDeleteMilestone(milestone.id);
-      toast.success("マイルストーンを削除しました");
-      if (milestoneFilter === milestone.id) setMilestoneFilter(null);
-      reload();
-    } catch (e: unknown) {
-      showErrorToast(e, "マイルストーンの削除に失敗しました");
-    }
-  };
-
-  const handleChangeMilestoneStatus = async (milestone: Milestone, status: MilestoneStatus) => {
-    setMilestones((prev) => prev.map((m) => (m.id === milestone.id ? { ...m, status } : m)));
-    try {
-      await execUpdateMilestone(milestone.id, { status });
-      if (status === MILESTONE_STATUS.CLOSED) toast.success("マイルストーンを完了しました");
-      silentRefetchMilestones();
-    } catch (e: unknown) {
-      showErrorToast(e, "ステータスの変更に失敗しました");
-      silentRefetchMilestones();
-    }
-  };
-
-  // --- タスク操作 ---
-  const handleCreateTask = async (data: UpdateTaskInput): Promise<void> => {
-    try {
-      await execCreateTask(data as CreateTaskInput);
-      toast.success("タスクを追加しました");
-      setIsTaskModalOpen(false);
-      reload();
-    } catch (e: unknown) {
-      showErrorToast(e, "タスクの作成に失敗しました");
-    }
-  };
-
-  const handleUpdateTask = async (data: UpdateTaskInput): Promise<void> => {
-    if (!editingTask) return;
-    try {
-      await execUpdateTask(editingTask.id, data);
-      toast.success("タスクを更新しました");
-      setEditingTask(null);
-      reload();
-    } catch (e: unknown) {
-      showErrorToast(e, "タスクの更新に失敗しました");
-    }
-  };
-
-  const handleDeleteTask = async (task: Task) => {
-    if (getActivePomodoroTaskId() === task.id) {
-      toast.error("ポモドーロ実行中のタスクは削除できません");
-      return;
-    }
-    if (!window.confirm(`「${task.title}」を削除しますか？`)) return;
-    try {
-      await execDeleteTask(task.id);
-      toast.success("タスクを削除しました");
-      reload();
-    } catch (e: unknown) {
-      showErrorToast(e, "タスクの削除に失敗しました");
-    }
-  };
-
-  const handleChangeTaskStatus = async (task: Task, status: TaskStatus) => {
-    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status } : t)));
-    try {
-      await execUpdateTask(task.id, { status });
-      if (status === TASK_STATUS.DONE) toast.success("タスクを完了しました");
-      silentRefetchTasks();
-    } catch (e: unknown) {
-      showErrorToast(e, "ステータスの変更に失敗しました");
-      silentRefetchTasks();
-    }
-  };
-
+export function GoalDetailPresenter({
+  goalId,
+  goal,
+  tasks,
+  milestones,
+  isLoading,
+  isGoalDrawerOpen,
+  isGoalModalOpen,
+  isMilestoneModalOpen,
+  editingMilestone,
+  isTaskModalOpen,
+  editingTask,
+  selectedTask,
+  isMilestoneDrawerOpen,
+  milestoneFilter,
+  onOpenGoalDrawer,
+  onCloseGoalDrawer,
+  onOpenGoalModal,
+  onCloseGoalModal,
+  onOpenMilestoneModal,
+  onCloseMilestoneModal,
+  onSetEditingMilestone,
+  onOpenTaskModal,
+  onCloseTaskModal,
+  onSetEditingTask,
+  onSetSelectedTask,
+  onOpenMilestoneDrawer,
+  onCloseMilestoneDrawer,
+  onSetMilestoneFilter,
+  onDeleteGoal,
+  onUpdateGoal,
+  onChangeGoalStatus,
+  onCreateMilestone,
+  onUpdateMilestone,
+  onDeleteMilestone,
+  onChangeMilestoneStatus,
+  onCreateTask,
+  onUpdateTask,
+  onDeleteTask,
+  onChangeTaskStatus,
+}: Props) {
   // --- 派生値 ---
   const doneCount = tasks.filter((t) => t.status === TASK_STATUS.DONE).length;
   const totalCount = tasks.length;
   const pct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
 
-  // --- ローディング・エラー ---
+  // --- ローディング ---
   if (isLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 sm:py-6">
@@ -346,14 +213,14 @@ export function GoalDetailPresenter({ goalId }: Props) {
           {/* アクションボタン */}
           <div className="flex shrink-0 items-center gap-1.5">
             <button
-              onClick={() => setIsGoalDrawerOpen(true)}
+              onClick={onOpenGoalDrawer}
               aria-label="ゴール詳細"
               className="inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
             >
               <PiPencilSimpleDuotone className="size-3.5" />
             </button>
             <button
-              onClick={handleDeleteGoal}
+              onClick={onDeleteGoal}
               aria-label="ゴールを削除"
               className="hover:bg-destructive/60 inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150"
             >
@@ -386,9 +253,9 @@ export function GoalDetailPresenter({ goalId }: Props) {
       <div className="flex flex-col gap-4">
         <MilestoneToolbar
           milestoneCount={milestones.length}
-          onAddTask={() => setIsTaskModalOpen(true)}
-          onAddMilestone={() => setIsMilestoneModalOpen(true)}
-          onOpenMilestoneDrawer={() => setIsMilestoneDrawerOpen(true)}
+          onAddTask={onOpenTaskModal}
+          onAddMilestone={onOpenMilestoneModal}
+          onOpenMilestoneDrawer={onOpenMilestoneDrawer}
         />
 
         <TaskListSection
@@ -396,10 +263,10 @@ export function GoalDetailPresenter({ goalId }: Props) {
           milestones={milestones}
           milestoneFilter={milestoneFilter}
           goalColor={goal.color}
-          onEdit={setEditingTask}
-          onDelete={handleDeleteTask}
-          onCreateTask={() => setIsTaskModalOpen(true)}
-          onTaskClick={setSelectedTask}
+          onEdit={onSetEditingTask}
+          onDelete={onDeleteTask}
+          onCreateTask={onOpenTaskModal}
+          onTaskClick={onSetSelectedTask}
         />
       </div>
 
@@ -407,42 +274,42 @@ export function GoalDetailPresenter({ goalId }: Props) {
       <GoalDetailDrawer
         goal={goal}
         open={isGoalDrawerOpen}
-        onClose={() => setIsGoalDrawerOpen(false)}
+        onClose={onCloseGoalDrawer}
         onEdit={() => {
-          setIsGoalDrawerOpen(false);
-          setIsGoalModalOpen(true);
+          onCloseGoalDrawer();
+          onOpenGoalModal();
         }}
         onDelete={() => {
-          setIsGoalDrawerOpen(false);
-          handleDeleteGoal();
+          onCloseGoalDrawer();
+          onDeleteGoal();
         }}
-        onChangeStatus={handleChangeGoalStatus}
+        onChangeStatus={onChangeGoalStatus}
       />
 
       <GoalFormModal
         open={isGoalModalOpen}
-        onClose={() => setIsGoalModalOpen(false)}
-        onSubmit={handleUpdateGoal}
+        onClose={onCloseGoalModal}
+        onSubmit={onUpdateGoal}
         goal={goal}
       />
 
       <MilestoneFormModal
         open={isMilestoneModalOpen}
-        onClose={() => setIsMilestoneModalOpen(false)}
-        onSubmit={handleCreateMilestone}
+        onClose={onCloseMilestoneModal}
+        onSubmit={onCreateMilestone}
       />
 
       <MilestoneFormModal
         open={!!editingMilestone}
-        onClose={() => setEditingMilestone(null)}
-        onSubmit={handleUpdateMilestone}
+        onClose={() => onSetEditingMilestone(null)}
+        onSubmit={onUpdateMilestone}
         milestone={editingMilestone}
       />
 
       <TaskFormModal
         open={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
-        onSubmit={handleCreateTask}
+        onClose={onCloseTaskModal}
+        onSubmit={onCreateTask}
         goalId={goalId}
         milestones={milestones}
         initialMilestoneId={milestoneFilter ?? undefined}
@@ -450,8 +317,8 @@ export function GoalDetailPresenter({ goalId }: Props) {
 
       <TaskFormModal
         open={!!editingTask}
-        onClose={() => setEditingTask(null)}
-        onSubmit={handleUpdateTask}
+        onClose={() => onSetEditingTask(null)}
+        onSubmit={onUpdateTask}
         goalId={goalId}
         milestones={milestones}
         task={editingTask}
@@ -459,32 +326,32 @@ export function GoalDetailPresenter({ goalId }: Props) {
 
       <TaskDetailDrawer
         open={!!selectedTask}
-        onClose={() => setSelectedTask(null)}
+        onClose={() => onSetSelectedTask(null)}
         task={selectedTask}
         milestones={milestones}
         onEdit={(t) => {
-          setSelectedTask(null);
-          setEditingTask(t);
+          onSetSelectedTask(null);
+          onSetEditingTask(t);
         }}
         onDelete={(t) => {
-          setSelectedTask(null);
-          handleDeleteTask(t);
+          onSetSelectedTask(null);
+          onDeleteTask(t);
         }}
-        onChangeStatus={handleChangeTaskStatus}
+        onChangeStatus={onChangeTaskStatus}
       />
 
       <MilestoneDrawer
         open={isMilestoneDrawerOpen}
-        onClose={() => setIsMilestoneDrawerOpen(false)}
+        onClose={onCloseMilestoneDrawer}
         milestones={milestones}
         tasks={tasks}
-        onSelectMilestone={setMilestoneFilter}
+        onSelectMilestone={onSetMilestoneFilter}
         onEdit={(m) => {
-          setIsMilestoneDrawerOpen(false);
-          setEditingMilestone(m);
+          onCloseMilestoneDrawer();
+          onSetEditingMilestone(m);
         }}
-        onDelete={handleDeleteMilestone}
-        onChangeStatus={handleChangeMilestoneStatus}
+        onDelete={onDeleteMilestone}
+        onChangeStatus={onChangeMilestoneStatus}
       />
     </div>
   );
