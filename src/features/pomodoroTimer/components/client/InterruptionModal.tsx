@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { usePomodoro } from "../hooks/usePomodoro";
+import { usePomodoro } from "../../hooks/usePomodoro";
 
 type InterruptionReason = "external" | "self" | "meeting" | "other";
 
@@ -13,21 +13,20 @@ const reasonOptions: { value: InterruptionReason; label: string }[] = [
   { value: "other", label: "その他" },
 ];
 
+// モーダル表示のたびに内部状態をリセットするためコンポーネントを分離
 export function InterruptionModal() {
-  const {
-    showInterruptionModal,
-    interruptedMinutes,
-    confirmInterruption,
-    dismissInterruptionModal,
-  } = usePomodoro();
-  const [saveEntry, setSaveEntry] = useState(true);
-  const [selectedReason, setSelectedReason] = useState<InterruptionReason | null>(null);
+  const { showInterruptionModal } = usePomodoro();
+  if (!showInterruptionModal) return null;
+  return <InterruptionModalContent />;
+}
 
+function InterruptionModalContent() {
+  const { interruptedMinutes, confirmInterruption, dismissInterruptionModal } = usePomodoro();
   // 5分未満はデフォルトで記録しない
   const defaultSave = interruptedMinutes >= 5;
 
-  // モーダルが開くたびにデフォルト値をセット
-  if (!showInterruptionModal) return null;
+  const [saveEntry, setSaveEntry] = useState<boolean>(defaultSave);
+  const [selectedReason, setSelectedReason] = useState<InterruptionReason | null>(null);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -81,22 +80,14 @@ export function InterruptionModal() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => {
-                confirmInterruption(false, null);
-                setSaveEntry(defaultSave);
-                setSelectedReason(null);
-              }}
+              onClick={() => confirmInterruption(false, null)}
               className="text-muted-foreground hover:bg-muted flex-1 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors"
             >
               記録しない
             </button>
             <button
               type="button"
-              onClick={() => {
-                confirmInterruption(saveEntry, selectedReason);
-                setSaveEntry(defaultSave);
-                setSelectedReason(null);
-              }}
+              onClick={() => confirmInterruption(saveEntry, selectedReason)}
               className="bg-primary hover:bg-primary/90 flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors"
             >
               {saveEntry ? "記録して終了" : "終了"}

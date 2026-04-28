@@ -5,7 +5,7 @@ import { PiListBold } from "react-icons/pi";
 
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
-import { PomodoroTimer } from "@features/pomodoroTimer/components/PomodoroTimer";
+import { PomodoroTimer } from "@features/pomodoroTimer/components/client/PomodoroTimer";
 import { usePomodoroKeyboard } from "@features/pomodoroTimer/hooks/usePomodoroKeyboard";
 
 import { Sidebar } from "./Sidebar";
