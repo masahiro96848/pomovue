@@ -13,6 +13,7 @@ import { deleteTask } from "@features/goals/detail/hooks/mutation/useDeleteTask"
 import { updateTask } from "@features/goals/detail/hooks/mutation/useUpdateTask";
 import { fetchGoals } from "@features/goals/list/hooks/query/useGetGoals";
 import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+import { getActivePomodoroTaskId } from "@features/pomodoroTimer/lib/pomodoro-storage";
 import { toDateString } from "@shared/lib/date";
 
 import { showErrorToast } from "@lib/api-client";
@@ -167,6 +168,10 @@ export function DashboardContainer() {
 
   const handleDeleteTask = useCallback(
     async (taskId: string) => {
+      if (getActivePomodoroTaskId() === taskId) {
+        toast.error("ポモドーロ実行中のタスクは削除できません");
+        return;
+      }
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
       setDetailTask(null);
       try {

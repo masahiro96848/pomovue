@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { getActivePomodoroGoalId } from "@features/pomodoroTimer/lib/pomodoro-storage";
 import { showErrorToast } from "@lib/api-client";
 
 import { useCreateGoal } from "../../hooks/mutation/useCreateGoal";
@@ -53,6 +54,10 @@ export function GoalsListContainer() {
   };
 
   const handleDelete = async (goal: Goal) => {
+    if (getActivePomodoroGoalId() === goal.id) {
+      toast.error("ポモドーロ実行中のゴールは削除できません");
+      return;
+    }
     if (!window.confirm(`「${goal.name}」を削除しますか？`)) return;
     try {
       await deleteGoal(goal.id);
