@@ -1,6 +1,6 @@
 # システムアーキテクチャ設計書
 
-**更新日**: 2026-04-21
+**更新日**: 2026-04-28
 
 ---
 
@@ -28,3 +28,13 @@
 ```
 
 フロントエンドとバックエンドを 1 つの Next.js アプリケーションに統合したフルスタック構成。
+
+## セキュリティ
+
+| 対策 | 実装 |
+|------|------|
+| 認証 | Supabase Auth（Cookie ベース、`SameSite=Lax`） |
+| 認可 | 全 API で `userId` フィルタ（Prisma `where` 句） |
+| レートリミット | Proxy（旧 Middleware）で IP ベース制限（認証: 5回/分、一般: 60回/分） |
+| セキュリティヘッダー | `next.config.ts` で X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy を設定 |
+| CSRF 保護 | Supabase Cookie の `SameSite=Lax` による保護 |

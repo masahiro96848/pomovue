@@ -59,7 +59,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     }
 
     const updated = await prisma.goal.update({
-      where: { id },
+      where: { id, userId: user.id },
       data: updateData,
     });
 
@@ -84,7 +84,7 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     });
     if (!existing) return errorResponse("not_found", "ゴールが見つかりません");
 
-    await prisma.goal.delete({ where: { id } });
+    await prisma.goal.delete({ where: { id, userId: user.id } });
 
     return successResponse({ message: "ゴールを削除しました" });
   } catch (error) {
