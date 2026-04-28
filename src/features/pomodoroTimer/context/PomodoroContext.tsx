@@ -39,7 +39,11 @@ export type PomodoroContextValue = {
   stopPomodoro: () => void;
   completeSession: (focusLevel: "high" | "medium" | "low") => void;
   dismissCompletionModal: () => void;
-  confirmInterruption: (saveEntry: boolean, reason: InterruptionReason | null) => void;
+  confirmInterruption: (
+    saveEntry: boolean,
+    reason: InterruptionReason | null,
+    focusLevel: "high" | "medium" | "low",
+  ) => void;
   dismissInterruptionModal: () => void;
   onSessionComplete: (callback: () => void) => () => void;
   extendBreak: () => void;
