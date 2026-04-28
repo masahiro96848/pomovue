@@ -3,6 +3,7 @@ import { createClient } from "@external/client/supabase/server";
 import { updateMilestoneSchema } from "@external/dto/milestone/milestone.dto";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { parseJsonBody } from "@lib/api-validation";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -48,7 +49,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       return errorResponse("not_found", "マイルストーンが見つかりません");
     }
 
-    const body = await req.json();
+    const body = await parseJsonBody(req);
     const parsed = updateMilestoneSchema.safeParse(body);
     if (!parsed.success) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
@@ -90,6 +91,17 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     });
     if (!existing || existing.goal.userId !== user.id) {
       return errorResponse("not_found", "マイルストーンが見つかりません");
+    }
+
+    // 未完了タスクがある場合は削除をブロック
+    const pendingTaskCount = await prisma.task.count({
+      where: { milestoneId: id, status: { not: "done" } },
+    });
+    if (pendingTaskCount > 0) {
+      return errorResponse(
+        "conflict",
+        `未完了のタスクが${pendingTaskCount}件あります。先にタスクを完了または移動してください`,
+      );
     }
 
     await prisma.milestone.delete({ where: { id } });

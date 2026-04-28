@@ -30,8 +30,8 @@ async function fetchTodayPomodoroStats(today: string): Promise<TodayPomodoroStat
     await throwApiError(response, "ポモドーロ統計の取得に失敗しました");
   }
 
-  const json = (await response.json()) as { data: TimeEntry[] };
-  const entries = json.data;
+  const json = (await response.json()) as { data: { items: TimeEntry[] } };
+  const entries = json.data.items;
 
   return {
     completedCount: entries.length,

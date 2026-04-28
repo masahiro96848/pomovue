@@ -19,30 +19,28 @@ export async function GET() {
     } = await supabase.auth.getUser();
     if (!user) return errorResponse("unauthorized", "認証が必要です");
 
-    // 今週分のレビューがなければ自動生成
+    // 今週分のレビューを冪等に自動生成（同時リクエストでも重複しない）
     const monday = getMondayUTC(new Date());
-    const existing = await prisma.weeklyReview.findFirst({
-      where: { userId: user.id, weekStartDate: monday },
+    const sunday = getWeekEndUTC(monday);
+
+    const completedTaskCount = await prisma.task.count({
+      where: {
+        userId: user.id,
+        completedAt: { gte: monday, lte: sunday },
+      },
     });
 
-    if (!existing) {
-      const sunday = getWeekEndUTC(monday);
-
-      const completedTaskCount = await prisma.task.count({
-        where: {
-          userId: user.id,
-          completedAt: { gte: monday, lte: sunday },
-        },
-      });
-
-      await prisma.weeklyReview.create({
-        data: {
-          userId: user.id,
-          weekStartDate: monday,
-          completedTaskCount,
-        },
-      });
-    }
+    await prisma.weeklyReview.upsert({
+      where: {
+        userId_weekStartDate: { userId: user.id, weekStartDate: monday },
+      },
+      update: { completedTaskCount },
+      create: {
+        userId: user.id,
+        weekStartDate: monday,
+        completedTaskCount,
+      },
+    });
 
     // 全レビュー取得
     const reviews = await prisma.weeklyReview.findMany({

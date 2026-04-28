@@ -2,6 +2,7 @@ import { createClient } from "@external/client/supabase/server";
 import { changePasswordApiSchema } from "@external/dto/settings/settings.dto";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { parseJsonBody } from "@lib/api-validation";
 
 export async function PATCH(req: Request) {
   try {
@@ -11,7 +12,7 @@ export async function PATCH(req: Request) {
     } = await supabase.auth.getUser();
     if (!user) return errorResponse("unauthorized", "認証が必要です");
 
-    const body = await req.json();
+    const body = await parseJsonBody(req);
     const parsed = changePasswordApiSchema.safeParse(body);
     if (!parsed.success) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
