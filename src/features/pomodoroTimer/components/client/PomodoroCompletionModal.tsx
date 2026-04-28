@@ -1,7 +1,7 @@
 "use client";
 
 import confetti from "canvas-confetti";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { BREAK_TIPS } from "../../constants/break-tips";
 import { usePomodoro } from "../../hooks/usePomodoro";
@@ -17,25 +17,41 @@ const focusOptions: { value: FocusLevel; emoji: string; label: string; descripti
 ];
 
 export function PomodoroCompletionModal() {
-  const { state, showCompletionModal, completeSession, todayPomodoroCount } = usePomodoro();
+  const { showCompletionModal } = usePomodoro();
+  if (!showCompletionModal) return null;
+  return <CompletionModalContent />;
+}
+
+function CompletionModalContent() {
+  const { state, completeSession, startBreak, dismissCompletionModal, todayPomodoroCount } =
+    usePomodoro();
+  const [step, setStep] = useState<"focus" | "next">("focus");
   const countdownRef = useRef(AUTO_CLOSE_SECONDS);
   const displayRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const confettiFiredRef = useRef(false);
 
-  useEffect(() => {
-    if (!showCompletionModal) {
-      countdownRef.current = AUTO_CLOSE_SECONDS;
-      confettiFiredRef.current = false;
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-      return;
+  const handleSelectFocus = (focusLevel: FocusLevel) => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
     }
+    completeSession(focusLevel);
+    setStep("next");
+  };
 
-    // Pick random tip and fire confetti on modal open
+  const handleStartBreak = () => {
+    dismissCompletionModal();
+    startBreak();
+  };
+
+  const handleClose = () => {
+    dismissCompletionModal();
+  };
+
+  useEffect(() => {
+    // 紙吹雪とブレイクチップを初回のみ発火
     if (!confettiFiredRef.current) {
       confettiFiredRef.current = true;
       if (tipRef.current) {
@@ -49,6 +65,9 @@ export function PomodoroCompletionModal() {
       });
     }
 
+    // 集中度選択ステップのみカウントダウンを動かす
+    if (step !== "focus") return;
+
     countdownRef.current = AUTO_CLOSE_SECONDS;
     if (displayRef.current) {
       displayRef.current.textContent = `${AUTO_CLOSE_SECONDS}`;
@@ -60,19 +79,17 @@ export function PomodoroCompletionModal() {
         displayRef.current.textContent = `${countdownRef.current}`;
       }
       if (countdownRef.current <= 0) {
-        completeSession("medium");
+        handleSelectFocus("medium");
       }
     }, 1000);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [showCompletionModal, completeSession]);
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!showCompletionModal) return null;
-
-  const displayCount = todayPomodoroCount + 1;
-  const streakCount = state.sessionCount + 1;
+  const displayCount = todayPomodoroCount + (step === "focus" ? 1 : 0);
+  const streakCount = state.sessionCount + (step === "focus" ? 1 : 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -98,42 +115,65 @@ export function PomodoroCompletionModal() {
           </div>
         </div>
 
-        {/* Focus level selection */}
+        {/* Body */}
         <div className="bg-card rounded-b-2xl px-6 py-6">
-          <p className="text-foreground mb-4 text-center text-sm font-bold">
-            集中度を評価してください
-          </p>
-          <div className="flex gap-3">
-            {focusOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => completeSession(option.value)}
-                className="border-border hover:border-primary hover:bg-primary/5 hover:shadow-primary/10 group flex flex-1 flex-col items-center gap-2 rounded-2xl border-2 px-2 py-4 transition-all hover:shadow-md"
-              >
-                <span className="text-3xl transition-transform group-hover:scale-110">
-                  {option.emoji}
-                </span>
-                <span className="text-foreground text-sm font-bold">{option.label}</span>
-                <span className="text-muted-foreground text-[10px] leading-tight">
-                  {option.description}
-                </span>
-              </button>
-            ))}
-          </div>
+          {step === "focus" ? (
+            <>
+              <p className="text-foreground mb-4 text-center text-sm font-bold">
+                集中度を評価してください
+              </p>
+              <div className="flex gap-3">
+                {focusOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => handleSelectFocus(option.value)}
+                    className="border-border hover:border-primary hover:bg-primary/5 hover:shadow-primary/10 group flex flex-1 flex-col items-center gap-2 rounded-2xl border-2 px-2 py-4 transition-all hover:shadow-md"
+                  >
+                    <span className="text-3xl transition-transform group-hover:scale-110">
+                      {option.emoji}
+                    </span>
+                    <span className="text-foreground text-sm font-bold">{option.label}</span>
+                    <span className="text-muted-foreground text-[10px] leading-tight">
+                      {option.description}
+                    </span>
+                  </button>
+                ))}
+              </div>
 
-          {/* Break tip */}
-          <div className="bg-muted/50 mt-4 rounded-xl px-4 py-3 text-center">
-            <p className="text-muted-foreground text-xs">
-              ☕ 次の休憩では…
-              <span ref={tipRef} />
-            </p>
-          </div>
+              {/* Auto-close countdown */}
+              <p className="text-muted-foreground mt-4 text-center text-xs">
+                <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に「普通」で自動記録されます
+              </p>
+            </>
+          ) : (
+            <>
+              {/* Break tip */}
+              <div className="bg-muted/50 mb-4 rounded-xl px-4 py-3 text-center">
+                <p className="text-muted-foreground text-xs">
+                  ☕ 次の休憩では…
+                  <span ref={tipRef} />
+                </p>
+              </div>
 
-          {/* Auto-close countdown */}
-          <p className="text-muted-foreground mt-3 text-center text-xs">
-            <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に「普通」で自動記録されます
-          </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="text-muted-foreground hover:bg-muted flex-1 rounded-xl px-4 py-3 text-sm font-bold transition-colors"
+                >
+                  閉じる
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStartBreak}
+                  className="bg-primary hover:bg-primary/90 flex-1 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors"
+                >
+                  休憩する
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

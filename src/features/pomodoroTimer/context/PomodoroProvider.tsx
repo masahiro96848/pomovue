@@ -169,17 +169,15 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
           }
 
           if (prev.status === "short_break" || prev.status === "long_break") {
-            const { WORK_DURATION } = getSettings();
-            const now = new Date().toISOString();
-            sessionStartRef.current = now;
+            // 休憩終了 → idle に戻す（次のタスクはユーザーが選択する）
             // ロングブレイク後にセッションカウントをリセット
             const nextSessionCount = prev.status === "long_break" ? 0 : prev.sessionCount;
             return {
               ...prev,
-              status: "working",
-              timeRemaining: WORK_DURATION,
-              totalDuration: WORK_DURATION,
-              startedAt: now,
+              status: "idle",
+              timeRemaining: 0,
+              totalDuration: 0,
+              startedAt: null,
               sessionCount: nextSessionCount,
             };
           }
@@ -392,22 +390,14 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       setShowCompletionModal(false);
       setTodayPomodoroCount((prev) => prev + 1);
 
-      // 次の休憩を決定
-      const { SHORT_BREAK_DURATION, LONG_BREAK_DURATION, SESSIONS_BEFORE_LONG_BREAK } =
-        getSettings();
-      const isLongBreak = newCount >= SESSIONS_BEFORE_LONG_BREAK;
-      const breakDuration = isLongBreak ? LONG_BREAK_DURATION : SHORT_BREAK_DURATION;
-      const breakStatus: Status = isLongBreak ? "long_break" : "short_break";
-      const now = new Date().toISOString();
-
-      // ロングブレイク中は完了セッション数を維持（リセットはブレイク終了後に行う）
+      // idle に戻す（休憩はユーザーが任意で開始する）
       setState((prev) => ({
         ...prev,
-        status: breakStatus,
-        timeRemaining: breakDuration,
-        totalDuration: breakDuration,
+        status: "idle",
+        timeRemaining: 0,
+        totalDuration: 0,
         sessionCount: newCount,
-        startedAt: now,
+        startedAt: null,
       }));
       sessionStartRef.current = null;
     },
@@ -417,6 +407,25 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);
   }, []);
+
+  // ── アクション: 休憩開始 ──
+
+  const startBreak = useCallback(() => {
+    const { SHORT_BREAK_DURATION, LONG_BREAK_DURATION, SESSIONS_BEFORE_LONG_BREAK } = getSettings();
+    const isLongBreak = state.sessionCount >= SESSIONS_BEFORE_LONG_BREAK;
+    const breakDuration = isLongBreak ? LONG_BREAK_DURATION : SHORT_BREAK_DURATION;
+    const breakStatus: Status = isLongBreak ? "long_break" : "short_break";
+    const now = new Date().toISOString();
+
+    setState((prev) => ({
+      ...prev,
+      status: breakStatus,
+      timeRemaining: breakDuration,
+      totalDuration: breakDuration,
+      startedAt: now,
+    }));
+    setIsPaused(false);
+  }, [state.sessionCount]);
 
   // ── リスナー登録 ──
 
@@ -446,6 +455,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         confirmInterruption,
         dismissInterruptionModal,
         onSessionComplete,
+        startBreak,
         extendBreak,
         shortenBreak,
       }}
