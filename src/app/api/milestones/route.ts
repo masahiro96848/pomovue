@@ -3,6 +3,7 @@ import { createClient } from "@external/client/supabase/server";
 import { createMilestoneSchema } from "@external/dto/milestone/milestone.dto";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { parseJsonBody } from "@lib/api-validation";
 
 export async function GET(req: Request) {
   try {
@@ -40,9 +41,11 @@ export async function POST(req: Request) {
     } = await supabase.auth.getUser();
     if (!user) return errorResponse("unauthorized", "認証が必要です");
 
-    const body = await req.json();
+    const body = (await parseJsonBody(req)) as Record<string, unknown>;
     const { goalId, ...rest } = body;
-    if (!goalId) return errorResponse("validation_error", "goalId は必須です", 422);
+    if (typeof goalId !== "string" || !goalId) {
+      return errorResponse("validation_error", "goalId は必須です", 422);
+    }
 
     const goal = await prisma.goal.findUnique({
       where: { id: goalId, userId: user.id },

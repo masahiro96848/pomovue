@@ -2,6 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { isValidDateString } from "@lib/api-validation";
 
 export async function GET(req: Request) {
   try {
@@ -18,6 +19,10 @@ export async function GET(req: Request) {
 
     if (!weekStart || !weekEnd || !today) {
       return errorResponse("validation_error", "weekStart, weekEnd, today は必須です", 422);
+    }
+
+    if (!isValidDateString(weekStart) || !isValidDateString(weekEnd) || !isValidDateString(today)) {
+      return errorResponse("validation_error", "日付の形式が不正です（YYYY-MM-DD）", 422);
     }
 
     const weekStartDate = new Date(weekStart);

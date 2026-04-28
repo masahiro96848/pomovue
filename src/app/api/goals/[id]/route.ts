@@ -3,6 +3,7 @@ import { createClient } from "@external/client/supabase/server";
 import { updateGoalSchema } from "@external/dto/goal/goal.dto";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { parseJsonBody } from "@lib/api-validation";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -42,7 +43,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     });
     if (!existing) return errorResponse("not_found", "ゴールが見つかりません");
 
-    const body = await req.json();
+    const body = await parseJsonBody(req);
     const parsed = updateGoalSchema.safeParse(body);
     if (!parsed.success) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
+import { PayloadTooLargeError } from "@lib/api-validation";
 import { AppError } from "@lib/errors";
 
 import type { AppErrorCode } from "@lib/errors";
@@ -52,6 +53,10 @@ export const handleApiError = (error: unknown) => {
 
   if (error instanceof ZodError) {
     return validationErrorResponse(error);
+  }
+
+  if (error instanceof PayloadTooLargeError) {
+    return errorResponse("bad_request", error.message, 413);
   }
 
   console.error("Unexpected error:", error);
