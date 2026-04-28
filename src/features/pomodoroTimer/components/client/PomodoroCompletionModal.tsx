@@ -134,7 +134,7 @@ function CompletionModalContent() {
                       {option.emoji}
                     </span>
                     <span className="text-foreground text-sm font-bold">{option.label}</span>
-                    <span className="text-muted-foreground text-[10px] leading-tight">
+                    <span className="text-muted-foreground text-xs leading-tight">
                       {option.description}
                     </span>
                   </button>

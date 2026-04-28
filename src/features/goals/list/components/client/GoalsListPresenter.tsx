@@ -198,7 +198,7 @@ export function GoalsListPresenter({
                   {label}
                   <span
                     className={cn(
-                      "text-[11px] font-semibold tabular-nums",
+                      "text-xs font-semibold tabular-nums",
                       isActive ? "text-white/80" : "text-muted-foreground/60",
                     )}
                   >

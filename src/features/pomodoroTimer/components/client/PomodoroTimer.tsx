@@ -82,7 +82,7 @@ function CompactTimer() {
         {formatSeconds(state.timeRemaining)}
       </span>
       {isBreak && (
-        <span className="text-muted-foreground hidden text-[10px] font-medium sm:inline">
+        <span className="text-muted-foreground hidden text-xs font-medium sm:inline">
           {state.status === "long_break" ? "長い休憩" : "休憩"}
         </span>
       )}

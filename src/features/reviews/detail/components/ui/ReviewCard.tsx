@@ -23,7 +23,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-foreground group-hover:text-primary text-[15px] font-semibold transition-colors">
+            <h3 className="text-foreground group-hover:text-primary text-base font-semibold transition-colors">
               {startStr} 〜 {endStr}
             </h3>
             <div className="flex shrink-0 items-center gap-2">
@@ -39,7 +39,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
             {review.prevPomodoroCount > 0 && (
               <span
                 className={cn(
-                  "text-[11px] font-medium tabular-nums",
+                  "text-xs font-medium tabular-nums",
                   diff > 0
                     ? "text-primary"
                     : diff < 0

@@ -58,7 +58,7 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
               {priorityCfg && (
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                    "rounded-full px-2 py-0.5 text-xs font-semibold",
                     priorityCfg.bg,
                     priorityCfg.text,
                   )}
@@ -67,7 +67,7 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
                 </span>
               )}
               {deadline && !isDone && (
-                <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
+                <span className="text-muted-foreground flex items-center gap-1 text-xs">
                   <PiCalendarDotsDuotone className="size-3" />
                   {deadline}
                 </span>

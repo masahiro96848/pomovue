@@ -40,7 +40,7 @@ export function TodayPomodoroProgress({ todayStr, estimatedTotal }: Props) {
           )}
         </div>
         {totalMinutes > 0 && (
-          <span className="text-muted-foreground text-[11px]">{formatMinutesJa(totalMinutes)}</span>
+          <span className="text-muted-foreground text-xs">{formatMinutesJa(totalMinutes)}</span>
         )}
       </div>
       {estimatedTotal > 0 && (
@@ -51,7 +51,7 @@ export function TodayPomodoroProgress({ todayStr, estimatedTotal }: Props) {
               style={{ width: `${pct}%` }}
             />
           </div>
-          <span className="text-muted-foreground text-[10px] tabular-nums">{pct}%</span>
+          <span className="text-muted-foreground text-xs tabular-nums">{pct}%</span>
         </div>
       )}
     </div>

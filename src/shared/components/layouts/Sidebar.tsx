@@ -47,7 +47,7 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
         "border-border/50 flex flex-col border-r bg-white transition-all duration-200",
         "fixed inset-y-0 left-0 z-50 h-full w-60",
         isMobileOpen ? "translate-x-0" : "-translate-x-full",
-        "md:relative md:h-screen md:translate-x-0",
+        "md:relative md:h-dvh md:translate-x-0",
         isCollapsed ? "md:w-16" : "md:w-60",
       )}
     >
@@ -65,7 +65,7 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
         {sidebarNavGroups.map((group) => (
           <div key={group.label} className="flex flex-col gap-0.5">
             {!isCollapsed && (
-              <p className="text-muted-foreground/70 mb-1.5 px-3 text-[10px] font-semibold tracking-widest uppercase">
+              <p className="text-muted-foreground/70 mb-1.5 px-3 text-xs font-semibold tracking-widest uppercase">
                 {group.label}
               </p>
             )}

@@ -79,7 +79,7 @@ export function ProfilePresenter({ user, onUpdateProfile }: Props) {
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em]">
+            <p className="text-muted-foreground text-xs font-semibold tracking-[0.14em]">
               プロフィール
             </p>
             <h2 className="text-foreground truncate text-lg font-bold sm:text-xl">

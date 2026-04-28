@@ -71,7 +71,7 @@ export function KanbanColumn({
           </h3>
           <span
             className={cn(
-              "rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums transition-colors",
+              "rounded px-1.5 py-0.5 text-xs font-medium tabular-nums transition-colors",
               isOverColumn ? "bg-primary/20 text-primary" : "text-muted-foreground bg-muted",
             )}
           >

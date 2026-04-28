@@ -44,7 +44,7 @@ export function TaskListCompletionTabs({
             <span>{tab.label}</span>
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                "rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
                 isActive ? "bg-muted text-foreground" : "bg-background/60 text-muted-foreground",
               )}
             >

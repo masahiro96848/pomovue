@@ -74,7 +74,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
       {!compact && (task.goal || task.priority) && (
         <div className="mb-1.5 flex items-center gap-1.5">
           {task.goal && (
-            <span className="flex items-center gap-1 truncate text-[11px] text-slate-500">
+            <span className="flex items-center gap-1 truncate text-xs text-slate-500">
               <span
                 className="inline-block size-2 shrink-0 rounded-sm"
                 style={{ backgroundColor: goalColor ?? "#94a3b8" }}
@@ -83,7 +83,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
             </span>
           )}
           {task.priority && (
-            <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-slate-400">
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-slate-400">
               <span className={cn("size-1.5 rounded-full", PRIORITY_DOT[task.priority])} />
               {PRIORITY_LABEL[task.priority]}
             </span>
@@ -129,7 +129,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
         <p
           className={cn(
             "min-w-0 flex-1 truncate leading-snug",
-            compact ? "text-xs" : "text-[13px]",
+            compact ? "text-xs" : "text-sm",
             isDone ? "text-muted-foreground line-through" : "text-foreground",
           )}
         >
@@ -140,7 +140,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
       {/* Bottom row: pomodoro count + start button */}
       {!compact && !isDone && (task.pomodoroCount > 0 || task.estimatedPomodoros) && (
         <div className="mt-1.5 flex items-center justify-between">
-          <span className="text-[11px] text-slate-400 tabular-nums">
+          <span className="text-xs text-slate-400 tabular-nums">
             🍅{" "}
             {task.estimatedPomodoros
               ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
