@@ -2,6 +2,8 @@ import { useMemo } from "react";
 
 import { extractDateStr, isSameDay, toDateString } from "@shared/lib/date";
 
+import { COLUMN_ID, DAY_COLUMN_IDS, DAY_COLUMN_LABELS, TASK_STATUS } from "../constants";
+
 import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
 
 export type KanbanColumn = {
@@ -10,18 +12,6 @@ export type KanbanColumn = {
   tasks: DashboardTask[];
   isToday: boolean;
   isPast: boolean;
-};
-
-const DAY_COLUMN_IDS: KanbanColumnId[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-
-const DAY_LABELS: Record<string, string> = {
-  mon: "月",
-  tue: "火",
-  wed: "水",
-  thu: "木",
-  fri: "金",
-  sat: "土",
-  sun: "日",
 };
 
 function getWeekDates(today: Date): { start: Date; dates: Map<KanbanColumnId, Date> } {
@@ -53,17 +43,23 @@ export function getWeekDateStrings(today: Date): Record<string, string> {
 
 export function getNextMondayString(today: Date): string {
   const { dates } = getWeekDates(today);
-  const sunday = dates.get("sun")!;
+  const sunday = dates.get(COLUMN_ID.SUN) ?? today;
   const nextMonday = new Date(sunday);
   nextMonday.setDate(sunday.getDate() + 1);
   return toDateString(nextMonday);
 }
 
 function formatDateLabel(columnId: string, date: Date): string {
-  const dayLabel = DAY_LABELS[columnId] ?? "";
+  const dayLabel = DAY_COLUMN_LABELS[columnId] ?? "";
   const m = date.getMonth() + 1;
   const d = date.getDate();
   return `${dayLabel} ${m}/${d}`;
+}
+
+/** getDay() → DAY_COLUMN_IDS のインデックスに変換（月=0, ..., 日=6） */
+function dayIndexToColumnId(dayOfWeek: number): KanbanColumnId {
+  const index = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+  return DAY_COLUMN_IDS[index] ?? COLUMN_ID.MON;
 }
 
 function assignColumn(
@@ -73,10 +69,10 @@ function assignColumn(
   nextMonday: Date,
 ): KanbanColumnId {
   // 1. 今日完了 → 完了カラム
-  if (task.status === "done" && task.completedAt) {
+  if (task.status === TASK_STATUS.DONE && task.completedAt) {
     const completedDate = new Date(task.completedAt);
     if (isSameDay(completedDate, today)) {
-      return "done";
+      return COLUMN_ID.DONE;
     }
   }
 
@@ -84,13 +80,14 @@ function assignColumn(
   if (task.addedToTodayAt) {
     const addedDate = new Date(task.addedToTodayAt);
     if (isSameDay(addedDate, today)) {
-      return "today";
+      return COLUMN_ID.TODAY;
     }
   }
 
   // 3. scheduledDate → 該当する曜日カラム or 来週
   if (task.scheduledDate) {
-    const dateStr = extractDateStr(task.scheduledDate)!;
+    const dateStr = extractDateStr(task.scheduledDate);
+    if (!dateStr) return dayIndexToColumnId(today.getDay());
     const scheduled = new Date(dateStr + "T00:00:00");
 
     for (const [columnId, date] of weekDates) {
@@ -101,13 +98,12 @@ function assignColumn(
 
     // 来週月曜以降なら来週カラム
     if (scheduled >= nextMonday) {
-      return "next_week";
+      return COLUMN_ID.NEXT_WEEK;
     }
   }
 
   // デフォルト: 今日の曜日カラム
-  const todayDayIndex = today.getDay() === 0 ? 6 : today.getDay() - 1;
-  return DAY_COLUMN_IDS[todayDayIndex]!;
+  return dayIndexToColumnId(today.getDay());
 }
 
 export function useKanbanColumns(tasks: DashboardTask[]): KanbanColumn[] {
@@ -116,17 +112,22 @@ export function useKanbanColumns(tasks: DashboardTask[]): KanbanColumn[] {
     today.setHours(0, 0, 0, 0);
     const { dates } = getWeekDates(today);
 
-    const sunday = dates.get("sun")!;
+    const sunday = dates.get(COLUMN_ID.SUN) ?? today;
     const nextMonday = new Date(sunday);
     nextMonday.setDate(sunday.getDate() + 1);
 
-    const columnOrder: KanbanColumnId[] = ["today", "done", ...DAY_COLUMN_IDS, "next_week"];
+    const columnOrder: KanbanColumnId[] = [
+      COLUMN_ID.TODAY,
+      COLUMN_ID.DONE,
+      ...DAY_COLUMN_IDS,
+      COLUMN_ID.NEXT_WEEK,
+    ];
     const buckets = new Map<KanbanColumnId, DashboardTask[]>();
     columnOrder.forEach((id) => buckets.set(id, []));
 
     for (const task of tasks) {
       const col = assignColumn(task, today, dates, nextMonday);
-      buckets.get(col)!.push(task);
+      buckets.get(col)?.push(task);
     }
 
     // 今日がどの曜日カラムに対応するか
@@ -142,19 +143,19 @@ export function useKanbanColumns(tasks: DashboardTask[]): KanbanColumn[] {
       let label: string;
       let isPast = false;
 
-      if (id === "today") {
-        const dayName = todayColumnId ? (DAY_LABELS[todayColumnId] ?? "") : "";
+      if (id === COLUMN_ID.TODAY) {
+        const dayName = todayColumnId ? (DAY_COLUMN_LABELS[todayColumnId] ?? "") : "";
         const m = today.getMonth() + 1;
         const d = today.getDate();
         label = `今日（${dayName} ${m}/${d}）`;
-      } else if (id === "done") {
+      } else if (id === COLUMN_ID.DONE) {
         label = "完了";
-      } else if (id === "next_week") {
+      } else if (id === COLUMN_ID.NEXT_WEEK) {
         const m = nextMonday.getMonth() + 1;
         const d = nextMonday.getDate();
         label = `来週 ${m}/${d}~`;
       } else {
-        const date = dates.get(id)!;
+        const date = dates.get(id) ?? today;
         label = formatDateLabel(id, date);
         isPast = date < today;
       }
@@ -162,7 +163,7 @@ export function useKanbanColumns(tasks: DashboardTask[]): KanbanColumn[] {
       return {
         id,
         label,
-        tasks: buckets.get(id)!,
+        tasks: buckets.get(id) ?? [],
         isToday: id === todayColumnId,
         isPast,
       };

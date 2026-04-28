@@ -6,6 +6,7 @@ import { PiPlusBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
+import { COLUMN_ID } from "../../../constants";
 import { KanbanCard } from "./KanbanCard";
 
 import type { DashboardTask, KanbanColumnId } from "../../../types/dashboard";
@@ -46,7 +47,7 @@ export function KanbanColumn({
             ? "border-primary/30 bg-primary/[0.02] border-dashed"
             : isToday
               ? "border-primary/30 bg-primary/[0.02]"
-              : id === "done"
+              : id === COLUMN_ID.DONE
                 ? "border-border/40 bg-muted/20"
                 : "border-border/40 bg-transparent",
       )}
@@ -61,7 +62,7 @@ export function KanbanColumn({
                 ? "text-primary"
                 : isToday
                   ? "text-primary"
-                  : id === "done"
+                  : id === COLUMN_ID.DONE
                     ? "text-muted-foreground"
                     : "text-foreground",
             )}
@@ -77,7 +78,7 @@ export function KanbanColumn({
             {tasks.length}
           </span>
         </div>
-        {id === "unassigned" && (
+        {id === COLUMN_ID.UNASSIGNED && (
           <button
             type="button"
             onClick={() => onAddTask(id)}
@@ -96,7 +97,7 @@ export function KanbanColumn({
             <KanbanCard
               key={task.id}
               task={task}
-              compact={id === "done"}
+              compact={id === COLUMN_ID.DONE}
               onEdit={onTaskClick}
               onToggleStatus={onToggleTaskStatus}
             />
@@ -115,9 +116,9 @@ export function KanbanColumn({
           >
             {isDragging
               ? "ここにドロップ"
-              : id === "unassigned"
+              : id === COLUMN_ID.UNASSIGNED
                 ? "未割当のタスクなし"
-                : id === "done"
+                : id === COLUMN_ID.DONE
                   ? "完了タスクなし"
                   : "タスクなし"}
           </div>

@@ -5,6 +5,7 @@ import { PiCaretLeftBold, PiCaretRightBold, PiPlusBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
+import { COLUMN_ID } from "../../../../constants";
 import { KanbanCard } from "../KanbanCard";
 
 import type { WeeklyColumn } from "../../../../hooks/useWeeklyKanban";
@@ -32,12 +33,12 @@ function MobileTabBar({
       {columns.map((col, i) => {
         const isActive = i === activeIndex;
         let shortLabel = col.label;
-        if (col.id === "unassigned") shortLabel = "未割当";
-        else if (col.id === "done") shortLabel = "完了";
+        if (col.id === COLUMN_ID.UNASSIGNED) shortLabel = "未割当";
+        else if (col.id === COLUMN_ID.DONE) shortLabel = "完了";
         else if (col.isToday) shortLabel = "今日";
         else {
           const match = col.label.match(/^(.+?)（/);
-          if (match) shortLabel = match[1]!;
+          if (match?.[1]) shortLabel = match[1];
         }
 
         return (
@@ -99,11 +100,11 @@ function MoveToBar({
     <div className="flex flex-wrap gap-1 px-1 pb-1">
       {targets.map((t) => {
         let targetLabel = t.label;
-        if (t.id === "unassigned") targetLabel = "未割当";
-        else if (t.id === "done") targetLabel = "完了";
+        if (t.id === COLUMN_ID.UNASSIGNED) targetLabel = "未割当";
+        else if (t.id === COLUMN_ID.DONE) targetLabel = "完了";
         else {
           const match = t.label.match(/^(.+?)（/);
-          if (match) targetLabel = match[1]!;
+          if (match?.[1]) targetLabel = match[1];
         }
         return (
           <button
@@ -161,7 +162,7 @@ function MobileColumnContent({
             {column.tasks.length}件
           </span>
         </h3>
-        {column.id === "unassigned" && (
+        {column.id === COLUMN_ID.UNASSIGNED && (
           <button
             type="button"
             onClick={() => onAddTask(column.id)}
@@ -207,8 +208,6 @@ export function MobileView({
   const todayIndex = columns.findIndex((c) => c.isToday);
   const [activeIndex, setActiveIndex] = useState(todayIndex >= 0 ? todayIndex : 0);
 
-  const activeColumn = columns[activeIndex]!;
-
   const goTo = useCallback(
     (dir: -1 | 1) => {
       setActiveIndex((i) => {
@@ -219,6 +218,9 @@ export function MobileView({
     },
     [columns.length],
   );
+
+  const activeColumn = columns[activeIndex];
+  if (!activeColumn) return null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -232,7 +234,7 @@ export function MobileView({
           className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
         >
           <PiCaretLeftBold className="size-4" />
-          {activeIndex > 0 ? columns[activeIndex - 1]!.label.split("（")[0] : ""}
+          {activeIndex > 0 ? (columns[activeIndex - 1]?.label.split("（")[0] ?? "") : ""}
         </button>
         <button
           type="button"
@@ -240,7 +242,9 @@ export function MobileView({
           disabled={activeIndex === columns.length - 1}
           className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
         >
-          {activeIndex < columns.length - 1 ? columns[activeIndex + 1]!.label.split("（")[0] : ""}
+          {activeIndex < columns.length - 1
+            ? (columns[activeIndex + 1]?.label.split("（")[0] ?? "")
+            : ""}
           <PiCaretRightBold className="size-4" />
         </button>
       </div>
