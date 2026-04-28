@@ -12,6 +12,7 @@ export type NavItem = {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
+  gated?: boolean;
 };
 
 export type NavGroup = {
@@ -25,8 +26,8 @@ export const sidebarNavGroups: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "ダッシュボード", icon: PiKanbanDuotone },
       { href: "/goals", label: "ゴール", icon: PiTargetDuotone },
-      { href: "/review", label: "振り返り", icon: PiNotePencilDuotone },
-      { href: "/insights", label: "インサイト", icon: PiChartBarDuotone },
+      { href: "/review", label: "振り返り", icon: PiNotePencilDuotone, gated: true },
+      { href: "/insights", label: "インサイト", icon: PiChartBarDuotone, gated: true },
     ],
   },
   {
