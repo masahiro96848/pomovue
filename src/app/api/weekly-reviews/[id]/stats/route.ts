@@ -1,6 +1,6 @@
 import { prisma } from "@external/client/db/prisma";
-import { createClient } from "@external/client/supabase/server";
 
+import { requireAuth } from "@lib/api-auth";
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 import { DAY_LABELS_JA } from "@shared/lib/date";
 
@@ -8,11 +8,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, { params }: RouteParams) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user } = await requireAuth();
 
     const { id } = await params;
 

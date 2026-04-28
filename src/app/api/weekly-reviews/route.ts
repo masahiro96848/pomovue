@@ -1,7 +1,7 @@
 import { prisma } from "@external/client/db/prisma";
-import { createClient } from "@external/client/supabase/server";
 
-import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { requireAuth } from "@lib/api-auth";
+import { handleApiError, successResponse } from "@lib/api-response";
 import { getMondayUTC } from "@shared/lib/date";
 
 function getWeekEndUTC(monday: Date): Date {
@@ -13,11 +13,7 @@ function getWeekEndUTC(monday: Date): Date {
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user } = await requireAuth();
 
     // 今週分のレビューを冪等に自動生成（同時リクエストでも重複しない）
     const monday = getMondayUTC(new Date());

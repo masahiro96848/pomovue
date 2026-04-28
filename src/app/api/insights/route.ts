@@ -1,16 +1,12 @@
 import { prisma } from "@external/client/db/prisma";
-import { createClient } from "@external/client/supabase/server";
 
-import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { requireAuth } from "@lib/api-auth";
+import { handleApiError, successResponse } from "@lib/api-response";
 import { getMondayUTC, toDateStringUTC } from "@shared/lib/date";
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user } = await requireAuth();
 
     // 全ポモドーロ取得
     const timeEntries = await prisma.timeEntry.findMany({

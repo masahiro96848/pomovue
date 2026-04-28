@@ -1,17 +1,13 @@
 import { prisma } from "@external/client/db/prisma";
-import { createClient } from "@external/client/supabase/server";
 import { updateProfileSchema } from "@external/dto/settings/settings.dto";
 
+import { requireAuth } from "@lib/api-auth";
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 import { parseJsonBody } from "@lib/api-validation";
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user } = await requireAuth();
 
     const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
     if (!dbUser) return errorResponse("not_found", "ユーザーが見つかりません");
@@ -30,11 +26,7 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user, supabase } = await requireAuth();
 
     const body = await parseJsonBody(req);
     const parsed = updateProfileSchema.safeParse(body);

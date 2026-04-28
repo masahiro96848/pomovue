@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
+
+import { useQuery } from "@shared/hooks/useQuery";
 
 type TimeEntry = {
   id: string;
@@ -17,6 +19,8 @@ export type WeeklyPomodoroStats = {
   completedCount: number;
   totalMinutes: number;
 };
+
+const INITIAL_STATS: WeeklyPomodoroStats = { completedCount: 0, totalMinutes: 0 };
 
 async function fetchWeeklyPomodoroStats(
   startDate: string,
@@ -44,34 +48,13 @@ async function fetchWeeklyPomodoroStats(
 }
 
 export function useGetWeeklyPomodoroStats(startDate: string, endDate: string) {
-  const [data, setData] = useState<WeeklyPomodoroStats>({ completedCount: 0, totalMinutes: 0 });
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [version, setVersion] = useState<number>(0);
+  const fetcher = useCallback(async (): Promise<WeeklyPomodoroStats> => {
+    return fetchWeeklyPomodoroStats(startDate, endDate);
+  }, [startDate, endDate]);
 
-  const refetch = useCallback(() => {
-    setIsLoading(true);
-    setVersion((v) => v + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const stats = await fetchWeeklyPomodoroStats(startDate, endDate);
-        if (!cancelled) setData(stats);
-      } catch {
-        if (!cancelled) setData({ completedCount: 0, totalMinutes: 0 });
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [version, startDate, endDate]);
-
-  return { data, isLoading, refetch };
+  return useQuery<WeeklyPomodoroStats>({
+    fetcher,
+    initialData: INITIAL_STATS,
+    deps: [startDate, endDate],
+  });
 }

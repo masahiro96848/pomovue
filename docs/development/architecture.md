@@ -110,7 +110,8 @@ src/
 │   ├── providers/
 │   │   └── AuthProvider.tsx
 │   ├── hooks/
-│   │   └── useAuth.ts
+│   │   ├── useAuth.ts
+│   │   └── useQuery.ts                 #   汎用データ取得フック
 │   ├── types/
 │   │   └── user.ts
 │   └── lib/
@@ -128,6 +129,7 @@ src/
 │   └── repository/                      #   将来：DB 抽象化層
 │
 ├── lib/                                 # サーバー側ユーティリティ
+│   ├── api-auth.ts                      #   requireAuth() 認証ヘルパー
 │   ├── api-client.ts
 │   ├── api-response.ts
 │   ├── auth.ts

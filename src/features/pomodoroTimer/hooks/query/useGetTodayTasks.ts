@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
 import { toDateString } from "@shared/lib/date";
+
+import { useQuery } from "@shared/hooks/useQuery";
 
 import type { DashboardTask } from "@features/dashboard/types/dashboard";
 
@@ -57,34 +59,9 @@ export async function fetchTodayTasks(): Promise<TodayTask[]> {
 }
 
 export function useGetTodayTasks() {
-  const [data, setData] = useState<TodayTask[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [version, setVersion] = useState<number>(0);
-
-  const refetch = useCallback(() => {
-    setIsLoading(true);
-    setVersion((v) => v + 1);
+  const fetcher = useCallback(async (): Promise<TodayTask[]> => {
+    return fetchTodayTasks();
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const tasks = await fetchTodayTasks();
-        if (!cancelled) setData(tasks);
-      } catch {
-        if (!cancelled) setData([]);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [version]);
-
-  return { data, isLoading, refetch };
+  return useQuery<TodayTask[]>({ fetcher, initialData: [] });
 }

@@ -1,17 +1,13 @@
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 import { prisma } from "@external/client/db/prisma";
-import { createClient } from "@external/client/supabase/server";
 
-import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
+import { requireAuth } from "@lib/api-auth";
+import { handleApiError, successResponse } from "@lib/api-response";
 
 export async function DELETE() {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return errorResponse("unauthorized", "認証が必要です");
+    const { user, supabase } = await requireAuth();
 
     // Prisma のデータを削除（CASCADE で関連データも削除される）
     await prisma.user.delete({ where: { id: user.id } });

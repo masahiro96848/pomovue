@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
+
+import { useQuery } from "@shared/hooks/useQuery";
 
 import type { DashboardTask } from "../../types/dashboard";
 
@@ -25,34 +27,13 @@ export async function fetchDashboardTasks(
 }
 
 export function useGetDashboardTasks(weekStart: string, weekEnd: string, today: string) {
-  const [data, setData] = useState<DashboardTask[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [version, setVersion] = useState<number>(0);
+  const fetcher = useCallback(async (): Promise<DashboardTask[]> => {
+    return fetchDashboardTasks(weekStart, weekEnd, today);
+  }, [weekStart, weekEnd, today]);
 
-  const refetch = useCallback(() => {
-    setIsLoading(true);
-    setVersion((v) => v + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const tasks = await fetchDashboardTasks(weekStart, weekEnd, today);
-        if (!cancelled) setData(tasks);
-      } catch {
-        if (!cancelled) setData([]);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [version, weekStart, weekEnd, today]);
-
-  return { data, isLoading, refetch };
+  return useQuery<DashboardTask[]>({
+    fetcher,
+    initialData: [],
+    deps: [weekStart, weekEnd, today],
+  });
 }
