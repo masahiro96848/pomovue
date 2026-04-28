@@ -61,6 +61,7 @@ Issue は https://github.com/masahiro96848/pomovue/issues で管理する。
 | [`docs/development/design-system.md`](docs/development/design-system.md) | デザインシステム |
 | [`docs/development/testing.md`](docs/development/testing.md) | テスト方針 |
 | [`docs/development/screens.md`](docs/development/screens.md) | 画面仕様・ユーザーフロー |
+| [`docs/development/pomodoro-timer.md`](docs/development/pomodoro-timer.md) | ポモドーロタイマー仕様 |
 
 ---
 
