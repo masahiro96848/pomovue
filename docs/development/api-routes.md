@@ -45,6 +45,8 @@ src/app/api/
 │   ├── route.ts               # GET / POST
 │   └── [id]/
 │       └── route.ts           # GET / PATCH / DELETE
+├── feature-gate/
+│   └── route.ts               # GET（機能ゲーティング状態）
 ├── insights/
 │   └── route.ts               # GET（インサイト集計）
 ├── time-entries/
@@ -215,6 +217,17 @@ GET クエリパラメータ（すべて任意）:
 各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
 
 詳細取得（`/[id]`）の `taskRanking` にはタスクの `estimatedPomodoros` も含まれ、見積もり vs 実績の比較に使用される。
+
+### 機能ゲーティング（`/api/feature-gate`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/feature-gate` | 機能解放状態の判定用データ取得 | 必要 |
+
+レスポンス:
+- `totalPomodoros`: 累計完了ポモドーロ数
+
+累計ポモドーロ数が 10 以上でインサイト・振り返り機能が解放される。軽量な COUNT クエリのみ実行。
 
 ### インサイト（`/api/insights`）
 
