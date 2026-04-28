@@ -22,8 +22,8 @@ export async function GET(_req: Request, { params }: RouteParams) {
     if (!review) return errorResponse("not_found", "レビューが見つかりません");
 
     const weekEnd = new Date(review.weekStartDate);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    weekEnd.setHours(23, 59, 59, 999);
+    weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+    weekEnd.setUTCHours(23, 59, 59, 999);
 
     // その週のポモドーロセッション（完了分）を取得
     const timeEntries = await prisma.timeEntry.findMany({
@@ -49,7 +49,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
     // 曜日別ポモドーロ数
     const dayCountMap = new Map<number, number>();
     for (const entry of timeEntries) {
-      const day = new Date(entry.startedAt).getDay();
+      const day = new Date(entry.startedAt).getUTCDay();
       dayCountMap.set(day, (dayCountMap.get(day) ?? 0) + 1);
     }
 

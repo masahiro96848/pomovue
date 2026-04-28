@@ -2,12 +2,12 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { getMonday } from "@shared/lib/date";
+import { getMondayUTC } from "@shared/lib/date";
 
-function getWeekEnd(monday: Date): Date {
+function getWeekEndUTC(monday: Date): Date {
   const sunday = new Date(monday);
-  sunday.setDate(sunday.getDate() + 6);
-  sunday.setHours(23, 59, 59, 999);
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  sunday.setUTCHours(23, 59, 59, 999);
   return sunday;
 }
 
@@ -20,13 +20,13 @@ export async function GET() {
     if (!user) return errorResponse("unauthorized", "認証が必要です");
 
     // 今週分のレビューがなければ自動生成
-    const monday = getMonday(new Date());
+    const monday = getMondayUTC(new Date());
     const existing = await prisma.weeklyReview.findFirst({
       where: { userId: user.id, weekStartDate: monday },
     });
 
     if (!existing) {
-      const sunday = getWeekEnd(monday);
+      const sunday = getWeekEndUTC(monday);
 
       const completedTaskCount = await prisma.task.count({
         where: {
@@ -64,7 +64,7 @@ export async function GET() {
     // 週ごとに集計用マップを構築
     const weekStatsMap = new Map<string, { pomodoroCount: number; totalMinutes: number }>();
     for (const entry of allTimeEntries) {
-      const entryMonday = getMonday(new Date(entry.startedAt));
+      const entryMonday = getMondayUTC(new Date(entry.startedAt));
       const key = entryMonday.toISOString();
       const stats = weekStatsMap.get(key) ?? { pomodoroCount: 0, totalMinutes: 0 };
       stats.pomodoroCount += 1;
@@ -73,7 +73,7 @@ export async function GET() {
     }
 
     const result = reviews.map((review, index) => {
-      const weekEnd = getWeekEnd(new Date(review.weekStartDate));
+      const weekEnd = getWeekEndUTC(new Date(review.weekStartDate));
       const key = new Date(review.weekStartDate).toISOString();
       const stats = weekStatsMap.get(key) ?? { pomodoroCount: 0, totalMinutes: 0 };
 

@@ -23,6 +23,7 @@ export async function GET(req: Request) {
     const weekStartDate = new Date(weekStart);
     const weekEndDate = new Date(weekEnd);
     const todayStart = new Date(today);
+    todayStart.setUTCHours(0, 0, 0, 0);
     const todayEnd = new Date(today);
     todayEnd.setUTCHours(23, 59, 59, 999);
 
