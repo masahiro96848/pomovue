@@ -63,7 +63,7 @@ export function Drawer({ open, onClose, title, children }: Props) {
           <h2 className="text-foreground text-base font-bold">{title}</h2>
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center rounded-lg transition-colors"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-10 items-center justify-center rounded-lg transition-colors"
             aria-label="閉じる"
           >
             <PiXBold className="size-4" />

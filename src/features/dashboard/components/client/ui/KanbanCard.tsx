@@ -92,39 +92,43 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
       )}
 
       {/* Title row with checkbox */}
-      <div className="flex items-start gap-2">
+      <div className="flex items-center gap-0.5">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onToggleStatus(task.id);
           }}
-          className={cn(
-            "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
-            isDone
-              ? "border-emerald-500 bg-emerald-500 text-white"
-              : "border-slate-300 hover:border-slate-400",
-          )}
+          className="-ml-2 flex shrink-0 items-center justify-center p-2.5"
           aria-label={isDone ? "未完了に戻す" : "完了にする"}
         >
-          {isDone && (
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 10 10"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M2 5.5L4 7.5L8 3" />
-            </svg>
-          )}
+          <span
+            className={cn(
+              "flex size-5 items-center justify-center rounded border transition-colors",
+              isDone
+                ? "border-emerald-500 bg-emerald-500 text-white"
+                : "border-slate-300 hover:border-slate-400",
+            )}
+          >
+            {isDone && (
+              <svg
+                width="10"
+                height="10"
+                viewBox="0 0 10 10"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M2 5.5L4 7.5L8 3" />
+              </svg>
+            )}
+          </span>
         </button>
         <p
           className={cn(
-            "min-w-0 flex-1 leading-snug",
+            "min-w-0 flex-1 truncate leading-snug",
             compact ? "text-xs" : "text-[13px]",
             isDone ? "text-muted-foreground line-through" : "text-foreground",
           )}

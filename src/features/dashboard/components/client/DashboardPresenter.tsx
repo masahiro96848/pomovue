@@ -58,14 +58,28 @@ export function DashboardPresenter({
 }: Props) {
   if (loading) {
     return (
-      <div className="flex flex-col gap-6 p-6">
-        <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 p-3 sm:gap-6 sm:p-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-2">
             <div className="bg-muted h-7 w-40 animate-pulse rounded" />
             <div className="bg-muted h-4 w-56 animate-pulse rounded" />
           </div>
+          <div className="flex items-center gap-2">
+            <div className="bg-muted h-8 w-24 animate-pulse rounded-lg" />
+            <div className="bg-muted h-8 w-32 animate-pulse rounded-lg" />
+          </div>
         </div>
-        <div className="grid grid-cols-5 gap-3">
+        {/* モバイル: タブ + 1カラム */}
+        <div className="flex flex-col gap-3 sm:hidden">
+          <div className="flex gap-1.5">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="bg-muted h-8 w-14 animate-pulse rounded-lg" />
+            ))}
+          </div>
+          <div className="bg-muted h-64 animate-pulse rounded-xl" />
+        </div>
+        {/* デスクトップ: 5カラムグリッド */}
+        <div className="hidden gap-3 sm:grid sm:grid-cols-5">
           {Array.from({ length: 5 }, (_, i) => (
             <div key={i} className="bg-muted h-64 animate-pulse rounded-xl" />
           ))}
