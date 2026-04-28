@@ -3,7 +3,7 @@ import { AuthProvider } from "@shared/providers/AuthProvider";
 
 import { InterruptionModal } from "@features/pomodoroTimer/components/client/InterruptionModal";
 import { PomodoroCompletionModal } from "@features/pomodoroTimer/components/client/PomodoroCompletionModal";
-import { PomodoroProvider } from "@features/pomodoroTimer/PomodoroContext";
+import { PomodoroProvider } from "@features/pomodoroTimer/context/PomodoroProvider";
 
 export default function AppGroupLayout({ children }: { children: React.ReactNode }) {
   return (

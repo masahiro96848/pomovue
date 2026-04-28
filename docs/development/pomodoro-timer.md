@@ -4,6 +4,35 @@
 
 ---
 
+## ファイル構成
+
+```
+src/features/pomodoroTimer/
+├── context/
+│   ├── PomodoroContext.tsx        # Context 作成 + 型定義 + initialState
+│   └── PomodoroProvider.tsx       # Provider 本体（hooks・effects・コールバック）
+├── lib/
+│   └── pomodoro-storage.ts        # localStorage 操作（loadState, saveState, recalculateTimeRemaining）
+├── components/
+│   └── client/
+│       ├── PomodoroTimer.tsx      # タイマー UI
+│       ├── PomodoroStartButton.tsx
+│       ├── PomodoroCompletionModal.tsx
+│       └── InterruptionModal.tsx
+├── constants/
+│   ├── pomodoro-settings.ts       # 設定の読み書き
+│   └── break-tips.ts             # 休憩チップ
+└── hooks/
+    ├── usePomodoro.ts             # Context の消費フック
+    ├── usePomodoroKeyboard.ts     # キーボードショートカット
+    ├── query/
+    │   └── useGetTodayTasks.ts
+    └── mutation/
+        └── useCreateTimeEntry.ts
+```
+
+---
+
 ## 基本コンセプト
 
 ポモドーロ・テクニックに基づき、集中作業と休憩を繰り返すことで生産性を高める。
