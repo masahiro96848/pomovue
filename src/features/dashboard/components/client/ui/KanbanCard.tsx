@@ -92,7 +92,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
       )}
 
       {/* Title row with checkbox */}
-      <div className="flex items-start gap-0.5">
+      <div className="flex items-center gap-0.5">
         <button
           type="button"
           onClick={(e) => {
@@ -128,7 +128,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
         </button>
         <p
           className={cn(
-            "min-w-0 flex-1 leading-snug",
+            "min-w-0 flex-1 truncate leading-snug",
             compact ? "text-xs" : "text-[13px]",
             isDone ? "text-muted-foreground line-through" : "text-foreground",
           )}
