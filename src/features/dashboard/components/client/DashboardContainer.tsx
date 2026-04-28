@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { TASK_STATUS } from "@features/dashboard/constants";
+import { COLUMN_ID, TASK_STATUS } from "@features/dashboard/constants";
 import { moveTask } from "@features/dashboard/hooks/mutation/useMoveTask";
 import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
 import { getWeekDateStrings } from "@features/dashboard/hooks/useKanbanColumns";
@@ -39,9 +39,15 @@ export function DashboardContainer() {
   const { weekStart, weekEnd } = useMemo(() => {
     const today = new Date();
     const dateStrings = getWeekDateStrings(today);
-    return { weekStart: dateStrings["mon"]!, weekEnd: dateStrings["sun"]! };
+    return {
+      weekStart: dateStrings[COLUMN_ID.MON] ?? "",
+      weekEnd: dateStrings[COLUMN_ID.SUN] ?? "",
+    };
   }, []);
   const { onSessionComplete } = usePomodoro();
+
+  // 楽観的更新のロールバック競合防止用カウンター
+  const moveVersionRef = useRef<number>(0);
 
   const columnDateMap = useMemo(() => {
     const map: Record<string, string | undefined> = {};
@@ -56,24 +62,28 @@ export function DashboardContainer() {
     const dateStrings = getWeekDateStrings(today);
     const todayLocal = toDateString(today);
 
-    const weekStart = dateStrings["mon"]!;
-    const weekEnd = dateStrings["sun"]!;
+    const weekStart = dateStrings[COLUMN_ID.MON] ?? "";
+    const weekEnd = dateStrings[COLUMN_ID.SUN] ?? "";
 
     const fetched = await fetchDashboardTasks(weekStart, weekEnd, todayLocal);
     setTasks(fetched);
   }, []);
 
+  const loadGoals = useCallback(async () => {
+    const goalsData = await fetchGoals("active");
+    setGoals(goalsData);
+  }, []);
+
   useEffect(() => {
     async function init() {
       try {
-        const [, goalsData] = await Promise.all([loadTasks(), fetchGoals("active")]);
-        setGoals(goalsData);
+        await Promise.all([loadTasks(), loadGoals()]);
       } finally {
         setLoading(false);
       }
     }
     init();
-  }, [loadTasks]);
+  }, [loadTasks, loadGoals]);
 
   useEffect(() => {
     return onSessionComplete(() => {
@@ -84,29 +94,35 @@ export function DashboardContainer() {
   const handleMoveTask = useCallback(
     async (taskId: string, toColumn: KanbanColumnId) => {
       type MovePayload = {
-        status?: "todo" | "done";
+        status?: typeof TASK_STATUS.TODO | typeof TASK_STATUS.DONE;
         scheduledDate?: string | null;
         addedToTodayAt?: string | null;
       };
 
       let payload: MovePayload;
 
-      if (toColumn === "done") {
-        payload = { status: "done" };
-      } else if (toColumn === "unassigned") {
-        payload = { scheduledDate: null, addedToTodayAt: null, status: "todo" };
+      if (toColumn === COLUMN_ID.DONE) {
+        payload = { status: TASK_STATUS.DONE };
+      } else if (toColumn === COLUMN_ID.UNASSIGNED) {
+        payload = { scheduledDate: null, addedToTodayAt: null, status: TASK_STATUS.TODO };
       } else {
         const dateStr = columnDateMap[toColumn];
-        payload = { scheduledDate: dateStr ?? null, addedToTodayAt: null, status: "todo" };
+        payload = {
+          scheduledDate: dateStr ?? null,
+          addedToTodayAt: null,
+          status: TASK_STATUS.TODO,
+        };
       }
 
+      // 楽観的更新
+      const version = ++moveVersionRef.current;
       setTasks((prev) =>
         prev.map((t) => {
           if (t.id !== taskId) return t;
           return {
             ...t,
             ...payload,
-            ...(toColumn === "done"
+            ...(toColumn === COLUMN_ID.DONE
               ? { completedAt: new Date().toISOString() }
               : { completedAt: null }),
           };
@@ -117,7 +133,10 @@ export function DashboardContainer() {
         await moveTask(taskId, payload);
       } catch (e: unknown) {
         showErrorToast(e, "タスクの移動に失敗しました");
-        await loadTasks();
+        // 後続の操作が発生していなければロールバック
+        if (moveVersionRef.current === version) {
+          await loadTasks();
+        }
       }
     },
     [columnDateMap, loadTasks],
@@ -131,6 +150,7 @@ export function DashboardContainer() {
       const isDone = task.status === TASK_STATUS.DONE;
       const newStatus = isDone ? TASK_STATUS.TODO : TASK_STATUS.DONE;
 
+      const version = ++moveVersionRef.current;
       setTasks((prev) =>
         prev.map((t) => {
           if (t.id !== taskId) return t;
@@ -147,7 +167,9 @@ export function DashboardContainer() {
         }
       } catch (e: unknown) {
         showErrorToast(e, "ステータスの変更に失敗しました");
-        await loadTasks();
+        if (moveVersionRef.current === version) {
+          await loadTasks();
+        }
       }
     },
     [tasks, loadTasks],
@@ -164,6 +186,7 @@ export function DashboardContainer() {
     setModalKey((k) => k + 1);
     setModalOpen(true);
     setDetailTask(null);
+    void loadGoals();
   };
 
   const handleDeleteTask = useCallback(
@@ -189,7 +212,7 @@ export function DashboardContainer() {
     (columnId: KanbanColumnId) => {
       setEditingTask(null);
 
-      if (columnId === "unassigned" || columnId === "done") {
+      if (columnId === COLUMN_ID.UNASSIGNED || columnId === COLUMN_ID.DONE) {
         setDefaultScheduledDate(undefined);
       } else {
         setDefaultScheduledDate(columnDateMap[columnId]);
@@ -197,8 +220,10 @@ export function DashboardContainer() {
 
       setModalKey((k) => k + 1);
       setModalOpen(true);
+      // モーダルオープン時にゴール一覧を最新化
+      void loadGoals();
     },
-    [columnDateMap],
+    [columnDateMap, loadGoals],
   );
 
   const handleSubmit = async (formData: CreateTaskInput, keepOpen?: boolean) => {

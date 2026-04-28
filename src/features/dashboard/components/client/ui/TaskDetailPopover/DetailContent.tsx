@@ -22,15 +22,15 @@ const PRIORITY_CONFIG: Record<string, { label: string; dot: string; bg: string }
 };
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
-  todo: { label: "未完了", bg: "bg-blue-50 text-blue-700" },
-  in_progress: { label: "進行中", bg: "bg-sky-50 text-sky-700" },
-  done: { label: "完了", bg: "bg-emerald-50 text-emerald-700" },
+  [TASK_STATUS.TODO]: { label: "未完了", bg: "bg-blue-50 text-blue-700" },
+  [TASK_STATUS.IN_PROGRESS]: { label: "進行中", bg: "bg-sky-50 text-sky-700" },
+  [TASK_STATUS.DONE]: { label: "完了", bg: "bg-emerald-50 text-emerald-700" },
 };
 
 export function DetailContent({ task }: { task: DashboardTask }) {
   const isDone = task.status === TASK_STATUS.DONE;
   const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
-  const status = STATUS_CONFIG[task.status] ?? STATUS_CONFIG["todo"]!;
+  const status = STATUS_CONFIG[task.status] ?? { label: "未完了", bg: "bg-blue-50 text-blue-700" };
   const scheduledDate = task.scheduledDate ? formatDateWithDay(task.scheduledDate) : null;
   const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
   const completedDate = task.completedAt ? formatDateWithDay(task.completedAt) : null;

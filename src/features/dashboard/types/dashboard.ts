@@ -1,5 +1,7 @@
 import type { Task } from "@features/goals/detail/types/task";
 
+import type { COLUMN_ID } from "../constants";
+
 export type DashboardViewMode = "board" | "calendar";
 
 export type DashboardTask = Task & {
@@ -7,15 +9,4 @@ export type DashboardTask = Task & {
   pomodoroCount: number;
 };
 
-export type KanbanColumnId =
-  | "today"
-  | "done"
-  | "unassigned"
-  | "mon"
-  | "tue"
-  | "wed"
-  | "thu"
-  | "fri"
-  | "sat"
-  | "sun"
-  | "next_week";
+export type KanbanColumnId = (typeof COLUMN_ID)[keyof typeof COLUMN_ID];

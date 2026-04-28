@@ -2,6 +2,8 @@ import { useMemo } from "react";
 
 import { DAY_LABELS_JA, toDateString } from "@shared/lib/date";
 
+import { COLUMN_ID, DAY_COLUMN_IDS, TASK_STATUS } from "../constants";
+
 import type { DashboardTask, KanbanColumnId } from "../types/dashboard";
 
 export type WeeklyColumn = {
@@ -21,10 +23,10 @@ function formatDayLabel(date: Date, isToday: boolean): string {
   return `${m}/${d}（${dayOfWeek}）`;
 }
 
+/** getDay() → DAY_COLUMN_IDS のカラムIDに変換 */
 function getColumnIdForDate(date: Date): KanbanColumnId {
-  const dayNames: KanbanColumnId[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
   const dayOfWeek = date.getDay();
-  return dayNames[dayOfWeek === 0 ? 6 : dayOfWeek - 1]!;
+  return DAY_COLUMN_IDS[dayOfWeek === 0 ? 6 : dayOfWeek - 1] ?? COLUMN_ID.MON;
 }
 
 export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
@@ -33,7 +35,7 @@ export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
     today.setHours(0, 0, 0, 0);
     const todayStr = toDateString(today);
 
-    // Generate today + 2 future days = 3 day columns
+    // 今日 + 2日先 = 3日分のカラムを生成
     const dayDates: Date[] = [];
     for (let i = 0; i < 3; i++) {
       const d = new Date(today);
@@ -47,7 +49,7 @@ export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
     const done: DashboardTask[] = [];
 
     for (const task of tasks) {
-      if (task.status === "done") {
+      if (task.status === TASK_STATUS.DONE) {
         const completedDate = task.completedAt?.slice(0, 10);
         if (completedDate === todayStr) {
           done.push(task);
@@ -63,7 +65,7 @@ export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
       const dateStr = task.scheduledDate.slice(0, 10);
       const dayIndex = dayDateStrings.indexOf(dateStr);
       if (dayIndex >= 0) {
-        dayBuckets[dayIndex]!.push(task);
+        dayBuckets[dayIndex]?.push(task);
         continue;
       }
 
@@ -72,7 +74,7 @@ export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
 
     const columns: WeeklyColumn[] = [
       {
-        id: "unassigned",
+        id: COLUMN_ID.UNASSIGNED,
         label: "未割当",
         tasks: unassigned,
         isToday: false,
@@ -82,17 +84,17 @@ export function useWeeklyKanban(tasks: DashboardTask[]): WeeklyColumn[] {
 
     dayDates.forEach((date, i) => {
       columns.push({
-        id: i === 0 ? "today" : getColumnIdForDate(date),
+        id: i === 0 ? COLUMN_ID.TODAY : getColumnIdForDate(date),
         label: formatDayLabel(date, i === 0),
         dateStr: dayDateStrings[i],
-        tasks: dayBuckets[i]!,
+        tasks: dayBuckets[i] ?? [],
         isToday: i === 0,
         isPast: false,
       });
     });
 
     columns.push({
-      id: "done",
+      id: COLUMN_ID.DONE,
       label: "完了",
       tasks: done,
       isToday: false,

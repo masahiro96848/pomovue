@@ -6,6 +6,8 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
+import { COLUMN_ID, TASK_STATUS } from "../../constants";
+
 import type { KanbanColumnId } from "../../types/dashboard";
 
 type MoveTaskPayload = {
@@ -13,7 +15,7 @@ type MoveTaskPayload = {
   scheduledStartTime?: string | null;
   scheduledEndTime?: string | null;
   addedToTodayAt?: string | null;
-  status?: "todo" | "in_progress" | "done";
+  status?: (typeof TASK_STATUS)[keyof typeof TASK_STATUS];
 };
 
 export function buildMovePayload(
@@ -21,30 +23,30 @@ export function buildMovePayload(
   weekDates: Record<string, string>,
   nextMonday: string,
 ): MoveTaskPayload {
-  if (columnId === "done") {
-    return { status: "done" };
+  if (columnId === COLUMN_ID.DONE) {
+    return { status: TASK_STATUS.DONE };
   }
 
-  if (columnId === "today") {
+  if (columnId === COLUMN_ID.TODAY) {
     return {
       addedToTodayAt: new Date().toISOString(),
-      status: "todo",
+      status: TASK_STATUS.TODO,
     };
   }
 
-  if (columnId === "unassigned") {
+  if (columnId === COLUMN_ID.UNASSIGNED) {
     return {
       scheduledDate: null,
       addedToTodayAt: null,
-      status: "todo",
+      status: TASK_STATUS.TODO,
     };
   }
 
-  if (columnId === "next_week") {
+  if (columnId === COLUMN_ID.NEXT_WEEK) {
     return {
       scheduledDate: nextMonday,
       addedToTodayAt: null,
-      status: "todo",
+      status: TASK_STATUS.TODO,
     };
   }
 
@@ -52,7 +54,7 @@ export function buildMovePayload(
   return {
     scheduledDate: weekDates[columnId] ?? null,
     addedToTodayAt: null,
-    status: "todo",
+    status: TASK_STATUS.TODO,
   };
 }
 
