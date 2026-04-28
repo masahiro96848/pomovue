@@ -17,13 +17,7 @@ const focusOptions: { value: FocusLevel; emoji: string; label: string; descripti
 ];
 
 export function PomodoroCompletionModal() {
-  const {
-    state,
-    showCompletionModal,
-    completeSession,
-    dismissCompletionModal,
-    todayPomodoroCount,
-  } = usePomodoro();
+  const { state, showCompletionModal, completeSession, todayPomodoroCount } = usePomodoro();
   const countdownRef = useRef(AUTO_CLOSE_SECONDS);
   const displayRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLSpanElement>(null);
@@ -82,11 +76,8 @@ export function PomodoroCompletionModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="animate-in fade-in absolute inset-0 bg-black/50 backdrop-blur-sm duration-200"
-        onClick={dismissCompletionModal}
-      />
+      {/* Backdrop — 集中度選択を促すため、クリックで閉じない */}
+      <div className="animate-in fade-in absolute inset-0 bg-black/50 backdrop-blur-sm duration-200" />
 
       {/* Card */}
       <div className="animate-in fade-in zoom-in-95 relative w-[calc(100vw-2rem)] max-w-sm duration-300 sm:w-sm">

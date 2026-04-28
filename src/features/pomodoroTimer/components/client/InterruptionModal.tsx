@@ -5,12 +5,19 @@ import { useState } from "react";
 import { usePomodoro } from "../../hooks/usePomodoro";
 
 type InterruptionReason = "external" | "self" | "meeting" | "other";
+type FocusLevel = "high" | "medium" | "low";
 
 const reasonOptions: { value: InterruptionReason; label: string }[] = [
   { value: "external", label: "割り込み" },
   { value: "self", label: "自己中断" },
   { value: "meeting", label: "会議" },
   { value: "other", label: "その他" },
+];
+
+const focusOptions: { value: FocusLevel; emoji: string; label: string }[] = [
+  { value: "high", emoji: "🔥", label: "高集中" },
+  { value: "medium", emoji: "👍", label: "普通" },
+  { value: "low", emoji: "😴", label: "低集中" },
 ];
 
 // モーダル表示のたびに内部状態をリセットするためコンポーネントを分離
@@ -27,6 +34,7 @@ function InterruptionModalContent() {
 
   const [saveEntry, setSaveEntry] = useState<boolean>(defaultSave);
   const [selectedReason, setSelectedReason] = useState<InterruptionReason | null>(null);
+  const [selectedFocusLevel, setSelectedFocusLevel] = useState<FocusLevel>("low");
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -53,41 +61,70 @@ function InterruptionModalContent() {
             <ToggleButton defaultChecked={defaultSave} onChange={setSaveEntry} />
           </div>
 
-          {/* 中断理由の選択 */}
           {saveEntry && (
-            <div className="mb-5">
-              <p className="text-foreground mb-3 text-sm font-medium">中断理由</p>
-              <div className="grid grid-cols-2 gap-2">
-                {reasonOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setSelectedReason(option.value)}
-                    className={`rounded-xl border-2 px-3 py-2.5 text-sm font-medium transition-all ${
-                      selectedReason === option.value
-                        ? "border-primary bg-primary/5 text-primary"
-                        : "border-border text-foreground hover:border-primary/50"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+            <>
+              {/* 集中度の選択 */}
+              <div className="mb-4">
+                <p className="text-foreground mb-3 text-sm font-medium">集中度</p>
+                <div className="flex gap-2">
+                  {focusOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setSelectedFocusLevel(option.value)}
+                      className={`flex flex-1 flex-col items-center gap-1 rounded-xl border-2 px-2 py-3 text-sm font-medium transition-all ${
+                        selectedFocusLevel === option.value
+                          ? "border-primary bg-primary/5 text-primary"
+                          : "border-border text-foreground hover:border-primary/50"
+                      }`}
+                    >
+                      <span className="text-xl">{option.emoji}</span>
+                      <span>{option.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+
+              {/* 中断理由の選択 */}
+              <div className="mb-5">
+                <p className="text-foreground mb-3 text-sm font-medium">
+                  中断理由
+                  <span className="text-muted-foreground ml-1.5 text-xs font-normal">（任意）</span>
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {reasonOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() =>
+                        setSelectedReason((prev) => (prev === option.value ? null : option.value))
+                      }
+                      className={`rounded-xl border-2 px-3 py-2.5 text-sm font-medium transition-all ${
+                        selectedReason === option.value
+                          ? "border-primary bg-primary/5 text-primary"
+                          : "border-border text-foreground hover:border-primary/50"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
           )}
 
           {/* アクション */}
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => confirmInterruption(false, null)}
+              onClick={() => confirmInterruption(false, null, "low")}
               className="text-muted-foreground hover:bg-muted flex-1 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors"
             >
               記録しない
             </button>
             <button
               type="button"
-              onClick={() => confirmInterruption(saveEntry, selectedReason)}
+              onClick={() => confirmInterruption(saveEntry, selectedReason, selectedFocusLevel)}
               className="bg-primary hover:bg-primary/90 flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-colors"
             >
               {saveEntry ? "記録して終了" : "終了"}

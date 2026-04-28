@@ -317,7 +317,11 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   }, [state.status, state.totalDuration, state.timeRemaining, state.taskId, state.goalId]);
 
   const confirmInterruption = useCallback(
-    async (saveEntry: boolean, reason: InterruptionReason | null) => {
+    async (
+      saveEntry: boolean,
+      reason: InterruptionReason | null,
+      focusLevel: "high" | "medium" | "low",
+    ) => {
       if (saveEntry && interruptionStateRef.current) {
         const { taskId, goalId, startedAt, durationMinutes } = interruptionStateRef.current;
         const endedAt = new Date().toISOString();
@@ -328,7 +332,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
           startedAt,
           endedAt,
           durationMinutes,
-          focusLevel: "low",
+          focusLevel,
           sessionType: "pomodoro",
           completed: false,
           interruptionReason: reason,
