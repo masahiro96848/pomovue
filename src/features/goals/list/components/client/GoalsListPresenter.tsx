@@ -214,8 +214,8 @@ export function GoalsListPresenter({
         {goals.length === 0 ? (
           <EmptyState
             icon={<PiFolderOpenDuotone className="text-muted-foreground size-6" />}
-            title="まだゴールがありません"
-            description="最初のゴールを設定して、作業を整理しましょう。"
+            title="最初の一歩を踏み出しましょう"
+            description="ゴールを作成して、取り組みたいことを整理してみませんか？"
             action={{ label: "ゴールを作成する", onClick: onCreate }}
           />
         ) : (

@@ -30,8 +30,8 @@ export function PainSection() {
       <div ref={ref} className="lp-container lp-reveal">
         <h2 className="lp-section__heading">こんな経験、ありませんか？</h2>
         <p className="lp-section__subheading">
-          時間管理ツールは世の中にたくさんある。
-          でも「振り返って改善する」仕組みがないと、同じ毎日の繰り返し。
+          時間管理ツールはたくさんあるけど、使い続けても「なんとなく変わらない」。
+          それは、振り返る仕組みがないから。
         </p>
         <div className="lp-pain__grid">
           {PAINS.map((pain) => (

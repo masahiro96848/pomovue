@@ -79,8 +79,8 @@ export function ProfilePresenter({ user, onUpdateProfile }: Props) {
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
-              Profile
+            <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em]">
+              プロフィール
             </p>
             <h2 className="text-foreground truncate text-lg font-bold sm:text-xl">
               {displayName || "—"}
@@ -114,7 +114,7 @@ export function ProfilePresenter({ user, onUpdateProfile }: Props) {
             <Label htmlFor="name">名前</Label>
             <Input
               id="name"
-              placeholder="山田 太郎"
+              placeholder="例：山田 太郎"
               className="h-11"
               aria-invalid={!!errors.name}
               {...register("name")}
