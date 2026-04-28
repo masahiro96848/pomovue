@@ -223,7 +223,7 @@ export function GoalDetailDrawer({ goal, open, onClose, onEdit, onDelete, onChan
                 onClose();
                 onEdit(displayGoal);
               }}
-              className="text-muted-foreground hover:text-foreground hover:bg-muted flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors"
+              className="text-muted-foreground hover:text-foreground hover:bg-muted flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors"
             >
               <PiNotePencilBold className="size-3.5" />
               編集

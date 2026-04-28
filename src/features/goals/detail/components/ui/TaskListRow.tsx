@@ -82,7 +82,7 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
                   e.stopPropagation();
                   onEdit(task);
                 }}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 items-center justify-center rounded-lg transition-colors"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors"
                 aria-label="編集"
               >
                 <PiPencilSimpleDuotone className="size-3.5" />
@@ -92,7 +92,7 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
                   e.stopPropagation();
                   onDelete(task);
                 }}
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex size-7 items-center justify-center rounded-lg transition-colors"
+                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex size-7 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors"
                 aria-label="削除"
               >
                 <PiTrashDuotone className="size-3.5" />

@@ -100,7 +100,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
             onToggleStatus(task.id);
           }}
           className={cn(
-            "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+            "mt-0.5 flex size-4 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border transition-colors",
             isDone
               ? "border-emerald-500 bg-emerald-500 text-white"
               : "border-slate-300 hover:border-slate-400",
