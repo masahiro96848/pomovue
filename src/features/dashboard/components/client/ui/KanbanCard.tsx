@@ -104,7 +104,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
         >
           <span
             className={cn(
-              "flex size-4 items-center justify-center rounded border transition-colors",
+              "flex size-5 items-center justify-center rounded border transition-colors",
               isDone
                 ? "border-emerald-500 bg-emerald-500 text-white"
                 : "border-slate-300 hover:border-slate-400",
