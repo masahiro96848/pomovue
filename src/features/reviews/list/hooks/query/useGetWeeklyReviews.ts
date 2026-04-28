@@ -10,8 +10,8 @@ import type { WeeklyReview } from "../../types/review";
 
 export function useGetWeeklyReviews() {
   const [data, setData] = useState<WeeklyReview[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [version, setVersion] = useState<number>(0);
 
   const refetch = useCallback(() => {
     setIsLoading(true);

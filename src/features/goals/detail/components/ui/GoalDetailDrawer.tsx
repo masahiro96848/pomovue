@@ -139,8 +139,8 @@ function DetailFooter({ onClose, onDelete }: { onClose: () => void; onDelete: ()
 /* ── Main component ── */
 
 export function GoalDetailDrawer({ goal, open, onClose, onEdit, onDelete, onChangeStatus }: Props) {
-  const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const [mounted, setMounted] = useState<boolean>(false);
+  const [visible, setVisible] = useState<boolean>(false);
   const [cachedGoal, setCachedGoal] = useState<Goal | null>(null);
   const [optimisticStatus, setOptimisticStatus] = useState<GoalStatus | null>(null);
 

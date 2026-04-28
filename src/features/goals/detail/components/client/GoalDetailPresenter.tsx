@@ -39,8 +39,9 @@ import { TaskDetailDrawer } from "../ui/TaskDetailDrawer";
 import { TaskFormModal } from "../ui/TaskFormModal";
 import { TaskListSection } from "../ui/TaskListSection";
 
+import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
-import type { CreateTaskInput } from "@external/dto/task/task.dto";
+import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal, GoalStatus } from "../../types/goal";
 import type { Milestone, MilestoneStatus } from "../../types/milestone";
 import type { Task, TaskStatus } from "../../types/task";
@@ -97,14 +98,14 @@ export function GoalDetailPresenter({ goalId }: Props) {
   const { execute: execUpdateTask } = useUpdateTask();
 
   // --- モーダル・Drawer状態 ---
-  const [isGoalDrawerOpen, setIsGoalDrawerOpen] = useState(false);
-  const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
-  const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState(false);
+  const [isGoalDrawerOpen, setIsGoalDrawerOpen] = useState<boolean>(false);
+  const [isGoalModalOpen, setIsGoalModalOpen] = useState<boolean>(false);
+  const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState<boolean>(false);
   const [editingMilestone, setEditingMilestone] = useState<Milestone | null>(null);
-  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [isMilestoneDrawerOpen, setIsMilestoneDrawerOpen] = useState(false);
+  const [isMilestoneDrawerOpen, setIsMilestoneDrawerOpen] = useState<boolean>(false);
 
   // --- フィルター ---
   const [milestoneFilter, setMilestoneFilter] = useState<MilestoneFilter>(null);
@@ -132,7 +133,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
     }
   };
 
-  const handleUpdateGoal = async (data: Record<string, unknown>) => {
+  const handleUpdateGoal = async (data: UpdateGoalInput): Promise<void> => {
     if (!goal) return;
     try {
       await execUpdateGoal(goal.id, data);
@@ -205,7 +206,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
   };
 
   // --- タスク操作 ---
-  const handleCreateTask = async (data: Record<string, unknown>) => {
+  const handleCreateTask = async (data: UpdateTaskInput): Promise<void> => {
     try {
       await execCreateTask(data as CreateTaskInput);
       toast.success("タスクを追加しました");
@@ -216,7 +217,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
     }
   };
 
-  const handleUpdateTask = async (data: Record<string, unknown>) => {
+  const handleUpdateTask = async (data: UpdateTaskInput): Promise<void> => {
     if (!editingTask) return;
     try {
       await execUpdateTask(editingTask.id, data);

@@ -32,7 +32,7 @@ function CompletionModalContent() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const confettiFiredRef = useRef(false);
 
-  const handleSelectFocus = (focusLevel: FocusLevel) => {
+  const handleSelectFocus = (focusLevel: FocusLevel): void => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
@@ -41,12 +41,12 @@ function CompletionModalContent() {
     setStep("next");
   };
 
-  const handleStartBreak = () => {
+  const handleStartBreak = (): void => {
     dismissCompletionModal();
     startBreak();
   };
 
-  const handleClose = () => {
+  const handleClose = (): void => {
     dismissCompletionModal();
   };
 

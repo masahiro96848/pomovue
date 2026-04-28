@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
 export function LandingHeader() {
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState<boolean>(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);

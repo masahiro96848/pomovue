@@ -31,7 +31,7 @@ function PasswordInput({
   placeholder: string;
   invalid?: boolean;
 }) {
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState<boolean>(false);
   return (
     <div className="relative">
       <Input

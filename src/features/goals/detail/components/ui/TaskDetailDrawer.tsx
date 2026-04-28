@@ -206,8 +206,8 @@ export function TaskDetailDrawer({
   onDelete,
   onChangeStatus,
 }: Props) {
-  const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const [mounted, setMounted] = useState<boolean>(false);
+  const [visible, setVisible] = useState<boolean>(false);
   const [cachedTask, setCachedTask] = useState<Task | null>(null);
   const [optimisticStatus, setOptimisticStatus] = useState<TaskStatus | null>(null);
 

@@ -27,11 +27,11 @@ import type { Goal } from "@features/goals/list/types/goal";
 export function DashboardContainer() {
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<DashboardTask | null>(null);
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
-  const [modalKey, setModalKey] = useState(0);
+  const [modalKey, setModalKey] = useState<number>(0);
   const [detailTask, setDetailTask] = useState<DashboardTask | null>(null);
 
   const columns = useWeeklyKanban(tasks);
@@ -179,7 +179,7 @@ export function DashboardContainer() {
     setDetailTask(task);
   }, []);
 
-  const handleEditFromDetail = () => {
+  const handleEditFromDetail = (): void => {
     if (!detailTask) return;
     setEditingTask(detailTask);
     setDefaultScheduledDate(undefined);
@@ -226,10 +226,10 @@ export function DashboardContainer() {
     [columnDateMap, loadGoals],
   );
 
-  const handleSubmit = async (formData: CreateTaskInput, keepOpen?: boolean) => {
+  const handleSubmit = async (formData: CreateTaskInput, keepOpen?: boolean): Promise<void> => {
     try {
       if (editingTask) {
-        await updateTask(editingTask.id, formData as unknown as Record<string, unknown>);
+        await updateTask(editingTask.id, formData);
         toast.success("タスクを更新しました");
       } else {
         await createTask(formData);
@@ -245,13 +245,13 @@ export function DashboardContainer() {
     }
   };
 
-  const handleCloseModal = () => {
+  const handleCloseModal = (): void => {
     setModalOpen(false);
     setEditingTask(null);
     setDefaultScheduledDate(undefined);
   };
 
-  const handleCloseDetail = () => {
+  const handleCloseDetail = (): void => {
     setDetailTask(null);
   };
 

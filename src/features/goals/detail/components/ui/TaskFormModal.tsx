@@ -21,11 +21,12 @@ import type { Milestone } from "../../types/milestone";
 import type { Task } from "../../types/task";
 
 type TaskFormValues = z.input<typeof updateTaskSchema>;
+type TaskFormOutput = z.output<typeof updateTaskSchema>;
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: Record<string, unknown>) => Promise<void>;
+  onSubmit: (data: TaskFormOutput) => Promise<void>;
   goalId: string;
   milestones: Milestone[];
   task?: Task | null;
@@ -63,7 +64,7 @@ export function TaskFormModal({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<TaskFormValues, unknown, Record<string, unknown>>({
+  } = useForm<TaskFormValues, unknown, TaskFormOutput>({
     resolver: zodResolver(isEdit ? updateTaskSchema : createTaskSchema),
   });
 

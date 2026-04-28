@@ -143,7 +143,7 @@ function ToggleButton({
   defaultChecked: boolean;
   onChange: (checked: boolean) => void;
 }) {
-  const [checked, setChecked] = useState(defaultChecked);
+  const [checked, setChecked] = useState<boolean>(defaultChecked);
 
   return (
     <button

@@ -28,8 +28,8 @@ export function TaskDetailPopover({
   onToggleStatus,
   onDelete,
 }: Props) {
-  const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const [mounted, setMounted] = useState<boolean>(false);
+  const [visible, setVisible] = useState<boolean>(false);
   const [cachedTask, setCachedTask] = useState<DashboardTask | null>(null);
 
   // Cache task so content stays visible during close animation

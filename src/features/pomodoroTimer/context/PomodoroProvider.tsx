@@ -31,12 +31,12 @@ function getSettings() {
 export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── ステート ──
   const [state, setState] = useState<PomodoroState>(initialState);
-  const [isPaused, setIsPaused] = useState(false);
-  const [showCompletionModal, setShowCompletionModal] = useState(false);
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [todayPomodoroCount, setTodayPomodoroCount] = useState(0);
-  const [showInterruptionModal, setShowInterruptionModal] = useState(false);
-  const [interruptedMinutes, setInterruptedMinutes] = useState(0);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [showCompletionModal, setShowCompletionModal] = useState<boolean>(false);
+  const [isHydrated, setIsHydrated] = useState<boolean>(false);
+  const [todayPomodoroCount, setTodayPomodoroCount] = useState<number>(0);
+  const [showInterruptionModal, setShowInterruptionModal] = useState<boolean>(false);
+  const [interruptedMinutes, setInterruptedMinutes] = useState<number>(0);
   const interruptionStateRef = useRef<{
     taskId: string;
     goalId: string | null;

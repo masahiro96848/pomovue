@@ -23,6 +23,7 @@ import { cn } from "@shared/lib/utils";
 
 import { GoalFormModal } from "../../../detail/components/ui/GoalFormModal";
 
+import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { Goal } from "../../types/goal";
 
 type GoalStatus = Goal["status"];
@@ -40,7 +41,7 @@ type Props = {
   onCreate: () => void;
   onEdit: (goal: Goal) => void;
   onDelete: (goal: Goal) => void;
-  onSubmit: (data: Record<string, unknown>) => Promise<void>;
+  onSubmit: (data: UpdateGoalInput) => Promise<void>;
   onModalClose: () => void;
 };
 

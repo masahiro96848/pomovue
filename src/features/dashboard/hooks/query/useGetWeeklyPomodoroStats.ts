@@ -45,8 +45,8 @@ async function fetchWeeklyPomodoroStats(
 
 export function useGetWeeklyPomodoroStats(startDate: string, endDate: string) {
   const [data, setData] = useState<WeeklyPomodoroStats>({ completedCount: 0, totalMinutes: 0 });
-  const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [version, setVersion] = useState<number>(0);
 
   const refetch = useCallback(() => {
     setIsLoading(true);

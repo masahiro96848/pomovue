@@ -15,16 +15,17 @@ import { toDateString } from "@shared/lib/date";
 
 import { createGoalSchema, goalStatusSchema } from "@external/dto/goal/goal.dto";
 
-import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
+import type { CreateGoalInput, UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { z } from "zod";
 import type { Goal } from "../../types/goal";
 
 type GoalFormValues = z.input<typeof createGoalSchema>;
+type GoalStatus = z.infer<typeof goalStatusSchema>;
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: Record<string, unknown>) => Promise<void>;
+  onSubmit: (data: UpdateGoalInput) => Promise<void>;
   goal?: Goal | null;
 };
 
@@ -48,7 +49,7 @@ const STATUS_OPTIONS = goalStatusSchema.options.map((s) => ({
 
 export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
   const isEdit = !!goal;
-  const [goalStatus, setGoalStatus] = useState(goal?.status ?? "active");
+  const [goalStatus, setGoalStatus] = useState<GoalStatus>(goal?.status ?? "active");
 
   const {
     register,

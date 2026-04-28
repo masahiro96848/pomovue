@@ -12,7 +12,7 @@ import { useUpdateGoal } from "../../hooks/mutation/useUpdateGoal";
 import { useGetGoals } from "../../hooks/query/useGetGoals";
 import { GoalsListPresenter } from "./GoalsListPresenter";
 
-import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
+import type { CreateGoalInput, UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { Goal } from "../../types/goal";
 
 type FilterStatus = Goal["status"] | "all";
@@ -24,7 +24,7 @@ export function GoalsListContainer() {
   const { execute: deleteGoal } = useDeleteGoal();
 
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("active");
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
   const counts = useMemo(() => {
@@ -43,12 +43,12 @@ export function GoalsListContainer() {
     return { all: data.length, active: counts.active, completed: counts.completed, archived };
   }, [data, counts]);
 
-  const handleCreate = () => {
+  const handleCreate = (): void => {
     setEditingGoal(null);
     setIsModalOpen(true);
   };
 
-  const handleEdit = (goal: Goal) => {
+  const handleEdit = (goal: Goal): void => {
     setEditingGoal(goal);
     setIsModalOpen(true);
   };
@@ -68,7 +68,7 @@ export function GoalsListContainer() {
     }
   };
 
-  const handleSubmit = async (formData: Record<string, unknown>) => {
+  const handleSubmit = async (formData: UpdateGoalInput): Promise<void> => {
     try {
       if (editingGoal) {
         await updateGoal(editingGoal.id, formData);

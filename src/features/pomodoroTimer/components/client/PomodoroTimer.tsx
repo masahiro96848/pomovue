@@ -136,7 +136,7 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
       ? "止まっています"
       : "作業中...がんばれ!";
 
-  const handleSkipBreak = () => {
+  const handleSkipBreak = (): void => {
     toast("休憩を取ることで次の集中力が上がります", {
       icon: "💡",
       duration: 3000,
@@ -255,7 +255,7 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
 
 export function PomodoroTimer() {
   const { state } = usePomodoro();
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
   if (state.status === "idle") {
     return null;

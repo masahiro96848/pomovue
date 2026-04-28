@@ -11,7 +11,7 @@ import { usePomodoroKeyboard } from "@features/pomodoroTimer/hooks/usePomodoroKe
 import { Sidebar } from "./Sidebar";
 
 export const AppLayout = ({ children }: { children: React.ReactNode }) => {
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
   usePomodoroKeyboard();
 
   return (
