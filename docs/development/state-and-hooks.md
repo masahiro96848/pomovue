@@ -20,6 +20,23 @@ Pomovue ではグローバルな状態管理ライブラリ（Redux / Zustand �
 - ページをまたいで参照されるが、URL に乗せるほどではない
 - Props のバケツリレーが3階層以上になる場合
 
+### Context のファイル分割パターン
+
+Context は「型定義 + Context 作成」と「Provider 本体」を別ファイルに分割する。
+
+```
+{feature}/context/
+├── {Feature}Context.tsx    # 型定義 + createContext + initialState
+└── {Feature}Provider.tsx   # Provider コンポーネント（hooks・effects・コールバック）
+```
+
+| ファイル | 責務 |
+|---------|------|
+| `{Feature}Context.tsx` | `createContext`、型 export（`State`、`ContextValue` 等）、`initialState` |
+| `{Feature}Provider.tsx` | `"use client"` Provider。state 管理、副作用、アクション関数を定義し `Context.Provider` で配信 |
+
+実例: `shared/providers/AuthProvider.tsx`、`features/pomodoroTimer/context/`
+
 ---
 
 ## 2. カスタムフックの設計

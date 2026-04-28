@@ -1,6 +1,6 @@
 "use client";
 
-import { usePomodoro } from "../hooks/usePomodoro";
+import { usePomodoro } from "../../hooks/usePomodoro";
 
 type Props = {
   task: {

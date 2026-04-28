@@ -3,8 +3,8 @@
 import confetti from "canvas-confetti";
 import { useEffect, useRef } from "react";
 
-import { BREAK_TIPS } from "../constants/break-tips";
-import { usePomodoro } from "../hooks/usePomodoro";
+import { BREAK_TIPS } from "../../constants/break-tips";
+import { usePomodoro } from "../../hooks/usePomodoro";
 
 const AUTO_CLOSE_SECONDS = 60;
 

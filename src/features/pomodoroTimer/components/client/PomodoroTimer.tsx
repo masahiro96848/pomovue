@@ -8,8 +8,9 @@ import { Button } from "@shared/components/ui/Button";
 import { formatSeconds } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
-import { BREAK_TIPS, LONG_BREAK_TIPS } from "../constants/break-tips";
-import { usePomodoro } from "../hooks/usePomodoro";
+import { BREAK_TIPS, LONG_BREAK_TIPS } from "../../constants/break-tips";
+import { loadPomodoroSettings } from "../../constants/pomodoro-settings";
+import { usePomodoro } from "../../hooks/usePomodoro";
 
 function CircularProgress({
   progress,
@@ -107,7 +108,9 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (isBreak && breakTipRef.current) {
       const tips = state.status === "long_break" ? LONG_BREAK_TIPS : BREAK_TIPS;
-      breakTipRef.current.textContent = tips[Math.floor(Math.random() * tips.length)] ?? "";
+      // 配列が空の場合の考慮
+      breakTipRef.current.textContent =
+        tips.length > 0 ? (tips[Math.floor(Math.random() * tips.length)] ?? "") : "";
     }
   }, [isBreak, state.status]);
 
@@ -189,8 +192,9 @@ function ExpandedPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Session progress */}
+        {/* 設定値に基づく動的チップ数 */}
         <div className="mb-4 flex items-center justify-center gap-3">
-          {Array.from({ length: 4 }, (_, i) => (
+          {Array.from({ length: loadPomodoroSettings().sessionsBeforeLongBreak }, (_, i) => (
             <span
               key={i}
               className={cn(

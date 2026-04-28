@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 
-import { PomodoroContext } from "../PomodoroContext";
+import { PomodoroContext } from "../context/PomodoroContext";
 
 export function usePomodoro() {
   const context = useContext(PomodoroContext);
