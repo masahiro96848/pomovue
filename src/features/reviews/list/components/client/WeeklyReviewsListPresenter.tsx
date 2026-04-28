@@ -73,8 +73,8 @@ export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
       {data.length === 0 ? (
         <EmptyState
           icon={<PiNotebookDuotone className="text-muted-foreground size-6" />}
-          title="レビューはまだありません"
-          description="最初の1週間の記録が溜まると、自動でレビューが生成されます。"
+          title="振り返りの旅はここから"
+          description="最初の1週間を記録すると、あなた専用のレビューが自動で届きます。"
         />
       ) : (
         <div className="flex flex-col gap-6">

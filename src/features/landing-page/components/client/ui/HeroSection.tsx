@@ -8,7 +8,7 @@ import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScrol
 function DashboardPreview() {
   const columns = [
     {
-      title: "TODO",
+      title: "未着手",
       color: "#78716c",
       count: 2,
       cards: [
@@ -29,7 +29,7 @@ function DashboardPreview() {
       ],
     },
     {
-      title: "IN PROGRESS",
+      title: "進行中",
       color: "#f97316",
       count: 1,
       cards: [
@@ -43,7 +43,7 @@ function DashboardPreview() {
       ],
     },
     {
-      title: "DONE",
+      title: "完了",
       color: "#22c55e",
       count: 2,
       cards: [

@@ -82,7 +82,7 @@ export function LoginFormPresenter({ onSubmit }: Props) {
               <Input
                 id="password"
                 type="password"
-                placeholder="パスワードを入力"
+                placeholder="例：8文字以上のパスワード"
                 aria-invalid={!!errors.password}
                 className="h-12 text-base"
                 {...register("password")}

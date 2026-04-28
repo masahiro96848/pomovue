@@ -148,7 +148,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
     setGoal((prev) => (prev ? { ...prev, status } : prev));
     try {
       await execUpdateGoal(_goal.id, { status });
-      if (status === GOAL_STATUS.COMPLETED) toast.success("ゴールを完了にしました");
+      if (status === GOAL_STATUS.COMPLETED) toast.success("ゴールを完了しました");
       silentRefetchGoal();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");
@@ -196,7 +196,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
     setMilestones((prev) => prev.map((m) => (m.id === milestone.id ? { ...m, status } : m)));
     try {
       await execUpdateMilestone(milestone.id, { status });
-      if (status === MILESTONE_STATUS.CLOSED) toast.success("マイルストーンをクローズしました");
+      if (status === MILESTONE_STATUS.CLOSED) toast.success("マイルストーンを完了しました");
       silentRefetchMilestones();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");
@@ -247,7 +247,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
     setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status } : t)));
     try {
       await execUpdateTask(task.id, { status });
-      if (status === TASK_STATUS.DONE) toast.success("タスクを完了にしました");
+      if (status === TASK_STATUS.DONE) toast.success("タスクを完了しました");
       silentRefetchTasks();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");

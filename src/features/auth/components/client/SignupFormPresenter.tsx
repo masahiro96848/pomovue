@@ -81,7 +81,7 @@ export function SignupFormPresenter({ onSubmit }: Props) {
               <Input
                 id="password"
                 type="password"
-                placeholder="8文字以上で入力"
+                placeholder="例：8文字以上のパスワード"
                 aria-invalid={!!errors.password}
                 className="h-12 text-base"
                 {...register("password")}
@@ -98,7 +98,7 @@ export function SignupFormPresenter({ onSubmit }: Props) {
               <Input
                 id="passwordConfirmation"
                 type="password"
-                placeholder="もう一度入力してください"
+                placeholder="例：パスワードをもう一度入力"
                 aria-invalid={!!errors.passwordConfirmation}
                 className="h-12 text-base"
                 {...register("passwordConfirmation")}

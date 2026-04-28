@@ -41,8 +41,15 @@ export async function throwApiError(
 
 /**
  * unknown な catch エラーからメッセージを取得する。
+ * ネットワークエラー・タイムアウトなど種別に応じたメッセージを返す。
  */
 export function getErrorMessage(error: unknown, fallbackMessage: string): string {
+  if (error instanceof TypeError && error.message === "Failed to fetch") {
+    return "通信に失敗しました。接続を確認してもう一度お試しください";
+  }
+  if (error instanceof DOMException && error.name === "AbortError") {
+    return "リクエストがタイムアウトしました。もう一度お試しください";
+  }
   return error instanceof Error ? error.message : fallbackMessage;
 }
 

@@ -163,7 +163,7 @@ export function DashboardContainer() {
       try {
         await moveTask(taskId, { status: newStatus });
         if (newStatus === TASK_STATUS.DONE) {
-          toast.success("タスクを完了にしました");
+          toast.success("タスクを完了しました");
         }
       } catch (e: unknown) {
         showErrorToast(e, "ステータスの変更に失敗しました");
