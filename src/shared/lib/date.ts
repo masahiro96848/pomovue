@@ -84,7 +84,7 @@ export function formatTimeString(timeStr: string): string {
 
 // --- 日付計算 ---
 
-/** 週の月曜日を取得（月曜始まり） */
+/** 週の月曜日を取得（月曜始まり・ローカルTZ） */
 export function getMonday(date: Date): Date {
   const d = new Date(date);
   const day = d.getDay();
@@ -92,6 +92,24 @@ export function getMonday(date: Date): Date {
   d.setDate(d.getDate() + diff);
   d.setHours(0, 0, 0, 0);
   return d;
+}
+
+/** 週の月曜日を取得（月曜始まり・UTC） */
+export function getMondayUTC(date: Date): Date {
+  const d = new Date(date);
+  const day = d.getUTCDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setUTCDate(d.getUTCDate() + diff);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
+
+/** Date → "YYYY-MM-DD"（UTC ベース） */
+export function toDateStringUTC(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 /** 同日判定 */

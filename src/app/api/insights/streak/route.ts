@@ -2,7 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { toDateString } from "@shared/lib/date";
+import { toDateStringUTC } from "@shared/lib/date";
 
 export async function GET() {
   try {
@@ -24,20 +24,20 @@ export async function GET() {
 
     const daySet = new Set<string>();
     for (const entry of timeEntries) {
-      daySet.add(toDateString(new Date(entry.startedAt)));
+      daySet.add(toDateStringUTC(new Date(entry.startedAt)));
     }
 
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
 
     let currentStreak = 0;
     const checkDate = new Date(today);
-    if (!daySet.has(toDateString(checkDate))) {
-      checkDate.setDate(checkDate.getDate() - 1);
+    if (!daySet.has(toDateStringUTC(checkDate))) {
+      checkDate.setUTCDate(checkDate.getUTCDate() - 1);
     }
-    while (daySet.has(toDateString(checkDate))) {
+    while (daySet.has(toDateStringUTC(checkDate))) {
       currentStreak++;
-      checkDate.setDate(checkDate.getDate() - 1);
+      checkDate.setUTCDate(checkDate.getUTCDate() - 1);
     }
 
     return successResponse({ currentStreak });

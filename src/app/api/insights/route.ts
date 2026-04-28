@@ -2,7 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
-import { getMonday, toDateString } from "@shared/lib/date";
+import { getMondayUTC, toDateStringUTC } from "@shared/lib/date";
 
 export async function GET() {
   try {
@@ -29,23 +29,23 @@ export async function GET() {
     // 日別カウント
     const dayCountMap = new Map<string, number>();
     for (const entry of timeEntries) {
-      const dateStr = toDateString(new Date(entry.startedAt));
+      const dateStr = toDateStringUTC(new Date(entry.startedAt));
       dayCountMap.set(dateStr, (dayCountMap.get(dateStr) ?? 0) + 1);
     }
 
-    // ストリーク計算（今日から過去へ遡る）
+    // ストリーク計算（今日から過去へ遡る・UTC ベース）
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
 
     let currentStreak = 0;
     const checkDate = new Date(today);
     // 今日にデータがなければ昨日から開始
-    if (!dayCountMap.has(toDateString(checkDate))) {
-      checkDate.setDate(checkDate.getDate() - 1);
+    if (!dayCountMap.has(toDateStringUTC(checkDate))) {
+      checkDate.setUTCDate(checkDate.getUTCDate() - 1);
     }
-    while (dayCountMap.has(toDateString(checkDate))) {
+    while (dayCountMap.has(toDateStringUTC(checkDate))) {
       currentStreak++;
-      checkDate.setDate(checkDate.getDate() - 1);
+      checkDate.setUTCDate(checkDate.getUTCDate() - 1);
     }
 
     // 最長ストリーク
@@ -68,7 +68,7 @@ export async function GET() {
     }
 
     // 今週（月曜始まり）
-    const thisMonday = getMonday(today);
+    const thisMonday = getMondayUTC(today);
     let thisWeek = 0;
     for (const [dateStr, count] of dayCountMap) {
       const d = new Date(dateStr);
@@ -76,7 +76,7 @@ export async function GET() {
     }
 
     // 今月
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
     let thisMonth = 0;
     for (const [dateStr, count] of dayCountMap) {
       const d = new Date(dateStr);
@@ -97,11 +97,11 @@ export async function GET() {
 
     // カレンダーデータ（過去6ヶ月分）
     const calendarStart = new Date(today);
-    calendarStart.setMonth(calendarStart.getMonth() - 6);
-    calendarStart.setDate(1);
+    calendarStart.setUTCMonth(calendarStart.getUTCMonth() - 6);
+    calendarStart.setUTCDate(1);
     const calendar: { date: string; count: number }[] = [];
-    for (let d = new Date(calendarStart); d <= today; d.setDate(d.getDate() + 1)) {
-      const dateStr = toDateString(d);
+    for (let d = new Date(calendarStart); d <= today; d.setUTCDate(d.getUTCDate() + 1)) {
+      const dateStr = toDateStringUTC(d);
       calendar.push({ date: dateStr, count: dayCountMap.get(dateStr) ?? 0 });
     }
 
