@@ -26,8 +26,8 @@ export async function fetchDashboardTasks(
 
 export function useGetDashboardTasks(weekStart: string, weekEnd: string, today: string) {
   const [data, setData] = useState<DashboardTask[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [version, setVersion] = useState<number>(0);
 
   const refetch = useCallback(() => {
     setIsLoading(true);

@@ -82,7 +82,7 @@ function MoveToBar({
   targets: WeeklyColumn[];
   onMove: (taskId: string, toColumn: KanbanColumnId) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>(false);
 
   if (!open) {
     return (
@@ -206,7 +206,7 @@ export function MobileView({
   onToggleTaskStatus,
 }: Props) {
   const todayIndex = columns.findIndex((c) => c.isToday);
-  const [activeIndex, setActiveIndex] = useState(todayIndex >= 0 ? todayIndex : 0);
+  const [activeIndex, setActiveIndex] = useState<number>(todayIndex >= 0 ? todayIndex : 0);
 
   const goTo = useCallback(
     (dir: -1 | 1) => {

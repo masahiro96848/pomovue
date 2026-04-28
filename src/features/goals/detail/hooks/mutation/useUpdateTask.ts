@@ -3,10 +3,11 @@
 import { useCallback } from "react";
 
 import { API_ROUTES } from "@constants/api-routes";
+import { type UpdateTaskInput } from "@external/dto/task/task.dto";
 
 import { throwApiError } from "@lib/api-client";
 
-export async function updateTask(id: string, input: Record<string, unknown>): Promise<void> {
+export async function updateTask(id: string, input: UpdateTaskInput): Promise<void> {
   const response = await fetch(API_ROUTES.tasks.detail(id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -16,7 +17,7 @@ export async function updateTask(id: string, input: Record<string, unknown>): Pr
 }
 
 export function useUpdateTask() {
-  const execute = useCallback(async (id: string, input: Record<string, unknown>) => {
+  const execute = useCallback(async (id: string, input: UpdateTaskInput): Promise<void> => {
     const response = await fetch(API_ROUTES.tasks.detail(id), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

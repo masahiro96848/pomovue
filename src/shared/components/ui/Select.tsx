@@ -20,7 +20,7 @@ type Props = {
 };
 
 export function Select({ value, onChange, options, placeholder, className }: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selected = options.find((o) => o.value === value);

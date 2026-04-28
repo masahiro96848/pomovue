@@ -15,8 +15,8 @@ type Props = {
 };
 
 export function AccountPresenter({ onLogout, onDeleteAccount }: Props) {
-  const [showModal, setShowModal] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);

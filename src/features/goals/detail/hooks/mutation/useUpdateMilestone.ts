@@ -3,11 +3,12 @@
 import { useCallback } from "react";
 
 import { API_ROUTES } from "@constants/api-routes";
+import { type UpdateMilestoneInput } from "@external/dto/milestone/milestone.dto";
 
 import { throwApiError } from "@lib/api-client";
 
 export function useUpdateMilestone() {
-  const execute = useCallback(async (id: string, input: Record<string, unknown>) => {
+  const execute = useCallback(async (id: string, input: UpdateMilestoneInput): Promise<void> => {
     const response = await fetch(API_ROUTES.milestones.detail(id), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

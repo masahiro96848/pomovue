@@ -15,8 +15,8 @@ export async function fetchStreak(): Promise<StreakData> {
 
 export function useGetStreak() {
   const [data, setData] = useState<StreakData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [version, setVersion] = useState(0);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [version, setVersion] = useState<number>(0);
 
   const refetch = useCallback(() => {
     setIsLoading(true);

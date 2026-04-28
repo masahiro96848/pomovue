@@ -28,7 +28,7 @@ type SidebarProps = {
 export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
   const { user, signOut } = useAuth();
   const pathname = usePathname();
-  const [isCollapsed, setIsCollapsed] = useState(getInitialCollapsed);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(getInitialCollapsed);
 
   const toggleCollapsed = () => {
     setIsCollapsed((prev) => {
