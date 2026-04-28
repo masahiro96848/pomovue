@@ -57,14 +57,14 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
         >
           <div className="flex items-center gap-1.5">
             <Icon className={`size-3.5 ${iconColor}`} />
-            <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.12em] uppercase">
+            <span className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">
               {sublabel}
             </span>
           </div>
           <span className="text-foreground text-xl leading-none font-bold tabular-nums sm:text-2xl">
             {format(summary[key])}
           </span>
-          {label && <span className="text-muted-foreground text-[11px] font-medium">{label}</span>}
+          {label && <span className="text-muted-foreground text-xs font-medium">{label}</span>}
         </div>
       ))}
     </div>

@@ -28,7 +28,7 @@ export function LoginFormPresenter({ onSubmit }: Props) {
   });
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <BrandPanel
         title={
           <>

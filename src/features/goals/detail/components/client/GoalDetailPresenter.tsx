@@ -317,7 +317,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
             <div className="mb-3 flex items-center gap-2">
-              <span className="text-[11px] font-semibold tracking-[0.16em] text-white/80 uppercase">
+              <span className="text-xs font-semibold tracking-[0.16em] text-white/80 uppercase">
                 {statusCfg.label}
               </span>
             </div>
@@ -365,9 +365,7 @@ export function GoalDetailPresenter({ goalId }: Props) {
         {totalCount > 0 && (
           <div className="relative z-10 mt-4 border-t border-white/20 pt-3">
             <div className="flex items-center justify-between text-xs text-white/80">
-              <span className="text-[10px] font-semibold tracking-[0.16em] uppercase">
-                Progress
-              </span>
+              <span className="text-xs font-semibold tracking-[0.16em] uppercase">Progress</span>
               <span>
                 <span className="font-bold text-white">{doneCount}</span>/{totalCount}{" "}
                 <span className="font-bold text-white">{pct}%</span>

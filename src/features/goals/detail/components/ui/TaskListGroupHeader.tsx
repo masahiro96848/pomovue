@@ -17,7 +17,7 @@ export function TaskListGroupHeader({ milestone, count }: Props) {
       <div className="border-border flex items-end gap-3 border-b border-dashed pb-3">
         <PiTrayDuotone className="text-muted-foreground/60 mb-0.5 size-4 shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground/70 text-[10px] font-semibold tracking-[0.16em] uppercase">
+          <p className="text-muted-foreground/70 text-xs font-semibold tracking-[0.16em] uppercase">
             Milestone
           </p>
           <p className="text-muted-foreground mt-0.5 truncate text-base font-bold">
@@ -43,12 +43,12 @@ export function TaskListGroupHeader({ milestone, count }: Props) {
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="text-muted-foreground/70 text-[10px] font-semibold tracking-[0.16em] uppercase">
+          <p className="text-muted-foreground/70 text-xs font-semibold tracking-[0.16em] uppercase">
             Milestone
           </p>
           <span
             className={cn(
-              "text-[10px] font-semibold tracking-[0.12em] uppercase",
+              "text-xs font-semibold tracking-[0.12em] uppercase",
               isClosed ? "text-muted-foreground" : "text-primary",
             )}
           >

@@ -116,12 +116,10 @@ export function DesktopView({
                       className="inline-block size-2 rounded-sm"
                       style={{ backgroundColor: activeTask.goal.color ?? "#94a3b8" }}
                     />
-                    <span className="truncate text-[11px] text-slate-500">
-                      {activeTask.goal.name}
-                    </span>
+                    <span className="truncate text-xs text-slate-500">{activeTask.goal.name}</span>
                   </div>
                 )}
-                <p className="text-foreground text-[13px] leading-snug">{activeTask.title}</p>
+                <p className="text-foreground text-sm leading-snug">{activeTask.title}</p>
               </div>
             </div>
           </div>

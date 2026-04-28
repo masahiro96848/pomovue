@@ -98,7 +98,7 @@ function CalendarGrid({ weeks, max }: { weeks: (CalendarDay | null)[][]; max: nu
             {DAY_LABELS.map((label, i) => (
               <div
                 key={i}
-                className="text-muted-foreground flex items-center justify-end text-[11px] font-medium"
+                className="text-muted-foreground flex items-center justify-end text-xs font-medium"
                 style={{ height: CELL_SIZE }}
               >
                 {label}
@@ -132,13 +132,13 @@ function CalendarGrid({ weeks, max }: { weeks: (CalendarDay | null)[][]; max: nu
 
         {/* 凡例 */}
         <div className="mt-4 flex items-center justify-end gap-1.5">
-          <span className="text-muted-foreground text-[11px]">少</span>
+          <span className="text-muted-foreground text-xs">少</span>
           <div className="bg-muted/40 rounded-sm" style={{ width: 14, height: 14 }} />
           <div className="bg-primary/20 rounded-sm" style={{ width: 14, height: 14 }} />
           <div className="bg-primary/45 rounded-sm" style={{ width: 14, height: 14 }} />
           <div className="bg-primary/75 rounded-sm" style={{ width: 14, height: 14 }} />
           <div className="bg-primary rounded-sm" style={{ width: 14, height: 14 }} />
-          <span className="text-muted-foreground text-[11px]">多</span>
+          <span className="text-muted-foreground text-xs">多</span>
         </div>
       </div>
     </div>

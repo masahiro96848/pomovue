@@ -59,7 +59,7 @@ function MobileTabBar({
             {col.tasks.length > 0 && (
               <span
                 className={cn(
-                  "min-w-[18px] rounded-full px-1 text-center text-[11px] font-bold",
+                  "min-w-[18px] rounded-full px-1 text-center text-xs font-bold",
                   isActive ? "bg-white/20" : "bg-foreground/10",
                 )}
               >
@@ -89,7 +89,7 @@ function MoveToBar({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-muted-foreground hover:text-foreground self-end px-2 py-1 text-[11px] transition-colors"
+        className="text-muted-foreground hover:text-foreground self-end px-2 py-1 text-xs transition-colors"
       >
         移動...
       </button>

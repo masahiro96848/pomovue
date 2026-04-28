@@ -16,20 +16,20 @@ function EstimateBadge({ estimated, actual }: { estimated: number; actual: numbe
   const diff = actual - estimated;
   if (diff === 0) {
     return (
-      <span className="rounded-full bg-green-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-green-600">
+      <span className="rounded-full bg-green-500/15 px-1.5 py-0.5 text-xs font-semibold text-green-600">
         ±0 ぴったり
       </span>
     );
   }
   if (diff > 0) {
     return (
-      <span className="bg-destructive/10 text-destructive rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
+      <span className="bg-destructive/10 text-destructive rounded-full px-1.5 py-0.5 text-xs font-semibold">
         +{diff} 超過
       </span>
     );
   }
   return (
-    <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
+    <span className="bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-xs font-semibold">
       {diff} 余裕
     </span>
   );
@@ -115,7 +115,7 @@ export function TaskRankingSection({ tasks }: TaskRankingSectionProps) {
                         )}
                       </div>
                       {hasEstimate && (
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-xs">
                           <span className="text-muted-foreground">
                             見積: {task.estimatedPomodoros} → 実績: {task.pomodoroCount}
                           </span>

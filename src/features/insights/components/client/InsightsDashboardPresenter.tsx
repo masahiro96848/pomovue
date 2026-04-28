@@ -58,7 +58,7 @@ function StatCard({
         <div className={`flex size-9 items-center justify-center rounded-full ${iconBg}`}>
           {icon}
         </div>
-        <span className="text-muted-foreground text-[11px] font-medium">{label}</span>
+        <span className="text-muted-foreground text-xs font-medium">{label}</span>
       </div>
       <p className="text-foreground text-2xl leading-none font-bold tabular-nums">
         {value}

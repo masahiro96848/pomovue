@@ -60,7 +60,7 @@ export function SettingsTabNav({ tabs, activeTab, onTabChange }: Props) {
                 >
                   {label}
                 </p>
-                <p className="text-muted-foreground mt-0.5 truncate text-[11px] leading-snug">
+                <p className="text-muted-foreground mt-0.5 truncate text-xs leading-snug">
                   {description}
                 </p>
               </div>
