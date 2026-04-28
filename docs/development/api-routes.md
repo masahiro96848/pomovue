@@ -1,6 +1,6 @@
 # API Routes 設計
 
-**更新日**: 2026-04-25
+**更新日**: 2026-04-28
 
 ---
 
@@ -56,6 +56,39 @@ src/app/api/
         └── stats/
             └── route.ts       # GET（曜日別・ゴール別統計）
 ```
+
+---
+
+## セキュリティ
+
+### レートリミット
+
+`src/lib/rate-limit.ts` でインメモリのレートリミッターを実装し、`proxy.ts`（Next.js 16 Proxy）で API リクエストに適用する。
+
+| 対象 | 制限 | キー |
+|------|------|------|
+| 認証エンドポイント (`/api/auth/*`) | 5回/分 | IP アドレス |
+| 一般 API (`/api/*`) | 60回/分 | IP アドレス |
+
+超過時は `429 Too Many Requests` を返す。
+
+### セキュリティヘッダー
+
+`next.config.ts` で全ページに以下のヘッダーを設定:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+### 認可（userId フィルタ）
+
+全ての CRUD 操作で `where` 句に `userId` を含め、他ユーザーのリソースへのアクセスを防止する。
+マイルストーンは直接 `userId` を持たないため、親ゴールの `userId` で認可チェックを行う。
+
+### CSRF 保護
+
+Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロスサイトからの POST リクエストに対する CSRF 保護が有効。
 
 ---
 

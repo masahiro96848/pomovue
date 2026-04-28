@@ -81,7 +81,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     }
 
     const updated = await prisma.task.update({
-      where: { id },
+      where: { id, userId: user.id },
       data: updateData,
     });
 
@@ -106,7 +106,7 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     });
     if (!existing) return errorResponse("not_found", "タスクが見つかりません");
 
-    await prisma.task.delete({ where: { id } });
+    await prisma.task.delete({ where: { id, userId: user.id } });
 
     return successResponse({ message: "タスクを削除しました" });
   } catch (error) {
