@@ -29,6 +29,20 @@ export function saveState(state: PomodoroState): void {
   }
 }
 
+/** アクティブなポモドーロのタスク ID を返す（なければ null） */
+export function getActivePomodoroTaskId(): string | null {
+  const state = loadState();
+  if (!state || state.status === "idle") return null;
+  return state.taskId;
+}
+
+/** アクティブなポモドーロのゴール ID を返す（なければ null） */
+export function getActivePomodoroGoalId(): string | null {
+  const state = loadState();
+  if (!state || state.status === "idle") return null;
+  return state.goalId;
+}
+
 export function recalculateTimeRemaining(state: PomodoroState): number {
   if (!state.startedAt) return state.timeRemaining;
   const elapsed = Math.floor((Date.now() - new Date(state.startedAt).getTime()) / 1000);

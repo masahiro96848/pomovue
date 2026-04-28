@@ -12,6 +12,10 @@ import {
 import { toast } from "sonner";
 
 import { GOAL_STATUS, MILESTONE_STATUS, TASK_STATUS } from "@features/goals/constants";
+import {
+  getActivePomodoroGoalId,
+  getActivePomodoroTaskId,
+} from "@features/pomodoroTimer/lib/pomodoro-storage";
 import { showErrorToast } from "@lib/api-client";
 import { formatDate } from "@shared/lib/date";
 
@@ -114,6 +118,10 @@ export function GoalDetailPresenter({ goalId }: Props) {
   // --- ゴール操作 ---
   const handleDeleteGoal = async () => {
     if (!goal || isLoading) return;
+    if (getActivePomodoroGoalId() === goal.id) {
+      toast.error("ポモドーロ実行中のゴールは削除できません");
+      return;
+    }
     if (!window.confirm(`「${goal.name}」を削除しますか？`)) return;
     try {
       await execDeleteGoal(goal.id);
@@ -221,6 +229,10 @@ export function GoalDetailPresenter({ goalId }: Props) {
   };
 
   const handleDeleteTask = async (task: Task) => {
+    if (getActivePomodoroTaskId() === task.id) {
+      toast.error("ポモドーロ実行中のタスクは削除できません");
+      return;
+    }
     if (!window.confirm(`「${task.title}」を削除しますか？`)) return;
     try {
       await execDeleteTask(task.id);
