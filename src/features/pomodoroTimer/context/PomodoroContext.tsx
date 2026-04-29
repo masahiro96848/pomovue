@@ -2,7 +2,13 @@
 
 import { createContext } from "react";
 
-export type Status = "idle" | "working" | "short_break" | "long_break";
+export const POMODORO_STATUS = {
+  IDLE: "idle",
+  WORKING: "working",
+  BREAK: "break",
+} as const;
+
+export type Status = (typeof POMODORO_STATUS)[keyof typeof POMODORO_STATUS];
 
 export type InterruptionReason = "external" | "self" | "meeting" | "other";
 
@@ -52,7 +58,7 @@ export type PomodoroContextValue = {
 };
 
 export const initialState: PomodoroState = {
-  status: "idle",
+  status: POMODORO_STATUS.IDLE,
   taskId: null,
   taskTitle: "",
   goalId: null,

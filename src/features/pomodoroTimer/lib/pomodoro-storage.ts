@@ -1,5 +1,7 @@
 import { toast } from "sonner";
 
+import { POMODORO_STATUS } from "../context/PomodoroContext";
+
 import type { PomodoroState } from "../context/PomodoroContext";
 
 export const STORAGE_KEY = "pomovue:pomodoro";
@@ -22,7 +24,7 @@ export function loadState(): PomodoroState | null {
 
 export function saveState(state: PomodoroState): void {
   if (typeof window === "undefined") return;
-  if (state.status === "idle") {
+  if (state.status === POMODORO_STATUS.IDLE) {
     localStorage.removeItem(STORAGE_KEY);
   } else {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -32,14 +34,14 @@ export function saveState(state: PomodoroState): void {
 /** アクティブなポモドーロのタスク ID を返す（なければ null） */
 export function getActivePomodoroTaskId(): string | null {
   const state = loadState();
-  if (!state || state.status === "idle") return null;
+  if (!state || state.status === POMODORO_STATUS.IDLE) return null;
   return state.taskId;
 }
 
 /** アクティブなポモドーロのゴール ID を返す（なければ null） */
 export function getActivePomodoroGoalId(): string | null {
   const state = loadState();
-  if (!state || state.status === "idle") return null;
+  if (!state || state.status === POMODORO_STATUS.IDLE) return null;
   return state.goalId;
 }
 
