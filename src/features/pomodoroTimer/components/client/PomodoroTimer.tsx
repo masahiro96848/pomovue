@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { usePomodoro } from "../../hooks/usePomodoro";
 import { CompactTimer } from "./CompactTimer";
@@ -9,6 +9,14 @@ import { ExpandedPanel } from "./ExpandedPanel";
 export function PomodoroTimer() {
   const { state } = usePomodoro();
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const prevStatusRef = useRef(state.status);
+
+  useEffect(() => {
+    if (prevStatusRef.current === "idle" && state.status === "working") {
+      setIsExpanded(true);
+    }
+    prevStatusRef.current = state.status;
+  }, [state.status]);
 
   if (state.status === "idle") {
     return null;
