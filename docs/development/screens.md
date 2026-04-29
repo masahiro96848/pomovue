@@ -235,7 +235,7 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 ### 一覧ページ（`/review`）
 
 - 月別にグループ化されたレビューカード一覧
-- 各カードにポモドーロ数バッジ、作業時間、前週比を表示
+- 各カードにポモドーロアイコン+件数バッジ、作業時間、前週比を表示
 - カードクリックで詳細ページに遷移
 - 今週分のレビューは一覧アクセス時に自動生成
 
@@ -249,7 +249,7 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 |  12 回    |  5h 00m   |  1.7 回   |  43m     |
 +----------------------+-----------------------+
 |  曜日別ポモドーロ数   |  ゴール別内訳          |  統計セクション
-|  (BarChart)          |  (色付きバー+時間)     |
+|  (BarChart)          |  (アイコン+件数+時間)  |
 +----------------------+-----------------------+
 |  集中度の分布                                 |  集中度セクション
 |  高集中: 8回(67%)  低集中: 1回(8%)           |
@@ -268,7 +268,7 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 
 - サマリーカード（合計ポモドーロ数、合計作業時間、1日平均ポモドーロ、1日平均作業時間）
 - 曜日別ポモドーロ数（recharts BarChart、月曜始まり）
-- ゴール別ポモドーロ数+作業時間（色付き横バー）
+- ゴール別ポモドーロ数+作業時間（ポモドーロアイコン+件数、色付き横バー）
 - 集中度分布（high/medium/low の割合バー）
 - 中断統計（完了/中断数、中断率、理由別内訳の横バー）
 - タスク別ポモドーロランキング（ポモドーロ数順、ゴール名・作業時間付き）
@@ -280,7 +280,7 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 
 - 全コンポーネントで "Warm Orange" デザインシステムに統一
 - サマリーカード: `bg-card border` + `text-primary` アイコン（PiLightningBold / PiClockBold / PiTrendUpBold / PiTimerBold）
-- ReviewCard バッジ: `bg-primary/15 text-primary`、前週比: `text-primary` / `text-destructive`
+- ReviewCard バッジ: `bg-primary/15 text-primary` + `PiTimerDuotone` アイコン+件数、前週比: `text-primary` / `text-destructive`
 - SectionCard: `rounded-2xl`
 - 集中度分布: `bg-primary` / `bg-primary/60` / `bg-primary/30`
 - タスクランキング: `text-primary`
