@@ -33,6 +33,7 @@ export const API_ROUTES = {
     list: `${API_V1}/weekly-reviews`,
     detail: (id: string) => `${API_V1}/weekly-reviews/${id}`,
     stats: (id: string) => `${API_V1}/weekly-reviews/${id}/stats`,
+    readiness: `${API_V1}/weekly-reviews/readiness`,
   },
   insights: {
     root: `${API_V1}/insights`,
