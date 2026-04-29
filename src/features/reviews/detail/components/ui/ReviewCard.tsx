@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PiCaretRight } from "react-icons/pi";
+import { PiCaretRight, PiTimerDuotone } from "react-icons/pi";
 
 import { formatMinutes, formatShortDateWithDay } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
@@ -27,8 +27,9 @@ export function ReviewCard({ review }: ReviewCardProps) {
               {startStr} 〜 {endStr}
             </h3>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="bg-primary/15 text-primary inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums">
-                x{review.pomodoroCount}
+              <span className="bg-primary/15 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+                <PiTimerDuotone className="size-3.5" />
+                {review.pomodoroCount}回
               </span>
               <span className="text-muted-foreground text-xs tabular-nums">
                 {formatMinutes(review.totalMinutes)}

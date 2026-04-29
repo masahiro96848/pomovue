@@ -1,5 +1,6 @@
 "use client";
 
+import { PiTimerDuotone } from "react-icons/pi";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
 import { formatMinutes } from "@shared/lib/date";
@@ -53,8 +54,9 @@ export function WeeklyStatsSection({ byDayOfWeek, byGoal }: WeeklyStatsSectionPr
                   <div className="flex items-center gap-2">
                     <span className="text-foreground font-medium">{goal.goalName}</span>
                   </div>
-                  <span className="text-muted-foreground tabular-nums">
-                    x{goal.pomodoroCount} / {formatMinutes(goal.totalMinutes)}
+                  <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
+                    <PiTimerDuotone className="size-3.5" />
+                    {goal.pomodoroCount}回 / {formatMinutes(goal.totalMinutes)}
                   </span>
                 </div>
                 <div className="bg-muted h-2 overflow-hidden rounded-full">
