@@ -34,6 +34,7 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
     formState: { errors, isSubmitting },
   } = useForm<MilestoneFormValues, unknown, CreateMilestoneInput>({
     resolver: zodResolver(createMilestoneSchema),
+    mode: "onChange",
   });
 
   useEffect(() => {
@@ -67,7 +68,12 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
         </>
       }
     >
-      <form id="milestone-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+      <form
+        id="milestone-form"
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="flex flex-col gap-5"
+      >
         <div className="flex flex-col gap-2">
           <Label htmlFor="milestone-title">
             マイルストーン名 <span className="text-destructive">*</span>

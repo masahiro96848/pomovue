@@ -47,6 +47,7 @@ export function ProfilePresenter({ user, onUpdateProfile }: Props) {
     formState: { errors, isSubmitting, isDirty },
   } = useForm<UpdateProfileFormData>({
     resolver: zodResolver(updateProfileSchema),
+    mode: "onChange",
     defaultValues: {
       name: displayName,
     },
@@ -109,7 +110,11 @@ export function ProfilePresenter({ user, onUpdateProfile }: Props) {
           <p className="text-muted-foreground mt-0.5 text-xs">名前を変更できます</p>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 px-6 py-6">
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="flex flex-col gap-5 px-6 py-6"
+        >
           <div className="flex flex-col gap-2">
             <Label htmlFor="name">名前</Label>
             <Input

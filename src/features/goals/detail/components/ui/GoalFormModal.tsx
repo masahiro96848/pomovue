@@ -60,6 +60,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<GoalFormValues, unknown, CreateGoalInput>({
     resolver: zodResolver(createGoalSchema),
+    mode: "onChange",
   });
 
   const selectedColor = useWatch({ control, name: "color" });
@@ -118,6 +119,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
       <form
         id="goal-form"
         onSubmit={handleSubmit(handleFormSubmit)}
+        noValidate
         className="flex flex-col gap-5"
       >
         {/* ゴール名 */}

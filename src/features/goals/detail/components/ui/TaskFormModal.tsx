@@ -66,6 +66,7 @@ export function TaskFormModal({
     formState: { errors, isSubmitting },
   } = useForm<TaskFormValues, unknown, TaskFormOutput>({
     resolver: zodResolver(isEdit ? updateTaskSchema : createTaskSchema),
+    mode: "onChange",
   });
 
   useEffect(() => {
@@ -92,7 +93,11 @@ export function TaskFormModal({
 
   return (
     <Modal open={open} onClose={onClose} title={isEdit ? "タスクを編集" : "タスクを追加"}>
-      <form onSubmit={handleSubmit((data) => onSubmit(data))} className="flex flex-col gap-5">
+      <form
+        onSubmit={handleSubmit((data) => onSubmit(data))}
+        noValidate
+        className="flex flex-col gap-5"
+      >
         <input type="hidden" {...register("goalId")} />
 
         <div className="flex flex-col gap-2">

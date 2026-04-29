@@ -1,7 +1,7 @@
 import { prisma } from "@external/client/db/prisma";
 import { createClient } from "@external/client/supabase/server";
 
-import type { LoginFormData, SignupFormData } from "@external/dto/auth/auth.dto";
+import type { LoginFormData, SignupRequestData } from "@external/dto/auth/auth.dto";
 
 /**
  * auth.users と public.users の両方にレコードを確保する。
@@ -15,7 +15,7 @@ async function ensurePublicUser(id: string, email: string) {
   });
 }
 
-export async function signupUser(input: SignupFormData) {
+export async function signupUser(input: SignupRequestData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: input.email,

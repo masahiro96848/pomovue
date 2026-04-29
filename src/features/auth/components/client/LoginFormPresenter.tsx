@@ -25,6 +25,7 @@ export function LoginFormPresenter({ onSubmit }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    mode: "onChange",
   });
 
   return (
@@ -59,7 +60,7 @@ export function LoginFormPresenter({ onSubmit }: Props) {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <Label htmlFor="email" className="text-sm font-semibold">
                 メールアドレス

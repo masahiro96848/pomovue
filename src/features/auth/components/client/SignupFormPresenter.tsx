@@ -10,7 +10,7 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 
-import { signupSchema } from "@external/dto/auth/auth.dto";
+import { signupFormSchema } from "@external/dto/auth/auth.dto";
 
 import type { SignupFormData } from "@external/dto/auth/auth.dto";
 
@@ -24,7 +24,8 @@ export function SignupFormPresenter({ onSubmit }: Props) {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SignupFormData>({
-    resolver: zodResolver(signupSchema),
+    resolver: zodResolver(signupFormSchema),
+    mode: "onChange",
   });
 
   return (
@@ -58,7 +59,7 @@ export function SignupFormPresenter({ onSubmit }: Props) {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <Label htmlFor="email" className="text-sm font-semibold">
                 メールアドレス
