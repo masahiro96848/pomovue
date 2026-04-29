@@ -35,11 +35,11 @@ export function PomodoroPresenter({ settings, onChangeField, onSave, onReset }: 
           {/* 固定値の表示 */}
           <div className="flex items-center justify-between gap-4">
             <Label className="text-sm">作業時間</Label>
-            <span className="text-muted-foreground text-sm">{WORK_MINUTES}分（固定）</span>
+            <span className="text-muted-foreground text-sm">{WORK_MINUTES}分</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <Label className="text-sm">休憩時間</Label>
-            <span className="text-muted-foreground text-sm">{SHORT_BREAK_MINUTES}分（固定）</span>
+            <span className="text-muted-foreground text-sm">{SHORT_BREAK_MINUTES}分</span>
           </div>
 
           {/* 編集可能な設定 */}
