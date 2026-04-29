@@ -38,11 +38,10 @@ src/app/api/
 │   │   └── route.ts           # PATCH
 │   └── account/
 │       └── route.ts           # DELETE
-├── dashboard/
-│   └── tasks/
-│       └── route.ts           # GET（かんばん用タスク取得）
 ├── tasks/
 │   ├── route.ts               # GET / POST
+│   ├── kanban/
+│   │   └── route.ts           # GET（カンバン用タスク取得）
 │   └── [id]/
 │       └── route.ts           # GET / PATCH / DELETE
 ├── feature-gate/
@@ -180,11 +179,11 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 | PATCH | `/api/tasks/[id]` | タスク更新（ステータス・scheduledDate・addedToTodayAt 変更含む） | 必要 |
 | DELETE | `/api/tasks/[id]` | タスク削除 | 必要 |
 
-### ダッシュボード（`/api/dashboard`）
+### カンバン用タスク取得（`/api/tasks/kanban`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/dashboard/tasks?weekStart=&weekEnd=&today=` | かんばん用タスク取得（今週＋今日＋完了） | 必要 |
+| GET | `/api/tasks/kanban?weekStart=&weekEnd=&today=` | カンバン用タスク取得（今週＋今日＋完了） | 必要 |
 
 クエリパラメータ:
 - `weekStart`: 週の開始日（ISO 日付文字列、例: `2026-04-20`）

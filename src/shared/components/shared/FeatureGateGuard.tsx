@@ -17,7 +17,7 @@ export const FeatureGateGuard = ({ children }: FeatureGateGuardProps) => {
 
   useEffect(() => {
     if (!isLoading && !isUnlocked) {
-      router.replace("/dashboard");
+      router.replace("/tasks");
     }
   }, [isLoading, isUnlocked, router]);
 

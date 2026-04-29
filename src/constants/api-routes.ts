@@ -22,12 +22,10 @@ export const API_ROUTES = {
   tasks: {
     list: `${API_V1}/tasks`,
     detail: (id: string) => `${API_V1}/tasks/${id}`,
+    kanban: `${API_V1}/tasks/kanban`,
   },
   timeEntries: {
     list: `${API_V1}/time-entries`,
-  },
-  dashboard: {
-    tasks: `${API_V1}/dashboard/tasks`,
   },
   weeklyReviews: {
     list: `${API_V1}/weekly-reviews`,

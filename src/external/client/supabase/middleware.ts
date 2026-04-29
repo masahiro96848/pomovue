@@ -47,10 +47,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // 認証済みユーザーがゲスト専用ページにアクセス → ダッシュボードへ
+  // 認証済みユーザーがゲスト専用ページにアクセス → タスク画面へ
   if (user && (pathname === "/login" || pathname === "/signup")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = "/tasks";
     return NextResponse.redirect(url);
   }
 

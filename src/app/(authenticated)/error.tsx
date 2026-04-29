@@ -18,7 +18,7 @@ export default function PrivateError({
         <div>
           <h1 className="text-foreground text-xl font-bold tracking-tight">エラーが発生しました</h1>
           <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-            予期しないエラーが発生しました。もう一度お試しいただくか、ダッシュボードに戻ってください。
+            予期しないエラーが発生しました。もう一度お試しいただくか、タスク画面に戻ってください。
           </p>
         </div>
         <div className="mt-2 flex items-center gap-3">
@@ -30,11 +30,11 @@ export default function PrivateError({
             再試行
           </button>
           <Link
-            href="/dashboard"
+            href="/tasks"
             className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
           >
             <PiHouseDuotone className="size-4" />
-            ダッシュボード
+            タスク
           </Link>
         </div>
       </div>

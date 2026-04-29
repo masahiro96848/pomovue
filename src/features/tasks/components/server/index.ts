@@ -1,0 +1,1 @@
+export { TasksPageTemplate } from "./TasksPageTemplate";

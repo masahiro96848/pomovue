@@ -18,7 +18,7 @@ export function LoginFormContainer() {
     try {
       await login(data);
       toast.success("ログインしました");
-      router.push("/dashboard");
+      router.push("/tasks");
       router.refresh();
     } catch (e: unknown) {
       showErrorToast(e, "ログインに失敗しました");

@@ -2,12 +2,12 @@
 
 import { useCallback } from "react";
 
-import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
+import { fetchKanbanTasks } from "@features/tasks/hooks/query/useGetKanbanTasks";
 import { toDateString } from "@shared/lib/date";
 
 import { useQuery } from "@shared/hooks/useQuery";
 
-import type { DashboardTask } from "@features/dashboard/types/dashboard";
+import type { KanbanTask } from "@features/tasks/types/kanban";
 
 export type TodayTask = {
   id: string;
@@ -32,7 +32,7 @@ function isToday(dateStr: string | null, todayStr: string): boolean {
   return dateStr.slice(0, 10) === todayStr;
 }
 
-function toTodayTask(t: DashboardTask): TodayTask {
+function toTodayTask(t: KanbanTask): TodayTask {
   return {
     id: t.id,
     title: t.title,
@@ -47,7 +47,7 @@ export async function fetchTodayTasks(): Promise<TodayTask[]> {
   const todayStr = toDateString(now);
   const { weekStart, weekEnd } = getWeekRange(now);
 
-  const all = await fetchDashboardTasks(weekStart, weekEnd, todayStr);
+  const all = await fetchKanbanTasks(weekStart, weekEnd, todayStr);
 
   return all
     .filter(
