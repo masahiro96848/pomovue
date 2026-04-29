@@ -11,6 +11,7 @@ export type TabItem = {
   label: string;
   icon: React.ElementType;
   description: string;
+  disabled?: boolean;
 };
 
 type Props = {

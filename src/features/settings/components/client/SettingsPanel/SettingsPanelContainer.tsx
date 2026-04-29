@@ -42,6 +42,7 @@ const TABS: TabItem[] = [
     label: "通知設定",
     icon: PiBellDuotone,
     description: "メール・プッシュ通知の管理",
+    disabled: true,
   },
   {
     value: "account",
