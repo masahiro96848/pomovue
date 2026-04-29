@@ -19,12 +19,7 @@ export async function createTimeEntry(input: CreateTimeEntryInput): Promise<void
 
 export function useCreateTimeEntry() {
   const execute = useCallback(async (input: CreateTimeEntryInput) => {
-    const response = await fetch(API_ROUTES.timeEntries.list, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-    if (!response.ok) await throwApiError(response, "タイムエントリの作成に失敗しました");
+    await createTimeEntry(input);
   }, []);
 
   return { execute };

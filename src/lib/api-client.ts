@@ -12,10 +12,22 @@ type ThrowApiErrorOptions = {
   skipAuthRedirect?: boolean;
 };
 
+/** ステータスコード別のデフォルトメッセージ */
+const STATUS_MESSAGE: Record<number, string> = {
+  403: "この操作を行う権限がありません",
+  404: "データが見つかりません。ページを更新してください",
+  409: "データが競合しています。ページを更新してください",
+  422: "入力内容に誤りがあります",
+  429: "リクエストが多すぎます。しばらくしてから再度お試しください",
+  500: "サーバーエラーが発生しました。しばらくしてから再度お試しください",
+  502: "サーバーに接続できません。しばらくしてから再度お試しください",
+  503: "サービスが一時的に利用できません。しばらくしてから再度お試しください",
+};
+
 /**
  * APIレスポンスからエラーメッセージを抽出して Error を throw する。
  * 401 の場合はログイン画面へリダイレクトする（skipAuthRedirect: true で無効化）。
- * レスポンスが JSON でない場合は fallbackMessage を使用。
+ * レスポンスが JSON でない場合はステータスコード別メッセージ → fallbackMessage の順で使用。
  */
 export async function throwApiError(
   response: Response,
@@ -29,14 +41,14 @@ export async function throwApiError(
   }
 
   const text = await response.text();
-  let message = fallbackMessage;
+  let message: string | undefined;
   try {
     const body = JSON.parse(text) as ApiErrorBody;
     message = body.error.message;
   } catch {
-    // JSON でないレスポンス
+    // JSON でないレスポンス — ステータスコード別メッセージにフォールバック
   }
-  throw new Error(message);
+  throw new Error(message ?? STATUS_MESSAGE[response.status] ?? fallbackMessage);
 }
 
 /**
