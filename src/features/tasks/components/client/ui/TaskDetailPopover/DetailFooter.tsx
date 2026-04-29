@@ -4,6 +4,7 @@ import { PiCheckCircleBold, PiPlayCircleFill, PiStopCircleBold, PiTrashBold } fr
 
 import { cn } from "@shared/lib/utils";
 
+import { POMODORO_STATUS } from "@features/pomodoroTimer/context/PomodoroContext";
 import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
 
 import { TASK_STATUS } from "../../../../constants";
@@ -21,7 +22,7 @@ export function DetailFooter({ task, onClose, onToggleStatus, onDelete }: Props)
   const isDone = task.status === TASK_STATUS.DONE;
   const { state, isPaused, startPomodoro, stopPomodoro } = usePomodoro();
   const isRunning =
-    state.status === "working" || state.status === "short_break" || state.status === "long_break";
+    state.status === POMODORO_STATUS.WORKING || state.status === POMODORO_STATUS.BREAK;
   const isActiveForThis = isRunning && state.taskId === task.id;
   const isOtherTaskRunning = isRunning && state.taskId !== task.id;
 

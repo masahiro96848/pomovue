@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { POMODORO_STATUS } from "../context/PomodoroContext";
 import { usePomodoro } from "./usePomodoro";
 
 const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
@@ -14,7 +15,7 @@ export function usePomodoroKeyboard() {
       const target = e.target as HTMLElement;
       if (IGNORED_TAGS.has(target.tagName) || target.isContentEditable) return;
 
-      if (e.key === " " && state.status === "working") {
+      if (e.key === " " && state.status === POMODORO_STATUS.WORKING) {
         e.preventDefault();
         if (isPaused) {
           resumePomodoro();
@@ -23,7 +24,7 @@ export function usePomodoroKeyboard() {
         }
       }
 
-      if (e.key === "Escape" && state.status !== "idle") {
+      if (e.key === "Escape" && state.status !== POMODORO_STATUS.IDLE) {
         e.preventDefault();
         stopPomodoro();
       }

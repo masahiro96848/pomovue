@@ -1,5 +1,6 @@
 "use client";
 
+import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
 
 export function PomodoroStartButton({ task }: Props) {
   const { state, startPomodoro } = usePomodoro();
-  const isActiveForThis = state.status === "working" && state.taskId === task.id;
+  const isActiveForThis = state.status === POMODORO_STATUS.WORKING && state.taskId === task.id;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
 import { CompactTimer } from "./CompactTimer";
 import { ExpandedPanel } from "./ExpandedPanel";
@@ -12,13 +13,13 @@ export function PomodoroTimer() {
   const prevStatusRef = useRef(state.status);
 
   useEffect(() => {
-    if (prevStatusRef.current === "idle" && state.status === "working") {
+    if (prevStatusRef.current === POMODORO_STATUS.IDLE && state.status === POMODORO_STATUS.WORKING) {
       setIsExpanded(true);
     }
     prevStatusRef.current = state.status;
   }, [state.status]);
 
-  if (state.status === "idle") {
+  if (state.status === POMODORO_STATUS.IDLE) {
     return null;
   }
 

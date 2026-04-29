@@ -2,12 +2,13 @@
 
 import { formatSeconds } from "@shared/lib/date";
 
+import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
 import { CircularProgress } from "../ui/CircularProgress";
 
 export function CompactTimer() {
   const { state, isPaused } = usePomodoro();
-  const isBreak = state.status === "short_break" || state.status === "long_break";
+  const isBreak = state.status === POMODORO_STATUS.BREAK;
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
 
   return (
@@ -26,9 +27,7 @@ export function CompactTimer() {
         {formatSeconds(state.timeRemaining)}
       </span>
       {isBreak && (
-        <span className="text-muted-foreground hidden text-xs font-medium sm:inline">
-          {state.status === "long_break" ? "長い休憩" : "休憩"}
-        </span>
+        <span className="text-muted-foreground hidden text-xs font-medium sm:inline">休憩</span>
       )}
     </div>
   );

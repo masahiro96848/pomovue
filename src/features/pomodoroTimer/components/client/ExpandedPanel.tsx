@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@shared/components/ui/Button";
 import { formatSeconds } from "@shared/lib/date";
 
-import { BREAK_TIPS, LONG_BREAK_TIPS, WORK_MESSAGES } from "../../constants/break-tips";
+import { BREAK_TIPS, WORK_MESSAGES } from "../../constants/break-tips";
+import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
 import { CircularProgress } from "../ui/CircularProgress";
 
@@ -26,7 +27,7 @@ export function ExpandedPanel({ onClose }: Props) {
     extendBreak,
     shortenBreak,
   } = usePomodoro();
-  const isBreak = state.status === "short_break" || state.status === "long_break";
+  const isBreak = state.status === POMODORO_STATUS.BREAK;
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
 
   const breakTipRef = useRef<HTMLSpanElement>(null);
@@ -34,7 +35,7 @@ export function ExpandedPanel({ onClose }: Props) {
 
   useEffect(() => {
     if (isBreak && breakTipRef.current) {
-      const tips = state.status === "long_break" ? LONG_BREAK_TIPS : BREAK_TIPS;
+      const tips = BREAK_TIPS;
       breakTipRef.current.textContent =
         tips.length > 0 ? (tips[Math.floor(Math.random() * tips.length)] ?? "") : "";
     }

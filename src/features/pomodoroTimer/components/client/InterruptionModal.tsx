@@ -20,11 +20,36 @@ const focusOptions: { value: FocusLevel; emoji: string; label: string }[] = [
   { value: "low", emoji: "😴", label: "低集中" },
 ];
 
-// モーダル表示のたびに内部状態をリセットするためコンポーネントを分離
-export function InterruptionModal() {
-  const { showInterruptionModal } = usePomodoro();
-  if (!showInterruptionModal) return null;
-  return <InterruptionModalContent />;
+function ToggleButton({
+  defaultChecked,
+  onChange,
+}: {
+  defaultChecked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const [checked, setChecked] = useState<boolean>(defaultChecked);
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => {
+        const next = !checked;
+        setChecked(next);
+        onChange(next);
+      }}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+        checked ? "bg-primary" : "bg-muted"
+      }`}
+    >
+      <span
+        className={`pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-0 transition-transform ${
+          checked ? "translate-x-5" : "translate-x-0"
+        }`}
+      />
+    </button>
+  );
 }
 
 function InterruptionModalContent() {
@@ -136,34 +161,9 @@ function InterruptionModalContent() {
   );
 }
 
-function ToggleButton({
-  defaultChecked,
-  onChange,
-}: {
-  defaultChecked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  const [checked, setChecked] = useState<boolean>(defaultChecked);
-
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => {
-        const next = !checked;
-        setChecked(next);
-        onChange(next);
-      }}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-        checked ? "bg-primary" : "bg-muted"
-      }`}
-    >
-      <span
-        className={`pointer-events-none inline-block size-5 rounded-full bg-white shadow-sm ring-0 transition-transform ${
-          checked ? "translate-x-5" : "translate-x-0"
-        }`}
-      />
-    </button>
-  );
+// モーダル表示のたびに内部状態をリセットするためコンポーネントを分離
+export function InterruptionModal() {
+  const { showInterruptionModal } = usePomodoro();
+  if (!showInterruptionModal) return null;
+  return <InterruptionModalContent />;
 }

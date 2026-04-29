@@ -13,17 +13,15 @@ import {
 
 import type { CreateTimeEntryInput } from "@external/dto/time-entry/time-entry.dto";
 
-import { initialState, PomodoroContext } from "./PomodoroContext";
+import { initialState, POMODORO_STATUS, PomodoroContext } from "./PomodoroContext";
 
-import type { InterruptionReason, PomodoroState, PomodoroTask, Status } from "./PomodoroContext";
+import type { InterruptionReason, PomodoroState, PomodoroTask } from "./PomodoroContext";
 
 function getSettings() {
   const s = loadPomodoroSettings();
   return {
     WORK_DURATION: s.workMinutes * 60,
     SHORT_BREAK_DURATION: s.shortBreakMinutes * 60,
-    LONG_BREAK_DURATION: s.longBreakMinutes * 60,
-    SESSIONS_BEFORE_LONG_BREAK: s.sessionsBeforeLongBreak,
     workMinutes: s.workMinutes,
   };
 }
@@ -54,11 +52,11 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     Promise.resolve(loadState()).then((saved) => {
       if (cancelled) return;
-      if (saved && saved.status !== "idle") {
+      if (saved && saved.status !== POMODORO_STATUS.IDLE) {
         const remaining = recalculateTimeRemaining(saved);
         if (remaining > 0) {
           setState({ ...saved, timeRemaining: remaining });
-        } else if (saved.status === "working") {
+        } else if (saved.status === POMODORO_STATUS.WORKING) {
           setState({ ...saved, timeRemaining: 0 });
           setShowCompletionModal(true);
         }
@@ -83,7 +81,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible" && !isPaused) {
         setState((prev) => {
-          if (prev.status === "idle" || !prev.startedAt) return prev;
+          if (prev.status === POMODORO_STATUS.IDLE || !prev.startedAt) return prev;
           const remaining = recalculateTimeRemaining(prev);
           if (remaining <= 0) {
             return { ...prev, timeRemaining: 0 };
@@ -126,7 +124,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
 
   // pause 中でも timeRemaining=0 の working 状態なら完了モーダルを表示する
   if (
-    state.status === "working" &&
+    state.status === POMODORO_STATUS.WORKING &&
     state.timeRemaining === 0 &&
     !showCompletionModal &&
     isHydrated
@@ -141,7 +139,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       intervalRef.current = null;
     }
 
-    if (state.status === "idle" || isPaused) return;
+    if (state.status === POMODORO_STATUS.IDLE || isPaused) return;
 
     // 初回マウント時に復元された状態が timeRemaining=0 の場合を検出
     if (state.timeRemaining === 0) {
@@ -161,24 +159,21 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       if (pendingZeroRef.current) {
         pendingZeroRef.current = false;
         setState((prev) => {
-          if (prev.timeRemaining !== 0 || prev.status === "idle") return prev;
+          if (prev.timeRemaining !== 0 || prev.status === POMODORO_STATUS.IDLE) return prev;
 
-          if (prev.status === "working") {
+          if (prev.status === POMODORO_STATUS.WORKING) {
             setShowCompletionModal(true);
             return prev;
           }
 
-          if (prev.status === "short_break" || prev.status === "long_break") {
+          if (prev.status === POMODORO_STATUS.BREAK) {
             // 休憩終了 → idle に戻す（次のタスクはユーザーが選択する）
-            // ロングブレイク後にセッションカウントをリセット
-            const nextSessionCount = prev.status === "long_break" ? 0 : prev.sessionCount;
             return {
               ...prev,
-              status: "idle",
+              status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
               timeRemaining: 0,
               totalDuration: 0,
               startedAt: null,
-              sessionCount: nextSessionCount,
             };
           }
 
@@ -202,7 +197,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     const now = new Date().toISOString();
     sessionStartRef.current = now;
     setState({
-      status: "working",
+      status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
       taskId: task.id,
       taskTitle: task.title,
       goalId: task.goalId,
@@ -235,13 +230,13 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── アクション: 休憩制御 ──
 
   const skipBreak = useCallback(() => {
-    if (state.status !== "short_break" && state.status !== "long_break") return;
+    if (state.status !== POMODORO_STATUS.BREAK) return;
     const { WORK_DURATION } = getSettings();
     const now = new Date().toISOString();
     sessionStartRef.current = now;
     setState((prev) => ({
       ...prev,
-      status: "working",
+      status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
       timeRemaining: WORK_DURATION,
       totalDuration: WORK_DURATION,
       startedAt: now,
@@ -253,7 +248,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   const BREAK_ADJUST_COOLDOWN = 500; // ms
 
   const extendBreak = useCallback(() => {
-    if (state.status !== "short_break" && state.status !== "long_break") return;
+    if (state.status !== POMODORO_STATUS.BREAK) return;
     const now = Date.now();
     if (now - lastBreakAdjustRef.current < BREAK_ADJUST_COOLDOWN) return;
     lastBreakAdjustRef.current = now;
@@ -266,7 +261,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   }, [state.status]);
 
   const shortenBreak = useCallback(() => {
-    if (state.status !== "short_break" && state.status !== "long_break") return;
+    if (state.status !== POMODORO_STATUS.BREAK) return;
     const now = Date.now();
     if (now - lastBreakAdjustRef.current < BREAK_ADJUST_COOLDOWN) return;
     lastBreakAdjustRef.current = now;
@@ -281,7 +276,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── アクション: 停止 & 中断 ──
 
   const stopPomodoro = useCallback(() => {
-    if (state.status === "working") {
+    if (state.status === POMODORO_STATUS.WORKING) {
       const elapsedSeconds = state.totalDuration - state.timeRemaining;
       const minutes = Math.max(1, Math.round(elapsedSeconds / 60));
       const startedAt =
@@ -393,7 +388,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       // idle に戻す（休憩はユーザーが任意で開始する）
       setState((prev) => ({
         ...prev,
-        status: "idle",
+        status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
         timeRemaining: 0,
         totalDuration: 0,
         sessionCount: newCount,
@@ -411,21 +406,18 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── アクション: 休憩開始 ──
 
   const startBreak = useCallback(() => {
-    const { SHORT_BREAK_DURATION, LONG_BREAK_DURATION, SESSIONS_BEFORE_LONG_BREAK } = getSettings();
-    const isLongBreak = state.sessionCount >= SESSIONS_BEFORE_LONG_BREAK;
-    const breakDuration = isLongBreak ? LONG_BREAK_DURATION : SHORT_BREAK_DURATION;
-    const breakStatus: Status = isLongBreak ? "long_break" : "short_break";
+    const { SHORT_BREAK_DURATION } = getSettings();
     const now = new Date().toISOString();
 
     setState((prev) => ({
       ...prev,
-      status: breakStatus,
-      timeRemaining: breakDuration,
-      totalDuration: breakDuration,
+      status: POMODORO_STATUS.BREAK as typeof POMODORO_STATUS.BREAK,
+      timeRemaining: SHORT_BREAK_DURATION,
+      totalDuration: SHORT_BREAK_DURATION,
       startedAt: now,
     }));
     setIsPaused(false);
-  }, [state.sessionCount]);
+  }, []);
 
   // ── リスナー登録 ──
 
