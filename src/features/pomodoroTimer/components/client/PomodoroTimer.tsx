@@ -13,7 +13,10 @@ export function PomodoroTimer() {
   const prevStatusRef = useRef(state.status);
 
   useEffect(() => {
-    if (prevStatusRef.current === POMODORO_STATUS.IDLE && state.status === POMODORO_STATUS.WORKING) {
+    if (
+      prevStatusRef.current === POMODORO_STATUS.IDLE &&
+      state.status === POMODORO_STATUS.WORKING
+    ) {
       setIsExpanded(true);
     }
     prevStatusRef.current = state.status;
