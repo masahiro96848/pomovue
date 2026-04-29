@@ -123,6 +123,8 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 | 9 | **週次レビュー** | `/reviews` | ★★★ | 1 |
 | 10 | **インサイト** | `/insights` | ★★☆ | 1 |
 | 11 | 設定 | `/settings` | ★★☆ | 2 |
+| 12 | 利用規約 | `/terms` | ★☆☆ | 2 |
+| 13 | プライバシーポリシー | `/privacy` | ★☆☆ | 2 |
 
 ### 実装フェーズ
 
@@ -146,6 +148,8 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 | [`07-settings.md`](07-settings.md) | 設定 |
 | [`08-auth.md`](08-auth.md) | 認証（ログイン・新規登録） |
 | [`09-landing.md`](09-landing.md) | ランディング |
+| (インライン) | 利用規約 `/terms` |
+| (インライン) | プライバシーポリシー `/privacy` |
 
 ---
 
