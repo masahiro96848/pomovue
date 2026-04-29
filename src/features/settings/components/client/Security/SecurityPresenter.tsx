@@ -67,6 +67,7 @@ export function SecurityPresenter({ onUpdatePassword }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordFormData>({
     resolver: zodResolver(changePasswordSchema),
+    mode: "onChange",
   });
 
   const onSubmit = async (data: ChangePasswordFormData) => {
@@ -99,7 +100,7 @@ export function SecurityPresenter({ onUpdatePassword }: Props) {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 px-6 py-6">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5 px-6 py-6">
         <div className="flex flex-col gap-2">
           <Label htmlFor="currentPassword">現在のパスワード</Label>
           <PasswordInput

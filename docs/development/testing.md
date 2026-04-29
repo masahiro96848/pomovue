@@ -222,7 +222,7 @@ describe("createTaskSchema", () => {
 `.refine()` はフィールド間の依存関係を持つため、壊れやすい。必ずテストする。
 
 ```ts
-import { signupSchema } from "@external/dto/auth/auth.dto";
+import { signupFormSchema } from "@external/dto/auth/auth.dto";
 
 const validInput = {
   email: "test@example.com",
@@ -230,14 +230,14 @@ const validInput = {
   passwordConfirmation: "password123",
 };
 
-describe("signupSchema", () => {
+describe("signupFormSchema", () => {
   it("正常な入力を受け付ける", () => {
-    const result = signupSchema.safeParse(validInput);
+    const result = signupFormSchema.safeParse(validInput);
     expect(result.success).toBe(true);
   });
 
   it("パスワードと確認が不一致の場合にエラーを返す", () => {
-    const result = signupSchema.safeParse({
+    const result = signupFormSchema.safeParse({
       ...validInput,
       passwordConfirmation: "different",
     });

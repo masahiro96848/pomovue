@@ -63,6 +63,7 @@ export function TaskFormModal({
     formState: { errors, isSubmitting },
   } = useForm<FormValues, unknown, CreateTaskInput>({
     resolver: zodResolver(createTaskSchema),
+    mode: "onChange",
   });
 
   const submitAndClose = handleSubmit(async (data) => {
@@ -127,7 +128,7 @@ export function TaskFormModal({
         </>
       }
     >
-      <form id="task-form" onSubmit={submitAndClose} className="flex flex-col gap-5">
+      <form id="task-form" onSubmit={submitAndClose} noValidate className="flex flex-col gap-5">
         {defaultScheduledDate && !isEdit && (
           <div className="bg-primary/10 text-primary inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-sm font-medium">
             <svg
