@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { PiSidebarSimpleDuotone, PiSignOutBold } from "react-icons/pi";
 
-import { BrandWordmark } from "@shared/components/shared/BrandLogo";
+import { BrandIcon, BrandWordmark } from "@shared/components/shared/BrandLogo";
 import { useAuth } from "@shared/hooks/useAuth";
 import { useFeatureGate } from "@shared/hooks/useFeatureGate";
 import { cn } from "@shared/lib/utils";
@@ -102,13 +102,16 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
         isCollapsed ? "md:w-16" : "md:w-60",
       )}
     >
-      {/* ロゴ（折りたたみ時は非表示） */}
+      {/* ロゴ（折りたたみ時はアイコンのみ） */}
       <div className="flex h-14 items-center px-3">
-        {!isCollapsed && (
-          <Link href="/tasks" className="flex items-center px-1" onClick={onMobileClose}>
-            <BrandWordmark size="sm" />
-          </Link>
-        )}
+        <Link
+          href="/tasks"
+          className={cn("flex items-center", isCollapsed ? "w-full justify-center" : "gap-2 px-1")}
+          onClick={onMobileClose}
+        >
+          <BrandIcon size="sm" />
+          {!isCollapsed && <BrandWordmark size="sm" />}
+        </Link>
       </div>
 
       {/* ナビゲーションメニュー */}

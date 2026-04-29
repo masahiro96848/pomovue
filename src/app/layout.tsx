@@ -17,12 +17,32 @@ const mPlusRounded1c = M_PLUS_Rounded_1c({
   display: "swap",
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Pomovue",
     template: "%s | Pomovue",
   },
   description: "毎週、少しずつ、時間の使い方がうまくなる。",
+  icons: {
+    icon: [
+      { url: "/images/favicon.ico", sizes: "16x16 32x32" },
+      { url: "/images/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/images/apple-icon.png",
+  },
+  openGraph: {
+    siteName: "Pomovue",
+    type: "website",
+    locale: "ja_JP",
+    images: [{ url: "/images/opengraph-image.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/images/opengraph-image.png"],
+  },
 };
 
 export default function RootLayout({

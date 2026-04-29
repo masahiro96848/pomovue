@@ -1,6 +1,6 @@
 import { PiCheckCircleDuotone } from "react-icons/pi";
 
-import { BrandWordmark } from "./BrandLogo";
+import { BrandIcon, BrandWordmark } from "./BrandLogo";
 
 const features = [
   "かんばんでタスクを整理",
@@ -21,7 +21,8 @@ export const BrandPanel = ({ title, subtitle }: Props) => {
       <div className="absolute -bottom-32 -left-16 size-96 rounded-full bg-orange-400/20" />
       <div className="absolute top-1/2 right-1/4 size-48 rounded-full bg-white/5" />
 
-      <div className="relative z-10 flex items-center">
+      <div className="relative z-10 flex items-center gap-3">
+        <BrandIcon size="lg" />
         <BrandWordmark size="lg" className="text-white drop-shadow-sm" />
       </div>
 

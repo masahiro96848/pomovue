@@ -107,7 +107,7 @@ src/features/{feature}/
 ## 4. 開発コマンド
 
 ```bash
-npm run dev          # 開発サーバー起動（http://localhost:5173）
+npm run dev          # 開発サーバー起動（http://localhost:3000）
 npm run build        # プロダクションビルド
 npm run typecheck    # 型チェック
 npm run lint         # ESLint 自動修正 + Prettier 整形

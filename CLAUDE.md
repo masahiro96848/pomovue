@@ -96,7 +96,7 @@ api-routes/ → external/ & lib/
 ## 開発コマンド
 
 ```bash
-npm run dev          # 開発サーバー起動（http://localhost:5173）
+npm run dev          # 開発サーバー起動（http://localhost:3000）
 npm run build        # プロダクションビルド
 npm run lint         # ESLint チェック
 npm run typecheck    # TypeScript 型チェック
