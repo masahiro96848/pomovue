@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { PiSidebarSimpleDuotone, PiSignOutBold } from "react-icons/pi";
 
 import { BrandIcon, BrandWordmark } from "@shared/components/shared/BrandLogo";
@@ -35,10 +35,16 @@ const GATED_BODY_MESSAGES: Record<FeatureKey, string> = {
 
 const STORAGE_KEY = "sidebar-collapsed";
 
-const getInitialCollapsed = (): boolean => {
-  if (typeof window === "undefined") return false;
-  return localStorage.getItem(STORAGE_KEY) === "true";
+// localStorage の値を useSyncExternalStore で購読（Hydration セーフ）
+const subscribeSidebarStorage = (callback: () => void): (() => void) => {
+  const handleStorage = (e: StorageEvent): void => {
+    if (e.key === STORAGE_KEY) callback();
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => window.removeEventListener("storage", handleStorage);
 };
+const getSidebarSnapshot = (): boolean => localStorage.getItem(STORAGE_KEY) === "true";
+const getSidebarServerSnapshot = (): boolean => false;
 
 type SidebarProps = {
   isMobileOpen: boolean;
@@ -49,7 +55,12 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
   const { user, signOut } = useAuth();
   const { isUnlocked, remainingFor } = useFeatureGate();
   const pathname = usePathname();
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(getInitialCollapsed);
+  const storedCollapsed = useSyncExternalStore(
+    subscribeSidebarStorage,
+    getSidebarSnapshot,
+    getSidebarServerSnapshot,
+  );
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(storedCollapsed);
   const [tooltip, setTooltip] = useState<TooltipState>(null);
   // ツールチップを閉じる際の遅延タイマー（マウス移動中のちらつき防止）
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,22 +106,29 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
   return (
     <aside
       className={cn(
-        "border-border/50 flex flex-col border-r bg-white transition-all duration-200",
-        "fixed inset-y-0 left-0 z-50 h-full w-60",
-        isMobileOpen ? "translate-x-0" : "-translate-x-full",
-        "md:relative md:h-dvh md:translate-x-0",
+        "border-border/50 flex flex-col border-l bg-white transition-all duration-200",
+        // モバイル: 右端からスライドイン
+        "fixed inset-y-0 right-0 z-50 h-full w-60",
+        isMobileOpen ? "translate-x-0" : "translate-x-full",
+        // デスクトップ: 左サイドバーとして配置（折りたたみ対応）
+        "md:relative md:order-first md:h-dvh md:translate-x-0 md:border-r md:border-l-0",
         isCollapsed ? "md:w-16" : "md:w-60",
       )}
     >
-      {/* ロゴ（折りたたみ時はアイコンのみ） */}
+      {/* ロゴ（折りたたみ時はアイコンのみ・モバイルでは常にフル表示） */}
       <div className="flex h-14 items-center px-3">
         <Link
           href="/tasks"
-          className={cn("flex items-center", isCollapsed ? "w-full justify-center" : "gap-2 px-1")}
+          className={cn(
+            "flex items-center",
+            isCollapsed ? "md:w-full md:justify-center" : "",
+            "gap-2 px-1",
+            isCollapsed && "md:gap-0 md:px-0",
+          )}
           onClick={onMobileClose}
         >
           <BrandIcon size="sm" />
-          {!isCollapsed && <BrandWordmark size="sm" />}
+          <BrandWordmark size="sm" className={isCollapsed ? "md:hidden" : ""} />
         </Link>
       </div>
 
@@ -118,13 +136,16 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
       <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
         {sidebarNavGroups.map((group) => (
           <div key={group.label} className="flex flex-col gap-0.5">
-            {/* グループラベル（折りたたみ時は区切り線に置換） */}
-            {!isCollapsed && (
-              <p className="text-muted-foreground/70 mb-1.5 px-3 text-xs font-semibold tracking-widest uppercase">
-                {group.label}
-              </p>
-            )}
-            {isCollapsed && <div className="bg-border mb-1 h-px" />}
+            {/* グループラベル（折りたたみ時は区切り線に置換・モバイルでは常にラベル表示） */}
+            <p
+              className={cn(
+                "text-muted-foreground/70 mb-1.5 px-3 text-xs font-semibold tracking-widest uppercase",
+                isCollapsed && "md:hidden",
+              )}
+            >
+              {group.label}
+            </p>
+            {isCollapsed && <div className="bg-border mb-1 hidden h-px md:block" />}
 
             {group.items.map((item) => {
               const { href, label, icon: Icon } = item;
@@ -141,8 +162,8 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
                     key={href}
                     aria-disabled="true"
                     className={cn(
-                      "flex cursor-not-allowed items-center rounded-xl px-3 py-2.5 text-sm opacity-40",
-                      isCollapsed ? "justify-center" : "gap-3",
+                      "flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm opacity-40",
+                      isCollapsed && "md:justify-center md:gap-0",
                     )}
                     // デスクトップ: ホバーでツールチップ表示
                     onMouseEnter={(e) => showTooltip(href, item.gatedBy!, e.currentTarget)}
@@ -157,7 +178,7 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
                     }}
                   >
                     <Icon className="size-[18px] shrink-0" />
-                    {!isCollapsed && <span className="flex-1">{label}</span>}
+                    <span className={cn("flex-1", isCollapsed && "md:hidden")}>{label}</span>
                   </span>
                 );
               }
@@ -172,8 +193,8 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
                   title={isCollapsed ? label : undefined}
                   onClick={onMobileClose}
                   className={cn(
-                    "relative flex items-center rounded-xl px-3 py-2.5 text-sm transition-all duration-150",
-                    isCollapsed ? "justify-center" : "gap-3",
+                    "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150",
+                    isCollapsed && "md:justify-center md:gap-0",
                     isActive
                       ? "from-primary/15 to-primary/5 text-primary bg-gradient-to-r font-semibold shadow-sm"
                       : "text-muted-foreground hover:bg-muted/80 hover:text-foreground font-normal",
@@ -184,7 +205,7 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
                     <span className="bg-primary shadow-primary/50 absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full shadow-sm" />
                   )}
                   <Icon className={cn("size-[18px] shrink-0", isActive && "text-primary")} />
-                  {!isCollapsed && <span className="flex-1">{label}</span>}
+                  <span className={cn("flex-1", isCollapsed && "md:hidden")}>{label}</span>
                 </Link>
               );
             })}
@@ -194,9 +215,9 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
 
       {/* ユーザー情報エリア */}
       <div className="border-border/50 border-t px-3 py-3">
-        {/* 折りたたみ時: アバターとログアウトボタンのみ */}
-        {isCollapsed ? (
-          <div className="flex flex-col items-center gap-2">
+        {/* 折りたたみ時（デスクトップのみ）: アバターとログアウトボタンのみ */}
+        {isCollapsed && (
+          <div className="hidden flex-col items-center gap-2 md:flex">
             <div className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-xs font-bold text-white shadow-md shadow-orange-300/30">
               {avatarFallback}
             </div>
@@ -209,26 +230,30 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
               <PiSignOutBold className="size-4" />
             </button>
           </div>
-        ) : (
-          /* 展開時: アバター + 名前 + メール + ログアウトボタン */
-          <div className="bg-muted/40 flex items-center gap-3 rounded-xl px-3 py-2.5">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-xs font-bold text-white shadow-md ring-2 shadow-orange-300/30 ring-white/80">
-              {avatarFallback}
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-semibold">{displayName}</span>
-              <span className="text-muted-foreground truncate text-xs">{user?.email ?? ""}</span>
-            </div>
-            <button
-              onClick={signOut}
-              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 rounded-lg p-1.5 transition-colors"
-              title="ログアウト"
-              aria-label="ログアウト"
-            >
-              <PiSignOutBold className="size-4" />
-            </button>
-          </div>
         )}
+        {/* 展開時（＋モバイル常時）: アバター + 名前 + メール + ログアウトボタン */}
+        <div
+          className={cn(
+            "bg-muted/40 flex items-center gap-3 rounded-xl px-3 py-2.5",
+            isCollapsed && "md:hidden",
+          )}
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-xs font-bold text-white shadow-md ring-2 shadow-orange-300/30 ring-white/80">
+            {avatarFallback}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-sm font-semibold">{displayName}</span>
+            <span className="text-muted-foreground truncate text-xs">{user?.email ?? ""}</span>
+          </div>
+          <button
+            onClick={signOut}
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 rounded-lg p-1.5 transition-colors"
+            title="ログアウト"
+            aria-label="ログアウト"
+          >
+            <PiSignOutBold className="size-4" />
+          </button>
+        </div>
       </div>
 
       {/* サイドバー折りたたみトグル（デスクトップのみ表示） */}

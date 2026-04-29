@@ -27,18 +27,18 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="border-border bg-card flex h-14 shrink-0 items-center border-b px-4">
-          <div className="flex items-center gap-3 md:hidden">
+          <div className="md:hidden">
+            <BrandLogo asLink size="sm" accent="primary" />
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <PomodoroTimer />
             <button
               onClick={() => setIsMobileOpen(true)}
-              className="text-muted-foreground hover:bg-muted flex size-9 items-center justify-center rounded-lg transition-colors"
+              className="text-muted-foreground hover:bg-muted flex size-9 items-center justify-center rounded-lg transition-colors md:hidden"
               aria-label="メニューを開く"
             >
               <PiListBold className="size-5" />
             </button>
-            <BrandLogo asLink size="sm" accent="primary" />
-          </div>
-          <div className="ml-auto">
-            <PomodoroTimer />
           </div>
         </header>
 
