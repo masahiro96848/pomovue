@@ -162,47 +162,53 @@ export function TaskFormModal({
           {errors.title && <p className="text-destructive text-sm">{errors.title.message}</p>}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="task-description">説明（任意）</Label>
-          <textarea
-            id="task-description"
-            rows={2}
-            placeholder="タスクの詳細を入力"
-            className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
-            {...register("description")}
-          />
-        </div>
+        {isEdit && (
+          <>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="task-description">説明（任意）</Label>
+              <textarea
+                id="task-description"
+                rows={2}
+                placeholder="タスクの詳細を入力"
+                className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
+                {...register("description")}
+              />
+            </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="task-priority">優先度</Label>
-          <select
-            id="task-priority"
-            className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
-            {...register("priority")}
-          >
-            {PRIORITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="task-priority">優先度</Label>
+              <select
+                id="task-priority"
+                className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
+                {...register("priority")}
+              >
+                {PRIORITY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="task-goal">ゴール（任意）</Label>
-          <select
-            id="task-goal"
-            className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
-            {...register("goalId")}
-          >
-            <option value="">なし</option>
-            {goals.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {goals.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="task-goal">ゴール（任意）</Label>
+            <select
+              id="task-goal"
+              className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
+              {...register("goalId")}
+            >
+              <option value="">なし</option>
+              {goals.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <input type="hidden" {...register("scheduledDate")} />
       </form>

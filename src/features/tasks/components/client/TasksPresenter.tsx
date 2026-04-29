@@ -1,12 +1,17 @@
 "use client";
 
+import { PiPlusBold } from "react-icons/pi";
+
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 import { PageHeader } from "@shared/components/shared/PageHeader";
+import { Button } from "@shared/components/ui/Button";
 import { TaskDetailPopover } from "./ui/TaskDetailPopover";
 import { TaskFormModal } from "./ui/TaskFormModal";
 import { TodayPomodoroProgress } from "./ui/TodayPomodoroProgress";
 import { WeeklyKanbanBoard } from "./ui/WeeklyKanbanBoard";
 import { WeeklyReviewBanner } from "./ui/WeeklyReviewBanner";
+
+import { COLUMN_ID } from "../../constants";
 
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
@@ -123,6 +128,22 @@ export function TasksPresenter({
         reviewId={reviewId}
         onDismiss={onDismissBanner}
       />
+
+      {columns.every((col) => col.tasks.length === 0) && (
+        <div className="border-border bg-card mb-6 rounded-xl border p-8 text-center">
+          <span className="mb-3 block text-4xl">🍅</span>
+          <h2 className="text-foreground mb-2 text-lg font-bold">最初のタスクを追加しよう!</h2>
+          <p className="text-muted-foreground mb-5 text-sm leading-relaxed">
+            タスクを追加してポモドーロで
+            <br className="sm:hidden" />
+            集中してみましょう。
+          </p>
+          <Button onClick={() => onAddTask(COLUMN_ID.UNASSIGNED)}>
+            <PiPlusBold className="size-4" />
+            タスクを追加する
+          </Button>
+        </div>
+      )}
 
       <WeeklyKanbanBoard
         columns={columns}
