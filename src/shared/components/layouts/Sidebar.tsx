@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { PiSidebarSimpleDuotone, PiSignOutBold } from "react-icons/pi";
+import { PiSidebarSimpleDuotone } from "react-icons/pi";
 
 import { BrandIcon, BrandWordmark } from "@shared/components/shared/BrandLogo";
 import { useAuth } from "@shared/hooks/useAuth";
@@ -52,7 +52,7 @@ type SidebarProps = {
 };
 
 export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { isUnlocked, remainingFor } = useFeatureGate();
   const pathname = usePathname();
   const storedCollapsed = useSyncExternalStore(
@@ -215,23 +215,15 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
 
       {/* ユーザー情報エリア */}
       <div className="border-border/50 border-t px-3 py-3">
-        {/* 折りたたみ時（デスクトップのみ）: アバターとログアウトボタンのみ */}
+        {/* 折りたたみ時（デスクトップのみ）: アバターのみ */}
         {isCollapsed && (
-          <div className="hidden flex-col items-center gap-2 md:flex">
+          <div className="hidden items-center justify-center md:flex">
             <div className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-xs font-bold text-white shadow-md shadow-orange-300/30">
               {avatarFallback}
             </div>
-            <button
-              onClick={signOut}
-              className="text-muted-foreground hover:text-destructive transition-colors"
-              title="ログアウト"
-              aria-label="ログアウト"
-            >
-              <PiSignOutBold className="size-4" />
-            </button>
           </div>
         )}
-        {/* 展開時（＋モバイル常時）: アバター + 名前 + メール + ログアウトボタン */}
+        {/* 展開時（＋モバイル常時）: アバター + 名前 + メール */}
         <div
           className={cn(
             "bg-muted/40 flex items-center gap-3 rounded-xl px-3 py-2.5",
@@ -245,14 +237,6 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
             <span className="truncate text-sm font-semibold">{displayName}</span>
             <span className="text-muted-foreground truncate text-xs">{user?.email ?? ""}</span>
           </div>
-          <button
-            onClick={signOut}
-            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 rounded-lg p-1.5 transition-colors"
-            title="ログアウト"
-            aria-label="ログアウト"
-          >
-            <PiSignOutBold className="size-4" />
-          </button>
         </div>
       </div>
 
