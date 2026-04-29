@@ -6,33 +6,12 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 
-import type { PomodoroSettings } from "@features/pomodoroTimer/constants/pomodoro-settings";
+import {
+  SHORT_BREAK_MINUTES,
+  WORK_MINUTES,
+} from "@features/pomodoroTimer/constants/pomodoro-settings";
 
-const FIELDS: {
-  key: keyof PomodoroSettings;
-  label: string;
-  min: number;
-  max: number;
-  unit: string;
-}[] = [
-  { key: "workMinutes", label: "作業時間", min: 1, max: 120, unit: "分" },
-  { key: "shortBreakMinutes", label: "短い休憩", min: 1, max: 30, unit: "分" },
-  { key: "longBreakMinutes", label: "長い休憩", min: 1, max: 60, unit: "分" },
-  {
-    key: "sessionsBeforeLongBreak",
-    label: "長い休憩までのセッション数",
-    min: 1,
-    max: 10,
-    unit: "回",
-  },
-  {
-    key: "weeklyGoalPomodoros",
-    label: "週間目標ポモドーロ数",
-    min: 1,
-    max: 100,
-    unit: "回",
-  },
-];
+import type { PomodoroSettings } from "@features/pomodoroTimer/constants/pomodoro-settings";
 
 type Props = {
   settings: PomodoroSettings;
@@ -53,22 +32,31 @@ export function PomodoroPresenter({ settings, onChangeField, onSave, onReset }: 
           <p className="text-muted-foreground mt-0.5 text-xs">作業時間・休憩時間をカスタマイズ</p>
         </div>
         <div className="flex flex-col gap-4 px-4 py-4 sm:px-6">
-          {FIELDS.map(({ key, label, min, max, unit }) => (
-            <div key={key} className="flex items-center justify-between gap-4">
-              <Label className="text-sm">{label}</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  min={min}
-                  max={max}
-                  value={settings[key]}
-                  onChange={(e) => onChangeField(key, e.target.value)}
-                  className="w-20 text-center"
-                />
-                <span className="text-muted-foreground text-sm">{unit}</span>
-              </div>
+          {/* 固定値の表示 */}
+          <div className="flex items-center justify-between gap-4">
+            <Label className="text-sm">作業時間</Label>
+            <span className="text-muted-foreground text-sm">{WORK_MINUTES}分</span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <Label className="text-sm">休憩時間</Label>
+            <span className="text-muted-foreground text-sm">{SHORT_BREAK_MINUTES}分</span>
+          </div>
+
+          {/* 編集可能な設定 */}
+          <div className="flex items-center justify-between gap-4">
+            <Label className="text-sm">週間目標ポモドーロ数</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={1}
+                max={100}
+                value={settings.weeklyGoalPomodoros}
+                onChange={(e) => onChangeField("weeklyGoalPomodoros", e.target.value)}
+                className="w-20 text-center"
+              />
+              <span className="text-muted-foreground text-sm">回</span>
             </div>
-          ))}
+          </div>
         </div>
       </div>
 

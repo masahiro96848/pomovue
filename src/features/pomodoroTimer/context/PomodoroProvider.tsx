@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { loadPomodoroSettings } from "../constants/pomodoro-settings";
+import { SHORT_BREAK_MINUTES, WORK_MINUTES } from "../constants/pomodoro-settings";
 import { createTimeEntry } from "../hooks/mutation/useCreateTimeEntry";
 import {
   loadState,
@@ -17,14 +17,8 @@ import { initialState, POMODORO_STATUS, PomodoroContext } from "./PomodoroContex
 
 import type { InterruptionReason, PomodoroState, PomodoroTask } from "./PomodoroContext";
 
-function getSettings() {
-  const s = loadPomodoroSettings();
-  return {
-    WORK_DURATION: s.workMinutes * 60,
-    SHORT_BREAK_DURATION: s.shortBreakMinutes * 60,
-    workMinutes: s.workMinutes,
-  };
-}
+const WORK_DURATION = WORK_MINUTES * 60;
+const SHORT_BREAK_DURATION = SHORT_BREAK_MINUTES * 60;
 
 export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── ステート ──
@@ -193,7 +187,6 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── アクション: 開始 / 一時停止 / 再開 ──
 
   const startPomodoro = useCallback((task: PomodoroTask) => {
-    const { WORK_DURATION } = getSettings();
     const now = new Date().toISOString();
     sessionStartRef.current = now;
     setState({
@@ -231,7 +224,6 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
 
   const skipBreak = useCallback(() => {
     if (state.status !== POMODORO_STATUS.BREAK) return;
-    const { WORK_DURATION } = getSettings();
     const now = new Date().toISOString();
     sessionStartRef.current = now;
     setState((prev) => ({
@@ -357,7 +349,6 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     async (focusLevel: "high" | "medium" | "low") => {
       const newCount = state.sessionCount + 1;
       const endedAt = new Date().toISOString();
-      const { WORK_DURATION, workMinutes } = getSettings();
       const startedAt =
         sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
 
@@ -368,7 +359,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
           goalId: state.goalId ?? undefined,
           startedAt,
           endedAt,
-          durationMinutes: workMinutes,
+          durationMinutes: WORK_MINUTES,
           focusLevel,
           sessionType: "pomodoro",
           completed: true,
@@ -406,7 +397,6 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── アクション: 休憩開始 ──
 
   const startBreak = useCallback(() => {
-    const { SHORT_BREAK_DURATION } = getSettings();
     const now = new Date().toISOString();
 
     setState((prev) => ({
