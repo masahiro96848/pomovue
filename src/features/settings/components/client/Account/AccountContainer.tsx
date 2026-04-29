@@ -4,8 +4,21 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@shared/hooks/useAuth";
 
+import { STORAGE_KEY as POMODORO_STATE_KEY } from "@/features/pomodoroTimer/lib/pomodoro-storage";
+
 import { useDeleteAccount } from "../../../hooks/mutation/useDeleteAccount";
 import { AccountPresenter } from "./AccountPresenter";
+
+const POMODORO_SETTINGS_KEY = "pomovue:pomodoro-settings";
+const REVIEW_DISMISS_PREFIX = "pomovue:review-banner-dismissed:";
+
+function clearUserLocalStorage(): void {
+  localStorage.removeItem(POMODORO_STATE_KEY);
+  localStorage.removeItem(POMODORO_SETTINGS_KEY);
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith(REVIEW_DISMISS_PREFIX))
+    .forEach((key) => localStorage.removeItem(key));
+}
 
 export function AccountContainer() {
   const { signOut } = useAuth();
@@ -13,6 +26,7 @@ export function AccountContainer() {
   const { execute: deleteAccount } = useDeleteAccount();
 
   const handleLogout = async () => {
+    clearUserLocalStorage();
     await signOut();
     router.push("/login");
   };
