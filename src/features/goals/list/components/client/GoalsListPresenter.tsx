@@ -290,7 +290,7 @@ export function GoalsListPresenter({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onEdit(goal)}
-                        title="編集"
+                        aria-label="編集"
                       >
                         <PiPencilSimpleBold className="size-4" />
                       </Button>
@@ -298,7 +298,7 @@ export function GoalsListPresenter({
                         variant="ghost-destructive"
                         size="icon-sm"
                         onClick={() => onDelete(goal)}
-                        title="削除"
+                        aria-label="削除"
                       >
                         <PiTrashBold className="size-4" />
                       </Button>

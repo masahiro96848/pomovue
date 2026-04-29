@@ -22,7 +22,7 @@ type BrandIconProps = {
 export const BrandIcon = ({ size = "md" }: BrandIconProps) => (
   <Image
     src="/logo-icon.svg"
-    alt=""
+    alt="Pomovue"
     width={ICON_SIZE[size]}
     height={ICON_SIZE[size]}
     className="shrink-0"
