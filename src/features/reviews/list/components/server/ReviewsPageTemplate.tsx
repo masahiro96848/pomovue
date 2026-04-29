@@ -4,7 +4,7 @@ import { WeeklyReviewsListContainer } from "../client/WeeklyReviewsListContainer
 
 export function ReviewsPageTemplate() {
   return (
-    <FeatureGateGuard>
+    <FeatureGateGuard featureKey="reviews">
       <WeeklyReviewsListContainer />
     </FeatureGateGuard>
   );

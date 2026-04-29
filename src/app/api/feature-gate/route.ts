@@ -7,15 +7,23 @@ export async function GET() {
   try {
     const { user } = await requireAuth();
 
-    const totalPomodoros = await prisma.timeEntry.count({
-      where: {
-        userId: user.id,
-        sessionType: "pomodoro",
-        completed: true,
-      },
-    });
+    const [totalPomodoros, completedTaskCount] = await Promise.all([
+      prisma.timeEntry.count({
+        where: {
+          userId: user.id,
+          sessionType: "pomodoro",
+          completed: true,
+        },
+      }),
+      prisma.task.count({
+        where: {
+          userId: user.id,
+          status: "done",
+        },
+      }),
+    ]);
 
-    return successResponse({ totalPomodoros });
+    return successResponse({ totalPomodoros, completedTaskCount });
   } catch (error) {
     return handleApiError(error);
   }

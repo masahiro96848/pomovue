@@ -4,7 +4,7 @@ import { InsightsDashboardContainer } from "../client/InsightsDashboardContainer
 
 export function InsightsPageTemplate() {
   return (
-    <FeatureGateGuard>
+    <FeatureGateGuard featureKey="insights">
       <InsightsDashboardContainer />
     </FeatureGateGuard>
   );
