@@ -692,3 +692,41 @@ className={`rounded-xl ${isDone ? "bg-gradient-to-r" : "bg-card"} ${!hasGoal ? "
 | ナビ項目の追加・変更 | `src/constants/navigation.ts` + このファイルの § 13 |
 | レイアウト構造の変更 | このファイルの § 9 |
 | レスポンシブ設計の変更 | このファイルの § 10 |
+| ロゴ・favicon の変更 | このファイルの § 16 + アセットファイル |
+
+---
+
+## 16. ロゴ・favicon
+
+### アイコンマーク
+
+トマト（ポモドーロ）× タイマーを融合したシンボル。Warm Orange 単色で映える丸みのあるデザイン。
+
+### アセット一覧
+
+| ファイル | サイズ | 用途 |
+|----------|--------|------|
+| `public/logo-icon.svg` | スケーラブル | アプリ内アイコンマーク |
+| `public/logo-full.svg` | スケーラブル | アイコン + テキスト横並び |
+| `src/app/favicon.ico` | 16×16, 32×32 | ブラウザタブ |
+| `src/app/icon.svg` | スケーラブル | モダンブラウザ向け favicon |
+| `src/app/apple-icon.png` | 180×180 | iOS ホーム画面 |
+| `src/app/opengraph-image.png` | 1200×630 | OGP / Twitter Card |
+
+### コンポーネント
+
+| コンポーネント | 用途 |
+|---------------|------|
+| `BrandIcon` | アイコンマーク単体（favicon 相当） |
+| `BrandWordmark` | テキストロゴ（「Pomovue」） |
+| `BrandLogo` | アイコン + テキスト（横並び） |
+
+### 使用箇所
+
+| 箇所 | コンポーネント |
+|------|---------------|
+| サイドバー展開時 | `BrandIcon` + `BrandWordmark` |
+| サイドバー折りたたみ時 | `BrandIcon` のみ |
+| モバイルヘッダー | `BrandLogo`（アイコン + テキスト） |
+| 認証画面 BrandPanel | `BrandIcon` + `BrandWordmark` |
+| LP ヘッダー | `BrandLogo`（アイコン + テキスト） |

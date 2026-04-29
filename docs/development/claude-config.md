@@ -120,7 +120,7 @@ Issue: https://github.com/masahiro96848/pomovue/issues
 
 ## 開発コマンド
 
-npm run dev          # 開発サーバー（http://localhost:5173）
+npm run dev          # 開発サーバー（http://localhost:3000）
 npm run build        # プロダクションビルド
 npm run lint         # ESLint + Prettier
 npm run typecheck    # TypeScript 型チェック
