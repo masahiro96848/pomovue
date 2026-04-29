@@ -5,8 +5,10 @@ import { DashboardTaskFormModal } from "./ui/DashboardTaskFormModal";
 import { TaskDetailPopover } from "./ui/TaskDetailPopover";
 import { TodayPomodoroProgress } from "./ui/TodayPomodoroProgress";
 import { WeeklyKanbanBoard } from "./ui/WeeklyKanbanBoard";
+import { WeeklyReviewBanner } from "./ui/WeeklyReviewBanner";
 
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
+import type { BannerState } from "@features/dashboard/hooks/query/useGetReviewReadiness";
 import type { DashboardTask, KanbanColumnId } from "@features/dashboard/types/dashboard";
 import type { Goal } from "@features/goals/list/types/goal";
 import type { WeeklyColumn } from "../../hooks/useWeeklyKanban";
@@ -24,6 +26,10 @@ type Props = {
   editingTask: DashboardTask | null;
   defaultScheduledDate: string | undefined;
   detailTask: DashboardTask | null;
+  bannerState: BannerState;
+  remainingPomodoros: number;
+  remainingActiveDays: number;
+  reviewId: string;
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
   onTaskClick: (task: DashboardTask) => void;
@@ -33,6 +39,7 @@ type Props = {
   onSubmitTask: (data: CreateTaskInput, keepOpen?: boolean) => Promise<void>;
   onCloseModal: () => void;
   onCloseDetail: () => void;
+  onDismissBanner: () => void;
 };
 
 export function DashboardPresenter({
@@ -46,6 +53,10 @@ export function DashboardPresenter({
   editingTask,
   defaultScheduledDate,
   detailTask,
+  bannerState,
+  remainingPomodoros,
+  remainingActiveDays,
+  reviewId,
   onMoveTask,
   onToggleTaskStatus,
   onTaskClick,
@@ -55,6 +66,7 @@ export function DashboardPresenter({
   onSubmitTask,
   onCloseModal,
   onCloseDetail,
+  onDismissBanner,
 }: Props) {
   if (loading) {
     return (
@@ -102,6 +114,14 @@ export function DashboardPresenter({
           <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
         </div>
       </div>
+
+      <WeeklyReviewBanner
+        bannerState={bannerState}
+        remainingPomodoros={remainingPomodoros}
+        remainingActiveDays={remainingActiveDays}
+        reviewId={reviewId}
+        onDismiss={onDismissBanner}
+      />
 
       <WeeklyKanbanBoard
         columns={columns}

@@ -1,6 +1,6 @@
 # API Routes 設計
 
-**更新日**: 2026-04-28
+**更新日**: 2026-04-29
 
 ---
 
@@ -53,6 +53,8 @@ src/app/api/
 │   └── route.ts              # GET / POST
 └── weekly-reviews/
     ├── route.ts               # GET（一覧 + 自動生成）
+    ├── readiness/
+    │   └── route.ts           # GET（振り返り準備状況）
     └── [id]/
         ├── route.ts           # GET / PATCH
         └── stats/
@@ -212,11 +214,21 @@ GET クエリパラメータ（すべて任意）:
 | GET | `/api/weekly-reviews` | レビュー一覧（今週分がなければ自動生成） | 必要 |
 | GET | `/api/weekly-reviews/[id]` | レビュー詳細（サマリー + タスクランキング） | 必要 |
 | GET | `/api/weekly-reviews/[id]/stats` | 週次統計（曜日別・ゴール別・集中度分布） | 必要 |
+| GET | `/api/weekly-reviews/readiness` | 振り返り準備状況（バナー表示用） | 必要 |
 
 一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
 各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
 
 詳細取得（`/[id]`）の `taskRanking` にはタスクの `estimatedPomodoros` も含まれ、見積もり vs 実績の比較に使用される。
+
+準備状況（`/readiness`）レスポンス:
+- `weekStartDate`: 今週月曜日（ISO 文字列）
+- `pomodoroCount`: 今週の完了ポモドーロ数
+- `activeDays`: 今週のアクティブ日数（ポモドーロを実施した日数）
+- `reviewId`: 今週のレビュー ID
+- `isReviewCompleted`: 振り返り（reflection）入力済みか
+- `remainingPomodoros`: 条件達成まで残りのポモドーロ数（max(0, 4 - count)）
+- `remainingActiveDays`: 条件達成まで残りのアクティブ日数（max(0, 2 - days)）
 
 ### 機能ゲーティング（`/api/feature-gate`）
 

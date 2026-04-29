@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { COLUMN_ID } from "@features/dashboard/constants";
 import { useDashboardTaskMove } from "@features/dashboard/hooks/mutation/useDashboardTaskMove";
 import { fetchDashboardTasks } from "@features/dashboard/hooks/query/useGetDashboardTasks";
+import { useGetReviewReadiness } from "@features/dashboard/hooks/query/useGetReviewReadiness";
 import { getWeekDateStrings } from "@features/dashboard/hooks/useKanbanColumns";
 import { useWeeklyKanban } from "@features/dashboard/hooks/useWeeklyKanban";
 import { createTask } from "@features/goals/detail/hooks/mutation/useCreateTask";
@@ -45,6 +46,13 @@ export function DashboardContainer() {
     };
   }, []);
   const { onSessionComplete } = usePomodoro();
+  const {
+    bannerState,
+    data: readinessData,
+    reviewId,
+    dismiss: dismissBanner,
+    silentRefetch: refetchReadiness,
+  } = useGetReviewReadiness();
 
   const columnDateMap = useMemo(() => {
     const map: Record<string, string | undefined> = {};
@@ -85,8 +93,9 @@ export function DashboardContainer() {
   useEffect(() => {
     return onSessionComplete(() => {
       loadTasks();
+      refetchReadiness();
     });
-  }, [onSessionComplete, loadTasks]);
+  }, [onSessionComplete, loadTasks, refetchReadiness]);
 
   const { handleMoveTask, handleToggleTaskStatus } = useDashboardTaskMove({
     tasks,
@@ -195,6 +204,10 @@ export function DashboardContainer() {
       editingTask={editingTask}
       defaultScheduledDate={defaultScheduledDate}
       detailTask={detailTask}
+      bannerState={bannerState}
+      remainingPomodoros={readinessData.remainingPomodoros}
+      remainingActiveDays={readinessData.remainingActiveDays}
+      reviewId={reviewId}
       onMoveTask={handleMoveTask}
       onToggleTaskStatus={handleToggleTaskStatus}
       onTaskClick={handleTaskClick}
@@ -204,6 +217,7 @@ export function DashboardContainer() {
       onSubmitTask={handleSubmit}
       onCloseModal={handleCloseModal}
       onCloseDetail={handleCloseDetail}
+      onDismissBanner={dismissBanner}
     />
   );
 }
