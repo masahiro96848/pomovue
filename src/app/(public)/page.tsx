@@ -14,6 +14,29 @@ export const metadata: Metadata = {
   },
 };
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Pomovue",
+  description: "ポモドーロで集中し、タスクを記録し、週次で振り返るタイムトラッカー",
+  url: process.env.NEXT_PUBLIC_APP_URL || "https://pomovue.com",
+  applicationCategory: "ProductivityApplication",
+  operatingSystem: "Web",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "JPY",
+  },
+};
+
 export default function Page() {
-  return <LandingPageTemplate />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <LandingPageTemplate />
+    </>
+  );
 }
