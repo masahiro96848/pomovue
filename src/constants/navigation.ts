@@ -8,11 +8,13 @@ import {
 
 import type { ComponentType } from "react";
 
+import type { FeatureKey } from "@constants/feature-gate";
+
 export type NavItem = {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
-  gated?: boolean;
+  gatedBy?: FeatureKey;
 };
 
 export type NavGroup = {
@@ -25,9 +27,9 @@ export const sidebarNavGroups: NavGroup[] = [
     label: "メニュー",
     items: [
       { href: "/tasks", label: "タスク", icon: PiKanbanDuotone },
-      { href: "/goals", label: "ゴール", icon: PiTargetDuotone },
-      { href: "/review", label: "振り返り", icon: PiNotePencilDuotone, gated: true },
-      { href: "/insights", label: "インサイト", icon: PiChartBarDuotone, gated: true },
+      { href: "/goals", label: "ゴール", icon: PiTargetDuotone, gatedBy: "goals" },
+      { href: "/review", label: "振り返り", icon: PiNotePencilDuotone, gatedBy: "reviews" },
+      { href: "/insights", label: "インサイト", icon: PiChartBarDuotone, gatedBy: "insights" },
     ],
   },
   {

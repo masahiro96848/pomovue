@@ -14,30 +14,23 @@ import { sidebarNavGroups } from "@constants/navigation";
 
 import { getUserDisplayName, getUserInitial } from "@lib/auth";
 
+import type { FeatureKey } from "@constants/feature-gate";
 import type { NavItem } from "@constants/navigation";
 
 // ツールチップの表示位置と対象メニューを管理する型
 type TooltipState = {
   href: string;
+  gatedBy: FeatureKey;
   top: number;
   left: number;
   position: "right" | "bottom";
 } | null;
 
-// 段階解放メニューのツールチップメッセージ型
-type GatedMessage = { highlight: (remaining: number) => string; body: string };
-
-// メニューごとの段階解放メッセージ定義
-// highlight: オレンジ太字で強調表示される部分、body: グレーで表示される本文
-const GATED_MESSAGES: Record<string, GatedMessage> = {
-  "/review": {
-    highlight: (r) => `あと${r}回`,
-    body: "ポモドーロを重ねると、1週間の歩みを振り返れるようになります",
-  },
-  "/insights": {
-    highlight: (r) => `あと${r}回`,
-    body: "ポモドーロを重ねると、あなたの集中パターンが見えてきます",
-  },
+// 段階解放メニューのツールチップ本文（機能キーごと）
+const GATED_BODY_MESSAGES: Record<FeatureKey, string> = {
+  goals: "ポモドーロとタスク完了を重ねると、ゴールで作業を整理できるようになります",
+  reviews: "ポモドーロを重ねると、1週間の歩みを振り返れるようになります",
+  insights: "ポモドーロを重ねると、あなたの集中パターンが見えてきます",
 };
 
 const STORAGE_KEY = "sidebar-collapsed";
@@ -54,26 +47,28 @@ type SidebarProps = {
 
 export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
   const { user, signOut } = useAuth();
-  const { isUnlocked, remaining } = useFeatureGate();
+  const { isUnlocked, remainingFor } = useFeatureGate();
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState<boolean>(getInitialCollapsed);
   const [tooltip, setTooltip] = useState<TooltipState>(null);
   // ツールチップを閉じる際の遅延タイマー（マウス移動中のちらつき防止）
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // gated フラグが付いたメニューかつ、累計ポモドーロが閾値未満なら非活性
-  const isItemLocked = (item: NavItem): boolean => item.gated === true && !isUnlocked;
+  // gatedBy が設定されたメニューかつ未解放なら非活性
+  const isItemLocked = (item: NavItem): boolean =>
+    item.gatedBy !== undefined && !isUnlocked(item.gatedBy);
 
   // ツールチップを表示する（デスクトップ: 右側、スマホ: 下側に配置）
-  const showTooltip = useCallback((href: string, el: HTMLElement): void => {
+  const showTooltip = useCallback((href: string, gatedBy: FeatureKey, el: HTMLElement): void => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     const rect = el.getBoundingClientRect();
     const isMobile = window.innerWidth < 768;
     if (isMobile) {
-      setTooltip({ href, top: rect.bottom + 8, left: rect.left, position: "bottom" });
+      setTooltip({ href, gatedBy, top: rect.bottom + 8, left: rect.left, position: "bottom" });
     } else {
       setTooltip({
         href,
+        gatedBy,
         top: rect.top + rect.height / 2,
         left: rect.right + 8,
         position: "right",
@@ -147,14 +142,14 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
                       isCollapsed ? "justify-center" : "gap-3",
                     )}
                     // デスクトップ: ホバーでツールチップ表示
-                    onMouseEnter={(e) => showTooltip(href, e.currentTarget)}
+                    onMouseEnter={(e) => showTooltip(href, item.gatedBy!, e.currentTarget)}
                     onMouseLeave={hideTooltip}
                     // スマホ: タップでツールチップをトグル表示
                     onClick={(e) => {
                       if (tooltip?.href === href) {
                         setTooltip(null);
                       } else {
-                        showTooltip(href, e.currentTarget);
+                        showTooltip(href, item.gatedBy!, e.currentTarget);
                       }
                     }}
                   >
@@ -278,17 +273,13 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
               <div className="absolute bottom-full left-4 mt-[-1px] border-4 border-transparent border-b-white" />
             </>
           )}
-          {/* メッセージ: 「あと○回」をオレンジ太字で強調 */}
-          {(() => {
-            const msg = GATED_MESSAGES[tooltip.href];
-            if (!msg) return null;
-            return (
-              <p>
-                <span className="font-bold text-orange-500">{msg.highlight(remaining)}</span>
-                {msg.body}
-              </p>
-            );
-          })()}
+          {/* メッセージ: 残り条件をオレンジ太字で強調 */}
+          <p>
+            <span className="font-bold text-orange-500">
+              {remainingFor(tooltip.gatedBy).join("と")}
+            </span>
+            {GATED_BODY_MESSAGES[tooltip.gatedBy]}
+          </p>
         </div>
       )}
     </aside>

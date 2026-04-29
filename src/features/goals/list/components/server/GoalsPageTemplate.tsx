@@ -1,5 +1,11 @@
+import { FeatureGateGuard } from "@shared/components/shared/FeatureGateGuard";
+
 import { GoalsListContainer } from "../client/GoalsListContainer";
 
 export function GoalsPageTemplate() {
-  return <GoalsListContainer />;
+  return (
+    <FeatureGateGuard featureKey="goals">
+      <GoalsListContainer />
+    </FeatureGateGuard>
+  );
 }

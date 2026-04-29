@@ -8,7 +8,7 @@ type Props = {
 
 export function ReviewDetailPageTemplate({ id }: Props) {
   return (
-    <FeatureGateGuard>
+    <FeatureGateGuard featureKey="reviews">
       <WeeklyReviewDetailContainer id={id} />
     </FeatureGateGuard>
   );
