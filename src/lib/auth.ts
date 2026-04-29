@@ -5,7 +5,7 @@ export function getUserDisplayName(user: User | null): string {
   if (!user) return "";
   const name = user.user_metadata?.name || user.user_metadata?.full_name;
   if (typeof name === "string" && name.length > 0) return name;
-  return user.email ?? "";
+  return "ゲスト";
 }
 
 /** 表示名のイニシャル（アバター用） */
