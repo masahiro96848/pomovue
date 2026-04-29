@@ -40,7 +40,7 @@ api-routes/ → external/ & lib/
 src/
 ├── app/
 │   ├── (authenticated)/                 # 認証必須ページ
-│   │   ├── dashboard/page.tsx           #   DashboardPageTemplate を呼ぶだけ
+│   │   ├── tasks/page.tsx               #   TasksPageTemplate を呼ぶだけ
 │   │   ├── goals/
 │   │   │   ├── page.tsx                 #   GoalsPageTemplate を呼ぶだけ
 │   │   │   └── [id]/page.tsx            #   GoalDetailPageTemplate を呼ぶだけ
@@ -93,8 +93,7 @@ src/
 │   │           ├── server/
 │   │           └── client/
 │   │
-│   ├── tasks/                           # ダッシュボード・カンバンボード
-│   ├── dashboard/                       # ダッシュボード関連コンポーネント
+│   ├── tasks/                           # タスク管理・カンバンボード
 │   ├── goals/                           # ゴール管理（list/detail パターン）
 │   ├── insights/                        # インサイト・統計
 │   ├── reviews/                         # 週次レビュー（list/detail パターン）

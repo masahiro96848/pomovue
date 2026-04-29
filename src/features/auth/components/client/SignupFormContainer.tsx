@@ -18,7 +18,7 @@ export function SignupFormContainer() {
     try {
       await signup({ email: data.email, password: data.password });
       toast.success("アカウントを作成しました");
-      router.push("/dashboard");
+      router.push("/tasks");
       router.refresh();
     } catch (e: unknown) {
       showErrorToast(e, "登録に失敗しました");

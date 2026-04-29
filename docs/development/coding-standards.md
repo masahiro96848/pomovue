@@ -17,7 +17,7 @@
 | ユーティリティ | camelCase | `formatTime.ts`, `apiClient.ts` |
 | 型定義ファイル | PascalCase | `TimeEntry.ts` |
 | 定数ファイル | kebab-case | `api-routes.ts` |
-| App Router ページ | `page.tsx`（Next.js 規約） | `app/(app)/dashboard/page.tsx` |
+| App Router ページ | `page.tsx`（Next.js 規約） | `app/(authenticated)/tasks/page.tsx` |
 
 
 ### 変数・関数
@@ -99,8 +99,8 @@ export const TimerCard = ({ timer }: TimerCardProps) => { ... }
 App Router の `page.tsx` / `layout.tsx` は Next.js 規約に従い `export default function` を使う。
 
 ```tsx
-// app/(app)/dashboard/page.tsx
-export default async function DashboardPage() {
+// app/(authenticated)/tasks/page.tsx
+export default function TasksPage() {
   return <div>...</div>;
 }
 ```
@@ -255,7 +255,7 @@ useSensor(PointerSensor, { activationConstraint: { distance: DRAG_SENSOR.POINTER
 | スコープ | 配置先 | 例 |
 |---------|--------|-----|
 | アプリ全体で共通 | `src/constants/` | `api-routes.ts` |
-| feature 内で閉じる | `src/features/{domain}/constants.ts` | `features/dashboard/constants.ts` |
+| feature 内で閉じる | `src/features/{domain}/constants.ts` | `features/tasks/constants.ts` |
 
 繰り返し使われるパターン（`.slice(0, 10)` で日付抽出など）は、定数ファイル内にユーティリティ関数として定義してよい。
 
@@ -517,7 +517,7 @@ features/{feature}/
 ```
 
 **適用条件**: 一覧ページと詳細ページの両方を持つ feature（goals, reviews）に適用する。
-単一画面の feature（dashboard, settings 等）はフラット構成のまま。
+単一画面の feature（tasks, settings 等）はフラット構成のまま。
 
 ### Container の責務
 

@@ -110,7 +110,7 @@ export const Sidebar = ({ isMobileOpen, onMobileClose }: SidebarProps) => {
       {/* ロゴ（折りたたみ時は非表示） */}
       <div className="flex h-14 items-center px-3">
         {!isCollapsed && (
-          <Link href="/dashboard" className="flex items-center px-1" onClick={onMobileClose}>
+          <Link href="/tasks" className="flex items-center px-1" onClick={onMobileClose}>
             <BrandWordmark size="sm" />
           </Link>
         )}

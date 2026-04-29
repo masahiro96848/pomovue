@@ -95,14 +95,12 @@ export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props)
                 </div>
               </div>
             )}
-            <p className="text-muted-foreground text-sm">
-              レビューの結果をもとに、ダッシュボードで来週のタスクを計画しましょう。
-            </p>
+            <p className="text-muted-foreground text-sm">タスク画面で来週の計画を立てましょう。</p>
             <Link
-              href="/dashboard"
+              href="/tasks"
               className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex w-fit items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors"
             >
-              ダッシュボードで計画する
+              タスクを計画する
               <PiArrowRightBold className="size-3.5" />
             </Link>
           </div>

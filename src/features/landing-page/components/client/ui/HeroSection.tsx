@@ -65,7 +65,7 @@ function DashboardPreview() {
         <span className="lp-preview__dot" style={{ backgroundColor: "#ef4444" }} />
         <span className="lp-preview__dot" style={{ backgroundColor: "#eab308" }} />
         <span className="lp-preview__dot" style={{ backgroundColor: "#22c55e" }} />
-        <span className="lp-preview__title-bar">Pomovue - ダッシュボード</span>
+        <span className="lp-preview__title-bar">Pomovue - タスク</span>
       </div>
       <div className="lp-preview__body">
         <div className="lp-preview__stats">

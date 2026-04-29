@@ -24,7 +24,7 @@ export const sidebarNavGroups: NavGroup[] = [
   {
     label: "メニュー",
     items: [
-      { href: "/dashboard", label: "ダッシュボード", icon: PiKanbanDuotone },
+      { href: "/tasks", label: "タスク", icon: PiKanbanDuotone },
       { href: "/goals", label: "ゴール", icon: PiTargetDuotone },
       { href: "/review", label: "振り返り", icon: PiNotePencilDuotone, gated: true },
       { href: "/insights", label: "インサイト", icon: PiChartBarDuotone, gated: true },
