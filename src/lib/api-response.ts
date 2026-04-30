@@ -59,7 +59,14 @@ export const handleApiError = (error: unknown) => {
     return errorResponse("bad_request", error.message, 413);
   }
 
-  console.error("Unexpected error:", error);
+  console.error(
+    JSON.stringify({
+      level: "error",
+      message: error instanceof Error ? error.message : "Unknown error",
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString(),
+    }),
+  );
   const message =
     process.env.NODE_ENV === "development" && error instanceof Error
       ? `予期しないエラー: ${error.message}`
