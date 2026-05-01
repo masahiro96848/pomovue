@@ -1,6 +1,6 @@
 # インフラ設計書
 
-**更新日**: 2026-04-30
+**更新日**: 2026-05-01
 
 ---
 
@@ -13,10 +13,13 @@
 
 ## 環境
 
-| 環境 | 説明 |
-|------|------|
-| development | ローカル開発（`npm run dev`） |
-| production | Vercel デプロイ |
+| 環境 | Supabase プロジェクト | Vercel | env ファイル |
+|------|---------------------|--------|-------------|
+| local | Docker ローカル（pomovue-local） | — | `.env.local` |
+| preview | pomovue-dev | Vercel Preview | `.env.dev` |
+| production | pomovue-prod | Vercel Production | `.env.prod` |
+
+詳細: `docs/development/infrastructure/environments.md`
 
 ---
 
@@ -60,16 +63,19 @@ Vercel ダッシュボード → Settings → Environment Variables で管理。
 
 ## Prisma マイグレーション運用
 
-### 本番適用
+### コマンド
 
-```bash
-# DIRECT_URL に本番 DB の直接接続文字列を設定して実行
-npx prisma migrate deploy
-```
+| コマンド | 用途 |
+|---------|------|
+| `npm run migrate:dev` | ローカル DB にマイグレーション作成＆適用 |
+| `npm run migrate:deploy:dev` | preview DB にマイグレーション適用 |
+| `npm run migrate:deploy:prod` | 本番 DB にマイグレーション適用 |
 
 - `migrate deploy` は既存のマイグレーションファイルを順番に適用する
 - 本番では `migrate dev` を**絶対に使わない**（データロスのリスク）
 - Vercel ビルド時に `postinstall` で `prisma generate` が自動実行される
+
+詳細: `docs/development/infrastructure/migration-guide.md`
 
 ### 破壊的変更の手順
 
@@ -82,28 +88,13 @@ npx prisma migrate deploy
 ## DB トリガー
 
 Supabase Auth でユーザー作成時に `public.users` へ同期するトリガーを設定する。
-本番プロジェクトの SQL Editor で以下を実行（Prisma migrate deploy 後）。
+各環境の SQL Editor で以下を実行（Prisma migrate deploy 後）。
 
-```sql
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO public.users (id, email)
-  VALUES (NEW.id, NEW.email);
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-CREATE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
-```
+詳細: `docs/development/infrastructure/environments.md`
 
 ---
 
 ## エラーログ
-
-### 現在（Phase 1）
 
 `handleApiError` で構造化ログを出力。Vercel Functions ログで確認可能。
 
@@ -112,13 +103,11 @@ CREATE TRIGGER on_auth_user_created
   "level": "error",
   "message": "エラーメッセージ",
   "stack": "スタックトレース",
-  "timestamp": "2026-04-30T12:00:00.000Z"
+  "timestamp": "2026-05-01T12:00:00.000Z"
 }
 ```
 
-### 将来（Phase 2）
-
-外部ログサービス（Sentry 等）の導入を検討。
+将来的に外部ログサービス（Sentry 等）の導入を検討。
 
 ---
 

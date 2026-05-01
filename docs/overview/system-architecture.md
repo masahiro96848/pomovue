@@ -1,6 +1,6 @@
 # システムアーキテクチャ設計書
 
-**更新日**: 2026-04-28
+**更新日**: 2026-05-01
 
 ---
 
@@ -11,11 +11,11 @@
 | フレームワーク | Next.js 16 (App Router) |
 | 言語 | TypeScript |
 | スタイリング | Tailwind CSS v4 |
-| UI ライブラリ | shadcn/ui（導入予定） |
+| UI ライブラリ | shadcn/ui |
 | DB | Supabase PostgreSQL |
 | ORM | Prisma 7 |
 | 認証 | Supabase Auth (Google OAuth) |
-| ホスティング | Vercel（予定） |
+| ホスティング | Vercel |
 | パッケージマネージャ | npm |
 
 ## アーキテクチャ概要
