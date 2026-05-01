@@ -1,6 +1,6 @@
 # API Routes 設計
 
-**更新日**: 2026-04-29
+**更新日**: 2026-05-01
 
 ---
 
@@ -47,7 +47,9 @@ src/app/api/
 ├── feature-gate/
 │   └── route.ts               # GET（機能ゲーティング状態）
 ├── insights/
-│   └── route.ts               # GET（インサイト集計）
+│   ├── route.ts               # GET（インサイト集計）
+│   └── streak/
+│       └── route.ts           # GET（ストリーク取得）
 ├── time-entries/
 │   └── route.ts              # GET / POST
 └── weekly-reviews/
@@ -87,7 +89,7 @@ src/app/api/
 ### 認可（userId フィルタ）
 
 全ての CRUD 操作で `where` 句に `userId` を含め、他ユーザーのリソースへのアクセスを防止する。
-マイルストーンは直接 `userId` を持たないため、親ゴールの `userId` で認可チェックを行う。
+マイルストーンは `userId` を直接持ち、認可チェックに使用する。
 
 ### CSRF 保護
 
@@ -157,7 +159,7 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 
 ### マイルストーン（`/api/milestones`）
 
-フラットルート。一覧・作成時は `goalId` をクエリ / body で指定。認可は親ゴールの `userId` で確認する。
+フラットルート。一覧・作成時は `goalId` をクエリ / body で指定。認可は `userId` で確認する。
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
@@ -253,6 +255,7 @@ GET クエリパラメータ（すべて任意）:
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
 | GET | `/api/insights?period=1m\|3m\|all` | インサイト集計データ取得 | 必要 |
+| GET | `/api/insights/streak` | ストリーク（連続ポモドーロ実施日数）取得 | 必要 |
 
 クエリパラメータ:
 - `period`: 集計期間（`1m`=1ヶ月、`3m`=3ヶ月、`all`=全期間。デフォルト: `1m`）
