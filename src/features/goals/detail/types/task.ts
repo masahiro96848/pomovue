@@ -9,7 +9,6 @@ export type Task = {
   description: string | null;
   status: TaskStatus;
   priority: TaskPriority | null;
-  category: string | null;
   deadline: string | null;
   scheduledDate: string | null;
   scheduledStartTime: string | null;

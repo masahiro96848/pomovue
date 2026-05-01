@@ -44,14 +44,14 @@ describe("GET /api/weekly-reviews/[id]/stats", () => {
         startedAt: new Date("2024-01-01T09:00:00Z"), // 月曜日
         durationMinutes: 25,
         focusLevel: "high",
-        goal: { name: "ゴール1", color: "#ff0000" },
+        task: { goal: { name: "ゴール1", color: "#ff0000" } },
       },
       {
         id: "entry-2",
         startedAt: new Date("2024-01-02T10:00:00Z"), // 火曜日
         durationMinutes: 25,
         focusLevel: "medium",
-        goal: null,
+        task: { goal: null },
       },
     ];
     const interruptedEntries = [

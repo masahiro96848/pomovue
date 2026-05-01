@@ -13,11 +13,10 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
     const { id } = await params;
 
-    const milestone = await prisma.milestone.findUnique({
-      where: { id },
-      include: { goal: { select: { userId: true } } },
+    const milestone = await prisma.milestone.findFirst({
+      where: { id, userId: user.id },
     });
-    if (!milestone || milestone.goal.userId !== user.id) {
+    if (!milestone) {
       return errorResponse("not_found", "マイルストーンが見つかりません");
     }
 
@@ -33,11 +32,10 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     const { id } = await params;
 
-    const existing = await prisma.milestone.findUnique({
-      where: { id },
-      include: { goal: { select: { userId: true } } },
+    const existing = await prisma.milestone.findFirst({
+      where: { id, userId: user.id },
     });
-    if (!existing || existing.goal.userId !== user.id) {
+    if (!existing) {
       return errorResponse("not_found", "マイルストーンが見つかりません");
     }
 
@@ -73,11 +71,10 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
 
     const { id } = await params;
 
-    const existing = await prisma.milestone.findUnique({
-      where: { id },
-      include: { goal: { select: { userId: true } } },
+    const existing = await prisma.milestone.findFirst({
+      where: { id, userId: user.id },
     });
-    if (!existing || existing.goal.userId !== user.id) {
+    if (!existing) {
       return errorResponse("not_found", "マイルストーンが見つかりません");
     }
 

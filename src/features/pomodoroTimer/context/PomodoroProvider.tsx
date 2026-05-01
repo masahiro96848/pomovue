@@ -31,7 +31,6 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   const [interruptedMinutes, setInterruptedMinutes] = useState<number>(0);
   const interruptionStateRef = useRef<{
     taskId: string;
-    goalId: string | null;
     startedAt: string;
     durationMinutes: number;
   } | null>(null);
@@ -277,7 +276,6 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       if (state.taskId) {
         interruptionStateRef.current = {
           taskId: state.taskId,
-          goalId: state.goalId,
           startedAt,
           durationMinutes: minutes,
         };
@@ -299,7 +297,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     setIsPaused(false);
     setShowCompletionModal(false);
     sessionStartRef.current = null;
-  }, [state.status, state.totalDuration, state.timeRemaining, state.taskId, state.goalId]);
+  }, [state.status, state.totalDuration, state.timeRemaining, state.taskId]);
 
   const confirmInterruption = useCallback(
     async (
@@ -308,12 +306,11 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       focusLevel: "high" | "medium" | "low",
     ) => {
       if (saveEntry && interruptionStateRef.current) {
-        const { taskId, goalId, startedAt, durationMinutes } = interruptionStateRef.current;
+        const { taskId, startedAt, durationMinutes } = interruptionStateRef.current;
         const endedAt = new Date().toISOString();
 
         const entry: CreateTimeEntryInput = {
           taskId,
-          goalId: goalId ?? undefined,
           startedAt,
           endedAt,
           durationMinutes,
@@ -356,7 +353,6 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       if (state.taskId) {
         const entry: CreateTimeEntryInput = {
           taskId: state.taskId,
-          goalId: state.goalId ?? undefined,
           startedAt,
           endedAt,
           durationMinutes: WORK_MINUTES,
@@ -387,7 +383,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       }));
       sessionStartRef.current = null;
     },
-    [state.sessionCount, state.taskId, state.goalId],
+    [state.sessionCount, state.taskId],
   );
 
   const dismissCompletionModal = useCallback(() => {

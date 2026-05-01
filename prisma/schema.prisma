@@ -16,70 +16,79 @@ datasource db {
 // Enums
 // =============================================================
 
+/// ゴールの進行状態
 enum GoalStatus {
-  active
-  completed
-  archived
+  active // 進行中
+  completed // 達成済み
+  archived // アーカイブ（非表示）
 }
 
+/// マイルストーンの状態
 enum MilestoneStatus {
-  open
-  closed
+  open // 未達成
+  closed // 達成済み
 }
 
+/// タスクのカンバンステータス
 enum TaskStatus {
-  todo
-  in_progress
-  done
+  todo // 未着手
+  in_progress // 進行中
+  done // 完了
 }
 
+/// タスクの優先度
 enum TaskPriority {
-  low
-  medium
-  high
+  low // 低
+  medium // 中
+  high // 高
 }
 
+/// 週次レビューの気分
 enum Mood {
-  great
-  good
-  normal
-  tired
-  tough
+  great // 最高
+  good // 良い
+  normal // 普通
+  tired // 疲れた
+  tough // つらい
 }
 
+/// ポモドーロセッションの集中度
 enum FocusLevel {
-  high
-  medium
-  low
+  high // 高集中
+  medium // 普通
+  low // 低集中
 }
 
+/// 時間記録の種別
 enum SessionType {
-  pomodoro
-  manual
+  pomodoro // ポモドーロタイマー経由
+  manual // 手動入力
 }
 
+/// ポモドーロ中断の理由
 enum InterruptionReason {
-  external  // 割り込み
-  self      // 自己中断
-  meeting   // 会議
-  other     // その他
+  external // 割り込み
+  self // 自己中断
+  meeting // 会議
+  other // その他
 }
 
 // =============================================================
 // Models
 // =============================================================
 
-/// Supabase Auth の auth.users とトリガーで同期される
+/// ユーザー — Supabase Auth の auth.users とトリガーで同期される
 model User {
-  id       String @id @db.Uuid // auth.users.id と一致
-  email    String @unique
-  name     String @default("") @db.VarChar(50)
-  timezone String @default("Asia/Tokyo")
+  id       String @id @db.Uuid /// auth.users.id と一致
+  email    String @unique /// メールアドレス
+  name     String @default("") @db.VarChar(50) /// 表示名
+  timezone String @default("Asia/Tokyo") /// タイムゾーン
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   goals         Goal[]
+  milestones    Milestone[]
   tasks         Task[]
   weeklyReviews WeeklyReview[]
   timeEntries   TimeEntry[]
@@ -87,66 +96,68 @@ model User {
   @@map("users")
 }
 
+/// ゴール — 目標管理の最上位単位
 model Goal {
   id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId      String     @map("user_id") @db.Uuid
-  name        String     @db.VarChar(100)
-  description String?    @db.Text
-  color       String?    @db.VarChar(20)
-  status      GoalStatus @default(active)
-  startDate   DateTime?  @map("start_date") @db.Date
-  endDate     DateTime?  @map("end_date") @db.Date
+  userId      String     @map("user_id") @db.Uuid /// 所有者
+  name        String     @db.VarChar(100) /// ゴール名
+  description String?    @db.Text /// 説明
+  color       String?    @db.VarChar(20) /// 表示カラー（例: #3b82f6）
+  status      GoalStatus @default(active) /// 進行状態
+  startDate   DateTime?  @map("start_date") @db.Date /// 開始日
+  endDate     DateTime?  @map("end_date") @db.Date /// 終了日
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  milestones  Milestone[]
-  tasks       Task[]
-  timeEntries TimeEntry[]
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestones Milestone[]
+  tasks      Task[]
 
   @@index([userId])
-  @@index([status])
   @@map("goals")
 }
 
+/// マイルストーン — ゴールの中間目標
 model Milestone {
   id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  goalId      String          @map("goal_id") @db.Uuid
-  title       String          @db.VarChar(100)
-  description String?         @db.Text
-  status      MilestoneStatus @default(open)
-  startDate   DateTime?       @map("start_date") @db.Date
-  endDate     DateTime?       @map("end_date") @db.Date
+  userId      String          @map("user_id") @db.Uuid /// 所有者（RLS 用）
+  goalId      String          @map("goal_id") @db.Uuid /// 所属ゴール
+  title       String          @db.VarChar(100) /// マイルストーン名
+  description String?         @db.Text /// 説明
+  status      MilestoneStatus @default(open) /// 達成状態
+  startDate   DateTime?       @map("start_date") @db.Date /// 開始日
+  endDate     DateTime?       @map("end_date") @db.Date /// 終了日
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   goal  Goal   @relation(fields: [goalId], references: [id], onDelete: Cascade)
   tasks Task[]
 
+  @@index([userId])
   @@index([goalId])
-  @@index([status])
   @@map("milestones")
 }
 
+/// タスク — 実行可能な作業単位
 model Task {
-  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId         String        @map("user_id") @db.Uuid
-  goalId         String?       @map("goal_id") @db.Uuid
-  milestoneId    String?       @map("milestone_id") @db.Uuid
-  title          String        @db.VarChar(200)
-  description    String?       @db.Text
-  status         TaskStatus    @default(todo)
-  priority       TaskPriority?
-  category       String?       @db.VarChar(50)
-  deadline       DateTime?     @db.Date
-  scheduledDate      DateTime?  @map("scheduled_date") @db.Date
-  scheduledStartTime DateTime?  @map("scheduled_start_time")
-  scheduledEndTime   DateTime?  @map("scheduled_end_time")
-  estimatedPomodoros Int?       @map("estimated_pomodoros")
-  addedToTodayAt     DateTime?  @map("added_to_today_at")
-  completedAt        DateTime?  @map("completed_at")
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String        @map("user_id") @db.Uuid /// 所有者
+  goalId             String?       @map("goal_id") @db.Uuid /// 所属ゴール（任意）
+  milestoneId        String?       @map("milestone_id") @db.Uuid /// 所属マイルストーン（任意）
+  title              String        @db.VarChar(200) /// タスク名
+  description        String?       @db.Text /// 説明
+  status             TaskStatus    @default(todo) /// タスクステータス
+  priority           TaskPriority? /// タスク優先度
+  deadline           DateTime?     @db.Date /// 期限日
+  scheduledDate      DateTime?     @map("scheduled_date") @db.Date /// 予定日
+  scheduledStartTime DateTime?     @map("scheduled_start_time") /// 予定開始時刻
+  scheduledEndTime   DateTime?     @map("scheduled_end_time") /// 予定終了時刻
+  estimatedPomodoros Int?          @map("estimated_pomodoros") /// 見積もりポモドーロ数
+  addedToTodayAt     DateTime?     @map("added_to_today_at") /// 「今日のタスク」に追加した日時
+  completedAt        DateTime?     @map("completed_at") /// 完了日時
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -159,8 +170,6 @@ model Task {
   @@index([userId])
   @@index([goalId])
   @@index([milestoneId])
-  @@index([status])
-  @@index([priority])
   @@index([userId, addedToTodayAt])
   @@index([userId, completedAt])
   @@index([userId, scheduledDate])
@@ -168,42 +177,40 @@ model Task {
   @@map("tasks")
 }
 
-/// ポモドーロ / 手動記録の時間エントリ
+/// 時間記録 — ポモドーロ / 手動記録のエントリ
 model TimeEntry {
-  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId          String      @map("user_id") @db.Uuid
-  taskId          String      @map("task_id") @db.Uuid
-  goalId          String?     @map("goal_id") @db.Uuid
-  startedAt       DateTime    @map("started_at")
-  endedAt         DateTime    @map("ended_at")
-  durationMinutes Int         @map("duration_minutes")
-  focusLevel      FocusLevel  @map("focus_level")
-  sessionType     SessionType @map("session_type")
-  completed           Boolean              @default(true)
-  interruptionReason  InterruptionReason?  @map("interruption_reason")
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String              @map("user_id") @db.Uuid /// 所有者
+  taskId             String              @map("task_id") @db.Uuid /// 対象タスク
+  startedAt          DateTime            @map("started_at") /// 開始日時
+  endedAt            DateTime            @map("ended_at") /// 終了日時
+  durationMinutes    Int                 @map("duration_minutes") /// 作業時間（分）
+  focusLevel         FocusLevel          @map("focus_level") /// 集中度
+  sessionType        SessionType         @map("session_type") /// 記録種別
+  completed          Boolean             @default(true) /// 完了したか（中断 = false）
+  interruptionReason InterruptionReason? @map("interruption_reason") /// 中断理由
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  goal Goal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([taskId])
-  @@index([goalId])
   @@index([userId, startedAt])
+  @@index([userId, completed])
   @@map("time_entries")
 }
 
-/// 週次レビュー（月曜に自動生成）
+/// 週次レビュー — 毎週の振り返り記録
 model WeeklyReview {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId             String   @map("user_id") @db.Uuid
-  weekStartDate      DateTime @map("week_start_date") @db.Date
-  completedTaskCount Int      @default(0) @map("completed_task_count")
-  mood               Mood?
-  reflection         String?  @db.VarChar(2000)
+  userId             String   @map("user_id") @db.Uuid /// 所有者
+  weekStartDate      DateTime @map("week_start_date") @db.Date /// 週の開始日（月曜日）
+  completedTaskCount Int      @default(0) @map("completed_task_count") /// その週の完了タスク数
+  mood               Mood? /// 気分
+  reflection         String?  @db.VarChar(2000) /// 振り返りコメント
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
