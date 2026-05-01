@@ -34,3 +34,10 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## 参考文献
+### Supabase
+- [Supabaseでアプリをリリースする前に確認すること
+](https://zenn.dev/berry_blog/articles/cfce64da076878#rls%E3%81%8C%E6%9C%89%E5%8A%B9%E3%81%AB%E3%81%AA%E3%81%A3%E3%81%A6%E3%81%84%E3%82%8B%E3%81%93%E3%81%A8%E3%82%92%E7%A2%BA%E8%AA%8D)
+- [Production Checklist | Supabase Docs](https://supabase.com/docs/guides/deployment/going-into-prod)
+- [VitestをつかってSupabaseのRow Level Security（RLS）のPolicyをテストする](https://zenn.dev/berry_blog/articles/03beda8c668127)
