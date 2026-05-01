@@ -21,7 +21,6 @@ export const createTaskSchema = z.object({
     .optional()
     .transform((v) => (v === "" ? undefined : v))
     .pipe(taskPrioritySchema.optional()),
-  category: z.string().max(50).optional(),
   deadline: z
     .string()
     .optional()

@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
 
     const milestones = await prisma.milestone.findMany({
-      where: { goalId },
+      where: { goalId, userId: user.id },
       orderBy: { createdAt: "desc" },
     });
 
@@ -52,6 +52,7 @@ export async function POST(req: Request) {
     const { title, description, startDate, endDate } = parsed.data;
     const milestone = await prisma.milestone.create({
       data: {
+        userId: user.id,
         goalId,
         title,
         ...(description != null && { description }),

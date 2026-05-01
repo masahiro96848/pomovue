@@ -47,7 +47,7 @@ export async function POST(req: Request) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
     }
 
-    const { goalId, milestoneId, title, description, priority, category, deadline, scheduledDate } =
+    const { goalId, milestoneId, title, description, priority, deadline, scheduledDate } =
       parsed.data;
 
     if (goalId) {
@@ -65,7 +65,6 @@ export async function POST(req: Request) {
         ...(milestoneId != null && { milestoneId }),
         ...(description != null && { description }),
         ...(priority != null && { priority }),
-        ...(category != null && { category }),
         ...(deadline != null && { deadline: new Date(deadline) }),
         ...(scheduledDate != null && { scheduledDate: new Date(scheduledDate) }),
       },

@@ -84,7 +84,7 @@ export async function POST(req: Request) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
     }
 
-    const { taskId, goalId, startedAt, endedAt, interruptionReason, ...rest } = parsed.data;
+    const { taskId, startedAt, endedAt, interruptionReason, ...rest } = parsed.data;
 
     // startedAt < endedAt の整合性チェック
     if (new Date(startedAt) >= new Date(endedAt)) {
@@ -97,19 +97,10 @@ export async function POST(req: Request) {
     });
     if (!task) return errorResponse("not_found", "タスクが見つかりません");
 
-    // goalId が指定されている場合は存在確認
-    if (goalId) {
-      const goal = await prisma.goal.findUnique({
-        where: { id: goalId, userId: user.id },
-      });
-      if (!goal) return errorResponse("not_found", "ゴールが見つかりません");
-    }
-
     const entry = await prisma.timeEntry.create({
       data: {
         userId: user.id,
         taskId,
-        goalId: goalId ?? null,
         startedAt: new Date(startedAt),
         endedAt: new Date(endedAt),
         interruptionReason: interruptionReason ?? null,

@@ -29,8 +29,14 @@ export async function GET(_req: Request, { params }: RouteParams) {
         startedAt: { gte: review.weekStartDate, lte: weekEnd },
       },
       include: {
-        task: { select: { id: true, title: true, goalId: true, estimatedPomodoros: true } },
-        goal: { select: { name: true } },
+        task: {
+          select: {
+            id: true,
+            title: true,
+            estimatedPomodoros: true,
+            goal: { select: { name: true } },
+          },
+        },
       },
     });
 
@@ -74,7 +80,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
         taskMap.set(key, {
           taskId: entry.task.id,
           taskTitle: entry.task.title,
-          goalName: entry.goal?.name ?? null,
+          goalName: entry.task.goal?.name ?? null,
           pomodoroCount: 1,
           totalMinutes: entry.durationMinutes,
           estimatedPomodoros: entry.task.estimatedPomodoros,

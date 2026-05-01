@@ -29,7 +29,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
         completed: true,
         startedAt: { gte: review.weekStartDate, lte: weekEnd },
       },
-      include: { goal: { select: { name: true, color: true } } },
+      include: { task: { select: { goal: { select: { name: true, color: true } } } } },
     });
 
     // その週の中断ポモドーロを取得
@@ -61,8 +61,8 @@ export async function GET(_req: Request, { params }: RouteParams) {
       { goalName: string; goalColor: string | null; pomodoroCount: number; totalMinutes: number }
     >();
     for (const entry of timeEntries) {
-      const goalName = entry.goal?.name ?? "未分類";
-      const goalColor = entry.goal?.color ?? null;
+      const goalName = entry.task.goal?.name ?? "未分類";
+      const goalColor = entry.task.goal?.color ?? null;
       const existing = goalMap.get(goalName);
       if (existing) {
         existing.pomodoroCount += 1;
