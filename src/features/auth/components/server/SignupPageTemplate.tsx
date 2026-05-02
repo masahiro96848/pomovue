@@ -1,5 +1,9 @@
 import { SignupFormContainer } from "../client/SignupFormContainer";
 
-export function SignupPageTemplate() {
-  return <SignupFormContainer />;
+type Props = {
+  oauthError?: boolean | undefined;
+};
+
+export function SignupPageTemplate({ oauthError }: Props) {
+  return <SignupFormContainer oauthError={oauthError} />;
 }

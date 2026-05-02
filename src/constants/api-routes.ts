@@ -5,6 +5,7 @@ export const API_ROUTES = {
     signup: `${API_V1}/auth/signup`,
     login: `${API_V1}/auth/login`,
     logout: `${API_V1}/auth/logout`,
+    callback: `${API_V1}/auth/callback`,
   },
   settings: {
     profile: `${API_V1}/settings/profile`,

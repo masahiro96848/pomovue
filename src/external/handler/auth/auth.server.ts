@@ -7,7 +7,7 @@ import type { LoginFormData, SignupRequestData } from "@external/dto/auth/auth.d
  * auth.users と public.users の両方にレコードを確保する。
  * 既に存在する場合は何もしない（upsert）。
  */
-async function ensurePublicUser(id: string, email: string) {
+export async function ensurePublicUser(id: string, email: string) {
   await prisma.user.upsert({
     where: { id },
     create: { id, email },

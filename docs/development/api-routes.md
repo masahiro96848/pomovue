@@ -21,8 +21,10 @@ src/app/api/
 │   │   └── route.ts           # POST /api/auth/signup
 │   ├── login/
 │   │   └── route.ts           # POST /api/auth/login
-│   └── logout/
-│       └── route.ts           # POST /api/auth/logout
+│   ├── logout/
+│   │   └── route.ts           # POST /api/auth/logout
+│   └── callback/
+│       └── route.ts           # GET /api/auth/callback（OAuth コールバック）
 ├── goals/
 │   ├── route.ts               # GET / POST
 │   └── [id]/
@@ -138,6 +140,7 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 | POST | `/api/auth/signup` | 新規登録 | 不要 |
 | POST | `/api/auth/login` | ログイン | 不要 |
 | POST | `/api/auth/logout` | ログアウト | 不要 |
+| GET | `/api/auth/callback` | OAuth コールバック（code → session 交換） | 不要 |
 
 ### 設定（`/api/settings`）
 
