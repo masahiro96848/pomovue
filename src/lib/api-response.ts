@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
@@ -58,6 +59,8 @@ export const handleApiError = (error: unknown) => {
   if (error instanceof PayloadTooLargeError) {
     return errorResponse("bad_request", error.message, 413);
   }
+
+  Sentry.captureException(error);
 
   console.error(
     JSON.stringify({

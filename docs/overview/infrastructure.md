@@ -1,6 +1,6 @@
 # インフラ設計書
 
-**更新日**: 2026-05-01
+**更新日**: 2026-05-02
 
 ---
 
@@ -10,6 +10,7 @@
 |---------|------|
 | Vercel | Next.js ホスティング |
 | Supabase | PostgreSQL / Auth / Storage |
+| Sentry | エラー監視 / パフォーマンス計測 |
 
 ## 環境
 
@@ -58,6 +59,10 @@ Vercel ダッシュボード → Settings → Environment Variables で管理。
 | `DATABASE_URL` | サーバーのみ | PgBouncer 経由接続文字列 |
 | `DIRECT_URL` | サーバーのみ | 直接接続文字列（マイグレーション用） |
 | `NEXT_PUBLIC_SITE_URL` | クライアント | サイト URL |
+| `NEXT_PUBLIC_SENTRY_DSN` | クライアント | Sentry DSN |
+| `SENTRY_ORG` | サーバーのみ | Sentry 組織名 |
+| `SENTRY_PROJECT` | サーバーのみ | Sentry プロジェクト名 |
+| `SENTRY_AUTH_TOKEN` | サーバーのみ | ソースマップアップロード用トークン |
 
 ---
 
@@ -94,9 +99,52 @@ Supabase Auth でユーザー作成時に `public.users` へ同期するトリ�
 
 ---
 
-## エラーログ
+## エラー監視（Sentry）
 
-`handleApiError` で構造化ログを出力。Vercel Functions ログで確認可能。
+Sentry でエラー監視・パフォーマンス計測を行う。
+
+| 項目 | 設定 |
+|------|------|
+| プラン | Developer（無料） |
+| エラーイベント上限 | 5,000件/月 |
+| パフォーマンス上限 | 10,000件/月 |
+| リプレイ上限 | 50件/月 |
+| データ保持 | 30日 |
+| アラート通知 | Slack |
+
+### 監視対象
+
+| レイヤー | 設定ファイル | 対象 |
+|---------|------------|------|
+| クライアント | `sentry.client.config.ts` | ブラウザ側 JS エラー |
+| サーバー | `sentry.server.config.ts` | API Routes / RSC エラー |
+| Edge | `sentry.edge.config.ts` | Proxy エラー |
+| API 共通 | `src/lib/api-response.ts` | `handleApiError` で予期しないエラーを自動送信 |
+| グローバル | `src/app/global-error.tsx` | App Router エラーバウンダリ |
+
+### サンプリングレート
+
+| 種別 | レート | 理由 |
+|------|--------|------|
+| パフォーマンス | 10% | 無料枠節約 |
+| リプレイ（エラー時） | 100% | エラー再現に必要 |
+| リプレイ（通常） | 0% | 無料枠節約 |
+
+### 環境タグ
+
+`VERCEL_ENV`（Vercel が自動設定）を使用して environment を振り分け。
+
+| 環境 | タグ |
+|------|------|
+| ローカル | `development` |
+| Preview | `preview` |
+| 本番 | `production` |
+
+ローカル環境（`NODE_ENV === "development"`）では Sentry への送信を無効化。
+
+### 構造化ログ
+
+`handleApiError` で構造化ログも併用して出力。Vercel Functions ログで確認可能。
 
 ```json
 {
@@ -106,8 +154,6 @@ Supabase Auth でユーザー作成時に `public.users` へ同期するトリ�
   "timestamp": "2026-05-01T12:00:00.000Z"
 }
 ```
-
-将来的に外部ログサービス（Sentry 等）の導入を検討。
 
 ---
 

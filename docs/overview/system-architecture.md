@@ -1,6 +1,6 @@
 # システムアーキテクチャ設計書
 
-**更新日**: 2026-05-01
+**更新日**: 2026-05-02
 
 ---
 
@@ -15,6 +15,7 @@
 | DB | Supabase PostgreSQL |
 | ORM | Prisma 7 |
 | 認証 | Supabase Auth (Google OAuth) |
+| エラー監視 | Sentry |
 | ホスティング | Vercel |
 | パッケージマネージャ | npm |
 

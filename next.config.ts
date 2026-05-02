@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 import type { NextConfig } from "next";
 
@@ -23,7 +24,7 @@ const securityHeaders = [
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
-      `connect-src 'self' https://*.supabase.co${isDev ? " http://127.0.0.1:*" : ""}`,
+      `connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io${isDev ? " http://127.0.0.1:*" : ""}`,
       "frame-ancestors 'none'",
     ].join("; "),
   },
@@ -40,4 +41,19 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withAnalyze(nextConfig);
+export default withSentryConfig(withAnalyze(nextConfig), {
+  org: process.env.SENTRY_ORG ?? "",
+  project: process.env.SENTRY_PROJECT ?? "",
+
+  // ソースマップアップロード用トークン
+  authToken: process.env.SENTRY_AUTH_TOKEN ?? "",
+
+  // クライアントソースファイルを広範囲にアップロード（スタックトレース改善）
+  widenClientFileUpload: true,
+
+  // 広告ブロッカー対策のプロキシルート
+  tunnelRoute: "/monitoring",
+
+  // CI 以外ではログを抑制
+  silent: !process.env.CI,
+});
