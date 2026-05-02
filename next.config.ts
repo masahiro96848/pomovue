@@ -22,6 +22,7 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+      "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       `connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io${isDev ? " http://127.0.0.1:*" : ""}`,
