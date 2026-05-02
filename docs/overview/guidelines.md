@@ -1,10 +1,23 @@
 # 開発ガイドライン
 
-**更新日**: 2026-04-21
+**更新日**: 2026-05-02
 
 ---
 
 ## 1. ブランチ戦略
+
+### ブランチ構成
+
+```
+feature → PR → staging（= preview）→ PR → main（= production）
+```
+
+| ブランチ | 用途 | Vercel 環境 | 保護 |
+|---------|------|------------|------|
+| `feature/*` | 機能開発 | PR Preview（一時的） | — |
+| `hotfix/*` | 緊急修正 | — | main から切る |
+| `staging` | 統合・検証 | Preview（固定） | force push 許容 |
+| `main` | 本番 | Production | force push 禁止。マージは staging / hotfix からのみ |
 
 ### 命名規則
 
@@ -23,8 +36,7 @@ phase{nn}/issue-{番号}-{説明}
 ```
 phase01/issue-66-tasks-table
 phase02/issue-77-task-create-modal
-phase03/issue-121-landing-page
-phase04/issue-122-production-deploy
+hotfix/issue-210-login-error
 ```
 
 ### フェーズ定義
@@ -37,19 +49,114 @@ phase04/issue-122-production-deploy
 | `phase04` | 本番デプロイ・インフラ（Vercel・Supabase）                  |
 | `phase05` | 発展機能（オンボーディング・ヒートマップ・アニメーション）  |
 
-> フェーズは並行して進めず、`phase01` → `phase02` の順に完了させていく。
-> ただし `phase03` 以降は前フェーズの完了を待たず着手可能な場合もある。
+---
 
-### フロー
+## 2. リリースフロー
 
-1. `main` からブランチを切る（`git checkout -b phase01/issue-66-tasks-table`）
-2. 実装後に PR を作成（タイトル: `feat: tasks テーブルを作成する (#66)`）
-3. レビュー後に `main` へマージ
-4. マージ後リモートブランチは自動削除（GitHub Settings で設定済み）
+### 通常リリース（機能追加・改善）
+
+```
+1. Issue 作成
+2. staging から feature ブランチを切る
+   $ git checkout staging && git pull
+   $ git checkout -b phase{nn}/issue-{番号}-{説明}
+3. 実装・コミット
+4. staging 向けに PR 作成（Closes #Issue番号）
+5. typecheck / lint / test が pass することを確認
+6. staging にマージ → Vercel Preview で動作確認
+7. 問題なければ staging → main の PR を作成
+8. main にマージ → 本番デプロイ
+9. 本番で動作確認
+```
+
+### DB マイグレーションを含むリリース
+
+```
+1. ローカルで npm run migrate:dev → マイグレーション作成
+2. staging にマージ → GitHub Actions が自動で dev DB にマイグレーション適用
+3. Vercel Preview で動作確認
+4. staging → main にマージ → GitHub Actions が自動で prod DB にマイグレーション適用
+5. 本番で動作確認
+```
+
+### 緊急修正（hotfix）
+
+```
+1. main から直接 hotfix ブランチを切る
+   $ git checkout main && git pull
+   $ git checkout -b hotfix/issue-{番号}-{説明}
+2. 修正・PR 作成（main 向け）
+3. 最短でマージ → 本番デプロイ
+4. main の変更を staging にも反映
+   $ git checkout staging && git merge main && git push
+```
 
 ---
 
-## 2. コーディング規約
+## 3. staging でバグが発生した場合
+
+### パターン A: feature ブランチの修正で対応できる場合
+
+最も一般的なケース。staging にマージした feature にバグがある場合。
+
+```
+1. 該当の feature ブランチで修正コミットを追加
+2. staging 向けに修正 PR を作成（または既存 PR に push）
+3. staging にマージして再確認
+```
+
+### パターン B: staging を巻き戻す場合
+
+staging にマージした変更が広範囲に影響し、他の検証をブロックする場合。
+
+```
+1. git revert でマージコミットを打ち消す
+   $ git checkout staging
+   $ git revert -m 1 <merge-commit-hash>
+   $ git push
+2. feature ブランチで修正
+3. 修正後に再度 staging に PR → マージ
+```
+
+### パターン C: 複数 feature が staging に入っていて切り分けが必要な場合
+
+```
+1. staging を一度 main にリセット
+   $ git checkout staging
+   $ git reset --hard main
+   $ git push --force-with-lease
+2. 問題のない feature PR から順に再マージ
+3. 問題の feature は修正後に改めてマージ
+```
+
+※ staging は検証用ブランチなので force push は許容する。main には絶対に force push しない。
+
+### パターン D: staging → main のマージ PR でバグに気づいた場合
+
+```
+1. staging → main の PR をマージしない（クローズ）
+2. staging 上で修正
+3. 修正確認後に staging → main の PR を再作成
+```
+
+---
+
+## 4. DB マイグレーション自動化
+
+GitHub Actions で staging / main へのマージ時にマイグレーションを自動適用する。
+
+ワークフロー: `.github/workflows/deploy.yml`
+
+| トリガー | 対象 DB | 条件 |
+|---------|--------|------|
+| staging に push | pomovue-dev（Preview） | `project/prisma/migrations/**` に変更あり |
+| main に push | pomovue-prod（Production） | `project/prisma/migrations/**` に変更あり |
+
+マイグレーションファイルに変更がなければ Actions は実行されない。
+
+---
+
+## 5. コーディング規約
 
 ### フロントエンド（TypeScript / Next.js）
 
@@ -79,7 +186,7 @@ phase04/issue-122-production-deploy
 
 ---
 
-## 3. ディレクトリ・ファイル配置ルール
+## 6. ディレクトリ・ファイル配置ルール
 
 ### 新機能を追加するとき
 
@@ -104,7 +211,7 @@ src/features/{feature}/
 
 ---
 
-## 4. 開発コマンド
+## 7. 開発コマンド
 
 ```bash
 npm run dev          # 開発サーバー起動（http://localhost:3000）
@@ -112,12 +219,12 @@ npm run build        # プロダクションビルド
 npm run typecheck    # 型チェック
 npm run lint         # ESLint 自動修正 + Prettier 整形
 npm run lint:check   # チェックのみ（CI 用）
-make help            # Makefile コマンド一覧（DB 操作等）
+npm run test:ci      # テスト実行（CI 用）
 ```
 
 ---
 
-## 5. PR・コミット規約
+## 8. PR・コミット規約
 
 ### コミットメッセージ
 
@@ -164,29 +271,6 @@ make help            # Makefile コマンド一覧（DB 操作等）
 | 10  | テスト                                           | `test` |
 
 > コンポーネントが複数ある場合は「一覧系」「フォーム系」のように関心ごとに分けてコミットする。
-
-#### NG 例（まとめすぎ）
-
-```
-feat: tasks テーブル・モデル・テスト・API・フロントエンドをすべて実装する
-```
-
-→ 何が変わったか把握できず、レビューも困難。
-
-#### OK 例（適切な粒度）
-
-```
-db:   tasks テーブルを追加する
-feat: Task の Zod バリデーションスキーマを追加する
-feat: Tasks API Route（一覧・詳細）を実装する
-feat: Tasks API Route（作成・更新・削除）を実装する
-feat: Task の型定義と API 関数を追加する
-feat: useTask フックを実装する
-feat: タスク一覧コンポーネントを実装する
-feat: タスク作成フォームを実装する
-feat: タスクページに組み込む
-test: Tasks API Route のテストを追加する
-```
 
 ---
 
