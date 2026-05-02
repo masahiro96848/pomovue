@@ -35,7 +35,7 @@
 | Node.js Version | 22.x |
 | Build Command | `npm run build` |
 | Install Command | `npm install` |
-| デプロイブランチ | `main` → Production / PR → Preview |
+| デプロイブランチ | `main` → Production / `staging` + PR → Preview |
 
 ### Supabase
 
@@ -48,6 +48,19 @@
 ---
 
 ## 環境変数
+
+### 管理場所
+
+| 環境 | 管理場所 | 用途 |
+|------|---------|------|
+| ローカル | `.env.local` | ローカル開発（Docker Supabase 接続） |
+| Preview DB 操作 | `.env.dev` | ローカルから `migrate:deploy:dev` 実行時のみ |
+| Production DB 操作 | `.env.prod` | ローカルから `migrate:deploy:prod` 実行時のみ |
+| Preview ランタイム | Vercel Environment Variables（Preview） | staging / PR Preview のビルド・実行 |
+| Production ランタイム | Vercel Environment Variables（Production） | 本番のビルド・実行 |
+| CI（マイグレーション） | GitHub Secrets | GitHub Actions からの DB マイグレーション自動適用 |
+
+### Vercel 環境変数
 
 Vercel ダッシュボード → Settings → Environment Variables で管理。
 
@@ -64,21 +77,51 @@ Vercel ダッシュボード → Settings → Environment Variables で管理。
 | `SENTRY_PROJECT` | サーバーのみ | Sentry プロジェクト名 |
 | `SENTRY_AUTH_TOKEN` | サーバーのみ | ソースマップアップロード用トークン |
 
+### GitHub Secrets
+
+GitHub → Settings → Secrets and variables → Actions で管理。
+DB マイグレーション自動化（GitHub Actions）で使用。
+
+| Secret 名 | 用途 |
+|-----------|------|
+| `DATABASE_URL_DEV` | staging マージ時 → pomovue-dev DB にマイグレーション適用 |
+| `DIRECT_URL_DEV` | 同上（直接接続） |
+| `DATABASE_URL_PROD` | main マージ時 → pomovue-prod DB にマイグレーション適用 |
+| `DIRECT_URL_PROD` | 同上（直接接続） |
+
+### ルール
+
+- `.env*` ファイル（`.env.example` を除く）は `.gitignore` に含め、絶対にコミットしない
+- 新しい環境変数を追加した場合は `.env.example` とこのドキュメントを更新する
+- Vercel の環境変数を変更した場合は再デプロイが必要
+
 ---
 
 ## Prisma マイグレーション運用
 
-### コマンド
+### 自動適用（GitHub Actions）
+
+staging / main へのマージ時に `project/prisma/migrations/` に変更があれば、GitHub Actions が対応する DB にマイグレーションを自動適用する。
+
+| トリガー | 対象 DB | ワークフロー |
+|---------|--------|------------|
+| staging に push | pomovue-dev | `.github/workflows/deploy.yml` |
+| main に push | pomovue-prod | `.github/workflows/deploy.yml` |
+
+マイグレーションファイルに変更がなければ Actions は実行されない。
+
+### 手動コマンド
 
 | コマンド | 用途 |
 |---------|------|
 | `npm run migrate:dev` | ローカル DB にマイグレーション作成＆適用 |
-| `npm run migrate:deploy:dev` | preview DB にマイグレーション適用 |
-| `npm run migrate:deploy:prod` | 本番 DB にマイグレーション適用 |
+| `npm run migrate:deploy:dev` | preview DB にマイグレーション適用（手動） |
+| `npm run migrate:deploy:prod` | 本番 DB にマイグレーション適用（手動） |
 
 - `migrate deploy` は既存のマイグレーションファイルを順番に適用する
 - 本番では `migrate dev` を**絶対に使わない**（データロスのリスク）
 - Vercel ビルド時に `postinstall` で `prisma generate` が自動実行される
+- 通常は GitHub Actions による自動適用を使い、手動コマンドはトラブル時のみ使用する
 
 詳細: `docs/development/infrastructure/migration-guide.md`
 
