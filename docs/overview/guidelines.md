@@ -9,14 +9,17 @@
 ### ブランチ構成
 
 ```
-feature → PR → staging（= preview）→ PR → main（= production）
+develop → feature/bug ブランチ → PR → staging（= preview 検証）→ PR → main（= production）
+                                                                          │
+develop ←──────────────────── git pull origin main ───────────────────────┘
 ```
 
 | ブランチ | 用途 | Vercel 環境 | 保護 |
 |---------|------|------------|------|
-| `feature/*` | 機能開発 | PR Preview（一時的） | — |
+| `feature/*` / `bugfix/*` | 機能開発・バグ修正 | PR Preview（一時的） | develop から切る |
+| `develop` | ローカル開発の統合ブランチ | — | main の最新を pull して同期 |
 | `hotfix/*` | 緊急修正 | — | main から切る |
-| `staging` | 統合・検証 | Preview（固定） | force push 許容 |
+| `staging` | リリース前の検証 | Preview（固定） | force push 許容 |
 | `main` | 本番 | Production | force push 禁止。マージは staging / hotfix からのみ |
 
 ### 命名規則
@@ -57,8 +60,8 @@ hotfix/issue-210-login-error
 
 ```
 1. Issue 作成
-2. staging から feature ブランチを切る
-   $ git checkout staging && git pull
+2. develop から feature ブランチを切る
+   $ git checkout develop && git pull origin main
    $ git checkout -b phase{nn}/issue-{番号}-{説明}
 3. 実装・コミット
 4. staging 向けに PR 作成（Closes #Issue番号）
@@ -67,6 +70,8 @@ hotfix/issue-210-login-error
 7. 問題なければ staging → main の PR を作成
 8. main にマージ → 本番デプロイ
 9. 本番で動作確認
+10. develop に main の最新を反映
+    $ git checkout develop && git pull origin main
 ```
 
 ### DB マイグレーションを含むリリース
@@ -87,8 +92,9 @@ hotfix/issue-210-login-error
    $ git checkout -b hotfix/issue-{番号}-{説明}
 2. 修正・PR 作成（main 向け）
 3. 最短でマージ → 本番デプロイ
-4. main の変更を staging にも反映
+4. main の変更を staging・develop にも反映
    $ git checkout staging && git merge main && git push
+   $ git checkout develop && git pull origin main
 ```
 
 ---
