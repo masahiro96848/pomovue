@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   title: "ログイン",
 };
 
-export default function LoginPage() {
-  return <LoginPageTemplate />;
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  return <LoginPageTemplate oauthError={error === "oauth_exchange_failed"} />;
 }

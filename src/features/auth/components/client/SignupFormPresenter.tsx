@@ -12,13 +12,16 @@ import { Label } from "@shared/components/ui/Label";
 
 import { signupFormSchema } from "@external/dto/auth/auth.dto";
 
+import { GoogleIcon } from "./ui/GoogleIcon";
+
 import type { SignupFormData } from "@external/dto/auth/auth.dto";
 
 type Props = {
   onSubmit: (data: SignupFormData) => Promise<void>;
+  onGoogleAuth: () => void;
 };
 
-export function SignupFormPresenter({ onSubmit }: Props) {
+export function SignupFormPresenter({ onSubmit, onGoogleAuth }: Props) {
   const {
     register,
     handleSubmit,
@@ -57,6 +60,25 @@ export function SignupFormPresenter({ onSubmit }: Props) {
             <p className="text-muted-foreground text-base">
               メールアドレスだけ。30 秒で、振り返りが始まります。
             </p>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="h-12 w-full text-base font-semibold shadow-sm"
+            onClick={onGoogleAuth}
+          >
+            <GoogleIcon />
+            Google でアカウント作成
+          </Button>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background text-muted-foreground px-2">または</span>
+            </div>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">

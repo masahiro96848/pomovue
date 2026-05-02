@@ -1,5 +1,9 @@
 import { LoginFormContainer } from "../client/LoginFormContainer";
 
-export function LoginPageTemplate() {
-  return <LoginFormContainer />;
+type Props = {
+  oauthError?: boolean | undefined;
+};
+
+export function LoginPageTemplate({ oauthError }: Props) {
+  return <LoginFormContainer oauthError={oauthError} />;
 }
