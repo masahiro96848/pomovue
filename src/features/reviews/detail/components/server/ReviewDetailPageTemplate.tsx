@@ -1,5 +1,3 @@
-import { FeatureGateGuard } from "@shared/components/shared/FeatureGateGuard";
-
 import { WeeklyReviewDetailContainer } from "../client/WeeklyReviewDetailContainer";
 
 type Props = {
@@ -7,9 +5,5 @@ type Props = {
 };
 
 export function ReviewDetailPageTemplate({ id }: Props) {
-  return (
-    <FeatureGateGuard featureKey="reviews">
-      <WeeklyReviewDetailContainer id={id} />
-    </FeatureGateGuard>
-  );
+  return <WeeklyReviewDetailContainer id={id} />;
 }

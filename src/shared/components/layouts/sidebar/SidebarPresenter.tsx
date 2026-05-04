@@ -2,57 +2,31 @@
 
 import { cn } from "@shared/lib/utils";
 
-import type { FeatureKey } from "@constants/feature-gate";
-import type { NavItem } from "@constants/navigation";
-
 import { SidebarBrand } from "./ui/SidebarBrand";
 import { SidebarCollapseToggle } from "./ui/SidebarCollapseToggle";
-import { SidebarGateTooltip } from "./ui/SidebarGateTooltip";
 import { SidebarNav } from "./ui/SidebarNav";
 import { SidebarUserInfo } from "./ui/SidebarUserInfo";
-
-export type TooltipState = {
-  href: string;
-  gatedBy: FeatureKey;
-  top: number;
-  left: number;
-  position: "right" | "bottom";
-} | null;
 
 type SidebarPresenterProps = {
   isMobileOpen: boolean;
   isCollapsed: boolean;
   pathname: string;
-  tooltip: TooltipState;
   displayName: string;
   avatarFallback: string;
   email: string;
-  isItemLocked: (item: NavItem) => boolean;
-  remainingFor: (key: FeatureKey) => string[];
   onMobileClose: () => void;
   onToggleCollapsed: () => void;
-  onShowTooltip: (href: string, gatedBy: FeatureKey, el: HTMLElement) => void;
-  onHideTooltip: () => void;
-  onCancelHideTooltip: () => void;
-  onClearTooltip: () => void;
 };
 
 export const SidebarPresenter = ({
   isMobileOpen,
   isCollapsed,
   pathname,
-  tooltip,
   displayName,
   avatarFallback,
   email,
-  isItemLocked,
-  remainingFor,
   onMobileClose,
   onToggleCollapsed,
-  onShowTooltip,
-  onHideTooltip,
-  onCancelHideTooltip,
-  onClearTooltip,
 }: SidebarPresenterProps) => {
   return (
     <aside
@@ -65,16 +39,7 @@ export const SidebarPresenter = ({
       )}
     >
       <SidebarBrand isCollapsed={isCollapsed} onMobileClose={onMobileClose} />
-      <SidebarNav
-        isCollapsed={isCollapsed}
-        pathname={pathname}
-        tooltip={tooltip}
-        isItemLocked={isItemLocked}
-        onMobileClose={onMobileClose}
-        onShowTooltip={onShowTooltip}
-        onHideTooltip={onHideTooltip}
-        onClearTooltip={onClearTooltip}
-      />
+      <SidebarNav isCollapsed={isCollapsed} pathname={pathname} onMobileClose={onMobileClose} />
       <SidebarUserInfo
         isCollapsed={isCollapsed}
         displayName={displayName}
@@ -82,14 +47,6 @@ export const SidebarPresenter = ({
         email={email}
       />
       <SidebarCollapseToggle isCollapsed={isCollapsed} onToggle={onToggleCollapsed} />
-      {tooltip && (
-        <SidebarGateTooltip
-          tooltip={tooltip}
-          remainingFor={remainingFor}
-          onHideTooltip={onHideTooltip}
-          onCancelHideTooltip={onCancelHideTooltip}
-        />
-      )}
     </aside>
   );
 };

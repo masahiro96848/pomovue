@@ -4,41 +4,15 @@ import { cn } from "@shared/lib/utils";
 
 import { sidebarNavGroups } from "@constants/navigation";
 
-import type { FeatureKey } from "@constants/feature-gate";
-import type { NavItem } from "@constants/navigation";
-
-import { SidebarLockedItem } from "./SidebarLockedItem";
 import { SidebarNavItem } from "./SidebarNavItem";
-
-type TooltipState = {
-  href: string;
-  gatedBy: FeatureKey;
-  top: number;
-  left: number;
-  position: "right" | "bottom";
-} | null;
 
 type SidebarNavProps = {
   isCollapsed: boolean;
   pathname: string;
-  tooltip: TooltipState;
-  isItemLocked: (item: NavItem) => boolean;
   onMobileClose: () => void;
-  onShowTooltip: (href: string, gatedBy: FeatureKey, el: HTMLElement) => void;
-  onHideTooltip: () => void;
-  onClearTooltip: () => void;
 };
 
-export const SidebarNav = ({
-  isCollapsed,
-  pathname,
-  tooltip,
-  isItemLocked,
-  onMobileClose,
-  onShowTooltip,
-  onHideTooltip,
-  onClearTooltip,
-}: SidebarNavProps) => {
+export const SidebarNav = ({ isCollapsed, pathname, onMobileClose }: SidebarNavProps) => {
   return (
     <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
       {sidebarNavGroups.map((group) => (
@@ -55,25 +29,7 @@ export const SidebarNav = ({
 
           {group.items.map((item) => {
             const { href, label, icon } = item;
-            const locked = isItemLocked(item);
-            const isActive = !locked && (pathname === href || pathname.startsWith(href + "/"));
-
-            if (locked) {
-              return (
-                <SidebarLockedItem
-                  key={href}
-                  href={href}
-                  label={label}
-                  icon={icon}
-                  gatedBy={item.gatedBy!}
-                  isCollapsed={isCollapsed}
-                  isTooltipActive={tooltip?.href === href}
-                  onShowTooltip={onShowTooltip}
-                  onHideTooltip={onHideTooltip}
-                  onClearTooltip={onClearTooltip}
-                />
-              );
-            }
+            const isActive = pathname === href || pathname.startsWith(href + "/");
 
             return (
               <SidebarNavItem
