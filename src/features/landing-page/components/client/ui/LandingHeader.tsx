@@ -18,9 +18,14 @@ export function LandingHeader() {
     <header className={`lp-header ${scrolled ? "lp-header--scrolled" : ""}`}>
       <div className="lp-container lp-header__inner">
         <BrandLogo size="sm" asLink />
-        <Link href="/login" className="lp-header__cta">
-          無料で始める
-        </Link>
+        <div className="lp-header__actions">
+          <Link href="/login" className="lp-header__login">
+            ログイン
+          </Link>
+          <Link href="/signup" className="lp-header__cta">
+            無料で始める
+          </Link>
+        </div>
       </div>
     </header>
   );
