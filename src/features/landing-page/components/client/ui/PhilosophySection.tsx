@@ -10,9 +10,7 @@ export function PhilosophySection() {
       <div ref={ref} className="lp-container lp-reveal">
         <div className="lp-philosophy__text">
           <p className="lp-philosophy__quote">
-            「忙しい」を「充実している」に変える。
-            <br />
-            それは、時間を意識することから始まる。
+            「忙しい」を「充実している」に変える。それは、時間を意識することから始まる。
           </p>
           <p className="lp-philosophy__desc">
             Pomovue は単なるタイマーアプリではありません。

@@ -76,6 +76,24 @@
   }
 }
 
+.lp-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lp-header__login {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--lp-text);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.lp-header__login:hover {
+  color: var(--lp-primary);
+}
+
 .lp-header__cta {
   display: inline-flex;
   align-items: center;
@@ -108,7 +126,7 @@
 }
 
 .lp-section--dark {
-  background-color: var(--lp-bg-dark);
+  background: linear-gradient(180deg, #1c1917 0%, #292524 100%);
   color: var(--lp-white);
 }
 
@@ -145,7 +163,8 @@
 }
 
 .lp-section--dark .lp-section__subheading {
-  color: #a8a29e;
+  color: var(--lp-white);
+  opacity: 0.6;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -678,14 +697,15 @@
 }
 
 .lp-pain__title {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: 700;
   margin-bottom: 0.5rem;
 }
 
 .lp-pain__desc {
-  font-size: 0.9375rem;
-  color: var(--lp-text-muted);
+  font-size: 1rem;
+  color: var(--lp-text);
+  opacity: 0.75;
   line-height: 1.7;
 }
 
@@ -863,7 +883,8 @@
 }
 
 .lp-pomodoro__step-text span {
-  color: var(--lp-text-muted);
+  color: var(--lp-text);
+  opacity: 0.75;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1321,7 +1342,8 @@
 
 .lp-philosophy__desc {
   font-size: 1rem;
-  color: #a8a29e;
+  color: var(--lp-white);
+  opacity: 0.65;
   line-height: 1.8;
 }
 
@@ -1336,7 +1358,7 @@
 
 .lp-comparison__table {
   width: 100%;
-  min-width: 32rem;
+  min-width: 28rem;
   border-collapse: separate;
   border-spacing: 0;
   border: 1px solid var(--lp-border);
@@ -1452,8 +1474,37 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .lp-final-cta {
+  position: relative;
   text-align: center;
   padding-block: 5rem;
+  overflow: hidden;
+}
+
+.lp-final-cta::before,
+.lp-final-cta::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.lp-final-cta::before {
+  width: 300px;
+  height: 300px;
+  background: var(--lp-primary);
+  top: -80px;
+  right: -60px;
+  opacity: 0.1;
+}
+
+.lp-final-cta::after {
+  width: 250px;
+  height: 250px;
+  background: #fbbf24;
+  bottom: -60px;
+  left: -40px;
+  opacity: 0.08;
 }
 
 .lp-final-cta__title {
@@ -1470,8 +1521,10 @@
 }
 
 .lp-final-cta__subtitle {
+  position: relative;
   font-size: 1rem;
-  color: #a8a29e;
+  color: var(--lp-white);
+  opacity: 0.65;
   max-width: 32rem;
   margin-inline: auto;
   margin-bottom: 2rem;
