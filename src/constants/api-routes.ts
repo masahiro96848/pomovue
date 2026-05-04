@@ -38,5 +38,4 @@ export const API_ROUTES = {
     root: `${API_V1}/insights`,
     streak: `${API_V1}/insights/streak`,
   },
-  featureGate: `${API_V1}/feature-gate`,
 } as const;

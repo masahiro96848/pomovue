@@ -49,7 +49,7 @@ src/
 │   │   │   ├── page.tsx
 │   │   │   └── [id]/page.tsx
 │   │   ├── settings/page.tsx
-│   │   ├── layout.tsx                   #   AuthProvider + FeatureGateProvider + PomodoroProvider + AppLayout
+│   │   ├── layout.tsx                   #   AuthProvider + PomodoroProvider + AppLayout
 │   │   └── error.tsx
 │   ├── (guest)/                         # 認証不要ページ
 │   │   ├── login/page.tsx
@@ -107,11 +107,9 @@ src/
 │   │   ├── layouts/                     #   AppLayout, Sidebar
 │   │   └── shared/                      #   PageHeader, EmptyState 等
 │   ├── providers/
-│   │   ├── AuthProvider.tsx
-│   │   └── FeatureGateProvider.tsx      #   機能ゲーティング状態管理
+│   │   └── AuthProvider.tsx
 │   ├── hooks/
 │   │   ├── useAuth.ts
-│   │   ├── useFeatureGate.ts            #   機能解放状態の取得
 │   │   └── useQuery.ts                 #   汎用データ取得フック
 │   ├── types/
 │   │   └── user.ts

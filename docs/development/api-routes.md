@@ -46,8 +46,6 @@ src/app/api/
 │   │   └── route.ts           # GET（カンバン用タスク取得）
 │   └── [id]/
 │       └── route.ts           # GET / PATCH / DELETE
-├── feature-gate/
-│   └── route.ts               # GET（機能ゲーティング状態）
 ├── insights/
 │   ├── route.ts               # GET（インサイト集計）
 │   └── streak/
@@ -233,25 +231,6 @@ GET クエリパラメータ（すべて任意）:
 - `isReviewCompleted`: 振り返り（reflection）入力済みか
 - `remainingPomodoros`: 条件達成まで残りのポモドーロ数（max(0, 4 - count)）
 - `remainingActiveDays`: 条件達成まで残りのアクティブ日数（max(0, 2 - days)）
-
-### 機能ゲーティング（`/api/feature-gate`）
-
-| メソッド | パス | 説明 | 認証 |
-|---------|------|------|------|
-| GET | `/api/feature-gate` | 機能解放状態の判定用データ取得 | 必要 |
-
-レスポンス:
-- `totalPomodoros`: 累計完了ポモドーロ数
-- `completedTaskCount`: 累計タスク完了数
-
-機能ごとの解放条件:
-| 機能キー | 機能名 | ポモドーロ | タスク完了 |
-|---------|--------|-----------|-----------|
-| goals | ゴール | 3回 | 2個 |
-| reviews | 振り返り | 10回 | 0個 |
-| insights | インサイト | 10回 | 0個 |
-
-軽量な COUNT クエリ2本のみ実行。条件定義は `src/constants/feature-gate.ts` に一元管理。
 
 ### インサイト（`/api/insights`）
 
