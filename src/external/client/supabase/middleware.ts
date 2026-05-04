@@ -3,10 +3,20 @@ import { NextResponse } from "next/server";
 
 import type { NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/terms", "/privacy"];
+const PUBLIC_PATHS = ["/", "/terms", "/privacy"];
+const GUEST_PATHS = ["/login", "/signup"];
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
+
+  const pathname = request.nextUrl.pathname;
+  const isApiRoute = pathname.startsWith("/api/");
+  const isPublicPath = PUBLIC_PATHS.includes(pathname);
+
+  // 公開パスと API Route は認証チェック不要（Cookie リフレッシュのみ）
+  if (isPublicPath || isApiRoute) {
+    return supabaseResponse;
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -31,24 +41,17 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
-  const isPublicPath = PUBLIC_PATHS.includes(pathname);
-  const isApiRoute = pathname.startsWith("/api/");
-
-  // API Route はミドルウェアでリダイレクトしない（各 Route 内で認証チェック）
-  if (isApiRoute) {
-    return supabaseResponse;
-  }
+  const isGuestPath = GUEST_PATHS.includes(pathname);
 
   // 未認証ユーザーが保護ページにアクセス → ログインへ
-  if (!user && !isPublicPath) {
+  if (!user && !isGuestPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
   // 認証済みユーザーがゲスト専用ページにアクセス → タスク画面へ
-  if (user && (pathname === "/login" || pathname === "/signup")) {
+  if (user && isGuestPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/tasks";
     return NextResponse.redirect(url);
