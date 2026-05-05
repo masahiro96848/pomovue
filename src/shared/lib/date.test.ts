@@ -8,12 +8,15 @@ import {
   formatShortDateWithDay,
   formatTimeString,
   getMonday,
+  getMondayJST,
   getMondayUTC,
   getMonthLabel,
+  getTodayJST,
   isSameDay,
   isSunday,
   isWeekend,
   toDateString,
+  toDateStringJST,
   toDateStringUTC,
 } from "./date";
 
@@ -211,6 +214,72 @@ describe("toDateStringUTC", () => {
   it("UTC 月・日が1桁のときゼロ埋めする", () => {
     const date = new Date("2025-01-05T00:00:00Z");
     expect(toDateStringUTC(date)).toBe("2025-01-05");
+  });
+});
+
+describe("toDateStringJST", () => {
+  it("UTC 15:00（JST 翌日 0:00）は翌日の日付を返す", () => {
+    // UTC 2025-04-28 15:00 = JST 2025-04-29 00:00
+    const date = new Date("2025-04-28T15:00:00Z");
+    expect(toDateStringJST(date)).toBe("2025-04-29");
+  });
+
+  it("UTC 14:59（JST 同日 23:59）は同日の日付を返す", () => {
+    // UTC 2025-04-28 14:59 = JST 2025-04-28 23:59
+    const date = new Date("2025-04-28T14:59:00Z");
+    expect(toDateStringJST(date)).toBe("2025-04-28");
+  });
+
+  it("UTC 0:00（JST 9:00）は同日の日付を返す", () => {
+    const date = new Date("2025-04-28T00:00:00Z");
+    expect(toDateStringJST(date)).toBe("2025-04-28");
+  });
+
+  it("月・日が1桁のときゼロ埋めする", () => {
+    const date = new Date("2025-01-05T00:00:00Z");
+    expect(toDateStringJST(date)).toBe("2025-01-05");
+  });
+});
+
+describe("getTodayJST", () => {
+  it("JST 基準の今日の 0:00 を返す", () => {
+    const result = getTodayJST();
+    // 結果を JST に変換して 0:00 であることを確認
+    const jst = new Date(result.getTime() + 9 * 60 * 60 * 1000);
+    expect(jst.getUTCHours()).toBe(0);
+    expect(jst.getUTCMinutes()).toBe(0);
+    expect(jst.getUTCSeconds()).toBe(0);
+  });
+});
+
+describe("getMondayJST", () => {
+  it("JST 月曜日を入力すると同じ日付を返す", () => {
+    // UTC 2025-04-27 15:00 = JST 2025-04-28（月曜日）0:00
+    const date = new Date("2025-04-27T15:00:00Z");
+    const result = getMondayJST(date);
+    expect(toDateStringJST(result)).toBe("2025-04-28");
+  });
+
+  it("JST 日曜日を入力すると前週の月曜日を返す", () => {
+    // UTC 2025-04-26 15:00 = JST 2025-04-27（日曜日）0:00
+    const date = new Date("2025-04-26T15:00:00Z");
+    const result = getMondayJST(date);
+    expect(toDateStringJST(result)).toBe("2025-04-21");
+  });
+
+  it("JST 水曜日を入力するとその週の月曜日を返す", () => {
+    // UTC 2025-04-29 15:00 = JST 2025-04-30（水曜日）0:00
+    const date = new Date("2025-04-29T15:00:00Z");
+    const result = getMondayJST(date);
+    expect(toDateStringJST(result)).toBe("2025-04-28");
+  });
+
+  it("日付境界付近: UTC 深夜でもJSTでは翌日として正しく判定する", () => {
+    // UTC 2025-04-30 22:00 = JST 2025-05-01（木曜日）7:00
+    const date = new Date("2025-04-30T22:00:00Z");
+    expect(toDateStringJST(date)).toBe("2025-05-01");
+    const result = getMondayJST(date);
+    expect(toDateStringJST(result)).toBe("2025-04-28");
   });
 });
 

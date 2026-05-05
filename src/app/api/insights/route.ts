@@ -2,7 +2,7 @@ import { prisma } from "@external/client/db/prisma";
 
 import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
-import { getMondayUTC, toDateStringUTC } from "@shared/lib/date";
+import { getMondayJST, getTodayJST, toDateStringJST } from "@shared/lib/date";
 
 export async function GET() {
   try {
@@ -25,21 +25,21 @@ export async function GET() {
     // 日別カウント
     const dayCountMap = new Map<string, number>();
     for (const entry of timeEntries) {
-      const dateStr = toDateStringUTC(new Date(entry.startedAt));
+      const dateStr = toDateStringJST(new Date(entry.startedAt));
       dayCountMap.set(dateStr, (dayCountMap.get(dateStr) ?? 0) + 1);
     }
 
-    // ストリーク計算（今日から過去へ遡る・UTC ベース）
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
+    // ストリーク計算（今日から過去へ遡る・JST ベース）
+    const todayJST = getTodayJST();
+    const todayStr = toDateStringJST(todayJST);
 
     let currentStreak = 0;
-    const checkDate = new Date(today);
+    const checkDate = new Date(todayStr);
     // 今日にデータがなければ昨日から開始
-    if (!dayCountMap.has(toDateStringUTC(checkDate))) {
+    if (!dayCountMap.has(toDateStringJST(checkDate))) {
       checkDate.setUTCDate(checkDate.getUTCDate() - 1);
     }
-    while (dayCountMap.has(toDateStringUTC(checkDate))) {
+    while (dayCountMap.has(toDateStringJST(checkDate))) {
       currentStreak++;
       checkDate.setUTCDate(checkDate.getUTCDate() - 1);
     }
@@ -63,20 +63,19 @@ export async function GET() {
       longestStreak = Math.max(longestStreak, streak);
     }
 
-    // 今週（月曜始まり）
-    const thisMonday = getMondayUTC(today);
+    // 今週（月曜始まり・JST）
+    const thisMonday = getMondayJST(todayJST);
+    const thisMondayStr = toDateStringJST(thisMonday);
     let thisWeek = 0;
     for (const [dateStr, count] of dayCountMap) {
-      const d = new Date(dateStr);
-      if (d >= thisMonday && d <= today) thisWeek += count;
+      if (dateStr >= thisMondayStr && dateStr <= todayStr) thisWeek += count;
     }
 
-    // 今月
-    const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+    // 今月（JST）
+    const monthStartStr = todayStr.slice(0, 7) + "-01";
     let thisMonth = 0;
     for (const [dateStr, count] of dayCountMap) {
-      const d = new Date(dateStr);
-      if (d >= monthStart && d <= today) thisMonth += count;
+      if (dateStr >= monthStartStr && dateStr <= todayStr) thisMonth += count;
     }
 
     // ベストデー
@@ -91,13 +90,14 @@ export async function GET() {
     const activeDays = dayCountMap.size;
     const avgPerDay = activeDays > 0 ? Math.round((totalPomodoros / activeDays) * 10) / 10 : 0;
 
-    // カレンダーデータ（過去6ヶ月分）
-    const calendarStart = new Date(today);
-    calendarStart.setUTCMonth(calendarStart.getUTCMonth() - 6);
-    calendarStart.setUTCDate(1);
+    // カレンダーデータ（過去6ヶ月分・JST ベースの日付文字列で生成）
+    const calStartDate = new Date(todayStr);
+    calStartDate.setUTCMonth(calStartDate.getUTCMonth() - 6);
+    calStartDate.setUTCDate(1);
     const calendar: { date: string; count: number }[] = [];
-    for (let d = new Date(calendarStart); d <= today; d.setUTCDate(d.getUTCDate() + 1)) {
-      const dateStr = toDateStringUTC(d);
+    const todayDate = new Date(todayStr);
+    for (let d = new Date(calStartDate); d <= todayDate; d.setUTCDate(d.getUTCDate() + 1)) {
+      const dateStr = toDateStringJST(d);
       calendar.push({ date: dateStr, count: dayCountMap.get(dateStr) ?? 0 });
     }
 

@@ -112,6 +112,44 @@ export function toDateStringUTC(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+// --- JST (UTC+9) 変換 ---
+
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** UTC の Date を JST として扱った Date を返す（内部用） */
+function toJSTDate(date: Date): Date {
+  return new Date(date.getTime() + JST_OFFSET_MS);
+}
+
+/** Date → "YYYY-MM-DD"（JST ベース） */
+export function toDateStringJST(date: Date): string {
+  const jst = toJSTDate(date);
+  const y = jst.getUTCFullYear();
+  const m = String(jst.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(jst.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** 今日の 00:00:00 を JST 基準で取得（UTC の Date として返す） */
+export function getTodayJST(): Date {
+  const now = new Date();
+  const jst = toJSTDate(now);
+  jst.setUTCHours(0, 0, 0, 0);
+  // JST 0:00 を UTC に戻す
+  return new Date(jst.getTime() - JST_OFFSET_MS);
+}
+
+/** 週の月曜日を取得（月曜始まり・JST） */
+export function getMondayJST(date: Date): Date {
+  const jst = toJSTDate(date);
+  const day = jst.getUTCDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  jst.setUTCDate(jst.getUTCDate() + diff);
+  jst.setUTCHours(0, 0, 0, 0);
+  // JST 0:00 を UTC に戻す
+  return new Date(jst.getTime() - JST_OFFSET_MS);
+}
+
 /** 同日判定 */
 export function isSameDay(a: Date, b: Date): boolean {
   return (
