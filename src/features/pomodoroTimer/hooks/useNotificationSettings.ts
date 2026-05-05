@@ -14,19 +14,19 @@ type NotificationSettings = {
   requestPermission: () => Promise<void>;
 };
 
-function readBoolean(key: string, defaultValue: boolean): boolean {
+const readBoolean = (key: string, defaultValue: boolean): boolean => {
   if (typeof window === "undefined") return defaultValue;
   const stored = localStorage.getItem(key);
   if (stored === null) return defaultValue;
   return stored === "true";
-}
+};
 
-function getBrowserPermission(): NotificationPermission | "unsupported" {
+const getBrowserPermission = (): NotificationPermission | "unsupported" => {
   if (typeof window === "undefined" || typeof Notification === "undefined") return "unsupported";
   return Notification.permission;
-}
+};
 
-export function useNotificationSettings(): NotificationSettings {
+export const useNotificationSettings = (): NotificationSettings => {
   const [notificationEnabled, setNotificationEnabledState] = useState<boolean>(() =>
     readBoolean(STORAGE_KEY_NOTIFICATION, true),
   );
@@ -67,4 +67,4 @@ export function useNotificationSettings(): NotificationSettings {
     setSoundEnabled,
     requestPermission,
   };
-}
+};
