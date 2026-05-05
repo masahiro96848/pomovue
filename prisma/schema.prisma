@@ -38,9 +38,7 @@ enum TaskStatus {
 
 /// タスクの優先度
 enum TaskPriority {
-  low // 低
-  medium // 中
-  high // 高
+  high // 重要
 }
 
 /// 週次レビューの気分

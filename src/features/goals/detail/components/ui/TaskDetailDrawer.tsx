@@ -16,6 +16,8 @@ import {
 import { formatDateWithDay } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
+import { TASK_PRIORITY } from "../../../constants";
+
 import type { Milestone } from "../../types/milestone";
 import type { Task, TaskStatus } from "../../types/task";
 
@@ -27,12 +29,6 @@ type Props = {
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
   onChangeStatus: (task: Task, status: TaskStatus) => void;
-};
-
-const PRIORITY_CONFIG: Record<string, { label: string; dot: string; bg: string }> = {
-  high: { label: "高", dot: "bg-red-500", bg: "bg-red-50 text-red-700" },
-  medium: { label: "中", dot: "bg-amber-400", bg: "bg-amber-50 text-amber-700" },
-  low: { label: "低", dot: "bg-slate-300", bg: "bg-slate-100 text-slate-600" },
 };
 
 /* ── Detail content ── */
@@ -53,7 +49,6 @@ function DetailContent({
   onChangeStatus: (task: Task, status: TaskStatus) => void;
 }) {
   const isDone = task.status === "done";
-  const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
   const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
   const milestone = task.milestoneId
     ? (milestones.find((m) => m.id === task.milestoneId) ?? null)
@@ -94,13 +89,10 @@ function DetailContent({
         </div>
       </div>
 
-      {priority && (
+      {task.priority === TASK_PRIORITY.HIGH && (
         <div className="flex flex-wrap gap-2">
-          <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", priority.bg)}>
-            <span
-              className={cn("mr-1 inline-block size-1.5 rounded-full align-middle", priority.dot)}
-            />
-            優先度: {priority.label}
+          <span className="rounded-full border border-amber-400 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-600">
+            重要
           </span>
         </div>
       )}

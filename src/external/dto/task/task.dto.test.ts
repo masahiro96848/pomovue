@@ -12,16 +12,6 @@ describe("createTaskSchema", () => {
       expect(result.success).toBe(true);
     });
 
-    it("priorityが'low'で有効", () => {
-      const result = createTaskSchema.safeParse({ title: "Test", priority: "low" });
-      expect(result.success).toBe(true);
-    });
-
-    it("priorityが'medium'で有効", () => {
-      const result = createTaskSchema.safeParse({ title: "Test", priority: "medium" });
-      expect(result.success).toBe(true);
-    });
-
     it("priorityが'high'で有効", () => {
       const result = createTaskSchema.safeParse({ title: "Test", priority: "high" });
       expect(result.success).toBe(true);

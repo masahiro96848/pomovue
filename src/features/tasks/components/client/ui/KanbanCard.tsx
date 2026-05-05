@@ -7,7 +7,7 @@ import { cn } from "@shared/lib/utils";
 
 import { PomodoroStartButton } from "@features/pomodoroTimer/components/client/PomodoroStartButton";
 
-import { TASK_STATUS } from "../../../constants";
+import { TASK_PRIORITY, TASK_STATUS } from "../../../constants";
 
 import type { KanbanTask } from "../../../types/kanban";
 
@@ -17,18 +17,6 @@ type Props = {
   sortable?: boolean;
   onEdit: (task: KanbanTask) => void;
   onToggleStatus: (taskId: string) => void;
-};
-
-const PRIORITY_DOT: Record<string, string> = {
-  high: "bg-red-500",
-  medium: "bg-amber-400",
-  low: "bg-slate-300",
-};
-
-const PRIORITY_LABEL: Record<string, string> = {
-  high: "高",
-  medium: "中",
-  low: "低",
 };
 
 export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleStatus }: Props) {
@@ -82,10 +70,9 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
               <span className="truncate">{task.goal.name}</span>
             </span>
           )}
-          {task.priority && (
-            <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-slate-400">
-              <span className={cn("size-1.5 rounded-full", PRIORITY_DOT[task.priority])} />
-              {PRIORITY_LABEL[task.priority]}
+          {task.priority === TASK_PRIORITY.HIGH && (
+            <span className="ml-auto shrink-0 rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs text-amber-600">
+              重要
             </span>
           )}
         </div>
