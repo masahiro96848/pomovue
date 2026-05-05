@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { SHORT_BREAK_MINUTES, WORK_MINUTES } from "../constants/pomodoro-settings";
 import { createTimeEntry } from "../hooks/mutation/useCreateTimeEntry";
@@ -116,14 +117,17 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   const pendingZeroRef = useRef(false);
 
   // pause 中でも timeRemaining=0 の working 状態なら完了モーダルを表示する
-  if (
-    state.status === POMODORO_STATUS.WORKING &&
-    state.timeRemaining === 0 &&
-    !showCompletionModal &&
-    isHydrated
-  ) {
-    setShowCompletionModal(true);
-  }
+  useEffect(() => {
+    if (
+      state.status === POMODORO_STATUS.WORKING &&
+      state.timeRemaining === 0 &&
+      !showCompletionModal &&
+      isHydrated
+    ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setShowCompletionModal(true);
+    }
+  }, [state.status, state.timeRemaining, showCompletionModal, isHydrated]);
 
   // タイマーインターバル — カウントダウンとゼロ到達時の遷移処理
   useEffect(() => {
@@ -161,6 +165,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
 
           if (prev.status === POMODORO_STATUS.BREAK) {
             // 休憩終了 → idle に戻す（次のタスクはユーザーが選択する）
+            toast.info("休憩終了！次のポモドーロを始めましょう。");
             return {
               ...prev,
               status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
