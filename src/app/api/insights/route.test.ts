@@ -29,14 +29,18 @@ beforeEach(() => {
 
 describe("GET /api/insights", () => {
   it("インサイトデータを返す（totalPomodoros, currentStreak, calendar など）", async () => {
-    const entries = [
+    const completedEntries = [
       { startedAt: new Date("2024-01-01T09:00:00Z"), durationMinutes: 25 },
       { startedAt: new Date("2024-01-02T09:00:00Z"), durationMinutes: 25 },
       { startedAt: new Date("2024-01-03T09:00:00Z"), durationMinutes: 25 },
     ];
-    vi.mocked(prisma.timeEntry.findMany).mockResolvedValue(entries as any);
+    const interruptedEntries = [
+      { startedAt: new Date("2024-01-01T10:00:00Z"), durationMinutes: 15 },
+    ];
+    vi.mocked(prisma.timeEntry.findMany)
+      .mockResolvedValueOnce(completedEntries as any)
+      .mockResolvedValueOnce(interruptedEntries as any);
 
-    // GET() takes no arguments
     const res = await GET();
 
     expect(res.status).toBe(200);
@@ -46,6 +50,8 @@ describe("GET /api/insights", () => {
     expect(body.data).toHaveProperty("currentStreak");
     expect(body.data).toHaveProperty("longestStreak");
     expect(body.data).toHaveProperty("thisWeek");
+    expect(body.data).toHaveProperty("thisWeekMinutes");
+    expect(body.data).toHaveProperty("thisWeekActiveDays");
     expect(body.data).toHaveProperty("thisMonth");
     expect(body.data).toHaveProperty("bestDay");
     expect(body.data).toHaveProperty("avgPerDay");
@@ -54,9 +60,8 @@ describe("GET /api/insights", () => {
   });
 
   it("データが空の場合はゼロを返す", async () => {
-    vi.mocked(prisma.timeEntry.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.timeEntry.findMany).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
-    // GET() takes no arguments
     const res = await GET();
 
     expect(res.status).toBe(200);
@@ -65,6 +70,8 @@ describe("GET /api/insights", () => {
     expect(body.data.totalMinutes).toBe(0);
     expect(body.data.currentStreak).toBe(0);
     expect(body.data.longestStreak).toBe(0);
+    expect(body.data.thisWeekMinutes).toBe(0);
+    expect(body.data.thisWeekActiveDays).toBe(0);
     expect(body.data.bestDay).toBeNull();
     expect(body.data.avgPerDay).toBe(0);
   });
