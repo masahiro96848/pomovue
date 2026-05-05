@@ -5,9 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { cn } from "@shared/lib/utils";
 
-import { PomodoroStartButton } from "@features/pomodoroTimer/components/client/PomodoroStartButton";
-
-import { TASK_STATUS } from "../../../constants";
+import { TASK_PRIORITY, TASK_STATUS } from "../../../constants";
 
 import type { KanbanTask } from "../../../types/kanban";
 
@@ -17,18 +15,6 @@ type Props = {
   sortable?: boolean;
   onEdit: (task: KanbanTask) => void;
   onToggleStatus: (taskId: string) => void;
-};
-
-const PRIORITY_DOT: Record<string, string> = {
-  high: "bg-red-500",
-  medium: "bg-amber-400",
-  low: "bg-slate-300",
-};
-
-const PRIORITY_LABEL: Record<string, string> = {
-  high: "高",
-  medium: "中",
-  low: "低",
 };
 
 export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleStatus }: Props) {
@@ -54,6 +40,9 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
   const isDone = task.status === TASK_STATUS.DONE;
   const goalColor = task.goal?.color ?? null;
 
+  const hasPomodoroInfo = task.pomodoroCount > 0 || !!task.estimatedPomodoros;
+  const showBottom = !compact && !isDone;
+
   return (
     <div
       ref={sortable ? setNodeRef : undefined}
@@ -70,41 +59,20 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
           : "border-border/60 bg-card hover:border-border hover:shadow-sm",
       )}
     >
-      {/* Top row: goal + priority */}
-      {!compact && (task.goal || task.priority) && (
-        <div className="mb-1.5 flex items-center gap-1.5">
-          {task.goal && (
-            <span className="flex items-center gap-1 truncate text-xs text-slate-500">
-              <span
-                className="inline-block size-2 shrink-0 rounded-sm"
-                style={{ backgroundColor: goalColor ?? "#94a3b8" }}
-              />
-              <span className="truncate">{task.goal.name}</span>
-            </span>
-          )}
-          {task.priority && (
-            <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-slate-400">
-              <span className={cn("size-1.5 rounded-full", PRIORITY_DOT[task.priority])} />
-              {PRIORITY_LABEL[task.priority]}
-            </span>
-          )}
-        </div>
-      )}
-
       {/* Title row with checkbox */}
-      <div className="flex items-center gap-0.5">
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onToggleStatus(task.id);
           }}
-          className="-ml-2 flex shrink-0 items-center justify-center p-2.5"
+          className="-ml-1.5 flex shrink-0 items-center justify-center p-1.5"
           aria-label={isDone ? "未完了に戻す" : "完了にする"}
         >
           <span
             className={cn(
-              "flex size-5 items-center justify-center rounded border transition-colors",
+              "flex size-[18px] items-center justify-center rounded border transition-colors",
               isDone
                 ? "border-emerald-500 bg-emerald-500 text-white"
                 : "border-slate-300 hover:border-slate-400",
@@ -129,47 +97,43 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
         <p
           className={cn(
             "min-w-0 flex-1 truncate leading-snug",
-            compact ? "text-xs" : "text-sm",
+            compact ? "text-xs" : "text-sm font-medium",
             isDone ? "text-muted-foreground line-through" : "text-foreground",
           )}
         >
           {task.title}
         </p>
+        {!compact && task.priority === TASK_PRIORITY.HIGH && (
+          <span className="shrink-0 text-amber-500" title="重要">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+          </span>
+        )}
       </div>
 
-      {/* Bottom row: pomodoro count + start button */}
-      {!compact && !isDone && (task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-        <div className="mt-1.5 flex items-center justify-between">
-          <span className="text-xs text-slate-400 tabular-nums">
-            🍅{" "}
-            {task.estimatedPomodoros
-              ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
-              : task.pomodoroCount}
-          </span>
-          <span className="opacity-0 transition-opacity group-hover:opacity-100">
-            <PomodoroStartButton
-              task={{
-                id: task.id,
-                title: task.title,
-                goalId: task.goalId,
-                goalColor: task.goal?.color ?? null,
+      {/* Meta row: goal name + pomodoro */}
+      {showBottom && (
+        <div className="mt-1.5 flex items-center gap-2 pl-5">
+          {task.goal && (
+            <span
+              className="max-w-[120px] truncate rounded px-1.5 py-0.5 text-xs font-medium"
+              style={{
+                backgroundColor: `${goalColor ?? "#94a3b8"}18`,
+                color: goalColor ?? "#94a3b8",
               }}
-            />
-          </span>
-        </div>
-      )}
-      {!compact && !isDone && !(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-        <div className="mt-1 flex justify-end">
-          <span className="opacity-0 transition-opacity group-hover:opacity-100">
-            <PomodoroStartButton
-              task={{
-                id: task.id,
-                title: task.title,
-                goalId: task.goalId,
-                goalColor: task.goal?.color ?? null,
-              }}
-            />
-          </span>
+            >
+              {task.goal.name}
+            </span>
+          )}
+          {hasPomodoroInfo && (
+            <span className="text-muted-foreground/80 ml-auto text-sm tabular-nums">
+              🍅{" "}
+              {task.estimatedPomodoros
+                ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
+                : task.pomodoroCount}
+            </span>
+          )}
         </div>
       )}
     </div>

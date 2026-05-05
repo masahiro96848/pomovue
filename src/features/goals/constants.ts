@@ -11,6 +11,11 @@ export const MILESTONE_STATUS = {
   CLOSED: "closed",
 } as const;
 
+// --- タスク優先度 ---
+export const TASK_PRIORITY = {
+  HIGH: "high",
+} as const;
+
 // --- タスクステータス ---
 export const TASK_STATUS = {
   TODO: "todo",

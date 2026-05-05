@@ -8,8 +8,11 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
+import { cn } from "@shared/lib/utils";
 
-import { createTaskSchema, taskPrioritySchema } from "@external/dto/task/task.dto";
+import { createTaskSchema } from "@external/dto/task/task.dto";
+
+import { TASK_PRIORITY } from "../../../constants";
 
 import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
@@ -38,14 +41,6 @@ function formatScheduledDateLabel(dateStr: string | undefined): string | null {
   return `${m}/${day}（${dow}）`;
 }
 
-const PRIORITY_OPTIONS = [
-  { value: "", label: "なし" },
-  ...taskPrioritySchema.options.map((p) => ({
-    value: p,
-    label: p === "high" ? "高" : p === "medium" ? "中" : "低",
-  })),
-];
-
 export function TaskFormModal({
   open,
   onClose,
@@ -60,6 +55,8 @@ export function TaskFormModal({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues, unknown, CreateTaskInput>({
     resolver: zodResolver(createTaskSchema),
@@ -89,12 +86,13 @@ export function TaskFormModal({
               goalId: task.goalId ?? "",
               title: task.title,
               description: task.description ?? "",
-              priority: task.priority ?? "",
+              priority: task.priority === TASK_PRIORITY.HIGH ? TASK_PRIORITY.HIGH : "",
               scheduledDate: task.scheduledDate?.slice(0, 10) ?? "",
             }
           : {
               goalId: "",
               title: "",
+              priority: "",
               scheduledDate: defaultScheduledDate ?? "",
             },
       );
@@ -122,7 +120,7 @@ export function TaskFormModal({
               {isSubmitting ? "作成中..." : "作成して続ける"}
             </Button>
           )}
-          <Button type="submit" form="task-form" disabled={isSubmitting}>
+          <Button type="button" onClick={() => submitAndClose()} disabled={isSubmitting}>
             {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
           </Button>
         </>
@@ -163,33 +161,16 @@ export function TaskFormModal({
         </div>
 
         {isEdit && (
-          <>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="task-description">説明（任意）</Label>
-              <textarea
-                id="task-description"
-                rows={2}
-                placeholder="タスクの詳細を入力"
-                className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
-                {...register("description")}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="task-priority">優先度</Label>
-              <select
-                id="task-priority"
-                className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
-                {...register("priority")}
-              >
-                {PRIORITY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="task-description">説明（任意）</Label>
+            <textarea
+              id="task-description"
+              rows={2}
+              placeholder="タスクの詳細を入力"
+              className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
+              {...register("description")}
+            />
+          </div>
         )}
 
         {goals.length > 0 && (
@@ -209,6 +190,32 @@ export function TaskFormModal({
             </select>
           </div>
         )}
+
+        <input type="hidden" {...register("priority")} />
+        <button
+          type="button"
+          className="flex cursor-pointer items-center justify-between select-none"
+          onClick={() =>
+            setValue("priority", watch("priority") ? "" : TASK_PRIORITY.HIGH, {
+              shouldValidate: true,
+            })
+          }
+        >
+          <span className="text-sm font-medium">重要なタスクにする</span>
+          <span
+            className={cn(
+              "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200",
+              watch("priority") ? "bg-amber-500" : "bg-muted-foreground/30",
+            )}
+          >
+            <span
+              className={cn(
+                "inline-block size-4 rounded-full bg-white shadow-sm transition-transform duration-200",
+                watch("priority") ? "translate-x-6" : "translate-x-1",
+              )}
+            />
+          </span>
+        </button>
 
         <input type="hidden" {...register("scheduledDate")} />
       </form>

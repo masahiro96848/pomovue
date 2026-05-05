@@ -8,13 +8,11 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
+import { cn } from "@shared/lib/utils";
 
-import {
-  createTaskSchema,
-  taskPrioritySchema,
-  taskStatusSchema,
-  updateTaskSchema,
-} from "@external/dto/task/task.dto";
+import { createTaskSchema, taskStatusSchema, updateTaskSchema } from "@external/dto/task/task.dto";
+
+import { TASK_PRIORITY } from "../../../constants";
 
 import type { z } from "zod";
 import type { Milestone } from "../../types/milestone";
@@ -32,14 +30,6 @@ type Props = {
   task?: Task | null;
   initialMilestoneId?: string | undefined;
 };
-
-const PRIORITY_OPTIONS = [
-  { value: "", label: "なし" },
-  ...taskPrioritySchema.options.map((p) => ({
-    value: p,
-    label: p === "high" ? "高" : p === "medium" ? "中" : "低",
-  })),
-];
 
 const STATUS_OPTIONS = taskStatusSchema.options.map((s) => ({
   value: s,
@@ -63,6 +53,8 @@ export function TaskFormModal({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<TaskFormValues, unknown, TaskFormOutput>({
     resolver: zodResolver(isEdit ? updateTaskSchema : createTaskSchema),
@@ -78,7 +70,7 @@ export function TaskFormModal({
               title: task.title,
               description: task.description ?? "",
               milestoneId: task.milestoneId ?? "",
-              priority: task.priority ?? "",
+              priority: task.priority === TASK_PRIORITY.HIGH ? TASK_PRIORITY.HIGH : "",
               deadline: task.deadline?.slice(0, 10) ?? "",
               status: task.status,
             }
@@ -86,6 +78,7 @@ export function TaskFormModal({
               goalId,
               title: "",
               milestoneId: initialMilestoneId ?? "",
+              priority: "",
             },
       );
     }
@@ -167,26 +160,36 @@ export function TaskFormModal({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="task-priority">優先度</Label>
-            <select
-              id="task-priority"
-              className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
-              {...register("priority")}
-            >
-              {PRIORITY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="task-deadline">期限</Label>
-            <Input id="task-deadline" type="date" {...register("deadline")} />
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="task-deadline">期限</Label>
+          <Input id="task-deadline" type="date" {...register("deadline")} />
         </div>
+
+        <input type="hidden" {...register("priority")} />
+        <button
+          type="button"
+          className="flex cursor-pointer items-center justify-between select-none"
+          onClick={() =>
+            setValue("priority", watch("priority") ? "" : TASK_PRIORITY.HIGH, {
+              shouldValidate: true,
+            })
+          }
+        >
+          <span className="text-sm font-medium">重要なタスクにする</span>
+          <span
+            className={cn(
+              "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200",
+              watch("priority") ? "bg-amber-500" : "bg-muted-foreground/30",
+            )}
+          >
+            <span
+              className={cn(
+                "inline-block size-4 rounded-full bg-white shadow-sm transition-transform duration-200",
+                watch("priority") ? "translate-x-6" : "translate-x-1",
+              )}
+            />
+          </span>
+        </button>
 
         <div className="flex justify-end gap-3 pt-2">
           <Button variant="outline" type="button" onClick={onClose} disabled={isSubmitting}>

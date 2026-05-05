@@ -11,15 +11,9 @@ import {
 import { formatDateWithDay, formatTimeString } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
-import { TASK_STATUS } from "../../../../constants";
+import { TASK_PRIORITY, TASK_STATUS } from "../../../../constants";
 
 import type { KanbanTask } from "../../../../types/kanban";
-
-const PRIORITY_CONFIG: Record<string, { label: string; dot: string; bg: string }> = {
-  high: { label: "高", dot: "bg-red-500", bg: "bg-red-50 text-red-700" },
-  medium: { label: "中", dot: "bg-amber-400", bg: "bg-amber-50 text-amber-700" },
-  low: { label: "低", dot: "bg-slate-300", bg: "bg-slate-100 text-slate-600" },
-};
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
   [TASK_STATUS.TODO]: { label: "未完了", bg: "bg-blue-50 text-blue-700" },
@@ -29,7 +23,6 @@ const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
 
 export function DetailContent({ task }: { task: KanbanTask }) {
   const isDone = task.status === TASK_STATUS.DONE;
-  const priority = task.priority ? PRIORITY_CONFIG[task.priority] : null;
   const status = STATUS_CONFIG[task.status] ?? { label: "未完了", bg: "bg-blue-50 text-blue-700" };
   const scheduledDate = task.scheduledDate ? formatDateWithDay(task.scheduledDate) : null;
   const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
@@ -53,12 +46,9 @@ export function DetailContent({ task }: { task: KanbanTask }) {
         <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", status.bg)}>
           {status.label}
         </span>
-        {priority && (
-          <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", priority.bg)}>
-            <span
-              className={cn("mr-1 inline-block size-1.5 rounded-full align-middle", priority.dot)}
-            />
-            優先度: {priority.label}
+        {task.priority === TASK_PRIORITY.HIGH && (
+          <span className="rounded-full border border-amber-400 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-600">
+            重要
           </span>
         )}
       </div>

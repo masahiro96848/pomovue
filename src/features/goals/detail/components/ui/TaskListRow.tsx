@@ -5,6 +5,8 @@ import { PiCalendarDotsDuotone, PiPencilSimpleDuotone, PiTrashDuotone } from "re
 import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
+import { TASK_PRIORITY } from "../../../constants";
+
 import type { Task } from "../../types/task";
 
 type Props = {
@@ -15,14 +17,7 @@ type Props = {
   onTaskClick?: ((task: Task) => void) | undefined;
 };
 
-const PRIORITY_CONFIG: Record<string, { bg: string; text: string; label: string }> = {
-  high: { bg: "bg-destructive/15", text: "text-destructive", label: "高" },
-  medium: { bg: "bg-primary/15", text: "text-primary", label: "中" },
-  low: { bg: "bg-muted", text: "text-muted-foreground", label: "低" },
-};
-
 export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onTaskClick }: Props) {
-  const priorityCfg = task.priority ? PRIORITY_CONFIG[task.priority] : null;
   const isDone = task.status === "done";
   const deadline = task.deadline ? formatDate(task.deadline) : null;
 
@@ -55,15 +50,9 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
               {task.title}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
-              {priorityCfg && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-xs font-semibold",
-                    priorityCfg.bg,
-                    priorityCfg.text,
-                  )}
-                >
-                  {priorityCfg.label}
+              {task.priority === TASK_PRIORITY.HIGH && (
+                <span className="rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-600">
+                  重要
                 </span>
               )}
               {deadline && !isDone && (

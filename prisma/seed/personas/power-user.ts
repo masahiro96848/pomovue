@@ -70,26 +70,26 @@ const TASKS: TaskDef[] = [
   // 仕事（完了多め → インサイト表示用）
   { goalName: "仕事", title: "週次レポート作成", status: "done", priority: "high" },
   { goalName: "仕事", title: "API 設計レビュー", status: "in_progress", priority: "high" },
-  { goalName: "仕事", title: "ドキュメント更新", status: "todo", priority: "medium" },
-  { goalName: "仕事", title: "チームミーティング資料準備", status: "done", priority: "medium" },
+  { goalName: "仕事", title: "ドキュメント更新", status: "todo" },
+  { goalName: "仕事", title: "チームミーティング資料準備", status: "done" },
   { goalName: "仕事", title: "コードレビュー対応", status: "done", priority: "high" },
   { goalName: "仕事", title: "バグ修正 #123", status: "done", priority: "high" },
 
   // 個人開発
   { goalName: "個人開発", title: "Prisma スキーマ設計", status: "done", priority: "high" },
   { goalName: "個人開発", title: "認証フロー実装", status: "done", priority: "high" },
-  { goalName: "個人開発", title: "ダッシュボード UI 作成", status: "in_progress", priority: "medium" },
-  { goalName: "個人開発", title: "テスト環境構築", status: "done", priority: "medium" },
-  { goalName: "個人開発", title: "CI/CD パイプライン設定", status: "todo", priority: "low" },
+  { goalName: "個人開発", title: "ダッシュボード UI 作成", status: "in_progress" },
+  { goalName: "個人開発", title: "テスト環境構築", status: "done" },
+  { goalName: "個人開発", title: "CI/CD パイプライン設定", status: "todo" },
 
   // 学習
-  { goalName: "学習", title: "TypeScript 本 読了", status: "done", priority: "medium" },
-  { goalName: "学習", title: "React パフォーマンス最適化", status: "in_progress", priority: "medium" },
+  { goalName: "学習", title: "TypeScript 本 読了", status: "done" },
+  { goalName: "学習", title: "React パフォーマンス最適化", status: "in_progress" },
   { goalName: "学習", title: "Next.js App Router 学習", status: "done", priority: "high" },
 
   // 健康
-  { goalName: "健康・運動", title: "ランニング 5km", status: "done", priority: "medium" },
-  { goalName: "健康・運動", title: "ストレッチ", status: "done", priority: "low" },
+  { goalName: "健康・運動", title: "ランニング 5km", status: "done" },
+  { goalName: "健康・運動", title: "ストレッチ", status: "done" },
 ];
 
 // ---------- TimeEntry 生成 ----------
