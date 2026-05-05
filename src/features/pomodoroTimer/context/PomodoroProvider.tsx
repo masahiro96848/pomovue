@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { useNotificationSettings } from "../hooks/useNotificationSettings";
+
+import { NOTIFICATION_CONFIG, NOTIFICATION_TYPE } from "../constants/notification";
 import { SHORT_BREAK_MINUTES, WORK_MINUTES } from "../constants/pomodoro-settings";
+
+import type { NotificationType } from "../constants/notification";
 import { createTimeEntry } from "../hooks/mutation/useCreateTimeEntry";
 import {
   loadState,
@@ -38,6 +43,36 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionStartRef = useRef<string | null>(null);
   const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
+
+  // ── 通知設定 ──
+  const { notificationEnabled, soundEnabled } = useNotificationSettings();
+
+  const fireNotification = useCallback(
+    (type: NotificationType) => {
+      const config = NOTIFICATION_CONFIG[type];
+      if (
+        notificationEnabled &&
+        typeof Notification !== "undefined" &&
+        Notification.permission === "granted"
+      ) {
+        const notification = new Notification(config.title, {
+          body: config.body,
+          icon: "/images/icon.svg",
+        });
+        notification.onclick = () => {
+          window.focus();
+          notification.close();
+        };
+      }
+      if (soundEnabled) {
+        const audio = new Audio("/sounds/complete.wav");
+        audio.play().catch(() => {
+          // Autoplay制限でブロックされた場合は無視
+        });
+      }
+    },
+    [notificationEnabled, soundEnabled],
+  );
 
   // ── ハイドレーション & 永続化 ──
 
@@ -115,6 +150,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
 
   // ゼロ到達の遷移処理を追跡する ref
   const pendingZeroRef = useRef(false);
+  const notificationFiredRef = useRef<boolean>(false);
 
   // pause 中でも timeRemaining=0 の working 状態なら完了モーダルを表示する
   useEffect(() => {
@@ -155,17 +191,27 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       // setState の外でゼロ到達の遷移を処理
       if (pendingZeroRef.current) {
         pendingZeroRef.current = false;
+        notificationFiredRef.current = false;
+
         setState((prev) => {
           if (prev.timeRemaining !== 0 || prev.status === POMODORO_STATUS.IDLE) return prev;
 
           if (prev.status === POMODORO_STATUS.WORKING) {
             setShowCompletionModal(true);
+            // Strict Mode ガード: 二重実行で2回呼ばれるのを防止
+            if (!notificationFiredRef.current) {
+              notificationFiredRef.current = true;
+              fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+            }
             return prev;
           }
 
           if (prev.status === POMODORO_STATUS.BREAK) {
-            // 休憩終了 → idle に戻す（次のタスクはユーザーが選択する）
-            toast.info("休憩終了！次のポモドーロを始めましょう。");
+            if (!notificationFiredRef.current) {
+              notificationFiredRef.current = true;
+              fireNotification(NOTIFICATION_TYPE.BREAK_COMPLETE);
+              toast.info(NOTIFICATION_CONFIG[NOTIFICATION_TYPE.BREAK_COMPLETE].body);
+            }
             return {
               ...prev,
               status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
@@ -186,11 +232,16 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
         intervalRef.current = null;
       }
     };
-  }, [state.status, isPaused]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.status, isPaused, fireNotification]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── アクション: 開始 / 一時停止 / 再開 ──
 
   const startPomodoro = useCallback((task: PomodoroTask) => {
+    // 通知許可が未決定の場合はリクエスト
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+
     const now = new Date().toISOString();
     sessionStartRef.current = now;
     setState({
