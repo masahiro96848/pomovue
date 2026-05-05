@@ -9,6 +9,8 @@ export type InsightsData = {
   currentStreak: number;
   longestStreak: number;
   thisWeek: number;
+  thisWeekMinutes: number;
+  thisWeekActiveDays: number;
   thisMonth: number;
   bestDay: { date: string; count: number } | null;
   avgPerDay: number;

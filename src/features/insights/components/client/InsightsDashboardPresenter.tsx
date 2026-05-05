@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  PiCalendarCheckBold,
   PiChartBarDuotone,
   PiClockBold,
   PiFireBold,
@@ -175,15 +176,15 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
                 gradient="from-blue-50 to-white dark:from-blue-500/10 dark:to-card"
                 iconBg="bg-blue-500"
                 label="作業時間"
-                value={formatMinutes(data.thisWeek * 25)}
+                value={formatMinutes(data.thisWeekMinutes)}
               />
               <StatCard
-                icon={<PiTrophyBold className="size-5 text-white" />}
+                icon={<PiCalendarCheckBold className="size-5 text-white" />}
                 gradient="from-purple-50 to-white dark:from-purple-500/10 dark:to-card"
                 iconBg="bg-purple-500"
-                label="最長連続"
-                value={String(data.longestStreak)}
-                unit="日"
+                label="稼働日数"
+                value={String(data.thisWeekActiveDays)}
+                unit="/ 7日"
               />
             </div>
           </div>

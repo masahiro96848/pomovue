@@ -8,7 +8,7 @@ export async function GET() {
   try {
     const { user } = await requireAuth();
 
-    // 全ポモドーロ取得
+    // 完了ポモドーロ取得
     const timeEntries = await prisma.timeEntry.findMany({
       where: {
         userId: user.id,
@@ -17,6 +17,16 @@ export async function GET() {
       },
       select: { startedAt: true, durationMinutes: true },
       orderBy: { startedAt: "asc" },
+    });
+
+    // 中断ポモドーロ取得（作業時間の集計用）
+    const interruptedEntries = await prisma.timeEntry.findMany({
+      where: {
+        userId: user.id,
+        sessionType: "pomodoro",
+        completed: false,
+      },
+      select: { startedAt: true, durationMinutes: true },
     });
 
     const totalPomodoros = timeEntries.length;
@@ -71,6 +81,19 @@ export async function GET() {
       if (dateStr >= thisMondayStr && dateStr <= todayStr) thisWeek += count;
     }
 
+    // 今週の作業時間（完了 + 中断の durationMinutes を合算）
+    const allEntries = [...timeEntries, ...interruptedEntries];
+    let thisWeekMinutes = 0;
+    const thisWeekDaySet = new Set<string>();
+    for (const entry of allEntries) {
+      const dateStr = toDateStringJST(new Date(entry.startedAt));
+      if (dateStr >= thisMondayStr && dateStr <= todayStr) {
+        thisWeekMinutes += entry.durationMinutes;
+        thisWeekDaySet.add(dateStr);
+      }
+    }
+    const thisWeekActiveDays = thisWeekDaySet.size;
+
     // 今月（JST）
     const monthStartStr = todayStr.slice(0, 7) + "-01";
     let thisMonth = 0;
@@ -107,6 +130,8 @@ export async function GET() {
       currentStreak,
       longestStreak,
       thisWeek,
+      thisWeekMinutes,
+      thisWeekActiveDays,
       thisMonth,
       bestDay,
       avgPerDay,
