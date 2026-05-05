@@ -37,11 +37,7 @@ vi.mock("@shared/components/ui/Select", () => ({
     onChange: (v: string) => void;
     options: { value: string; label: string }[];
   }) => (
-    <select
-      aria-label="ステータス"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
+    <select aria-label="ステータス" value={value} onChange={(e) => onChange(e.target.value)}>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -66,9 +62,7 @@ const EXISTING_GOAL: Goal = {
 function renderModal(props: Partial<React.ComponentProps<typeof GoalFormModal>> = {}) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   const onClose = vi.fn();
-  const result = render(
-    <GoalFormModal open onClose={onClose} onSubmit={onSubmit} {...props} />,
-  );
+  const result = render(<GoalFormModal open onClose={onClose} onSubmit={onSubmit} {...props} />);
   return { onSubmit, onClose, ...result };
 }
 

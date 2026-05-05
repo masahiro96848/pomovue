@@ -1,10 +1,5 @@
 import Link from "next/link";
-import {
-  PiArrowLeft,
-  PiCalendarDotsDuotone,
-  PiInfoDuotone,
-  PiTrashDuotone,
-} from "react-icons/pi";
+import { PiArrowLeft, PiCalendarDotsDuotone, PiInfoDuotone, PiTrashDuotone } from "react-icons/pi";
 
 import { TASK_STATUS } from "@features/goals/constants";
 import { formatDate } from "@shared/lib/date";
