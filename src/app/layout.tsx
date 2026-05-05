@@ -17,7 +17,7 @@ const mPlusRounded1c = M_PLUS_Rounded_1c({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pomovue.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

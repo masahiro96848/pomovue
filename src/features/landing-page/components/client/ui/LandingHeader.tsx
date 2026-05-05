@@ -19,9 +19,6 @@ export function LandingHeader() {
       <div className="lp-container lp-header__inner">
         <BrandLogo size="sm" asLink />
         <div className="lp-header__actions">
-          <Link href="/login" className="lp-header__login">
-            ログイン
-          </Link>
           <Link href="/signup" className="lp-header__cta">
             無料で始める
           </Link>
