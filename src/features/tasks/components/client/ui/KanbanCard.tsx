@@ -5,8 +5,6 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { cn } from "@shared/lib/utils";
 
-import { PomodoroStartButton } from "@features/pomodoroTimer/components/client/PomodoroStartButton";
-
 import { TASK_PRIORITY, TASK_STATUS } from "../../../constants";
 
 import type { KanbanTask } from "../../../types/kanban";
@@ -114,12 +112,12 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
         )}
       </div>
 
-      {/* Meta row: goal name + pomodoro + start button */}
+      {/* Meta row: goal name + pomodoro */}
       {showBottom && (
         <div className="mt-1.5 flex items-center gap-2 pl-5">
           {task.goal && (
             <span
-              className="truncate rounded px-1.5 py-0.5 text-xs font-medium"
+              className="max-w-[120px] truncate rounded px-1.5 py-0.5 text-xs font-medium"
               style={{
                 backgroundColor: `${goalColor ?? "#94a3b8"}18`,
                 color: goalColor ?? "#94a3b8",
@@ -129,23 +127,13 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
             </span>
           )}
           {hasPomodoroInfo && (
-            <span className="text-muted-foreground/60 shrink-0 text-xs tabular-nums">
+            <span className="text-muted-foreground/80 ml-auto text-sm tabular-nums">
               🍅{" "}
               {task.estimatedPomodoros
                 ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
                 : task.pomodoroCount}
             </span>
           )}
-          <span className="ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
-            <PomodoroStartButton
-              task={{
-                id: task.id,
-                title: task.title,
-                goalId: task.goalId,
-                goalColor: task.goal?.color ?? null,
-              }}
-            />
-          </span>
         </div>
       )}
     </div>
