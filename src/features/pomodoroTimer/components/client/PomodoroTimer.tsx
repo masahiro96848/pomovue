@@ -14,8 +14,9 @@ export function PomodoroTimer() {
 
   useEffect(() => {
     if (
-      prevStatusRef.current === POMODORO_STATUS.IDLE &&
-      state.status === POMODORO_STATUS.WORKING
+      (prevStatusRef.current === POMODORO_STATUS.IDLE &&
+        state.status === POMODORO_STATUS.WORKING) ||
+      state.status === POMODORO_STATUS.BREAK
     ) {
       setIsExpanded(true);
     }
