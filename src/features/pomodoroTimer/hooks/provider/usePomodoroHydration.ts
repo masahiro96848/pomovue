@@ -87,7 +87,14 @@ export const usePomodoroHydration = ({
       try {
         const synced = JSON.parse(e.newValue) as PomodoroState;
         const remaining = recalculateTimeRemaining(synced);
-        setState({ ...synced, timeRemaining: Math.max(0, remaining) });
+        // 関数型 setState でリセット済み状態を上書きしないようにする
+        setState((prev) => {
+          // 自タブが IDLE（リセット済み）なら他タブからの同期を無視
+          if (prev.status === POMODORO_STATUS.IDLE && synced.status !== POMODORO_STATUS.IDLE) {
+            return prev;
+          }
+          return { ...synced, timeRemaining: Math.max(0, remaining) };
+        });
       } catch {
         // 無効なデータは無視
       }

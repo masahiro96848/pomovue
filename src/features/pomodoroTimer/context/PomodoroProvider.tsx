@@ -57,7 +57,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setShowCompletionModal,
   });
 
-  usePomodoroInterval({
+  const { clearTimer } = usePomodoroInterval({
     state,
     isPaused,
     isHydrated,
@@ -70,11 +70,12 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   // ── ヘルパー ──
 
   const resetTimer = useCallback(() => {
+    clearTimer();
     setState(initialState);
     setIsPaused(false);
     setShowCompletionModal(false);
     sessionStartRef.current = null;
-  }, []);
+  }, [clearTimer]);
 
   const saveTimeEntry = useCallback(async (entry: CreateTimeEntryInput) => {
     try {
