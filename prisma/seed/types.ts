@@ -7,6 +7,8 @@ import type {
   TaskStatus,
 } from "../../src/generated/prisma/client";
 
+export type { FocusLevel };
+
 // ---------- ゴール ----------
 
 export type GoalDef = {

@@ -150,7 +150,7 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
                 icon={<PiChartBarDuotone className="size-5 text-white" />}
                 gradient="from-slate-50 to-white dark:from-slate-500/10 dark:to-card"
                 iconBg="bg-slate-500"
-                label="1日平均"
+                label="稼働日平均"
                 value={String(data.avgPerDay)}
                 unit="回"
               />

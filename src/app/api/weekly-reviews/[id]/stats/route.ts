@@ -78,18 +78,20 @@ export async function GET(_req: Request, { params }: RouteParams) {
     }
     const byGoal = Array.from(goalMap.values()).sort((a, b) => b.pomodoroCount - a.pomodoroCount);
 
-    // 集中度分布
+    // 集中度分布（focusLevel が null のエントリは除外）
     const focusCountMap = new Map<string, number>();
     for (const entry of timeEntries) {
-      focusCountMap.set(entry.focusLevel, (focusCountMap.get(entry.focusLevel) ?? 0) + 1);
+      if (entry.focusLevel) {
+        focusCountMap.set(entry.focusLevel, (focusCountMap.get(entry.focusLevel) ?? 0) + 1);
+      }
     }
-    const total = timeEntries.length;
+    const focusTotal = Array.from(focusCountMap.values()).reduce((sum, c) => sum + c, 0);
     const byFocusLevel = (["high", "medium", "low"] as const).map((level) => {
       const count = focusCountMap.get(level) ?? 0;
       return {
         level,
         count,
-        percentage: total > 0 ? Math.round((count / total) * 100) : 0,
+        percentage: focusTotal > 0 ? Math.round((count / focusTotal) * 100) : 0,
       };
     });
 

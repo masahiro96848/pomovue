@@ -30,6 +30,8 @@ function getYear(dateStr: string): string {
 }
 
 function buildWeeks(data: CalendarDay[]): (CalendarDay | null)[][] {
+  if (data.length === 0) return [];
+
   const weeks: (CalendarDay | null)[][] = [];
   let currentWeek: (CalendarDay | null)[] = [];
 

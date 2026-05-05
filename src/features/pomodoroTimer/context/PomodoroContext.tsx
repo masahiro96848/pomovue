@@ -2,6 +2,8 @@
 
 import { createContext } from "react";
 
+import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
+
 export const POMODORO_STATUS = {
   IDLE: "idle",
   WORKING: "working",
@@ -43,12 +45,12 @@ export type PomodoroContextValue = {
   resumePomodoro: () => void;
   skipBreak: () => void;
   stopPomodoro: () => void;
-  completeSession: (focusLevel: "high" | "medium" | "low") => void;
+  completeSession: (focusLevel: FocusLevel | null) => void;
   dismissCompletionModal: () => void;
   confirmInterruption: (
     saveEntry: boolean,
     reason: InterruptionReason | null,
-    focusLevel: "high" | "medium" | "low",
+    focusLevel: FocusLevel,
   ) => void;
   dismissInterruptionModal: () => void;
   onSessionComplete: (callback: () => void) => () => void;

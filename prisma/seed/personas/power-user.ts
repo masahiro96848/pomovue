@@ -15,6 +15,7 @@ import { prisma } from "../client";
 import { jst, jstDate, pick, rand } from "../helpers";
 
 import type {
+  FocusLevel,
   GoalDef,
   MilestoneDef,
   PersonaDef,
@@ -162,7 +163,7 @@ function pickSlot(
   morningHours: number[],
   afternoonHours: number[],
   eveningHours: number[],
-): { hour: number; goalName: string; focusLevel: "high" | "medium" | "low" } {
+): { hour: number; goalName: string; focusLevel: FocusLevel } {
   const isWeekend = dow === 0 || dow === 6;
 
   let hour: number;
@@ -183,7 +184,7 @@ function pickSlot(
   }
 
   const r = Math.random();
-  let focusLevel: "high" | "medium" | "low";
+  let focusLevel: FocusLevel;
   if (morningHours.includes(hour)) {
     focusLevel = r < 0.7 ? "high" : r < 0.95 ? "medium" : "low";
   } else if (afternoonHours.includes(hour)) {

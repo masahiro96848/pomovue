@@ -185,7 +185,7 @@ model TimeEntry {
   startedAt          DateTime            @map("started_at") /// 開始日時
   endedAt            DateTime            @map("ended_at") /// 終了日時
   durationMinutes    Int                 @map("duration_minutes") /// 作業時間（分）
-  focusLevel         FocusLevel          @map("focus_level") /// 集中度
+  focusLevel         FocusLevel?         @map("focus_level") /// 集中度（null = 未回答）
   sessionType        SessionType         @map("session_type") /// 記録種別
   completed          Boolean             @default(true) /// 完了したか（中断 = false）
   interruptionReason InterruptionReason? @map("interruption_reason") /// 中断理由
