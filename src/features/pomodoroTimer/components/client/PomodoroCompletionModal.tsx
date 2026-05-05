@@ -3,12 +3,12 @@
 import confetti from "canvas-confetti";
 import { useEffect, useRef, useState } from "react";
 
+import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
+
 import { BREAK_TIPS } from "../../constants/break-tips";
 import { usePomodoro } from "../../hooks/usePomodoro";
 
-const AUTO_CLOSE_SECONDS = 60;
-
-type FocusLevel = "high" | "medium" | "low";
+const AUTO_CLOSE_SECONDS = 300;
 
 const focusOptions: { value: FocusLevel; emoji: string; label: string; description: string }[] = [
   { value: "high", emoji: "🔥", label: "高集中", description: "とても集中できた" },
@@ -79,7 +79,12 @@ function CompletionModalContent() {
         displayRef.current.textContent = `${countdownRef.current}`;
       }
       if (countdownRef.current <= 0) {
-        handleSelectFocus("medium");
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        completeSession(null);
+        setStep("next");
       }
     }, 1000);
 
@@ -143,7 +148,8 @@ function CompletionModalContent() {
 
               {/* Auto-close countdown */}
               <p className="text-muted-foreground mt-4 text-center text-xs">
-                <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>秒後に「普通」で自動記録されます
+                <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>
+                秒後に集中度「未回答」で自動記録されます
               </p>
             </>
           ) : (

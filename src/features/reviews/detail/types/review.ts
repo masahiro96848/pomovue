@@ -27,8 +27,10 @@ export type TaskPomodoroRanking = {
   estimatedPomodoros: number | null;
 };
 
+import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
+
 export type FocusLevelStat = {
-  level: "high" | "medium" | "low";
+  level: FocusLevel;
   count: number;
   percentage: number;
 };

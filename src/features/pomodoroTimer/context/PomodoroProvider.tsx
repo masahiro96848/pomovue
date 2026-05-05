@@ -11,7 +11,7 @@ import {
   STORAGE_KEY,
 } from "../lib/pomodoro-storage";
 
-import type { CreateTimeEntryInput } from "@external/dto/time-entry/time-entry.dto";
+import type { CreateTimeEntryInput, FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 
 import { initialState, POMODORO_STATUS, PomodoroContext } from "./PomodoroContext";
 
@@ -300,11 +300,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   }, [state.status, state.totalDuration, state.timeRemaining, state.taskId]);
 
   const confirmInterruption = useCallback(
-    async (
-      saveEntry: boolean,
-      reason: InterruptionReason | null,
-      focusLevel: "high" | "medium" | "low",
-    ) => {
+    async (saveEntry: boolean, reason: InterruptionReason | null, focusLevel: FocusLevel) => {
       if (saveEntry && interruptionStateRef.current) {
         const { taskId, startedAt, durationMinutes } = interruptionStateRef.current;
         const endedAt = new Date().toISOString();
@@ -343,7 +339,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   // ── アクション: セッション完了 ──
 
   const completeSession = useCallback(
-    async (focusLevel: "high" | "medium" | "low") => {
+    async (focusLevel: FocusLevel | null) => {
       const newCount = state.sessionCount + 1;
       const endedAt = new Date().toISOString();
       const startedAt =

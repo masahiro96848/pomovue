@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 
+import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
+
 import { usePomodoro } from "../../hooks/usePomodoro";
 
 type InterruptionReason = "external" | "self" | "meeting" | "other";
-type FocusLevel = "high" | "medium" | "low";
 
 const reasonOptions: { value: InterruptionReason; label: string }[] = [
   { value: "external", label: "割り込み" },
