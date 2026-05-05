@@ -56,6 +56,7 @@ export function TaskFormModal({
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues, unknown, CreateTaskInput>({
     resolver: zodResolver(createTaskSchema),
@@ -91,6 +92,7 @@ export function TaskFormModal({
           : {
               goalId: "",
               title: "",
+              priority: "",
               scheduledDate: defaultScheduledDate ?? "",
             },
       );
@@ -118,7 +120,7 @@ export function TaskFormModal({
               {isSubmitting ? "作成中..." : "作成して続ける"}
             </Button>
           )}
-          <Button type="submit" form="task-form" disabled={isSubmitting}>
+          <Button type="button" onClick={() => submitAndClose()} disabled={isSubmitting}>
             {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
           </Button>
         </>
@@ -189,15 +191,17 @@ export function TaskFormModal({
           </div>
         )}
 
-        <label className="flex cursor-pointer items-center justify-between select-none">
+        <input type="hidden" {...register("priority")} />
+        <button
+          type="button"
+          className="flex cursor-pointer items-center justify-between select-none"
+          onClick={() =>
+            setValue("priority", watch("priority") ? "" : TASK_PRIORITY.HIGH, {
+              shouldValidate: true,
+            })
+          }
+        >
           <span className="text-sm font-medium">重要なタスクにする</span>
-          <input
-            type="checkbox"
-            className="hidden"
-            {...register("priority", {
-              setValueAs: (v: boolean) => (v ? TASK_PRIORITY.HIGH : ""),
-            })}
-          />
           <span
             className={cn(
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200",
@@ -211,7 +215,7 @@ export function TaskFormModal({
               )}
             />
           </span>
-        </label>
+        </button>
 
         <input type="hidden" {...register("scheduledDate")} />
       </form>

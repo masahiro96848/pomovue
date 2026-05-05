@@ -54,6 +54,7 @@ export function TaskFormModal({
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<TaskFormValues, unknown, TaskFormOutput>({
     resolver: zodResolver(isEdit ? updateTaskSchema : createTaskSchema),
@@ -77,6 +78,7 @@ export function TaskFormModal({
               goalId,
               title: "",
               milestoneId: initialMilestoneId ?? "",
+              priority: "",
             },
       );
     }
@@ -163,15 +165,17 @@ export function TaskFormModal({
           <Input id="task-deadline" type="date" {...register("deadline")} />
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between select-none">
+        <input type="hidden" {...register("priority")} />
+        <button
+          type="button"
+          className="flex cursor-pointer items-center justify-between select-none"
+          onClick={() =>
+            setValue("priority", watch("priority") ? "" : TASK_PRIORITY.HIGH, {
+              shouldValidate: true,
+            })
+          }
+        >
           <span className="text-sm font-medium">重要なタスクにする</span>
-          <input
-            type="checkbox"
-            className="hidden"
-            {...register("priority", {
-              setValueAs: (v: boolean) => (v ? TASK_PRIORITY.HIGH : ""),
-            })}
-          />
           <span
             className={cn(
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200",
@@ -185,7 +189,7 @@ export function TaskFormModal({
               )}
             />
           </span>
-        </label>
+        </button>
 
         <div className="flex justify-end gap-3 pt-2">
           <Button variant="outline" type="button" onClick={onClose} disabled={isSubmitting}>

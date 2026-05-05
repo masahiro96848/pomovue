@@ -42,6 +42,9 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
   const isDone = task.status === TASK_STATUS.DONE;
   const goalColor = task.goal?.color ?? null;
 
+  const hasPomodoroInfo = task.pomodoroCount > 0 || !!task.estimatedPomodoros;
+  const showBottom = !compact && !isDone;
+
   return (
     <div
       ref={sortable ? setNodeRef : undefined}
@@ -58,107 +61,93 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
           : "border-border/60 bg-card hover:border-border hover:shadow-sm",
       )}
     >
-      {/* Top row: goal + priority */}
-      {!compact && (task.goal || task.priority) && (
-        <div className="mb-1.5 flex items-center gap-1.5">
-          {task.goal && (
-            <span className="flex items-center gap-1 truncate text-xs text-slate-500">
-              <span
-                className="inline-block size-2 shrink-0 rounded-sm"
-                style={{ backgroundColor: goalColor ?? "#94a3b8" }}
-              />
-              <span className="truncate">{task.goal.name}</span>
+        {/* Title row with checkbox */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleStatus(task.id);
+            }}
+            className="-ml-1.5 flex shrink-0 items-center justify-center p-1.5"
+            aria-label={isDone ? "未完了に戻す" : "完了にする"}
+          >
+            <span
+              className={cn(
+                "flex size-[18px] items-center justify-center rounded border transition-colors",
+                isDone
+                  ? "border-emerald-500 bg-emerald-500 text-white"
+                  : "border-slate-300 hover:border-slate-400",
+              )}
+            >
+              {isDone && (
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 10 10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M2 5.5L4 7.5L8 3" />
+                </svg>
+              )}
             </span>
-          )}
-          {task.priority === TASK_PRIORITY.HIGH && (
-            <span className="ml-auto shrink-0 rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs text-amber-600">
-              重要
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Title row with checkbox */}
-      <div className="flex items-center gap-0.5">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleStatus(task.id);
-          }}
-          className="-ml-2 flex shrink-0 items-center justify-center p-2.5"
-          aria-label={isDone ? "未完了に戻す" : "完了にする"}
-        >
-          <span
+          </button>
+          <p
             className={cn(
-              "flex size-5 items-center justify-center rounded border transition-colors",
-              isDone
-                ? "border-emerald-500 bg-emerald-500 text-white"
-                : "border-slate-300 hover:border-slate-400",
+              "min-w-0 flex-1 truncate leading-snug",
+              compact ? "text-xs" : "text-sm font-medium",
+              isDone ? "text-muted-foreground line-through" : "text-foreground",
             )}
           >
-            {isDone && (
-              <svg
-                width="10"
-                height="10"
-                viewBox="0 0 10 10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M2 5.5L4 7.5L8 3" />
+            {task.title}
+          </p>
+          {!compact && task.priority === TASK_PRIORITY.HIGH && (
+            <span className="shrink-0 text-amber-500" title="重要">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
-            )}
-          </span>
-        </button>
-        <p
-          className={cn(
-            "min-w-0 flex-1 truncate leading-snug",
-            compact ? "text-xs" : "text-sm",
-            isDone ? "text-muted-foreground line-through" : "text-foreground",
+            </span>
           )}
-        >
-          {task.title}
-        </p>
-      </div>
+        </div>
 
-      {/* Bottom row: pomodoro count + start button */}
-      {!compact && !isDone && (task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-        <div className="mt-1.5 flex items-center justify-between">
-          <span className="text-xs text-slate-400 tabular-nums">
-            🍅{" "}
-            {task.estimatedPomodoros
-              ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
-              : task.pomodoroCount}
-          </span>
-          <span className="opacity-0 transition-opacity group-hover:opacity-100">
-            <PomodoroStartButton
-              task={{
-                id: task.id,
-                title: task.title,
-                goalId: task.goalId,
-                goalColor: task.goal?.color ?? null,
-              }}
-            />
-          </span>
-        </div>
-      )}
-      {!compact && !isDone && !(task.pomodoroCount > 0 || task.estimatedPomodoros) && (
-        <div className="mt-1 flex justify-end">
-          <span className="opacity-0 transition-opacity group-hover:opacity-100">
-            <PomodoroStartButton
-              task={{
-                id: task.id,
-                title: task.title,
-                goalId: task.goalId,
-                goalColor: task.goal?.color ?? null,
-              }}
-            />
-          </span>
-        </div>
-      )}
+        {/* Meta row: goal name + pomodoro + start button */}
+        {showBottom && (
+          <div className="mt-1.5 flex items-center gap-2 pl-5">
+            {task.goal && (
+              <span
+                className="truncate rounded px-1.5 py-0.5 text-xs font-medium"
+                style={{
+                  backgroundColor: `${goalColor ?? "#94a3b8"}18`,
+                  color: goalColor ?? "#94a3b8",
+                }}
+              >
+                {task.goal.name}
+              </span>
+            )}
+            {hasPomodoroInfo && (
+              <span className="text-muted-foreground/60 shrink-0 text-xs tabular-nums">
+                🍅{" "}
+                {task.estimatedPomodoros
+                  ? `${task.pomodoroCount}/${task.estimatedPomodoros}`
+                  : task.pomodoroCount}
+              </span>
+            )}
+            <span className="ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
+              <PomodoroStartButton
+                task={{
+                  id: task.id,
+                  title: task.title,
+                  goalId: task.goalId,
+                  goalColor: task.goal?.color ?? null,
+                }}
+              />
+            </span>
+          </div>
+        )}
     </div>
   );
 }

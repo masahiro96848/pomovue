@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   PiArrowLeft,
   PiCalendarDotsDuotone,
-  PiPencilSimpleDuotone,
+  PiInfoDuotone,
   PiTrashDuotone,
 } from "react-icons/pi";
 
@@ -217,7 +217,7 @@ export function GoalDetailPresenter({
               aria-label="ゴール詳細"
               className="inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
             >
-              <PiPencilSimpleDuotone className="size-3.5" />
+              <PiInfoDuotone className="size-3.5" />
             </button>
             <button
               onClick={onDeleteGoal}

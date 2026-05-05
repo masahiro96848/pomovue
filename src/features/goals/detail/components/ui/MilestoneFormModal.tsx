@@ -62,7 +62,7 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             キャンセル
           </Button>
-          <Button type="submit" form="milestone-form" disabled={isSubmitting}>
+          <Button type="button" onClick={handleSubmit(onSubmit)} disabled={isSubmitting}>
             {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
           </Button>
         </>

@@ -110,7 +110,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             キャンセル
           </Button>
-          <Button type="submit" form="goal-form" disabled={isSubmitting}>
+          <Button type="button" onClick={handleSubmit(handleFormSubmit)} disabled={isSubmitting}>
             {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
           </Button>
         </>
