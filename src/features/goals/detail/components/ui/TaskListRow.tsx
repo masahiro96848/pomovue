@@ -65,7 +65,7 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="flex items-center gap-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
               <button
                 onClick={(e) => {
                   e.stopPropagation();

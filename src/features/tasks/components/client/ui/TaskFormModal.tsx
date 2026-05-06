@@ -8,6 +8,7 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
+import { Select } from "@shared/components/ui/Select";
 import { cn } from "@shared/lib/utils";
 
 import { createTaskSchema } from "@external/dto/task/task.dto";
@@ -116,6 +117,7 @@ export function TaskFormModal({
               variant="outline"
               disabled={isSubmitting}
               onClick={() => submitAndContinue()}
+              className="hidden sm:inline-flex"
             >
               {isSubmitting ? "作成中..." : "作成して続ける"}
             </Button>
@@ -175,19 +177,25 @@ export function TaskFormModal({
 
         {goals.length > 0 && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="task-goal">ゴール（任意）</Label>
-            <select
-              id="task-goal"
-              className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2"
-              {...register("goalId")}
-            >
-              <option value="">なし</option>
-              {goals.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+            <Label>ゴール（任意）</Label>
+            <Select
+              value={watch("goalId") ?? ""}
+              onChange={(v) => setValue("goalId", v, { shouldValidate: true })}
+              placeholder="なし"
+              options={[
+                { value: "", label: "なし" },
+                ...goals.map((g) => ({
+                  value: g.id,
+                  label: g.name,
+                  icon: g.color ? (
+                    <span
+                      className="inline-block size-3 rounded-full"
+                      style={{ backgroundColor: g.color }}
+                    />
+                  ) : undefined,
+                })),
+              ]}
+            />
           </div>
         )}
 

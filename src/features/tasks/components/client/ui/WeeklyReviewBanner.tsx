@@ -63,7 +63,7 @@ const ReadyBanner = ({
       <button
         type="button"
         onClick={onDismiss}
-        className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
+        className="text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors"
         aria-label="閉じる"
       >
         <PiXBold className="size-3.5" />

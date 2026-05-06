@@ -25,7 +25,7 @@ export function PomodoroStartButton({ task }: Props) {
 
   if (isActiveForThis) {
     return (
-      <span className="from-primary to-primary/80 shadow-primary/30 inline-flex size-6 items-center justify-center rounded-full bg-gradient-to-br shadow-sm">
+      <span className="from-primary to-primary/80 shadow-primary/30 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-gradient-to-br shadow-sm">
         <span className="size-1.5 animate-pulse rounded-full bg-white" />
       </span>
     );
@@ -33,7 +33,7 @@ export function PomodoroStartButton({ task }: Props) {
 
   if (isOtherActive) {
     return (
-      <span className="text-muted-foreground/30 inline-flex size-6 cursor-not-allowed items-center justify-center rounded-full">
+      <span className="text-muted-foreground/30 inline-flex min-h-[44px] min-w-[44px] cursor-not-allowed items-center justify-center rounded-full">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none">
           <polygon points="6 3 20 12 6 21 6 3" />
         </svg>
@@ -45,7 +45,7 @@ export function PomodoroStartButton({ task }: Props) {
     <button
       type="button"
       onClick={handleClick}
-      className="text-muted-foreground hover:from-primary hover:to-primary/80 hover:shadow-primary/30 inline-flex size-6 items-center justify-center rounded-full transition-all hover:bg-gradient-to-br hover:text-white hover:shadow-sm"
+      className="text-muted-foreground hover:from-primary hover:to-primary/80 hover:shadow-primary/30 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-all hover:bg-gradient-to-br hover:text-white hover:shadow-sm"
       title="ポモドーロを開始"
     >
       <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none">

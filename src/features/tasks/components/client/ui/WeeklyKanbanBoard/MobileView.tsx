@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { PiCaretLeftBold, PiCaretRightBold, PiPlusBold } from "react-icons/pi";
+import { useCallback, useRef, useState } from "react";
+import { PiPlusBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
@@ -73,86 +73,17 @@ function MobileTabBar({
   );
 }
 
-function MoveToBar({
-  task,
-  targets,
-  onMove,
-}: {
-  task: KanbanTask;
-  targets: WeeklyColumn[];
-  onMove: (taskId: string, toColumn: KanbanColumnId) => void;
-}) {
-  const [open, setOpen] = useState<boolean>(false);
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-muted-foreground hover:text-foreground self-end px-2 py-1 text-xs transition-colors"
-      >
-        移動...
-      </button>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1 px-1 pb-1">
-      {targets.map((t) => {
-        let targetLabel = t.label;
-        if (t.id === COLUMN_ID.UNASSIGNED) targetLabel = "未割当";
-        else if (t.id === COLUMN_ID.DONE) targetLabel = "完了";
-        else {
-          const match = t.label.match(/^(.+?)（/);
-          if (match?.[1]) targetLabel = match[1];
-        }
-        return (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => {
-              onMove(task.id, t.id);
-              setOpen(false);
-            }}
-            className={cn(
-              "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-              t.isToday
-                ? "bg-primary/10 text-primary"
-                : "bg-muted text-muted-foreground hover:bg-muted/80",
-            )}
-          >
-            {targetLabel}
-          </button>
-        );
-      })}
-      <button
-        type="button"
-        onClick={() => setOpen(false)}
-        className="text-muted-foreground px-2 py-1.5 text-xs"
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
-
 function MobileColumnContent({
   column,
-  columns,
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,
-  onMoveTask,
 }: {
   column: WeeklyColumn;
-  columns: WeeklyColumn[];
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
-  onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
 }) {
-  const moveTargets = columns.filter((c) => c.id !== column.id);
-
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex items-center justify-between py-2">
@@ -181,22 +112,22 @@ function MobileColumnContent({
           </div>
         ) : (
           column.tasks.map((task) => (
-            <div key={task.id} className="flex flex-col gap-1">
-              <KanbanCard
-                task={task}
-                compact={false}
-                sortable={false}
-                onEdit={onTaskClick}
-                onToggleStatus={onToggleTaskStatus}
-              />
-              <MoveToBar task={task} targets={moveTargets} onMove={onMoveTask} />
-            </div>
+            <KanbanCard
+              key={task.id}
+              task={task}
+              compact={false}
+              sortable={false}
+              onEdit={onTaskClick}
+              onToggleStatus={onToggleTaskStatus}
+            />
           ))
         )}
       </div>
     </div>
   );
 }
+
+const SWIPE_THRESHOLD = 50;
 
 export function MobileView({
   columns,
@@ -207,6 +138,8 @@ export function MobileView({
 }: Props) {
   const todayIndex = columns.findIndex((c) => c.isToday);
   const [activeIndex, setActiveIndex] = useState<number>(todayIndex >= 0 ? todayIndex : 0);
+  const touchStartX = useRef<number>(0);
+  const touchDeltaX = useRef<number>(0);
 
   const goTo = useCallback(
     (dir: -1 | 1) => {
@@ -219,6 +152,28 @@ export function MobileView({
     [columns.length],
   );
 
+  const handleSwipeStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartX.current = touch.clientX;
+    touchDeltaX.current = 0;
+  }, []);
+
+  const handleSwipeMove = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchDeltaX.current = touch.clientX - touchStartX.current;
+  }, []);
+
+  const handleSwipeEnd = useCallback(() => {
+    if (touchDeltaX.current < -SWIPE_THRESHOLD) {
+      goTo(1);
+    } else if (touchDeltaX.current > SWIPE_THRESHOLD) {
+      goTo(-1);
+    }
+    touchDeltaX.current = 0;
+  }, [goTo]);
+
   const activeColumn = columns[activeIndex];
   if (!activeColumn) return null;
 
@@ -226,37 +181,18 @@ export function MobileView({
     <div className="flex flex-col gap-3">
       <MobileTabBar columns={columns} activeIndex={activeIndex} onSelect={setActiveIndex} />
 
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => goTo(-1)}
-          disabled={activeIndex === 0}
-          className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
-        >
-          <PiCaretLeftBold className="size-4" />
-          {activeIndex > 0 ? (columns[activeIndex - 1]?.label.split("（")[0] ?? "") : ""}
-        </button>
-        <button
-          type="button"
-          onClick={() => goTo(1)}
-          disabled={activeIndex === columns.length - 1}
-          className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
-        >
-          {activeIndex < columns.length - 1
-            ? (columns[activeIndex + 1]?.label.split("（")[0] ?? "")
-            : ""}
-          <PiCaretRightBold className="size-4" />
-        </button>
+      <div
+        onTouchStart={handleSwipeStart}
+        onTouchMove={handleSwipeMove}
+        onTouchEnd={handleSwipeEnd}
+      >
+        <MobileColumnContent
+          column={activeColumn}
+          onTaskClick={onTaskClick}
+          onAddTask={onAddTask}
+          onToggleTaskStatus={onToggleTaskStatus}
+        />
       </div>
-
-      <MobileColumnContent
-        column={activeColumn}
-        columns={columns}
-        onTaskClick={onTaskClick}
-        onAddTask={onAddTask}
-        onToggleTaskStatus={onToggleTaskStatus}
-        onMoveTask={onMoveTask}
-      />
     </div>
   );
 }

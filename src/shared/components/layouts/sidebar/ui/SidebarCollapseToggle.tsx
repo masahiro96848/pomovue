@@ -18,7 +18,7 @@ export const SidebarCollapseToggle = ({ isCollapsed, onToggle }: SidebarCollapse
         aria-pressed={isCollapsed}
         title={isCollapsed ? "サイドバーを展開する" : "サイドバーを折りたたむ"}
         className={cn(
-          "text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center rounded-xl py-2 text-xs font-medium transition-colors",
+          "text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-[44px] w-full items-center rounded-xl py-2 text-xs font-medium transition-colors",
           isCollapsed ? "justify-center" : "gap-2 px-3",
         )}
       >

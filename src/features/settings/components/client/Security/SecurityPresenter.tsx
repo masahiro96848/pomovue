@@ -45,7 +45,7 @@ function PasswordInput({
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 transition-colors"
+        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center transition-colors"
         aria-label={show ? "パスワードを隠す" : "パスワードを表示"}
       >
         {show ? <PiEyeSlashDuotone className="size-4" /> : <PiEyeDuotone className="size-4" />}

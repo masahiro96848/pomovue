@@ -143,7 +143,7 @@ function InterruptionModalContent() {
           <button
             type="button"
             onClick={() => confirmInterruption(saveEntry, selectedReason, selectedFocusLevel)}
-            className="bg-primary hover:bg-primary/90 w-full rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors"
+            className="bg-primary hover:bg-primary/90 min-h-[44px] w-full rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors"
           >
             終了
           </button>

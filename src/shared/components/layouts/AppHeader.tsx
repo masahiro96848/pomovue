@@ -20,7 +20,7 @@ export const AppHeader = ({ onMobileMenuOpen }: AppHeaderProps) => {
         <PomodoroTimer />
         <button
           onClick={onMobileMenuOpen}
-          className="text-muted-foreground hover:bg-muted flex size-9 items-center justify-center rounded-lg transition-colors md:hidden"
+          className="text-muted-foreground hover:bg-muted flex size-11 items-center justify-center rounded-lg transition-colors md:hidden"
           aria-label="メニューを開く"
         >
           <PiListBold className="size-5" />

@@ -27,7 +27,7 @@ export function Select({ value, onChange, options, placeholder, className }: Pro
 
   useEffect(() => {
     if (!open) return;
-    function handleClickOutside(e: MouseEvent) {
+    function handleClickOutside(e: MouseEvent): void {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
@@ -38,7 +38,7 @@ export function Select({ value, onChange, options, placeholder, className }: Pro
 
   useEffect(() => {
     if (!open) return;
-    function handleEsc(e: KeyboardEvent) {
+    function handleEsc(e: KeyboardEvent): void {
       if (e.key === "Escape") setOpen(false);
     }
     document.addEventListener("keydown", handleEsc);
@@ -72,7 +72,7 @@ export function Select({ value, onChange, options, placeholder, className }: Pro
       {/* Dropdown */}
       {open && (
         <div className="bg-card border-border animate-in fade-in slide-in-from-top-1 absolute z-50 mt-1.5 w-full overflow-hidden rounded-xl border shadow-lg duration-150">
-          <div className="flex flex-col py-1">
+          <div className="flex max-h-60 flex-col overflow-y-auto py-1">
             {options.map((option) => {
               const isSelected = option.value === value;
               return (

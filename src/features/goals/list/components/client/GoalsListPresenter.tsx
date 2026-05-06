@@ -133,7 +133,7 @@ export function GoalsListPresenter({
       <PageHeader
         englishLabel="Goals"
         title="ゴール"
-        description="取り組んでいることを束ね、終わるまでの道筋を見通す場所。"
+        description="やりたいことをゴールにまとめて、少しずつ前に進もう。"
         action={
           <Button onClick={onCreate}>
             <PiPlusBold className="size-4" />
@@ -283,7 +283,7 @@ export function GoalsListPresenter({
                     </div>
 
                     <div
-                      className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                      className="flex shrink-0 items-center gap-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100"
                       onClick={(e) => e.preventDefault()}
                     >
                       <Button
