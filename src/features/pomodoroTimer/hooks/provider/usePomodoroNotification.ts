@@ -7,6 +7,16 @@ import { useNotificationSettings } from "../useNotificationSettings";
 
 import type { NotificationType } from "../../constants/notification";
 
+// ────────────────────────────────────────
+// usePomodoroNotification
+//
+// タイマー完了時の通知発火を担当する。
+//
+// - Notification API: デスクトップ通知（クリックでウィンドウにフォーカス）
+// - Audio API: 完了サウンド再生（/sounds/complete.wav）
+// - useNotificationSettings の設定に従い、各通知の ON/OFF を制御
+// ────────────────────────────────────────
+
 export const usePomodoroNotification = (): {
   fireNotification: (type: NotificationType) => void;
 } => {

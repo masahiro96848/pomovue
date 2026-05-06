@@ -23,8 +23,14 @@ export function PomodoroCompletionModal() {
 }
 
 function CompletionModalContent() {
-  const { state, completeSession, startBreak, dismissCompletionModal, todayPomodoroCount } =
-    usePomodoro();
+  const {
+    state,
+    isLiveCompletion,
+    completeSession,
+    startBreak,
+    dismissCompletionModal,
+    todayPomodoroCount,
+  } = usePomodoro();
   const [step, setStep] = useState<"focus" | "next">("focus");
   const countdownRef = useRef(AUTO_CLOSE_SECONDS);
   const displayRef = useRef<HTMLSpanElement>(null);
@@ -51,18 +57,21 @@ function CompletionModalContent() {
   };
 
   useEffect(() => {
-    // 紙吹雪とブレイクチップを初回のみ発火
+    // ブレイクチップを初回のみ設定
     if (!confettiFiredRef.current) {
       confettiFiredRef.current = true;
       if (tipRef.current) {
         tipRef.current.textContent =
           BREAK_TIPS[Math.floor(Math.random() * BREAK_TIPS.length)] ?? "";
       }
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
+      // 紙吹雪はリアルタイム完了時のみ（復元・タブ同期では発火しない）
+      if (isLiveCompletion) {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 },
+        });
+      }
     }
 
     // 集中度選択ステップのみカウントダウンを動かす

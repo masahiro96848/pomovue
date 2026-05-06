@@ -32,6 +32,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const [state, setState] = useState<PomodoroState>(initialState);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [showCompletionModal, setShowCompletionModal] = useState<boolean>(false);
+  const [isLiveCompletion, setIsLiveCompletion] = useState<boolean>(false);
   const [showInterruptionModal, setShowInterruptionModal] = useState<boolean>(false);
   const [interruptedMinutes, setInterruptedMinutes] = useState<number>(0);
   const [todayPomodoroCount, setTodayPomodoroCount] = useState<number>(0);
@@ -65,6 +66,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     fireNotification,
     setState,
     setShowCompletionModal,
+    setIsLiveCompletion,
   });
 
   // ── ヘルパー ──
@@ -156,7 +158,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
         });
       }
 
-      setShowCompletionModal(false);
       setTodayPomodoroCount((prev) => prev + 1);
 
       setState((prev) => ({
@@ -174,6 +175,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
 
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);
+    setIsLiveCompletion(false);
   }, []);
 
   // ── 4. 休憩 ──
@@ -288,6 +290,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
         state,
         isPaused,
         showCompletionModal,
+        isLiveCompletion,
         showInterruptionModal,
         interruptedMinutes,
         todayPomodoroCount,

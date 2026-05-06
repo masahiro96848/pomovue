@@ -9,6 +9,18 @@ import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import type { NotificationType } from "../../constants/notification";
 import type { PomodoroState } from "../../context/PomodoroContext";
 
+// ────────────────────────────────────────
+// usePomodoroInterval
+//
+// 1秒ごとのカウントダウンとゼロ到達時の遷移処理を担当する。
+//
+// - setInterval(1000ms) で timeRemaining をデクリメント
+// - WORKING でゼロ到達 → 完了モーダル表示 + デスクトップ通知
+// - BREAK でゼロ到達 → IDLE に遷移 + toast 通知
+// - ハイドレーション復元時のゼロは通知をスキップ（モーダルのみ）
+// - タブ間通知ロック（localStorage）で重複通知を防止
+// ────────────────────────────────────────
+
 const NOTIFICATION_LOCK_KEY = "pomovue:notification:lock";
 const NOTIFICATION_LOCK_TTL = 3000;
 
@@ -32,6 +44,7 @@ type UsePomodoroIntervalParams = {
   fireNotification: (type: NotificationType) => void;
   setState: React.Dispatch<React.SetStateAction<PomodoroState>>;
   setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsLiveCompletion: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 // ── インターバル開始が不要な状態か判定 ──
@@ -55,8 +68,10 @@ const handleWorkingComplete = (
   notificationFiredRef: React.RefObject<boolean>,
   fireNotification: (type: NotificationType) => void,
   setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>,
+  setIsLiveCompletion: React.Dispatch<React.SetStateAction<boolean>>,
 ): PomodoroState => {
   setShowCompletionModal(true);
+  setIsLiveCompletion(!isRestored);
 
   const canNotify = !isRestored && !notificationFiredRef.current && acquireNotificationLock();
   if (canNotify) {
@@ -99,6 +114,7 @@ export const usePomodoroInterval = ({
   fireNotification,
   setState,
   setShowCompletionModal,
+  setIsLiveCompletion,
 }: UsePomodoroIntervalParams): { clearTimer: () => void } => {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingZeroRef = useRef(false);
@@ -166,6 +182,7 @@ export const usePomodoroInterval = ({
             notificationFiredRef,
             fireNotificationRef.current,
             setShowCompletionModal,
+            setIsLiveCompletion,
           );
         }
 
@@ -188,7 +205,7 @@ export const usePomodoroInterval = ({
         intervalRef.current = null;
       }
     };
-  }, [state.status, state.startedAt, isPaused, setState, setShowCompletionModal]);
+  }, [state.status, state.startedAt, isPaused, setState, setShowCompletionModal, setIsLiveCompletion]);
 
   const clearTimer = useCallback(() => {
     if (intervalRef.current) {

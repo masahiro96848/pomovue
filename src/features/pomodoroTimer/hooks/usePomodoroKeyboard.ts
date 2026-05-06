@@ -5,6 +5,16 @@ import { useEffect } from "react";
 import { POMODORO_STATUS } from "../context/PomodoroContext";
 import { usePomodoro } from "./usePomodoro";
 
+// ────────────────────────────────────────
+// usePomodoroKeyboard
+//
+// ポモドーロタイマーのキーボードショートカットを提供する。
+//
+// - Space: WORKING 中の一時停止 / 再開トグル
+// - Escape: WORKING / BREAK 中の中断（やめる）
+// - INPUT, TEXTAREA, SELECT, contentEditable にフォーカス中は無効
+// ────────────────────────────────────────
+
 const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
 export const usePomodoroKeyboard = () => {

@@ -37,6 +37,7 @@ export type PomodoroContextValue = {
   state: PomodoroState;
   isPaused: boolean;
   showCompletionModal: boolean;
+  isLiveCompletion: boolean;
   showInterruptionModal: boolean;
   interruptedMinutes: number;
   todayPomodoroCount: number;

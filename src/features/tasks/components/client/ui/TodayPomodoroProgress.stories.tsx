@@ -9,6 +9,7 @@ const mockPomodoroContext: PomodoroContextValue = {
   state: initialState,
   isPaused: false,
   showCompletionModal: false,
+  isLiveCompletion: false,
   showInterruptionModal: false,
   interruptedMinutes: 0,
   todayPomodoroCount: 0,

@@ -2,6 +2,16 @@
 
 import { useCallback, useState } from "react";
 
+// ────────────────────────────────────────
+// useNotificationSettings
+//
+// デスクトップ通知・サウンド通知の設定を管理する。
+//
+// - localStorage で ON/OFF を永続化
+// - ブラウザの Notification 権限状態を追跡
+// - 通知 ON 時に権限が未設定なら requestPermission を呼び出す
+// ────────────────────────────────────────
+
 const STORAGE_KEY_NOTIFICATION = "pomovue:notification:enabled";
 const STORAGE_KEY_SOUND = "pomovue:notification:sound";
 

@@ -12,6 +12,17 @@ import {
 
 import type { PomodoroState } from "../../context/PomodoroContext";
 
+// ────────────────────────────────────────
+// usePomodoroHydration
+//
+// localStorage を使った状態の永続化・復元・同期を担当する。
+//
+// 1. 初期復元: ページロード時に localStorage から状態を復元
+// 2. 永続化: state 変更のたびに localStorage へ保存（IDLE 時は削除）
+// 3. タブ復帰: visibilitychange で残り時間を startedAt から再計算
+// 4. タブ間同期: storage イベントで他タブの変更を検知・反映
+// ────────────────────────────────────────
+
 type UsePomodoroHydrationParams = {
   state: PomodoroState;
   isPaused: boolean;

@@ -78,6 +78,10 @@ const setup = ({
     React.SetStateAction<boolean>
   > &
     ReturnType<typeof vi.fn>;
+  const setIsLiveCompletion = vi.fn() as unknown as React.Dispatch<
+    React.SetStateAction<boolean>
+  > &
+    ReturnType<typeof vi.fn>;
   const fireNotification = vi.fn() as unknown as ((type: NotificationType) => void) &
     ReturnType<typeof vi.fn>;
 
@@ -91,6 +95,7 @@ const setup = ({
         fireNotification,
         setState,
         setShowCompletionModal,
+        setIsLiveCompletion,
       }),
     { initialProps: { state, isPaused, isHydrated, showCompletionModal } },
   );
@@ -101,6 +106,7 @@ const setup = ({
     rerender,
     setState,
     setShowCompletionModal,
+    setIsLiveCompletion,
     fireNotification,
     getCurrentState: () => currentState,
   };
