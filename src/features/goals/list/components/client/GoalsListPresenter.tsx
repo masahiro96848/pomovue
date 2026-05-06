@@ -133,7 +133,7 @@ export function GoalsListPresenter({
       <PageHeader
         englishLabel="Goals"
         title="ゴール"
-        description="取り組んでいることを束ね、終わるまでの道筋を見通す場所。"
+        description="やりたいことをゴールにまとめて、少しずつ前に進もう。"
         action={
           <Button onClick={onCreate}>
             <PiPlusBold className="size-4" />

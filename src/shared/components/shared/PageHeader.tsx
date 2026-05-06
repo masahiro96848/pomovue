@@ -16,7 +16,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <div className={cn("mb-8 flex items-end justify-between gap-4", className)}>
+    <div className={cn("mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4", className)}>
       <div className="min-w-0 flex-1">
         <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-[0.18em] uppercase">
           {englishLabel}
@@ -30,7 +30,7 @@ export function PageHeader({
           </p>
         )}
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="flex shrink-0 items-center gap-2 self-end">{action}</div>}
     </div>
   );
 }

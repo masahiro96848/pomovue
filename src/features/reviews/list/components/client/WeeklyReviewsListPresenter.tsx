@@ -66,7 +66,7 @@ export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
       <PageHeader
         englishLabel="Reviews"
         title="週次レビュー"
-        description="1週間を振り返り、次の週をより良くするための場所。"
+        description="がんばった1週間をふりかえって、次の一歩につなげよう。"
       />
 
       {/* レビューリスト */}
