@@ -78,9 +78,7 @@ const setup = ({
     React.SetStateAction<boolean>
   > &
     ReturnType<typeof vi.fn>;
-  const setIsLiveCompletion = vi.fn() as unknown as React.Dispatch<
-    React.SetStateAction<boolean>
-  > &
+  const setIsLiveCompletion = vi.fn() as unknown as React.Dispatch<React.SetStateAction<boolean>> &
     ReturnType<typeof vi.fn>;
   const fireNotification = vi.fn() as unknown as ((type: NotificationType) => void) &
     ReturnType<typeof vi.fn>;

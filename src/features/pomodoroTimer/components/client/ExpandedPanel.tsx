@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { PiPauseBold, PiPlayBold, PiSkipForwardBold, PiStopBold } from "react-icons/pi";
-import { toast } from "sonner";
+import { PiPauseBold, PiPlayBold, PiStopBold } from "react-icons/pi";
 
 import { Button } from "@shared/components/ui/Button";
 import { formatSeconds } from "@shared/lib/date";
@@ -17,14 +16,7 @@ type Props = {
 };
 
 export function ExpandedPanel({ onClose }: Props) {
-  const {
-    state,
-    isPaused,
-    pausePomodoro,
-    resumePomodoro,
-    stopPomodoro,
-    skipBreak,
-  } = usePomodoro();
+  const { state, isPaused, pausePomodoro, resumePomodoro, stopPomodoro, stopBreak } = usePomodoro();
   const isBreak = state.status === POMODORO_STATUS.BREAK;
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
 
@@ -49,14 +41,6 @@ export function ExpandedPanel({ onClose }: Props) {
   const isAlmostDone = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
 
   const statusEmoji = isBreak ? (isAlmostDone ? "⏰" : "☕") : isPaused ? "⏸️" : "🍅";
-
-  const handleSkipBreak = (): void => {
-    toast("休憩を取ることで次の集中力が上がります", {
-      icon: "💡",
-      duration: 3000,
-    });
-    skipBreak();
-  };
 
   return (
     <>
@@ -111,9 +95,15 @@ export function ExpandedPanel({ onClose }: Props) {
         {/* Controls */}
         <div className="flex items-center justify-center gap-2">
           {isBreak ? (
-            <Button onClick={handleSkipBreak}>
-              <PiSkipForwardBold className="size-4" />
-              スキップ
+            <Button
+              variant="secondary"
+              onClick={() => {
+                stopBreak();
+                onClose();
+              }}
+            >
+              <PiStopBold className="size-4" />
+              休憩を終了
             </Button>
           ) : isPaused ? (
             <Button onClick={resumePomodoro}>
@@ -126,16 +116,18 @@ export function ExpandedPanel({ onClose }: Props) {
               一時停止
             </Button>
           )}
-          <Button
-            variant="ghost-destructive"
-            onClick={() => {
-              stopPomodoro();
-              onClose();
-            }}
-          >
-            <PiStopBold className="size-4" />
-            やめる
-          </Button>
+          {!isBreak && (
+            <Button
+              variant="ghost-destructive"
+              onClick={() => {
+                stopPomodoro();
+                onClose();
+              }}
+            >
+              <PiStopBold className="size-4" />
+              やめる
+            </Button>
+          )}
         </div>
       </div>
     </>

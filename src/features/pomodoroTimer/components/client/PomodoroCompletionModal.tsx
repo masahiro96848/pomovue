@@ -8,7 +8,7 @@ import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 import { BREAK_TIPS } from "../../constants/break-tips";
 import { usePomodoro } from "../../hooks/usePomodoro";
 
-const AUTO_CLOSE_SECONDS = 300;
+const AUTO_CLOSE_SECONDS = 60;
 
 const focusOptions: { value: FocusLevel; emoji: string; label: string; description: string }[] = [
   { value: "high", emoji: "🔥", label: "高集中", description: "とても集中できた" },
@@ -37,6 +37,8 @@ function CompletionModalContent() {
   const tipRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const confettiFiredRef = useRef(false);
+  // completeSession 後に state がリセットされるため、マウント時のタスク名を保持
+  const [taskTitle] = useState<string>(state.taskTitle);
 
   const handleSelectFocus = (focusLevel: FocusLevel): void => {
     if (timerRef.current) {
@@ -116,7 +118,7 @@ function CompletionModalContent() {
         <div className="from-primary to-primary/80 rounded-t-2xl bg-gradient-to-r px-6 py-6 text-center text-white">
           <span className="mb-2 inline-block text-5xl">🎉</span>
           <h2 className="text-xl font-bold drop-shadow-sm">ポモドーロ完了!</h2>
-          <p className="mt-1 text-sm text-white/80">{state.taskTitle}</p>
+          <p className="mt-1 text-sm text-white/80">{taskTitle}</p>
           <div className="mx-auto mt-3 flex items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
               🍅 今日 {displayCount} 個目!

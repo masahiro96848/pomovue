@@ -205,7 +205,14 @@ export const usePomodoroInterval = ({
         intervalRef.current = null;
       }
     };
-  }, [state.status, state.startedAt, isPaused, setState, setShowCompletionModal, setIsLiveCompletion]);
+  }, [
+    state.status,
+    state.startedAt,
+    isPaused,
+    setState,
+    setShowCompletionModal,
+    setIsLiveCompletion,
+  ]);
 
   const clearTimer = useCallback(() => {
     if (intervalRef.current) {

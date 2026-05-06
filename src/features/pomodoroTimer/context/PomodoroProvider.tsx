@@ -19,7 +19,7 @@ import type { InterruptionReason, PomodoroState, PomodoroTask } from "./Pomodoro
 //   1. 開始 (startPomodoro)
 //   2. 一時停止 / 再開 (pausePomodoro / resumePomodoro)
 //   3. 作業完了 → 集中度記録 (completeSession)
-//   4. 休憩 (startBreak / skipBreak)
+//   4. 休憩 (startBreak)
 //   5. 中断 (stopPomodoro → confirmInterruption)
 // ────────────────────────────────────────
 
@@ -182,40 +182,30 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setIsPaused(false);
   }, []);
 
-  const skipBreak = useCallback(() => {
-    if (state.status !== POMODORO_STATUS.BREAK) return;
-    const now = new Date().toISOString();
-    sessionStartRef.current = now;
-    setState((prev) => ({
-      ...prev,
-      status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
-      timeRemaining: WORK_DURATION,
-      totalDuration: WORK_DURATION,
-      startedAt: now,
-    }));
-  }, [state.status]);
+  const stopBreak = useCallback(() => {
+    resetTimer();
+  }, [resetTimer]);
 
   // ── 5. 中断 ──
 
   const stopPomodoro = useCallback(() => {
-    if (state.status === POMODORO_STATUS.WORKING) {
-      const elapsedSeconds = state.totalDuration - state.timeRemaining;
-      const minutes = Math.max(1, Math.round(elapsedSeconds / 60));
-      const startedAt =
-        sessionStartRef.current ?? new Date(Date.now() - elapsedSeconds * 1000).toISOString();
+    if (state.status !== POMODORO_STATUS.WORKING) return;
 
-      if (state.taskId) {
-        interruptionStateRef.current = {
-          taskId: state.taskId,
-          startedAt,
-          durationMinutes: minutes,
-        };
-      }
+    const elapsedSeconds = state.totalDuration - state.timeRemaining;
+    const minutes = Math.max(1, Math.round(elapsedSeconds / 60));
+    const startedAt =
+      sessionStartRef.current ?? new Date(Date.now() - elapsedSeconds * 1000).toISOString();
 
-      setInterruptedMinutes(minutes);
-      setShowInterruptionModal(true);
+    if (state.taskId) {
+      interruptionStateRef.current = {
+        taskId: state.taskId,
+        startedAt,
+        durationMinutes: minutes,
+      };
     }
 
+    setInterruptedMinutes(minutes);
+    setShowInterruptionModal(true);
     resetTimer();
   }, [state.status, state.totalDuration, state.timeRemaining, state.taskId, resetTimer]);
 
@@ -268,10 +258,10 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
         pausePomodoro,
         resumePomodoro,
         stopPomodoro,
+        stopBreak,
         completeSession,
         dismissCompletionModal,
         startBreak,
-        skipBreak,
         confirmInterruption,
         dismissInterruptionModal,
         onSessionComplete,

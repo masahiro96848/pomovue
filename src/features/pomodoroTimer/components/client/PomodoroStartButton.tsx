@@ -15,10 +15,11 @@ type Props = {
 export function PomodoroStartButton({ task }: Props) {
   const { state, startPomodoro } = usePomodoro();
   const isActiveForThis = state.status === POMODORO_STATUS.WORKING && state.taskId === task.id;
+  const isOtherActive = state.status !== POMODORO_STATUS.IDLE && !isActiveForThis;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isActiveForThis) return;
+    if (isActiveForThis || isOtherActive) return;
     startPomodoro(task);
   };
 
@@ -26,6 +27,16 @@ export function PomodoroStartButton({ task }: Props) {
     return (
       <span className="from-primary to-primary/80 shadow-primary/30 inline-flex size-6 items-center justify-center rounded-full bg-gradient-to-br shadow-sm">
         <span className="size-1.5 animate-pulse rounded-full bg-white" />
+      </span>
+    );
+  }
+
+  if (isOtherActive) {
+    return (
+      <span className="text-muted-foreground/30 inline-flex size-6 cursor-not-allowed items-center justify-center rounded-full">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+          <polygon points="6 3 20 12 6 21 6 3" />
+        </svg>
       </span>
     );
   }
