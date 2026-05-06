@@ -73,86 +73,17 @@ function MobileTabBar({
   );
 }
 
-function MoveToBar({
-  task,
-  targets,
-  onMove,
-}: {
-  task: KanbanTask;
-  targets: WeeklyColumn[];
-  onMove: (taskId: string, toColumn: KanbanColumnId) => void;
-}) {
-  const [open, setOpen] = useState<boolean>(false);
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-muted-foreground hover:text-foreground flex min-h-[44px] items-center self-end px-2 text-xs transition-colors"
-      >
-        移動...
-      </button>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1 px-1 pb-1">
-      {targets.map((t) => {
-        let targetLabel = t.label;
-        if (t.id === COLUMN_ID.UNASSIGNED) targetLabel = "未割当";
-        else if (t.id === COLUMN_ID.DONE) targetLabel = "完了";
-        else {
-          const match = t.label.match(/^(.+?)（/);
-          if (match?.[1]) targetLabel = match[1];
-        }
-        return (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => {
-              onMove(task.id, t.id);
-              setOpen(false);
-            }}
-            className={cn(
-              "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-              t.isToday
-                ? "bg-primary/10 text-primary"
-                : "bg-muted text-muted-foreground hover:bg-muted/80",
-            )}
-          >
-            {targetLabel}
-          </button>
-        );
-      })}
-      <button
-        type="button"
-        onClick={() => setOpen(false)}
-        className="text-muted-foreground px-2 py-1.5 text-xs"
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
-
 function MobileColumnContent({
   column,
-  columns,
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,
-  onMoveTask,
 }: {
   column: WeeklyColumn;
-  columns: WeeklyColumn[];
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
-  onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
 }) {
-  const moveTargets = columns.filter((c) => c.id !== column.id);
-
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex items-center justify-between py-2">
@@ -181,16 +112,14 @@ function MobileColumnContent({
           </div>
         ) : (
           column.tasks.map((task) => (
-            <div key={task.id} className="flex flex-col gap-1">
-              <KanbanCard
-                task={task}
-                compact={false}
-                sortable={false}
-                onEdit={onTaskClick}
-                onToggleStatus={onToggleTaskStatus}
-              />
-              <MoveToBar task={task} targets={moveTargets} onMove={onMoveTask} />
-            </div>
+            <KanbanCard
+              key={task.id}
+              task={task}
+              compact={false}
+              sortable={false}
+              onEdit={onTaskClick}
+              onToggleStatus={onToggleTaskStatus}
+            />
           ))
         )}
       </div>
@@ -259,11 +188,9 @@ export function MobileView({
       >
         <MobileColumnContent
           column={activeColumn}
-          columns={columns}
           onTaskClick={onTaskClick}
           onAddTask={onAddTask}
           onToggleTaskStatus={onToggleTaskStatus}
-          onMoveTask={onMoveTask}
         />
       </div>
     </div>
