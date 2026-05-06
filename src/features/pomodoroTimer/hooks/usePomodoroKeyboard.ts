@@ -7,7 +7,7 @@ import { usePomodoro } from "./usePomodoro";
 
 const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
-export function usePomodoroKeyboard() {
+export const usePomodoroKeyboard = () => {
   const { state, isPaused, pausePomodoro, resumePomodoro, stopPomodoro } = usePomodoro();
 
   useEffect(() => {
@@ -33,4 +33,4 @@ export function usePomodoroKeyboard() {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [state.status, isPaused, pausePomodoro, resumePomodoro, stopPomodoro]);
-}
+};

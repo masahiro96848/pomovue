@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { POMODORO_STATUS, initialState } from "../../context/PomodoroContext";
+import {
+  STORAGE_KEY,
+  loadState,
+  recalculateTimeRemaining,
+  saveState,
+} from "../../lib/pomodoro-storage";
+
+import type { PomodoroState } from "../../context/PomodoroContext";
+
+type UsePomodoroHydrationParams = {
+  state: PomodoroState;
+  isPaused: boolean;
+  setState: React.Dispatch<React.SetStateAction<PomodoroState>>;
+  setIsPaused: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>;
+};
+
+// ── 復元ロジック: localStorage から読み込んだ状態を適用 ──
+const restoreState = (
+  saved: PomodoroState,
+  setState: React.Dispatch<React.SetStateAction<PomodoroState>>,
+  setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>,
+): void => {
+  if (saved.status === POMODORO_STATUS.IDLE) return;
+
+  const remaining = recalculateTimeRemaining(saved);
+
+  // 残り時間があればそのまま復元
+  if (remaining > 0) {
+    setState({ ...saved, timeRemaining: remaining });
+    return;
+  }
+
+  // WORKING が時間切れ → timeRemaining=0 + 完了モーダル表示
+  if (saved.status === POMODORO_STATUS.WORKING) {
+    setState({ ...saved, timeRemaining: 0 });
+    setShowCompletionModal(true);
+  }
+};
+
+// ── タブ復帰時の残り時間再計算 ──
+const recalculateOnVisible = (prev: PomodoroState): PomodoroState => {
+  if (prev.status === POMODORO_STATUS.IDLE || !prev.startedAt) return prev;
+
+  const remaining = recalculateTimeRemaining(prev);
+  return { ...prev, timeRemaining: Math.max(0, remaining) };
+};
+
+// ── ストレージイベントのパース ──
+const parseStorageEvent = (newValue: string): PomodoroState | null => {
+  try {
+    return JSON.parse(newValue) as PomodoroState;
+  } catch {
+    return null;
+  }
+};
+
+// ── Hook 本体 ──
+
+export const usePomodoroHydration = ({
+  state,
+  isPaused,
+  setState,
+  setIsPaused,
+  setShowCompletionModal,
+}: UsePomodoroHydrationParams): { isHydrated: boolean } => {
+  const [isHydrated, setIsHydrated] = useState<boolean>(false);
+
+  // 1. localStorage から状態を復元
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(loadState()).then((saved) => {
+      if (cancelled) return;
+      if (saved) {
+        restoreState(saved, setState, setShowCompletionModal);
+      }
+      setIsHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 2. 状態変更の永続化（ハイドレーション前はスキップ）
+  useEffect(() => {
+    if (!isHydrated) return;
+    saveState(state);
+  }, [state, isHydrated]);
+
+  // 3. タブ復帰時に残り時間を再計算
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible" || isPaused) return;
+      setState(recalculateOnVisible);
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [isPaused, setState]);
+
+  // 4. 複数タブ間での状態同期
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return;
+
+      // 他タブで状態が削除された → リセット
+      if (!e.newValue) {
+        setState(initialState);
+        setIsPaused(false);
+        setShowCompletionModal(false);
+        return;
+      }
+
+      const synced = parseStorageEvent(e.newValue);
+      if (!synced) return;
+
+      const remaining = recalculateTimeRemaining(synced);
+
+      setState((prev) => {
+        // 自タブが IDLE（リセット済み）なら他タブからの同期を無視
+        if (prev.status === POMODORO_STATUS.IDLE && synced.status !== POMODORO_STATUS.IDLE) {
+          return prev;
+        }
+        return { ...synced, timeRemaining: Math.max(0, remaining) };
+      });
+    };
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [setState, setIsPaused, setShowCompletionModal]);
+
+  return { isHydrated };
+};

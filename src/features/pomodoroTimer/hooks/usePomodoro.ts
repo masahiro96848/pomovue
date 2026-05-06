@@ -4,8 +4,8 @@ import { useContext } from "react";
 
 import { PomodoroContext } from "../context/PomodoroContext";
 
-export function usePomodoro() {
+export const usePomodoro = () => {
   const context = useContext(PomodoroContext);
   if (!context) throw new Error("usePomodoro must be used within PomodoroProvider");
   return context;
-}
+};
