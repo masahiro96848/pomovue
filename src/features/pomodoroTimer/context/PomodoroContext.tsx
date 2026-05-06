@@ -37,14 +37,15 @@ export type PomodoroContextValue = {
   state: PomodoroState;
   isPaused: boolean;
   showCompletionModal: boolean;
+  isLiveCompletion: boolean;
   showInterruptionModal: boolean;
   interruptedMinutes: number;
   todayPomodoroCount: number;
   startPomodoro: (task: PomodoroTask) => void;
   pausePomodoro: () => void;
   resumePomodoro: () => void;
-  skipBreak: () => void;
   stopPomodoro: () => void;
+  stopBreak: () => void;
   completeSession: (focusLevel: FocusLevel | null) => void;
   dismissCompletionModal: () => void;
   confirmInterruption: (
@@ -55,8 +56,6 @@ export type PomodoroContextValue = {
   dismissInterruptionModal: () => void;
   onSessionComplete: (callback: () => void) => () => void;
   startBreak: () => void;
-  extendBreak: () => void;
-  shortenBreak: () => void;
 };
 
 export const initialState: PomodoroState = {
