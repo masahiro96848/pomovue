@@ -20,6 +20,48 @@ type UsePomodoroHydrationParams = {
   setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
+// ── 復元ロジック: localStorage から読み込んだ状態を適用 ──
+const restoreState = (
+  saved: PomodoroState,
+  setState: React.Dispatch<React.SetStateAction<PomodoroState>>,
+  setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>,
+): void => {
+  if (saved.status === POMODORO_STATUS.IDLE) return;
+
+  const remaining = recalculateTimeRemaining(saved);
+
+  // 残り時間があればそのまま復元
+  if (remaining > 0) {
+    setState({ ...saved, timeRemaining: remaining });
+    return;
+  }
+
+  // WORKING が時間切れ → timeRemaining=0 + 完了モーダル表示
+  if (saved.status === POMODORO_STATUS.WORKING) {
+    setState({ ...saved, timeRemaining: 0 });
+    setShowCompletionModal(true);
+  }
+};
+
+// ── タブ復帰時の残り時間再計算 ──
+const recalculateOnVisible = (prev: PomodoroState): PomodoroState => {
+  if (prev.status === POMODORO_STATUS.IDLE || !prev.startedAt) return prev;
+
+  const remaining = recalculateTimeRemaining(prev);
+  return { ...prev, timeRemaining: Math.max(0, remaining) };
+};
+
+// ── ストレージイベントのパース ──
+const parseStorageEvent = (newValue: string): PomodoroState | null => {
+  try {
+    return JSON.parse(newValue) as PomodoroState;
+  } catch {
+    return null;
+  }
+};
+
+// ── Hook 本体 ──
+
 export const usePomodoroHydration = ({
   state,
   isPaused,
@@ -29,75 +71,62 @@ export const usePomodoroHydration = ({
 }: UsePomodoroHydrationParams): { isHydrated: boolean } => {
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
-  // ハイドレーション後に localStorage から状態を復元
+  // 1. localStorage から状態を復元
   useEffect(() => {
     let cancelled = false;
     Promise.resolve(loadState()).then((saved) => {
       if (cancelled) return;
-      if (saved && saved.status !== POMODORO_STATUS.IDLE) {
-        const remaining = recalculateTimeRemaining(saved);
-        if (remaining > 0) {
-          setState({ ...saved, timeRemaining: remaining });
-        } else if (saved.status === POMODORO_STATUS.WORKING) {
-          setState({ ...saved, timeRemaining: 0 });
-          setShowCompletionModal(true);
-        }
+      if (saved) {
+        restoreState(saved, setState, setShowCompletionModal);
       }
       setIsHydrated(true);
     });
     return () => {
       cancelled = true;
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
-  // 状態変更の永続化（ハイドレーション前は localStorage を上書きしない）
+  // 2. 状態変更の永続化（ハイドレーション前はスキップ）
   useEffect(() => {
     if (!isHydrated) return;
     saveState(state);
   }, [state, isHydrated]);
 
-  // タブ復帰時に残り時間を再計算
+  // 3. タブ復帰時に残り時間を再計算
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible" && !isPaused) {
-        setState((prev) => {
-          if (prev.status === POMODORO_STATUS.IDLE || !prev.startedAt) return prev;
-          const remaining = recalculateTimeRemaining(prev);
-          if (remaining <= 0) {
-            return { ...prev, timeRemaining: 0 };
-          }
-          return { ...prev, timeRemaining: remaining };
-        });
-      }
+      if (document.visibilityState !== "visible" || isPaused) return;
+      setState(recalculateOnVisible);
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [isPaused, setState]);
 
-  // 複数タブ間での状態同期
+  // 4. 複数タブ間での状態同期
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key !== STORAGE_KEY) return;
+
+      // 他タブで状態が削除された → リセット
       if (!e.newValue) {
         setState(initialState);
         setIsPaused(false);
         setShowCompletionModal(false);
         return;
       }
-      try {
-        const synced = JSON.parse(e.newValue) as PomodoroState;
-        const remaining = recalculateTimeRemaining(synced);
-        // 関数型 setState でリセット済み状態を上書きしないようにする
-        setState((prev) => {
-          // 自タブが IDLE（リセット済み）なら他タブからの同期を無視
-          if (prev.status === POMODORO_STATUS.IDLE && synced.status !== POMODORO_STATUS.IDLE) {
-            return prev;
-          }
-          return { ...synced, timeRemaining: Math.max(0, remaining) };
-        });
-      } catch {
-        // 無効なデータは無視
-      }
+
+      const synced = parseStorageEvent(e.newValue);
+      if (!synced) return;
+
+      const remaining = recalculateTimeRemaining(synced);
+
+      setState((prev) => {
+        // 自タブが IDLE（リセット済み）なら他タブからの同期を無視
+        if (prev.status === POMODORO_STATUS.IDLE && synced.status !== POMODORO_STATUS.IDLE) {
+          return prev;
+        }
+        return { ...synced, timeRemaining: Math.max(0, remaining) };
+      });
     };
     window.addEventListener("storage", handleStorageChange);
     return () => window.removeEventListener("storage", handleStorageChange);

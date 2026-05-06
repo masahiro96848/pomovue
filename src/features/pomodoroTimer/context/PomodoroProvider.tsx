@@ -68,7 +68,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   });
 
   // ── ヘルパー ──
-
   const resetTimer = useCallback(() => {
     clearTimer();
     setState(initialState);
@@ -78,12 +77,8 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   }, [clearTimer]);
 
   const saveTimeEntry = useCallback(async (entry: CreateTimeEntryInput) => {
-    try {
-      await createTimeEntryMutation(entry);
-      sessionCompleteListenersRef.current.forEach((cb) => cb());
-    } catch {
-      // 記録失敗は無視
-    }
+    await createTimeEntryMutation(entry);
+    sessionCompleteListenersRef.current.forEach((cb) => cb());
   }, []);
 
   const clearInterruptionState = useCallback(() => {
