@@ -189,7 +189,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
         </div>
 
         {isEdit && (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 pb-40">
             <Label>ステータス</Label>
             <Select
               value={goalStatus}

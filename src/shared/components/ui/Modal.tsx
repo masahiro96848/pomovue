@@ -36,7 +36,7 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: P
       ref={dialogRef}
       onCancel={onClose}
       onClick={handleBackdropClick}
-      className="open:animate-in open:fade-in-0 open:zoom-in-95 bg-card fixed top-1/2 left-1/2 m-0 max-h-[85dvh] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border p-0 shadow-lg backdrop:bg-black/40"
+      className="open:animate-in open:fade-in-0 open:zoom-in-95 bg-card fixed top-1/2 left-1/2 m-0 max-h-[85dvh] -translate-x-1/2 -translate-y-1/2 rounded-xl border p-0 shadow-lg backdrop:bg-black/40"
     >
       <div
         className={cn(
