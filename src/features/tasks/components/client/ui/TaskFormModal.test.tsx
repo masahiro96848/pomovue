@@ -86,7 +86,9 @@ describe("TaskFormModal (tasks)", () => {
     const { onSubmit } = renderModal();
 
     await user.type(screen.getByLabelText(/タスク名/), "重要タスク");
-    await user.selectOptions(screen.getByLabelText(/ゴール/), GOALS[0]!.id);
+    // カスタム Select: トリガーをクリックしてドロップダウンを開き、ゴールを選択
+    await user.click(screen.getByRole("button", { name: "なし" }));
+    await user.click(screen.getByText(GOALS[0]!.name));
     await user.click(screen.getByText("重要なタスクにする"));
 
     await user.click(screen.getByRole("button", { name: "作成" }));
