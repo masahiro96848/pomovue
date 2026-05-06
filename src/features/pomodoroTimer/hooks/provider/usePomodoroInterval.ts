@@ -51,7 +51,9 @@ export const usePomodoroInterval = ({
 
   // fireNotification を ref で保持し、依存配列から除外して不要なエフェクト再実行を防止
   const fireNotificationRef = useRef(fireNotification);
-  fireNotificationRef.current = fireNotification;
+  useEffect(() => {
+    fireNotificationRef.current = fireNotification;
+  });
 
   // pause 中でも timeRemaining=0 の working 状態なら完了モーダルを表示する
   useEffect(() => {
@@ -61,7 +63,6 @@ export const usePomodoroInterval = ({
       !showCompletionModal &&
       isHydrated
     ) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowCompletionModal(true);
     }
   }, [state.status, state.timeRemaining, showCompletionModal, isHydrated, setShowCompletionModal]);

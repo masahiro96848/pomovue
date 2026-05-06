@@ -23,7 +23,7 @@ import type { InterruptionReason, PomodoroState, PomodoroTask } from "./Pomodoro
 //   5. 中断 (stopPomodoro → confirmInterruption)
 // ────────────────────────────────────────
 
-const WORK_DURATION = 5;
+const WORK_DURATION = WORK_MINUTES * 60;
 const SHORT_BREAK_DURATION = SHORT_BREAK_MINUTES * 60;
 const BREAK_ADJUST_COOLDOWN = 300;
 
