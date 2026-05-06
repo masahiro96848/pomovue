@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PiMinusBold, PiNotePencilBold, PiXBold } from "react-icons/pi";
 
@@ -20,6 +20,8 @@ type Props = {
   onDelete: (taskId: string) => void;
 };
 
+const SWIPE_CLOSE_THRESHOLD = 100;
+
 export function TaskDetailPopover({
   task,
   open,
@@ -31,6 +33,10 @@ export function TaskDetailPopover({
   const [mounted, setMounted] = useState<boolean>(false);
   const [visible, setVisible] = useState<boolean>(false);
   const [cachedTask, setCachedTask] = useState<KanbanTask | null>(null);
+  const [swipeOffset, setSwipeOffset] = useState<number>(0);
+  const [isSwiping, setIsSwiping] = useState<boolean>(false);
+  const touchStartY = useRef<number>(0);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   // Cache task so content stays visible during close animation
   if (task !== null && task !== cachedTask) {
@@ -43,6 +49,7 @@ export function TaskDetailPopover({
     if (open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMounted(true);
+      setSwipeOffset(0);
       requestAnimationFrame(() => {
         requestAnimationFrame(() => setVisible(true));
       });
@@ -68,7 +75,46 @@ export function TaskDetailPopover({
     return () => window.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
+  // Swipe-to-close handlers
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    // Only start swipe if content is scrolled to top
+    const scrollContainer = sheetRef.current?.querySelector("[data-scroll-container]");
+    if (scrollContainer && scrollContainer.scrollTop > 0) return;
+    touchStartY.current = touch.clientY;
+    setIsSwiping(true);
+  }, []);
+
+  const handleTouchMove = useCallback(
+    (e: React.TouchEvent) => {
+      if (!isSwiping) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const delta = touch.clientY - touchStartY.current;
+      if (delta > 0) {
+        setSwipeOffset(delta);
+      }
+    },
+    [isSwiping],
+  );
+
+  const handleTouchEnd = useCallback(() => {
+    if (!isSwiping) return;
+    setIsSwiping(false);
+    if (swipeOffset >= SWIPE_CLOSE_THRESHOLD) {
+      onClose();
+    }
+    setSwipeOffset(0);
+  }, [isSwiping, swipeOffset, onClose]);
+
   if (!mounted || !displayTask) return null;
+
+  const sheetTransform = visible
+    ? swipeOffset > 0
+      ? `translateY(${swipeOffset}px)`
+      : "translateY(0)"
+    : "translateY(100%)";
 
   return createPortal(
     <>
@@ -83,12 +129,16 @@ export function TaskDetailPopover({
 
       {/* Mobile: bottom sheet */}
       <div
+        ref={sheetRef}
         className={cn(
           "bg-card fixed inset-x-0 bottom-0 z-[70] flex max-h-[85dvh] flex-col rounded-t-2xl shadow-2xl",
-          "transition-transform duration-300 ease-out",
           "sm:hidden",
-          visible ? "translate-y-0" : "translate-y-full",
+          !isSwiping && "transition-transform duration-300 ease-out",
         )}
+        style={{ transform: sheetTransform }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
         <div className="flex justify-center pt-3 pb-1">
           <PiMinusBold className="text-muted-foreground/40 size-5" />
@@ -108,14 +158,14 @@ export function TaskDetailPopover({
             <button
               type="button"
               onClick={onClose}
-              className="bg-muted text-muted-foreground hover:text-foreground flex size-9 items-center justify-center rounded-full transition-colors"
+              className="bg-muted text-muted-foreground hover:text-foreground flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors"
             >
               <PiXBold className="size-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-5 py-4" data-scroll-container>
           <DetailContent task={displayTask} />
         </div>
 

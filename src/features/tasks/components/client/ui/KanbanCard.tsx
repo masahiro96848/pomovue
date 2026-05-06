@@ -67,7 +67,7 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
             e.stopPropagation();
             onToggleStatus(task.id);
           }}
-          className="-ml-1.5 flex shrink-0 items-center justify-center p-1.5"
+          className="-ml-1.5 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center p-1.5"
           aria-label={isDone ? "未完了に戻す" : "完了にする"}
         >
           <span

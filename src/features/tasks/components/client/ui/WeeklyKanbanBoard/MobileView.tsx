@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { PiCaretLeftBold, PiCaretRightBold, PiPlusBold } from "react-icons/pi";
+import { useCallback, useRef, useState } from "react";
+import { PiPlusBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
@@ -89,7 +89,7 @@ function MoveToBar({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-muted-foreground hover:text-foreground self-end px-2 py-1 text-xs transition-colors"
+        className="text-muted-foreground hover:text-foreground flex min-h-[44px] items-center self-end px-2 text-xs transition-colors"
       >
         移動...
       </button>
@@ -198,6 +198,8 @@ function MobileColumnContent({
   );
 }
 
+const SWIPE_THRESHOLD = 50;
+
 export function MobileView({
   columns,
   onMoveTask,
@@ -207,6 +209,8 @@ export function MobileView({
 }: Props) {
   const todayIndex = columns.findIndex((c) => c.isToday);
   const [activeIndex, setActiveIndex] = useState<number>(todayIndex >= 0 ? todayIndex : 0);
+  const touchStartX = useRef<number>(0);
+  const touchDeltaX = useRef<number>(0);
 
   const goTo = useCallback(
     (dir: -1 | 1) => {
@@ -219,6 +223,28 @@ export function MobileView({
     [columns.length],
   );
 
+  const handleSwipeStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartX.current = touch.clientX;
+    touchDeltaX.current = 0;
+  }, []);
+
+  const handleSwipeMove = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchDeltaX.current = touch.clientX - touchStartX.current;
+  }, []);
+
+  const handleSwipeEnd = useCallback(() => {
+    if (touchDeltaX.current < -SWIPE_THRESHOLD) {
+      goTo(1);
+    } else if (touchDeltaX.current > SWIPE_THRESHOLD) {
+      goTo(-1);
+    }
+    touchDeltaX.current = 0;
+  }, [goTo]);
+
   const activeColumn = columns[activeIndex];
   if (!activeColumn) return null;
 
@@ -226,37 +252,20 @@ export function MobileView({
     <div className="flex flex-col gap-3">
       <MobileTabBar columns={columns} activeIndex={activeIndex} onSelect={setActiveIndex} />
 
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => goTo(-1)}
-          disabled={activeIndex === 0}
-          className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
-        >
-          <PiCaretLeftBold className="size-4" />
-          {activeIndex > 0 ? (columns[activeIndex - 1]?.label.split("（")[0] ?? "") : ""}
-        </button>
-        <button
-          type="button"
-          onClick={() => goTo(1)}
-          disabled={activeIndex === columns.length - 1}
-          className="text-muted-foreground flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm transition-opacity disabled:opacity-30"
-        >
-          {activeIndex < columns.length - 1
-            ? (columns[activeIndex + 1]?.label.split("（")[0] ?? "")
-            : ""}
-          <PiCaretRightBold className="size-4" />
-        </button>
+      <div
+        onTouchStart={handleSwipeStart}
+        onTouchMove={handleSwipeMove}
+        onTouchEnd={handleSwipeEnd}
+      >
+        <MobileColumnContent
+          column={activeColumn}
+          columns={columns}
+          onTaskClick={onTaskClick}
+          onAddTask={onAddTask}
+          onToggleTaskStatus={onToggleTaskStatus}
+          onMoveTask={onMoveTask}
+        />
       </div>
-
-      <MobileColumnContent
-        column={activeColumn}
-        columns={columns}
-        onTaskClick={onTaskClick}
-        onAddTask={onAddTask}
-        onToggleTaskStatus={onToggleTaskStatus}
-        onMoveTask={onMoveTask}
-      />
     </div>
   );
 }

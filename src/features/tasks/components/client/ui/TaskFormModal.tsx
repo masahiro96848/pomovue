@@ -116,6 +116,7 @@ export function TaskFormModal({
               variant="outline"
               disabled={isSubmitting}
               onClick={() => submitAndContinue()}
+              className="hidden sm:inline-flex"
             >
               {isSubmitting ? "作成中..." : "作成して続ける"}
             </Button>
