@@ -55,13 +55,13 @@ function StatCard({
 }) {
   return (
     <div className={`rounded-xl border bg-gradient-to-br px-4 py-4 ${gradient}`}>
-      <div className="mb-3 flex items-center gap-2">
-        <div className={`flex size-9 items-center justify-center rounded-full ${iconBg}`}>
+      <div className="mb-2 flex items-center gap-2 sm:mb-3 sm:flex-col sm:items-start sm:gap-1">
+        <div className={`flex size-8 items-center justify-center rounded-full sm:size-9 ${iconBg}`}>
           {icon}
         </div>
         <span className="text-muted-foreground text-xs font-medium">{label}</span>
       </div>
-      <p className="text-foreground text-2xl leading-none font-bold tabular-nums">
+      <p className="text-foreground text-xl leading-none font-bold tabular-nums sm:text-2xl">
         {value}
         {unit && <span className="text-muted-foreground ml-1 text-xs font-normal">{unit}</span>}
       </p>
@@ -85,40 +85,45 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
       )}
 
       {!isLoading && data && (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
+          {/* ストリーク ヒーロー */}
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-orange-500 via-orange-400 to-amber-400 p-6 shadow-lg shadow-orange-500/20 sm:p-8">
             <div className="absolute -top-8 -right-8 size-32 rounded-full bg-white/10 blur-2xl" />
             <div className="absolute -bottom-6 -left-6 size-24 rounded-full bg-white/10 blur-xl" />
             <div className="relative flex flex-col gap-5">
-              <div className="grid grid-cols-2">
+              <div className="flex flex-col gap-5 sm:grid sm:grid-cols-2 sm:gap-0">
                 {/* 日連続 */}
                 <div className="flex items-center gap-4">
-                  <div className="flex size-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
-                    <PiFireBold className="size-9 text-white sm:size-11" />
+                  <div className="flex size-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
+                    <PiFireBold className="size-7 text-white sm:size-11" />
                   </div>
                   <div>
-                    <p className="text-5xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
+                    <p className="text-4xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
                       {data.currentStreak}
                     </p>
-                    <p className="mt-2 text-lg font-bold text-white sm:text-xl">日連続</p>
+                    <p className="mt-1.5 text-base font-bold text-white sm:mt-2 sm:text-xl">
+                      日連続
+                    </p>
                   </div>
                 </div>
                 {/* 最長記録 */}
-                <div className="flex items-center gap-4 border-l border-white/20 pl-6 sm:pl-10">
-                  <div className="flex size-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
-                    <PiTrophyBold className="size-9 text-white sm:size-11" />
+                <div className="flex items-center gap-4 border-t border-white/20 pt-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-10">
+                  <div className="flex size-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
+                    <PiTrophyBold className="size-7 text-white sm:size-11" />
                   </div>
                   <div>
-                    <p className="text-5xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
+                    <p className="text-4xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
                       {data.longestStreak}
                     </p>
-                    <p className="mt-2 text-lg font-bold text-white sm:text-xl">最長記録</p>
+                    <p className="mt-1.5 text-base font-bold text-white sm:mt-2 sm:text-xl">
+                      最長記録
+                    </p>
                   </div>
                 </div>
               </div>
               {/* 応援メッセージ */}
               <div className="rounded-xl bg-white/20 px-4 py-3 backdrop-blur-sm">
-                <p className="text-base font-bold text-white">
+                <p className="text-sm font-bold text-white sm:text-base">
                   {getCheerMessage(data.totalPomodoros)}
                 </p>
               </div>
@@ -130,9 +135,9 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
             <h3 className="text-muted-foreground text-sm font-semibold tracking-widest uppercase">
               トータルの記録
             </h3>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <StatCard
-                icon={<PiLightningBold className="size-5 text-white" />}
+                icon={<PiLightningBold className="size-4 text-white sm:size-5" />}
                 gradient="from-amber-50 to-white dark:from-amber-500/10 dark:to-card"
                 iconBg="bg-amber-500"
                 label="ポモドーロ"
@@ -140,14 +145,14 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
                 unit="回"
               />
               <StatCard
-                icon={<PiClockBold className="size-5 text-white" />}
+                icon={<PiClockBold className="size-4 text-white sm:size-5" />}
                 gradient="from-blue-50 to-white dark:from-blue-500/10 dark:to-card"
                 iconBg="bg-blue-500"
                 label="作業時間"
                 value={formatMinutes(data.totalMinutes)}
               />
               <StatCard
-                icon={<PiChartBarDuotone className="size-5 text-white" />}
+                icon={<PiChartBarDuotone className="size-4 text-white sm:size-5" />}
                 gradient="from-slate-50 to-white dark:from-slate-500/10 dark:to-card"
                 iconBg="bg-slate-500"
                 label="稼働日平均"
@@ -162,9 +167,9 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
             <h3 className="text-muted-foreground text-sm font-semibold tracking-widest uppercase">
               今週の記録
             </h3>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <StatCard
-                icon={<PiTrendUpBold className="size-5 text-white" />}
+                icon={<PiTrendUpBold className="size-4 text-white sm:size-5" />}
                 gradient="from-emerald-50 to-white dark:from-emerald-500/10 dark:to-card"
                 iconBg="bg-emerald-500"
                 label="ポモドーロ"
@@ -172,14 +177,14 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
                 unit="回"
               />
               <StatCard
-                icon={<PiClockBold className="size-5 text-white" />}
+                icon={<PiClockBold className="size-4 text-white sm:size-5" />}
                 gradient="from-blue-50 to-white dark:from-blue-500/10 dark:to-card"
                 iconBg="bg-blue-500"
                 label="作業時間"
                 value={formatMinutes(data.thisWeekMinutes)}
               />
               <StatCard
-                icon={<PiCalendarCheckBold className="size-5 text-white" />}
+                icon={<PiCalendarCheckBold className="size-4 text-white sm:size-5" />}
                 gradient="from-purple-50 to-white dark:from-purple-500/10 dark:to-card"
                 iconBg="bg-purple-500"
                 label="稼働日数"
@@ -189,6 +194,7 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
             </div>
           </div>
 
+          {/* アクティビティカレンダー */}
           <div className="bg-card rounded-2xl border p-5 sm:p-6">
             <h3 className="text-foreground mb-5 text-base font-semibold">アクティビティ</h3>
             <ActivityCalendar data={data.calendar} />

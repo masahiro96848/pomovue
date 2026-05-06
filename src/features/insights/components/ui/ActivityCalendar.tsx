@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMonthLabel } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
@@ -60,6 +60,13 @@ function CalendarGrid({ weeks, max }: { weeks: (CalendarDay | null)[][]; max: nu
 
   // 最新を左にするため逆順
   const reversedWeeks = useMemo(() => [...weeks].reverse(), [weeks]);
+
+  // 初期表示で最新（左端）が見えるようスクロール位置をリセット
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = 0;
+    }
+  }, [weeks]);
 
   const monthLabels: { weekIndex: number; label: string }[] = [];
   let lastMonth = "";
