@@ -27,8 +27,6 @@ const mockPomodoroContext: PomodoroContextValue = {
   dismissInterruptionModal: () => {},
   onSessionComplete: () => () => {},
   startBreak: () => {},
-  extendBreak: () => {},
-  shortenBreak: () => {},
 };
 
 const withProviders: Decorator = (Story) => (

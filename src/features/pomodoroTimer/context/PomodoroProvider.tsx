@@ -19,13 +19,12 @@ import type { InterruptionReason, PomodoroState, PomodoroTask } from "./Pomodoro
 //   1. 開始 (startPomodoro)
 //   2. 一時停止 / 再開 (pausePomodoro / resumePomodoro)
 //   3. 作業完了 → 集中度記録 (completeSession)
-//   4. 休憩 (startBreak / skipBreak / extendBreak / shortenBreak)
+//   4. 休憩 (startBreak / skipBreak)
 //   5. 中断 (stopPomodoro → confirmInterruption)
 // ────────────────────────────────────────
 
 const WORK_DURATION = WORK_MINUTES * 60;
 const SHORT_BREAK_DURATION = SHORT_BREAK_MINUTES * 60;
-const BREAK_ADJUST_COOLDOWN = 300;
 
 export const PomodoroProvider = ({ children }: { children: React.ReactNode }) => {
   // ── State ──
@@ -45,7 +44,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     startedAt: string;
     durationMinutes: number;
   } | null>(null);
-  const lastBreakAdjustRef = useRef<number>(0);
 
   // ── Provider 内部フック ──
   const { fireNotification } = usePomodoroNotification();
@@ -88,14 +86,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setShowInterruptionModal(false);
     setInterruptedMinutes(0);
   }, []);
-
-  const canAdjustBreak = useCallback((): boolean => {
-    if (state.status !== POMODORO_STATUS.BREAK) return false;
-    const now = Date.now();
-    if (now - lastBreakAdjustRef.current < BREAK_ADJUST_COOLDOWN) return false;
-    lastBreakAdjustRef.current = now;
-    return true;
-  }, [state.status]);
 
   // ── 1. 開始 ──
 
@@ -205,26 +195,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     }));
   }, [state.status]);
 
-  const extendBreak = useCallback(() => {
-    if (!canAdjustBreak()) return;
-    const extension = 5 * 60;
-    setState((prev) => ({
-      ...prev,
-      timeRemaining: prev.timeRemaining + extension,
-      totalDuration: prev.totalDuration + extension,
-    }));
-  }, [canAdjustBreak]);
-
-  const shortenBreak = useCallback(() => {
-    if (!canAdjustBreak()) return;
-    const reduction = 2 * 60;
-    setState((prev) => ({
-      ...prev,
-      timeRemaining: Math.max(60, prev.timeRemaining - reduction),
-      totalDuration: Math.max(60, prev.totalDuration - reduction),
-    }));
-  }, [canAdjustBreak]);
-
   // ── 5. 中断 ──
 
   const stopPomodoro = useCallback(() => {
@@ -302,8 +272,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
         dismissCompletionModal,
         startBreak,
         skipBreak,
-        extendBreak,
-        shortenBreak,
         confirmInterruption,
         dismissInterruptionModal,
         onSessionComplete,

@@ -56,8 +56,6 @@ export type PomodoroContextValue = {
   dismissInterruptionModal: () => void;
   onSessionComplete: (callback: () => void) => () => void;
   startBreak: () => void;
-  extendBreak: () => void;
-  shortenBreak: () => void;
 };
 
 export const initialState: PomodoroState = {

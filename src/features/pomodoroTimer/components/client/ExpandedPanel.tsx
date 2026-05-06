@@ -24,8 +24,6 @@ export function ExpandedPanel({ onClose }: Props) {
     resumePomodoro,
     stopPomodoro,
     skipBreak,
-    extendBreak,
-    shortenBreak,
   } = usePomodoro();
   const isBreak = state.status === POMODORO_STATUS.BREAK;
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
@@ -113,18 +111,10 @@ export function ExpandedPanel({ onClose }: Props) {
         {/* Controls */}
         <div className="flex items-center justify-center gap-2">
           {isBreak ? (
-            <>
-              <Button variant="secondary" size="sm" onClick={shortenBreak}>
-                -2分
-              </Button>
-              <Button onClick={handleSkipBreak}>
-                <PiSkipForwardBold className="size-4" />
-                スキップ
-              </Button>
-              <Button variant="secondary" size="sm" onClick={extendBreak}>
-                +5分
-              </Button>
-            </>
+            <Button onClick={handleSkipBreak}>
+              <PiSkipForwardBold className="size-4" />
+              スキップ
+            </Button>
           ) : isPaused ? (
             <Button onClick={resumePomodoro}>
               <PiPlayBold className="size-4" />
