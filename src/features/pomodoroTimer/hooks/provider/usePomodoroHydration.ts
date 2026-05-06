@@ -131,6 +131,12 @@ export const usePomodoroHydration = ({
 
       const remaining = recalculateTimeRemaining(synced);
 
+      // 他タブで完了済み（WORKING かつ残り0）の状態は同期しない
+      // → 同期するとモーダル＋花吹雪が再トリガーされるため
+      if (synced.status === POMODORO_STATUS.WORKING && remaining <= 0) {
+        return;
+      }
+
       setState((prev) => {
         // 自タブが IDLE（リセット済み）なら他タブからの同期を無視
         if (prev.status === POMODORO_STATUS.IDLE && synced.status !== POMODORO_STATUS.IDLE) {
