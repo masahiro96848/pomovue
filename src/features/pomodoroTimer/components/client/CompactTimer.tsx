@@ -13,15 +13,15 @@ export function CompactTimer() {
 
   return (
     <div className="flex items-center gap-1.5 sm:gap-2">
-      <div className="relative flex size-8 shrink-0 items-center justify-center">
+      <div className="relative flex size-10 shrink-0 items-center justify-center">
         <CircularProgress
           progress={progress}
-          size={32}
+          size={40}
           strokeWidth={3}
           isBreak={isBreak}
           isPaused={isPaused}
         />
-        <span className="absolute text-[9px]">{isBreak ? "☕" : "🍅"}</span>
+        <span className="absolute text-xs">{isBreak ? "☕" : "🍅"}</span>
       </div>
       <span className="text-foreground font-mono text-xs font-bold tabular-nums sm:text-sm">
         {formatSeconds(state.timeRemaining)}
