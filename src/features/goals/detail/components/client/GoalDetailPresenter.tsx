@@ -166,7 +166,7 @@ export function GoalDetailPresenter({
       </Link>
 
       {/* バナー */}
-      <section className="relative mb-6 overflow-hidden rounded-2xl p-5 sm:p-6">
+      <section className="relative mb-6 overflow-hidden rounded-2xl p-5 pb-8 sm:p-6 sm:pb-8">
         <div
           className="absolute inset-0"
           style={{
@@ -177,8 +177,60 @@ export function GoalDetailPresenter({
         <div className="absolute -bottom-20 -left-12 size-64 rounded-full bg-black/10" />
         <div className="absolute top-1/2 right-1/3 size-32 rounded-full bg-white/5" />
 
-        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex-1">
+        {/* アクションボタン（右上端に固定） */}
+        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+          <button
+            onClick={onOpenGoalDrawer}
+            aria-label="ゴール詳細"
+            className="inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
+          >
+            <PiInfoDuotone className="size-3.5" />
+          </button>
+          <button
+            onClick={onDeleteGoal}
+            aria-label="ゴールを削除"
+            className="hover:bg-destructive/60 inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150"
+          >
+            <PiTrashDuotone className="size-3.5" />
+          </button>
+        </div>
+
+        {/* 円サークル進捗（バナー右下） */}
+        {totalCount > 0 && (
+          <div className="absolute right-4 bottom-4 z-20 flex size-16 items-center justify-center sm:right-5 sm:bottom-5 sm:size-20">
+            <svg viewBox="0 0 100 100" className="-rotate-90" width="100%" height="100%">
+              <circle
+                cx="50"
+                cy="50"
+                r="42"
+                fill="none"
+                stroke="rgba(255,255,255,0.2)"
+                strokeWidth="8"
+              />
+              <circle
+                cx="50"
+                cy="50"
+                r="42"
+                fill="none"
+                stroke="white"
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * 42}
+                strokeDashoffset={2 * Math.PI * 42 * (1 - pct / 100)}
+                className="transition-all duration-500"
+              />
+            </svg>
+            <div className="absolute flex flex-col items-center">
+              <span className="text-sm font-bold text-white sm:text-base">{pct}%</span>
+              <span className="text-[10px] text-white/70 sm:text-xs">
+                {doneCount}/{totalCount}
+              </span>
+            </div>
+          </div>
+        )}
+
+        <div className="relative z-10">
+          <div className="min-w-0 pr-20 sm:pr-24">
             <div className="mb-3 flex items-center gap-2">
               <span className="text-xs font-semibold tracking-[0.16em] text-white/80 uppercase">
                 {statusCfg.label}
@@ -189,59 +241,16 @@ export function GoalDetailPresenter({
               {goal.name}
             </h1>
 
-            {goal.description && (
-              <p className="mt-2 max-w-prose text-sm leading-relaxed text-white/85">
-                {goal.description}
-              </p>
-            )}
-
             {(startDate || endDate) && (
-              <div className="mt-3 flex items-center gap-1.5 text-xs text-white/80">
-                <PiCalendarDotsDuotone className="size-3.5" />
+              <div className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-white/90 sm:text-base">
+                <PiCalendarDotsDuotone className="size-4" />
                 <span>
                   {startDate ?? "—"} 〜 {endDate ?? "—"}
                 </span>
               </div>
             )}
           </div>
-
-          {/* アクションボタン */}
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              onClick={onOpenGoalDrawer}
-              aria-label="ゴール詳細"
-              className="inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
-            >
-              <PiInfoDuotone className="size-3.5" />
-            </button>
-            <button
-              onClick={onDeleteGoal}
-              aria-label="ゴールを削除"
-              className="hover:bg-destructive/60 inline-flex size-8 items-center justify-center rounded-lg border border-white/30 bg-white/15 text-white backdrop-blur-sm transition-colors duration-150"
-            >
-              <PiTrashDuotone className="size-3.5" />
-            </button>
-          </div>
         </div>
-
-        {/* プログレスバー */}
-        {totalCount > 0 && (
-          <div className="relative z-10 mt-4 border-t border-white/20 pt-3">
-            <div className="flex items-center justify-between text-xs text-white/80">
-              <span className="text-xs font-semibold tracking-[0.16em] uppercase">Progress</span>
-              <span>
-                <span className="font-bold text-white">{doneCount}</span>/{totalCount}{" "}
-                <span className="font-bold text-white">{pct}%</span>
-              </span>
-            </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20">
-              <div
-                className="h-full rounded-full bg-white transition-all duration-500"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </div>
-        )}
       </section>
 
       {/* メイン：タスク */}

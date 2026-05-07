@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@shared/components/ui/Button";
+import { DateInput } from "@shared/components/ui/DateInput";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
@@ -143,7 +144,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
             id="goal-description"
             rows={2}
             placeholder="ゴールの概要を入力"
-            className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
+            className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-base transition-colors outline-none focus-visible:ring-2 sm:text-sm"
             {...register("description")}
           />
         </div>
@@ -172,24 +173,14 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
         <div className="flex flex-col gap-2">
           <Label>期間（任意）</Label>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              id="goal-start-date"
-              type="date"
-              className="w-full sm:w-40"
-              {...register("startDate")}
-            />
+            <DateInput id="goal-start-date" className="sm:w-40" {...register("startDate")} />
             <span className="text-muted-foreground hidden text-sm sm:inline">〜</span>
-            <Input
-              id="goal-end-date"
-              type="date"
-              className="w-full sm:w-40"
-              {...register("endDate")}
-            />
+            <DateInput id="goal-end-date" className="sm:w-40" {...register("endDate")} />
           </div>
         </div>
 
         {isEdit && (
-          <div className="flex flex-col gap-2 pb-40">
+          <div className="flex flex-col gap-2">
             <Label>ステータス</Label>
             <Select
               value={goalStatus}

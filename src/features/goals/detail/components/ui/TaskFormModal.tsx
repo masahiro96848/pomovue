@@ -5,9 +5,11 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@shared/components/ui/Button";
+import { DateInput } from "@shared/components/ui/DateInput";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
+import { Select } from "@shared/components/ui/Select";
 import { cn } from "@shared/lib/utils";
 
 import { createTaskSchema, taskStatusSchema, updateTaskSchema } from "@external/dto/task/task.dto";
@@ -47,7 +49,6 @@ export function TaskFormModal({
 }: Props) {
   const isEdit = !!task;
   const openMilestones = milestones.filter((m) => m.status === "open");
-  const isMilestoneLocked = !isEdit && !!initialMilestoneId;
 
   const {
     register,
@@ -137,20 +138,16 @@ export function TaskFormModal({
 
         {openMilestones.length > 0 && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="task-milestone">マイルストーン</Label>
-            <select
-              id="task-milestone"
-              disabled={isMilestoneLocked}
-              className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
-              {...register("milestoneId")}
-            >
-              <option value="">なし</option>
-              {openMilestones.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.title}
-                </option>
-              ))}
-            </select>
+            <Label>マイルストーン</Label>
+            <Select
+              value={watch("milestoneId") ?? ""}
+              onChange={(v) => setValue("milestoneId", v, { shouldDirty: true })}
+              options={[
+                { value: "", label: "なし" },
+                ...openMilestones.map((m) => ({ value: m.id, label: m.title })),
+              ]}
+              placeholder="なし"
+            />
           </div>
         )}
 
@@ -167,7 +164,7 @@ export function TaskFormModal({
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="task-deadline">期限</Label>
-          <Input id="task-deadline" type="date" {...register("deadline")} />
+          <DateInput id="task-deadline" {...register("deadline")} />
         </div>
 
         <input type="hidden" {...register("priority")} />

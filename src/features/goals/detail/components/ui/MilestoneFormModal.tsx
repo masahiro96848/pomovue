@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@shared/components/ui/Button";
+import { DateInput } from "@shared/components/ui/DateInput";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
@@ -101,14 +102,9 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
         <div className="flex flex-col gap-2">
           <Label>期間（任意）</Label>
           <div className="flex items-center gap-2">
-            <Input
-              id="milestone-start-date"
-              type="date"
-              className="w-40"
-              {...register("startDate")}
-            />
+            <DateInput id="milestone-start-date" className="w-40" {...register("startDate")} />
             <span className="text-muted-foreground text-sm">〜</span>
-            <Input id="milestone-end-date" type="date" className="w-40" {...register("endDate")} />
+            <DateInput id="milestone-end-date" className="w-40" {...register("endDate")} />
           </div>
         </div>
       </form>
