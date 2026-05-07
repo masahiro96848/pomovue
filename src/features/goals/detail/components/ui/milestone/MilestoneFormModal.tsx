@@ -45,8 +45,8 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
           ? {
               title: milestone.title,
               description: milestone.description ?? "",
-              startDate: milestone.startDate ?? "",
-              endDate: milestone.endDate ?? "",
+              startDate: milestone.startDate?.slice(0, 10) ?? "",
+              endDate: milestone.endDate?.slice(0, 10) ?? "",
             }
           : { title: "", description: "" },
       );

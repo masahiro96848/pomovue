@@ -37,12 +37,13 @@ export const createTaskSchema = z.object({
   estimatedPomodoros: z.number().int().min(1).max(20).nullable().optional(),
 });
 
-/** nullable 変換ヘルパー: "" → null, undefined → undefined, それ以外はそのまま */
+/** nullable 変換ヘルパー: "" | null → null, undefined → undefined, それ以外はそのまま */
 const nullableString = () =>
   z
     .string()
+    .nullable()
     .optional()
-    .transform((v) => (v === "" ? null : v === undefined ? undefined : v));
+    .transform((v) => (v === "" || v === null ? null : v === undefined ? undefined : v));
 
 export const updateTaskSchema = z.object({
   goalId: nullableString().pipe(z.string().uuid().nullable().optional()),

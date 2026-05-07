@@ -139,15 +139,21 @@ export function TaskFormModal({
         {openMilestones.length > 0 && (
           <div className="flex flex-col gap-2">
             <Label>マイルストーン</Label>
-            <Select
-              value={watch("milestoneId") ?? ""}
-              onChange={(v) => setValue("milestoneId", v, { shouldDirty: true })}
-              options={[
-                { value: "", label: "なし" },
-                ...openMilestones.map((m) => ({ value: m.id, label: m.title })),
-              ]}
-              placeholder="なし"
-            />
+            {!isEdit && initialMilestoneId ? (
+              <div className="border-input bg-muted/40 text-muted-foreground flex min-h-[44px] w-full items-center rounded-xl border px-4 py-2.5 text-sm font-medium">
+                {openMilestones.find((m) => m.id === initialMilestoneId)?.title ?? "なし"}
+              </div>
+            ) : (
+              <Select
+                value={watch("milestoneId") ?? ""}
+                onChange={(v) => setValue("milestoneId", v, { shouldDirty: true })}
+                options={[
+                  { value: "", label: "なし" },
+                  ...openMilestones.map((m) => ({ value: m.id, label: m.title })),
+                ]}
+                placeholder="なし"
+              />
+            )}
           </div>
         )}
 
