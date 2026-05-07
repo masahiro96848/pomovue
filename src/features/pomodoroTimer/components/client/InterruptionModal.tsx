@@ -63,7 +63,7 @@ function InterruptionModalContent() {
   const [selectedFocusLevel, setSelectedFocusLevel] = useState<FocusLevel>("low");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
         className="animate-in fade-in absolute inset-0 bg-black/50 backdrop-blur-sm duration-200"
@@ -71,16 +71,16 @@ function InterruptionModalContent() {
       />
 
       {/* Card */}
-      <div className="animate-in fade-in zoom-in-95 relative w-[calc(100vw-2rem)] max-w-md duration-300 sm:w-md">
+      <div className="animate-in fade-in zoom-in-95 relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl duration-300 sm:w-md">
         {/* Header */}
-        <div className="bg-muted rounded-t-2xl px-8 py-8 text-center">
+        <div className="bg-muted shrink-0 px-8 py-8 text-center">
           <span className="mb-3 inline-block text-5xl">⏹️</span>
           <h2 className="text-foreground text-xl font-bold">ポモドーロを中断しました</h2>
           <p className="text-muted-foreground mt-2 text-sm">{interruptedMinutes}分 作業しました</p>
         </div>
 
         {/* Body */}
-        <div className="bg-card rounded-b-2xl px-8 py-8">
+        <div className="bg-card flex-1 overflow-y-auto px-8 py-8">
           {/* 記録するかのトグル */}
           <div className="mb-6 flex items-center justify-between">
             <span className="text-foreground text-sm font-medium">作業時間を記録する</span>
@@ -150,6 +150,7 @@ function InterruptionModalContent() {
         </div>
       </div>
     </div>
+
   );
 }
 
