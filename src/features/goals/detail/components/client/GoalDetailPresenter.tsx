@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PiArrowLeft, PiCalendarDotsDuotone, PiInfoDuotone, PiTrashDuotone } from "react-icons/pi";
 
+import { PageLoading } from "@shared/components/shared/PageLoading";
+
 import { TASK_STATUS } from "@features/goals/constants";
 import { formatDate } from "@shared/lib/date";
 
@@ -127,7 +129,7 @@ export function GoalDetailPresenter({
   if (isLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 sm:py-6">
-        <div className="text-muted-foreground py-12 text-center text-sm">読み込み中...</div>
+        <PageLoading />
       </div>
     );
   }
