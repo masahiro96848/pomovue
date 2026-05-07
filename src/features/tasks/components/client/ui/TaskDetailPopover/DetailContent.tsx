@@ -8,6 +8,9 @@ import {
   PiTimerBold,
 } from "react-icons/pi";
 
+import { DescriptionField } from "@shared/components/ui/DescriptionField";
+import { DetailInfoCard, DetailInfoRow } from "@shared/components/ui/DetailInfoCard";
+import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
 import { formatDateWithDay, formatTimeString } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
@@ -46,100 +49,79 @@ export function DetailContent({ task }: { task: KanbanTask }) {
         <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", status.bg)}>
           {status.label}
         </span>
-        {task.priority === TASK_PRIORITY.HIGH && (
-          <span className="rounded-full border border-amber-400 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-600">
-            重要
-          </span>
-        )}
+        {task.priority === TASK_PRIORITY.HIGH && <PriorityBadge />}
       </div>
 
-      <div className="border-border bg-muted/30 flex flex-col gap-3 rounded-2xl border p-4">
+      <DetailInfoCard>
         {task.goal && (
-          <div className="flex items-center gap-3">
-            <PiTargetBold className="text-muted-foreground size-4 shrink-0" />
-            <div>
-              <p className="text-muted-foreground text-xs">ゴール</p>
+          <DetailInfoRow
+            icon={<PiTargetBold className="size-4" />}
+            label="ゴール"
+            value={
               <div className="flex items-center gap-1.5">
                 <span
                   className="size-2.5 shrink-0 rounded"
                   style={{ backgroundColor: task.goal.color ?? "#94a3b8" }}
                 />
-                <p className="text-sm font-medium">{task.goal.name}</p>
+                <span>{task.goal.name}</span>
               </div>
-            </div>
-          </div>
+            }
+          />
         )}
-
         {scheduledDate && (
-          <div className="flex items-center gap-3">
-            <PiCalendarBlankBold className="text-muted-foreground size-4 shrink-0" />
-            <div>
-              <p className="text-muted-foreground text-xs">予定日</p>
-              <p className="text-sm font-medium">{scheduledDate}</p>
-            </div>
-          </div>
+          <DetailInfoRow
+            icon={<PiCalendarBlankBold className="size-4" />}
+            label="予定日"
+            value={scheduledDate}
+          />
         )}
-
         {hasTimeRange && (
-          <div className="flex items-center gap-3">
-            <PiClockBold className="text-muted-foreground size-4 shrink-0" />
-            <div>
-              <p className="text-muted-foreground text-xs">時間</p>
-              <p className="text-sm font-medium tabular-nums">
+          <DetailInfoRow
+            icon={<PiClockBold className="size-4" />}
+            label="時間"
+            value={
+              <span className="tabular-nums">
                 {startTime ?? "--:--"} - {endTime ?? "--:--"}
-              </p>
-            </div>
-          </div>
+              </span>
+            }
+          />
         )}
-
         {deadline && (
-          <div className="flex items-center gap-3">
-            <PiClockBold className="text-destructive size-4 shrink-0" />
-            <div>
-              <p className="text-muted-foreground text-xs">締切</p>
-              <p className="text-destructive text-sm font-semibold">{deadline}</p>
-            </div>
-          </div>
+          <DetailInfoRow
+            icon={<PiClockBold className="size-4" />}
+            label="締切"
+            value={deadline}
+            iconClassName="text-destructive"
+            valueClassName="text-destructive font-semibold"
+          />
         )}
-
-        <div className="flex items-center gap-3">
-          <PiTimerBold className="text-muted-foreground size-4 shrink-0" />
-          <div>
-            <p className="text-muted-foreground text-xs">ポモドーロ</p>
-            <p className="text-sm font-medium tabular-nums">
+        <DetailInfoRow
+          icon={<PiTimerBold className="size-4" />}
+          label="ポモドーロ"
+          value={
+            <span className="tabular-nums">
               {task.pomodoroCount}
               {task.estimatedPomodoros ? ` / ${task.estimatedPomodoros}` : ""} 回
-            </p>
-          </div>
-        </div>
-
+            </span>
+          }
+        />
         {isDone && completedDate && (
-          <div className="flex items-center gap-3">
-            <PiCheckCircleBold className="size-4 shrink-0 text-emerald-500" />
-            <div>
-              <p className="text-muted-foreground text-xs">完了日</p>
-              <p className="text-sm font-medium">{completedDate}</p>
-            </div>
-          </div>
+          <DetailInfoRow
+            icon={<PiCheckCircleBold className="size-4" />}
+            label="完了日"
+            value={completedDate}
+            iconClassName="text-emerald-500"
+          />
         )}
+        {!task.goal &&
+          !scheduledDate &&
+          !deadline &&
+          !hasTimeRange &&
+          task.pomodoroCount === 0 &&
+          null}
+      </DetailInfoCard>
 
-        {!task.goal && !scheduledDate && !deadline && !hasTimeRange && task.pomodoroCount === 0 && (
-          <p className="text-muted-foreground/50 text-sm">詳細情報なし</p>
-        )}
-      </div>
-
-      <div>
-        <p className="text-muted-foreground mb-2 text-xs font-semibold">説明</p>
-        {task.description ? (
-          <p className="border-border bg-muted/20 rounded-xl border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap">
-            {task.description}
-          </p>
-        ) : (
-          <p className="border-border text-muted-foreground/50 rounded-xl border border-dashed px-4 py-3 text-sm">
-            説明なし
-          </p>
-        )}
-      </div>
+      <DescriptionField value={task.description} />
     </div>
   );
 }

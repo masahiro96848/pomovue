@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  PiCheckCircleBold,
-  PiNotePencilBold,
-  PiPlayCircleFill,
-  PiStopCircleBold,
-  PiTrashBold,
-} from "react-icons/pi";
+import { PiCheckCircleBold, PiPlayCircleFill, PiStopCircleBold } from "react-icons/pi";
 
+import { DrawerActionButton } from "@shared/components/ui/DrawerActionButton";
 import { cn } from "@shared/lib/utils";
 
 import { POMODORO_STATUS } from "@features/pomodoroTimer/context/PomodoroContext";
@@ -90,26 +85,15 @@ export function DetailFooter({ task, onClose, onEdit, onToggleStatus, onDelete }
         {isDone ? "未完了に戻す" : "完了にする"}
       </button>
 
-      <button
-        type="button"
-        onClick={onEdit}
-        className="text-muted-foreground hover:text-foreground hover:bg-muted flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition-colors"
-      >
-        <PiNotePencilBold className="size-4" />
-        編集
-      </button>
-
-      <button
-        type="button"
+      <DrawerActionButton variant="edit" onClick={onEdit} />
+      <DrawerActionButton
+        variant="delete"
+        label="タスクを削除"
         onClick={() => {
           onDelete(task.id);
           onClose();
         }}
-        className="text-muted-foreground hover:text-destructive flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs transition-colors"
-      >
-        <PiTrashBold className="size-3.5" />
-        タスクを削除
-      </button>
+      />
     </div>
   );
 }

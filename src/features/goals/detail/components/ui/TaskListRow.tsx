@@ -2,6 +2,7 @@
 
 import { PiCalendarDotsDuotone, PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
 
+import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
 import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
@@ -50,11 +51,7 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
               {task.title}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
-              {task.priority === TASK_PRIORITY.HIGH && (
-                <span className="rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-600">
-                  重要
-                </span>
-              )}
+              {task.priority === TASK_PRIORITY.HIGH && <PriorityBadge variant="icon" />}
               {deadline && !isDone && (
                 <span className="text-muted-foreground flex items-center gap-1 text-xs">
                   <PiCalendarDotsDuotone className="size-3" />
