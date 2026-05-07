@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@shared/components/ui/Button";
+import { DateInput } from "@shared/components/ui/DateInput";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
@@ -163,7 +164,7 @@ export function TaskFormModal({
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="task-deadline">期限</Label>
-          <Input id="task-deadline" type="date" {...register("deadline")} />
+          <DateInput id="task-deadline" {...register("deadline")} />
         </div>
 
         <input type="hidden" {...register("priority")} />

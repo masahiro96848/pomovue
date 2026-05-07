@@ -5,13 +5,12 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@shared/components/ui/Button";
+import { DateInput } from "@shared/components/ui/DateInput";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
 import { Select } from "@shared/components/ui/Select";
 import { cn } from "@shared/lib/utils";
-
-import { PiCalendarDotsBold } from "react-icons/pi";
 
 import { toDateString } from "@shared/lib/date";
 
@@ -174,31 +173,17 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
         <div className="flex flex-col gap-2">
           <Label>期間（任意）</Label>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <label
-              htmlFor="goal-start-date"
-              className="relative flex w-full cursor-pointer items-center sm:w-40"
-            >
-              <PiCalendarDotsBold className="text-muted-foreground pointer-events-none absolute left-3 size-4" />
-              <Input
-                id="goal-start-date"
-                type="date"
-                className="w-full cursor-pointer pl-9 [&::-webkit-calendar-picker-indicator]:opacity-0"
-                {...register("startDate")}
-              />
-            </label>
+            <DateInput
+              id="goal-start-date"
+              className="sm:w-40"
+              {...register("startDate")}
+            />
             <span className="text-muted-foreground hidden text-sm sm:inline">〜</span>
-            <label
-              htmlFor="goal-end-date"
-              className="relative flex w-full cursor-pointer items-center sm:w-40"
-            >
-              <PiCalendarDotsBold className="text-muted-foreground pointer-events-none absolute left-3 size-4" />
-              <Input
-                id="goal-end-date"
-                type="date"
-                className="w-full cursor-pointer pl-9 [&::-webkit-calendar-picker-indicator]:opacity-0"
-                {...register("endDate")}
-              />
-            </label>
+            <DateInput
+              id="goal-end-date"
+              className="sm:w-40"
+              {...register("endDate")}
+            />
           </div>
         </div>
 
