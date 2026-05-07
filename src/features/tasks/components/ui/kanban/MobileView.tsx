@@ -5,11 +5,11 @@ import { PiPlusBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
-import { COLUMN_ID } from "../../../../constants";
-import { KanbanCard } from "../KanbanCard";
+import { COLUMN_ID } from "../../../constants";
+import { KanbanCard } from "./KanbanCard";
 
-import type { WeeklyColumn } from "../../../../hooks/useWeeklyKanban";
-import type { KanbanColumnId, KanbanTask } from "../../../../types/kanban";
+import type { WeeklyColumn } from "../../../hooks/useWeeklyKanban";
+import type { KanbanColumnId, KanbanTask } from "../../../types/kanban";
 
 type Props = {
   columns: WeeklyColumn[];

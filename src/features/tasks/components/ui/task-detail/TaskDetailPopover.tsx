@@ -7,7 +7,7 @@ import { Drawer } from "@shared/components/ui/Drawer";
 import { DetailContent } from "./DetailContent";
 import { DetailFooter } from "./DetailFooter";
 
-import type { KanbanTask } from "../../../../types/kanban";
+import type { KanbanTask } from "../../../types/kanban";
 
 type Props = {
   task: KanbanTask | null;

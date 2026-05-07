@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@shared/components/shared/PageHeader";
 
-import { SettingsTabNav } from "./SettingsTabNav";
+import { SettingsTabNav } from "../../ui/SettingsTabNav";
 
 export type SettingsTab = "profile" | "pomodoro" | "security" | "notifications" | "account";
 

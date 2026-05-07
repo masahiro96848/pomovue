@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
-import { CompactTimer } from "./CompactTimer";
-import { ExpandedPanel } from "./ExpandedPanel";
+import { CompactTimer } from "../ui/CompactTimer";
+import { ExpandedPanel } from "../ui/ExpandedPanel";
 
 export function PomodoroTimer() {
   const { state } = usePomodoro();

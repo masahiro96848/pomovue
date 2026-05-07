@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TaskFormModal } from "./TaskFormModal";
 
-import type { Milestone } from "../../types/milestone";
-import type { Task } from "../../types/task";
+import type { Milestone } from "../../../types/milestone";
+import type { Task } from "../../../types/task";
 
 vi.mock("@shared/components/ui/Modal", () => ({
   Modal: ({

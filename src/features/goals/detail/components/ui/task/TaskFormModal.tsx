@@ -14,11 +14,11 @@ import { Select } from "@shared/components/ui/Select";
 
 import { createTaskSchema, taskStatusSchema, updateTaskSchema } from "@external/dto/task/task.dto";
 
-import { TASK_PRIORITY } from "../../../constants";
+import { TASK_PRIORITY } from "../../../../constants";
 
 import type { z } from "zod";
-import type { Milestone } from "../../types/milestone";
-import type { Task } from "../../types/task";
+import type { Milestone } from "../../../types/milestone";
+import type { Task } from "../../../types/task";
 
 type TaskFormValues = z.input<typeof updateTaskSchema>;
 type TaskFormOutput = z.output<typeof updateTaskSchema>;

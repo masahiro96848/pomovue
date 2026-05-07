@@ -12,10 +12,10 @@ import { SegmentControl } from "@shared/components/ui/SegmentControl";
 import { formatDateWithDay } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
-import { TASK_PRIORITY } from "../../../constants";
+import { TASK_PRIORITY } from "../../../../constants";
 
-import type { Milestone } from "../../types/milestone";
-import type { Task, TaskStatus } from "../../types/task";
+import type { Milestone } from "../../../types/milestone";
+import type { Task, TaskStatus } from "../../../types/task";
 
 type Props = {
   task: Task | null;

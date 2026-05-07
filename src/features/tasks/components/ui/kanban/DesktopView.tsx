@@ -10,11 +10,11 @@ import {
 } from "@dnd-kit/core";
 import { useState } from "react";
 
-import { KanbanColumn } from "../KanbanColumn";
+import { KanbanColumn } from "./KanbanColumn";
 
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core";
-import type { WeeklyColumn } from "../../../../hooks/useWeeklyKanban";
-import type { KanbanColumnId, KanbanTask } from "../../../../types/kanban";
+import type { WeeklyColumn } from "../../../hooks/useWeeklyKanban";
+import type { KanbanColumnId, KanbanTask } from "../../../types/kanban";
 
 type Props = {
   columns: WeeklyColumn[];

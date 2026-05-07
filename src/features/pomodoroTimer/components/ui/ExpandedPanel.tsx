@@ -9,7 +9,7 @@ import { formatSeconds } from "@shared/lib/date";
 import { BREAK_TIPS, WORK_MESSAGES } from "../../constants/break-tips";
 import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
-import { CircularProgress } from "../ui/CircularProgress";
+import { CircularProgress } from "./CircularProgress";
 
 type Props = {
   onClose: () => void;

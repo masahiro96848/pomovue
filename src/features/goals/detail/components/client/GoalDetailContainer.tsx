@@ -30,7 +30,7 @@ import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.d
 import type { Goal, GoalStatus } from "../../types/goal";
 import type { Milestone, MilestoneStatus } from "../../types/milestone";
 import type { Task, TaskStatus } from "../../types/task";
-import type { MilestoneFilter } from "../ui/TaskListSection";
+import type { MilestoneFilter } from "../ui/task/TaskListSection";
 
 type Props = {
   goalId: string;

@@ -5,11 +5,11 @@ import { PiPlusBold } from "react-icons/pi";
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { Button } from "@shared/components/ui/Button";
-import { TaskDetailPopover } from "./ui/TaskDetailPopover";
-import { TaskFormModal } from "./ui/TaskFormModal";
-import { TodayPomodoroProgress } from "./ui/TodayPomodoroProgress";
-import { WeeklyKanbanBoard } from "./ui/WeeklyKanbanBoard";
-import { WeeklyReviewBanner } from "./ui/WeeklyReviewBanner";
+import { TodayPomodoroProgress } from "../ui/dashboard/TodayPomodoroProgress";
+import { WeeklyReviewBanner } from "../ui/dashboard/WeeklyReviewBanner";
+import { WeeklyKanbanBoard } from "../ui/kanban/WeeklyKanbanBoard";
+import { TaskDetailPopover } from "../ui/task-detail/TaskDetailPopover";
+import { TaskFormModal } from "../ui/task-form/TaskFormModal";
 
 import { COLUMN_ID } from "../../constants";
 
