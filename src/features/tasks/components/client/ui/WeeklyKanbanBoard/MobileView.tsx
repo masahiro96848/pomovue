@@ -140,6 +140,7 @@ export function MobileView({
   const [activeIndex, setActiveIndex] = useState<number>(todayIndex >= 0 ? todayIndex : 0);
   const touchStartX = useRef<number>(0);
   const touchDeltaX = useRef<number>(0);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const goTo = useCallback(
     (dir: -1 | 1) => {
@@ -178,8 +179,15 @@ export function MobileView({
   if (!activeColumn) return null;
 
   return (
-    <div className="flex flex-col gap-3">
-      <MobileTabBar columns={columns} activeIndex={activeIndex} onSelect={setActiveIndex} />
+    <div ref={containerRef} className="flex flex-col gap-3">
+      <MobileTabBar
+        columns={columns}
+        activeIndex={activeIndex}
+        onSelect={(i) => {
+          setActiveIndex(i);
+          containerRef.current?.scrollIntoView({ block: "nearest" });
+        }}
+      />
 
       <div
         onTouchStart={handleSwipeStart}

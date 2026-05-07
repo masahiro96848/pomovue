@@ -106,6 +106,7 @@ export function TaskFormModal({
       onClose={onClose}
       title={isEdit ? "タスクを編集" : "タスクを追加"}
       size="2xl"
+      autoFocus={false}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>

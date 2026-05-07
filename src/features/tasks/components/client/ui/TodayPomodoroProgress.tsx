@@ -31,6 +31,9 @@ export function TodayPomodoroProgress({ todayStr, estimatedTotal }: Props) {
     <div className="border-border/60 flex items-center gap-3 rounded-xl border bg-white px-3 py-2 shadow-sm sm:px-4">
       <span className="text-lg sm:text-xl">🍅</span>
       <div className="flex flex-col">
+        <span className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+          Today
+        </span>
         <div className="flex items-baseline gap-1">
           <span className="text-foreground text-lg font-extrabold tabular-nums sm:text-xl">
             {completedCount}
