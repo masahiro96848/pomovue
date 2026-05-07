@@ -15,7 +15,7 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   {
     key: "Strict-Transport-Security",
-    value: "max-age=31536000; includeSubDomains",
+    value: "max-age=31536000; includeSubDomains; preload",
   },
   {
     key: "Content-Security-Policy",
@@ -27,6 +27,9 @@ const securityHeaders = [
       "img-src 'self' data: https:",
       `connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io${isDev ? " http://127.0.0.1:*" : ""}`,
       "frame-ancestors 'none'",
+      "form-action 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
     ].join("; "),
   },
 ];

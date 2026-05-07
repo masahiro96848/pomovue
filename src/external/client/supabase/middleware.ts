@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 
+import { COOKIE_OPTIONS } from "@external/client/supabase/cookie-options";
+
 import type { NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/", "/terms", "/privacy"];
@@ -30,7 +32,7 @@ export async function updateSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           supabaseResponse = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options),
+            supabaseResponse.cookies.set(name, value, { ...COOKIE_OPTIONS, ...options }),
           );
         },
       },
