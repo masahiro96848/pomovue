@@ -131,7 +131,7 @@ const SWIPE_THRESHOLD = 50;
 
 export function MobileView({
   columns,
-  onMoveTask,
+  onMoveTask: _onMoveTask,
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,
