@@ -32,6 +32,7 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
     register,
     handleSubmit,
     reset,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<MilestoneFormValues, unknown, CreateMilestoneInput>({
     resolver: zodResolver(createMilestoneSchema),
@@ -100,9 +101,21 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
         <div className="flex flex-col gap-2">
           <Label>期間（任意）</Label>
           <div className="flex items-center gap-2">
-            <DateInput id="milestone-start-date" className="w-40" {...register("startDate")} />
+            <DateInput
+              id="milestone-start-date"
+              className="w-40"
+              {...register("startDate", {
+                onChange: () => trigger("endDate"),
+              })}
+            />
             <span className="text-muted-foreground text-sm">〜</span>
-            <DateInput id="milestone-end-date" className="w-40" {...register("endDate")} />
+            <DateInput
+              id="milestone-end-date"
+              className="w-40"
+              {...register("endDate", {
+                onChange: () => trigger("endDate"),
+              })}
+            />
           </div>
           {errors.endDate && <p className="text-destructive text-sm">{errors.endDate.message}</p>}
         </div>
