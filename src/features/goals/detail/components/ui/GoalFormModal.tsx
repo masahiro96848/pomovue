@@ -173,17 +173,9 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
         <div className="flex flex-col gap-2">
           <Label>期間（任意）</Label>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <DateInput
-              id="goal-start-date"
-              className="sm:w-40"
-              {...register("startDate")}
-            />
+            <DateInput id="goal-start-date" className="sm:w-40" {...register("startDate")} />
             <span className="text-muted-foreground hidden text-sm sm:inline">〜</span>
-            <DateInput
-              id="goal-end-date"
-              className="sm:w-40"
-              {...register("endDate")}
-            />
+            <DateInput id="goal-end-date" className="sm:w-40" {...register("endDate")} />
           </div>
         </div>
 

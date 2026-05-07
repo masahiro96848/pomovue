@@ -159,13 +159,7 @@ function DetailContent({
 
 /* ── Footer actions ── */
 
-function DetailFooter({
-  onEdit,
-  onDelete,
-}: {
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
+function DetailFooter({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   return (
     <div className="border-border flex flex-col gap-2 border-t pt-5">
       <button

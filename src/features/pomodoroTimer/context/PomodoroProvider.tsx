@@ -133,6 +133,18 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);
     setIsLiveCompletion(false);
+    // completeSession の API 通信中に閉じられた場合、
+    // state が WORKING+timeRemaining=0 のままだと useEffect が再トリガーするため IDLE に遷移
+    setState((prev) => {
+      if (prev.status === POMODORO_STATUS.WORKING && prev.timeRemaining === 0) {
+        return {
+          ...prev,
+          status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
+          startedAt: null,
+        };
+      }
+      return prev;
+    });
   }, []);
 
   // ── 4. 休憩 ──
