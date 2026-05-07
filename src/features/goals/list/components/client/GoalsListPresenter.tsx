@@ -17,7 +17,6 @@ import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 import { Button } from "@shared/components/ui/Button";
-import { Select } from "@shared/components/ui/Select";
 import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
@@ -77,6 +76,11 @@ const FILTERS: { value: FilterStatus; label: string }[] = [
   { value: "active", label: "進行中" },
   { value: "completed", label: "完了" },
   { value: "archived", label: "アーカイブ" },
+];
+
+const MOBILE_FILTERS: { value: FilterStatus; label: string }[] = [
+  { value: "active", label: "進行中" },
+  { value: "completed", label: "完了" },
 ];
 
 const STATS = [
@@ -144,8 +148,8 @@ export function GoalsListPresenter({
       />
 
       <div className="flex flex-col gap-6">
-        {/* 統計セクション */}
-        <div className="grid grid-cols-3 gap-3">
+        {/* 統計セクション（PCのみ） */}
+        <div className="hidden grid-cols-3 gap-3 sm:grid">
           {STATS.map(({ key, label, icon: Icon, gradient, iconBg }) => (
             <div
               key={key}
@@ -169,38 +173,28 @@ export function GoalsListPresenter({
           ))}
         </div>
 
-        {/* フィルター */}
-        <div className="flex items-center gap-2">
-          <div className="flex-1 sm:hidden">
-            <Select
-              value={filterStatus}
-              onChange={(v) => onFilterChange(v as FilterStatus)}
-              options={FILTERS.map(({ value, label }) => ({
-                value,
-                label: `${label}（${filterCounts[value]}）`,
-              }))}
-            />
-          </div>
-
-          <div className="hidden flex-1 items-center gap-2 sm:flex">
-            {FILTERS.map(({ value, label }) => {
+        {/* フィルター: モバイルはタブ、PCはピルボタン */}
+        <div className="sm:hidden">
+          <div className="grid grid-cols-2 gap-2">
+            {MOBILE_FILTERS.map(({ value, label }) => {
               const isActive = filterStatus === value;
               return (
                 <button
                   key={value}
+                  type="button"
                   onClick={() => onFilterChange(value)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-150",
+                    "flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-semibold transition-colors",
                     isActive
-                      ? "bg-primary text-white"
-                      : "bg-muted text-muted-foreground hover:bg-muted/80",
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-border text-muted-foreground",
                   )}
                 >
                   {label}
                   <span
                     className={cn(
-                      "text-xs font-semibold tabular-nums",
-                      isActive ? "text-white/80" : "text-muted-foreground/60",
+                      "min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-xs font-bold",
+                      isActive ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground/60",
                     )}
                   >
                     {filterCounts[value]}
@@ -209,6 +203,34 @@ export function GoalsListPresenter({
               );
             })}
           </div>
+        </div>
+
+        <div className="hidden items-center gap-2 sm:flex">
+          {FILTERS.map(({ value, label }) => {
+            const isActive = filterStatus === value;
+            return (
+              <button
+                key={value}
+                onClick={() => onFilterChange(value)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-150",
+                  isActive
+                    ? "bg-primary text-white"
+                    : "bg-muted text-muted-foreground hover:bg-muted/80",
+                )}
+              >
+                {label}
+                <span
+                  className={cn(
+                    "text-xs font-semibold tabular-nums",
+                    isActive ? "text-white/80" : "text-muted-foreground/60",
+                  )}
+                >
+                  {filterCounts[value]}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* ゴールリスト */}

@@ -85,7 +85,12 @@ export function TaskFormModal({
   }, [open, task, goalId, initialMilestoneId, reset]);
 
   return (
-    <Modal open={open} onClose={onClose} title={isEdit ? "タスクを編集" : "タスクを追加"}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={isEdit ? "タスクを編集" : "タスクを追加"}
+      autoFocus={false}
+    >
       <form
         onSubmit={handleSubmit((data) => onSubmit(data))}
         noValidate

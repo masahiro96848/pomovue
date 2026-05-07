@@ -11,9 +11,18 @@ type Props = {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: "sm" | "md" | "lg" | "xl" | "2xl";
+  autoFocus?: boolean;
 };
 
-export function Modal({ open, onClose, title, children, footer, size = "md" }: Props) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  size = "md",
+  autoFocus = true,
+}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -22,10 +31,13 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: P
 
     if (open) {
       dialog.showModal();
+      if (!autoFocus) {
+        dialog.focus();
+      }
     } else {
       dialog.close();
     }
-  }, [open]);
+  }, [open, autoFocus]);
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
     if (e.target === dialogRef.current) onClose();
