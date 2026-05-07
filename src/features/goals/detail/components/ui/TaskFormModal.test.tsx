@@ -97,7 +97,9 @@ describe("TaskFormModal (goals/detail)", () => {
     const { onSubmit } = renderModal();
 
     await user.type(screen.getByLabelText(/タスク名/), "重要タスク");
-    await user.selectOptions(screen.getByLabelText(/マイルストーン/), MILESTONE_ID);
+    // Select コンポーネント: トリガーをクリックしてオプションを選択
+    await user.click(screen.getByRole("button", { name: /なし/ }));
+    await user.click(screen.getByRole("button", { name: /MVP リリース/ }));
     await user.type(screen.getByLabelText(/説明/), "タスクの詳細");
     await user.type(screen.getByLabelText(/期限/), "2026-12-31");
     await user.click(screen.getByText("重要なタスクにする"));
@@ -182,8 +184,8 @@ describe("TaskFormModal (goals/detail)", () => {
   it("milestoneFilter が設定されていると初期選択される", () => {
     renderModal({ initialMilestoneId: MILESTONE_ID });
 
-    const select = screen.getByLabelText(/マイルストーン/) as HTMLSelectElement;
-    expect(select.value).toBe(MILESTONE_ID);
-    expect(select).toBeDisabled();
+    // Select コンポーネントはボタンで表示される
+    const trigger = screen.getByRole("button", { name: /MVP リリース/ });
+    expect(trigger).toBeInTheDocument();
   });
 });

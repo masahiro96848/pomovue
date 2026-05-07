@@ -48,7 +48,6 @@ export function TaskFormModal({
 }: Props) {
   const isEdit = !!task;
   const openMilestones = milestones.filter((m) => m.status === "open");
-  const isMilestoneLocked = !isEdit && !!initialMilestoneId;
 
   const {
     register,

@@ -7,8 +7,9 @@ import { createTimeEntryMutation } from "../hooks/mutation/createTimeEntryMutati
 import { usePomodoroHydration } from "../hooks/provider/usePomodoroHydration";
 import { usePomodoroInterval } from "../hooks/provider/usePomodoroInterval";
 import { usePomodoroNotification } from "../hooks/provider/usePomodoroNotification";
+import { usePomodoroSession } from "../hooks/provider/usePomodoroSession";
 
-import type { CreateTimeEntryInput, FocusLevel } from "@external/dto/time-entry/time-entry.dto";
+import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 
 import { initialState, POMODORO_STATUS, PomodoroContext } from "./PomodoroContext";
 
@@ -37,7 +38,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const [todayPomodoroCount, setTodayPomodoroCount] = useState<number>(0);
 
   // ── Refs ──
-  const sessionStartRef = useRef<string | null>(null);
   const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
   const interruptionStateRef = useRef<{
     taskId: string;
@@ -46,6 +46,13 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   } | null>(null);
 
   // ── Provider 内部フック ──
+  const { sessionStartRef, completeSession } = usePomodoroSession({
+    state,
+    setState,
+    setTodayPomodoroCount,
+    onSessionCompleteListeners: sessionCompleteListenersRef,
+  });
+
   const { fireNotification } = usePomodoroNotification();
 
   const { isHydrated } = usePomodoroHydration({
@@ -75,11 +82,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setShowCompletionModal(false);
     sessionStartRef.current = null;
   }, [clearTimer]);
-
-  const saveTimeEntry = useCallback(async (entry: CreateTimeEntryInput) => {
-    await createTimeEntryMutation(entry);
-    sessionCompleteListenersRef.current.forEach((cb) => cb());
-  }, []);
 
   const clearInterruptionState = useCallback(() => {
     interruptionStateRef.current = null;
@@ -127,41 +129,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     });
     setIsPaused(false);
   }, []);
-
-  // ── 3. 作業完了 → 集中度記録 ──
-
-  const completeSession = useCallback(
-    async (focusLevel: FocusLevel | null) => {
-      const newCount = state.sessionCount + 1;
-      const startedAt =
-        sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
-
-      if (state.taskId) {
-        await saveTimeEntry({
-          taskId: state.taskId,
-          startedAt,
-          endedAt: new Date().toISOString(),
-          durationMinutes: WORK_MINUTES,
-          focusLevel,
-          sessionType: "pomodoro",
-          completed: true,
-        });
-      }
-
-      setTodayPomodoroCount((prev) => prev + 1);
-
-      setState((prev) => ({
-        ...prev,
-        status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
-        timeRemaining: 0,
-        totalDuration: 0,
-        sessionCount: newCount,
-        startedAt: null,
-      }));
-      sessionStartRef.current = null;
-    },
-    [state.sessionCount, state.taskId, saveTimeEntry],
-  );
 
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);
@@ -213,7 +180,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     async (saveEntry: boolean, reason: InterruptionReason | null, focusLevel: FocusLevel) => {
       if (saveEntry && interruptionStateRef.current) {
         const { taskId, startedAt, durationMinutes } = interruptionStateRef.current;
-        await saveTimeEntry({
+        await createTimeEntryMutation({
           taskId,
           startedAt,
           endedAt: new Date().toISOString(),
@@ -223,10 +190,11 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
           completed: false,
           interruptionReason: reason,
         });
+        sessionCompleteListenersRef.current.forEach((cb) => cb());
       }
       clearInterruptionState();
     },
-    [saveTimeEntry, clearInterruptionState],
+    [clearInterruptionState],
   );
 
   const dismissInterruptionModal = useCallback(() => {
