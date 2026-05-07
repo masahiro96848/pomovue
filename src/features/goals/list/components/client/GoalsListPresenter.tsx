@@ -9,7 +9,6 @@ import {
   PiPencilSimpleBold,
   PiPlayBold,
   PiPlusBold,
-  PiTargetDuotone,
   PiTrashBold,
 } from "react-icons/pi";
 
@@ -72,10 +71,10 @@ const STATUS_CONFIG: Record<GoalStatus, { label: string; text: string }> = {
 };
 
 const FILTERS: { value: FilterStatus; label: string }[] = [
-  { value: "all", label: "すべて" },
   { value: "active", label: "進行中" },
   { value: "completed", label: "完了" },
   { value: "archived", label: "アーカイブ" },
+  { value: "all", label: "すべて" },
 ];
 
 const MOBILE_FILTERS: { value: FilterStatus; label: string }[] = [
@@ -84,13 +83,6 @@ const MOBILE_FILTERS: { value: FilterStatus; label: string }[] = [
 ];
 
 const STATS = [
-  {
-    key: "total" as const,
-    label: "すべて",
-    icon: PiTargetDuotone,
-    gradient: "from-blue-50 to-white dark:from-blue-500/10 dark:to-card",
-    iconBg: "bg-blue-500",
-  },
   {
     key: "active" as const,
     label: "進行中",
@@ -149,7 +141,7 @@ export function GoalsListPresenter({
 
       <div className="flex flex-col gap-6">
         {/* 統計セクション（PCのみ） */}
-        <div className="hidden grid-cols-3 gap-3 sm:grid">
+        <div className="hidden grid-cols-2 gap-3 sm:grid">
           {STATS.map(({ key, label, icon: Icon, gradient, iconBg }) => (
             <div
               key={key}

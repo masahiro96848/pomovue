@@ -48,6 +48,7 @@ type BrandLogoProps = {
   size?: Size;
   accent?: "primary" | "light";
   asLink?: boolean;
+  href?: string;
   className?: string;
 };
 
@@ -55,6 +56,7 @@ export const BrandLogo = ({
   size = "md",
   accent = "primary",
   asLink = false,
+  href = "/",
   className = "",
 }: BrandLogoProps) => {
   const colorClass = accent === "primary" ? "text-foreground" : "text-white";
@@ -68,7 +70,7 @@ export const BrandLogo = ({
 
   if (asLink) {
     return (
-      <Link href="/" className="inline-flex items-center" aria-label="Pomovue ホーム">
+      <Link href={href} className="inline-flex items-center" aria-label="Pomovue ホーム">
         {content}
       </Link>
     );

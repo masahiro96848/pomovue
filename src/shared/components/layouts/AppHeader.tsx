@@ -14,7 +14,7 @@ export const AppHeader = ({ onMobileMenuOpen }: AppHeaderProps) => {
   return (
     <header className="border-border bg-card flex h-14 shrink-0 items-center border-b px-4">
       <div className="md:hidden">
-        <BrandLogo asLink size="sm" accent="primary" />
+        <BrandLogo asLink href="/tasks" size="sm" accent="primary" />
       </div>
       <div className="ml-auto flex items-center gap-2">
         <PomodoroTimer />
