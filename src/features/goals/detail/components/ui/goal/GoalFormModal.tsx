@@ -175,6 +175,7 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
             <span className="text-muted-foreground hidden text-sm sm:inline">〜</span>
             <DateInput id="goal-end-date" className="sm:w-40" {...register("endDate")} />
           </div>
+          {errors.endDate && <p className="text-destructive text-sm">{errors.endDate.message}</p>}
         </div>
 
         {isEdit && (

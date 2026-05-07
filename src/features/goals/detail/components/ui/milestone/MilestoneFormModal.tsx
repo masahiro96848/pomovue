@@ -104,6 +104,7 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
             <span className="text-muted-foreground text-sm">〜</span>
             <DateInput id="milestone-end-date" className="w-40" {...register("endDate")} />
           </div>
+          {errors.endDate && <p className="text-destructive text-sm">{errors.endDate.message}</p>}
         </div>
       </form>
     </Modal>
