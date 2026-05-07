@@ -8,8 +8,8 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
+import { PriorityToggle } from "@shared/components/ui/PriorityToggle";
 import { Select } from "@shared/components/ui/Select";
-import { cn } from "@shared/lib/utils";
 
 import { createTaskSchema } from "@external/dto/task/task.dto";
 
@@ -201,30 +201,14 @@ export function TaskFormModal({
         )}
 
         <input type="hidden" {...register("priority")} />
-        <button
-          type="button"
-          className="flex cursor-pointer items-center justify-between select-none"
-          onClick={() =>
-            setValue("priority", watch("priority") ? "" : TASK_PRIORITY.HIGH, {
+        <PriorityToggle
+          checked={!!watch("priority")}
+          onChange={(checked) =>
+            setValue("priority", checked ? TASK_PRIORITY.HIGH : "", {
               shouldValidate: true,
             })
           }
-        >
-          <span className="text-sm font-medium">重要なタスクにする</span>
-          <span
-            className={cn(
-              "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200",
-              watch("priority") ? "bg-amber-500" : "bg-muted-foreground/30",
-            )}
-          >
-            <span
-              className={cn(
-                "inline-block size-4 rounded-full bg-white shadow-sm transition-transform duration-200",
-                watch("priority") ? "translate-x-6" : "translate-x-1",
-              )}
-            />
-          </span>
-        </button>
+        />
 
         <input type="hidden" {...register("scheduledDate")} />
       </form>

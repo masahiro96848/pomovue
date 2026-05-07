@@ -6,11 +6,13 @@ import {
   PiCalendarBlankBold,
   PiDotsThreeBold,
   PiFlagDuotone,
-  PiNotePencilBold,
-  PiTrashBold,
 } from "react-icons/pi";
 
+import { DescriptionField } from "@shared/components/ui/DescriptionField";
+import { DetailInfoCard, DetailInfoRow } from "@shared/components/ui/DetailInfoCard";
 import { Drawer } from "@shared/components/ui/Drawer";
+import { DrawerActionButton } from "@shared/components/ui/DrawerActionButton";
+import { SegmentControl } from "@shared/components/ui/SegmentControl";
 import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
@@ -95,67 +97,34 @@ function MilestoneDetail({
       {/* ステータス切り替え */}
       <div>
         <p className="text-muted-foreground mb-2 text-xs font-semibold">ステータス</p>
-        <div className="bg-muted flex gap-1 rounded-xl p-1">
-          {MILESTONE_STATUS_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => {
-                if (milestone.status !== opt.value) onChangeStatus(opt.value);
-              }}
-              className={cn(
-                "flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium transition-all",
-                milestone.status === opt.value
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <SegmentControl
+          value={milestone.status}
+          onChange={(status) => {
+            if (milestone.status !== status) onChangeStatus(status);
+          }}
+          options={MILESTONE_STATUS_OPTIONS}
+        />
       </div>
 
       {/* 詳細情報 */}
-      <div className="border-border bg-muted/30 flex flex-col gap-3 rounded-2xl border p-4">
+      <DetailInfoCard>
         {hasDateRange && (
-          <div className="flex items-center gap-3">
-            <PiCalendarBlankBold className="text-muted-foreground size-4 shrink-0" />
-            <div>
-              <p className="text-muted-foreground text-xs">期間</p>
-              <p className="text-sm font-medium">
-                {startDate ?? "—"} 〜 {endDate ?? "—"}
-              </p>
-            </div>
-          </div>
+          <DetailInfoRow
+            icon={<PiCalendarBlankBold className="size-4" />}
+            label="期間"
+            value={`${startDate ?? "—"} 〜 ${endDate ?? "—"}`}
+          />
         )}
-
-        <div className="flex items-center gap-3">
-          <PiFlagDuotone className="text-muted-foreground size-4 shrink-0" />
-          <div>
-            <p className="text-muted-foreground text-xs">タスク数</p>
-            <p className="text-sm font-medium">{taskCount} 件</p>
-          </div>
-        </div>
-
-        {!hasDateRange && taskCount === 0 && (
-          <p className="text-muted-foreground/50 text-sm">詳細情報なし</p>
-        )}
-      </div>
+        <DetailInfoRow
+          icon={<PiFlagDuotone className="size-4" />}
+          label="タスク数"
+          value={`${taskCount} 件`}
+        />
+        {!hasDateRange && taskCount === 0 && null}
+      </DetailInfoCard>
 
       {/* 説明 */}
-      <div>
-        <p className="text-muted-foreground mb-2 text-xs font-semibold">説明</p>
-        {milestone.description ? (
-          <p className="border-border bg-muted/20 rounded-xl border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap">
-            {milestone.description}
-          </p>
-        ) : (
-          <p className="border-border text-muted-foreground/50 rounded-xl border border-dashed px-4 py-3 text-sm">
-            説明なし
-          </p>
-        )}
-      </div>
+      <DescriptionField value={milestone.description} />
 
       {/* アクション */}
       <div className="border-border flex flex-col gap-2 border-t pt-5">
@@ -168,23 +137,8 @@ function MilestoneDetail({
           このマイルストーンのタスクを表示
         </button>
 
-        <button
-          type="button"
-          onClick={onEdit}
-          className="text-muted-foreground hover:text-foreground hover:bg-muted flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition-colors"
-        >
-          <PiNotePencilBold className="size-4" />
-          編集
-        </button>
-
-        <button
-          type="button"
-          onClick={onDelete}
-          className="text-muted-foreground hover:text-destructive flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs transition-colors"
-        >
-          <PiTrashBold className="size-3.5" />
-          マイルストーンを削除
-        </button>
+        <DrawerActionButton variant="edit" onClick={onEdit} />
+        <DrawerActionButton variant="delete" label="マイルストーンを削除" onClick={onDelete} />
       </div>
     </div>
   );

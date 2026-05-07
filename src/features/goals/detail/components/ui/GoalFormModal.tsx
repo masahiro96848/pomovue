@@ -4,8 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@shared/components/ui/Button";
 import { DateInput } from "@shared/components/ui/DateInput";
+import { FormFooter } from "@shared/components/ui/FormFooter";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 import { Modal } from "@shared/components/ui/Modal";
@@ -107,14 +107,12 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
       onClose={onClose}
       title={isEdit ? "ゴールを編集" : "ゴールを作成"}
       footer={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
-            キャンセル
-          </Button>
-          <Button type="button" onClick={handleSubmit(handleFormSubmit)} disabled={isSubmitting}>
-            {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
-          </Button>
-        </>
+        <FormFooter
+          isEdit={isEdit}
+          isSubmitting={isSubmitting}
+          onCancel={onClose}
+          onSubmit={handleSubmit(handleFormSubmit)}
+        />
       }
     >
       <form
