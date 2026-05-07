@@ -9,7 +9,6 @@ docs/
 ├── README.md
 ├── overview/                      # プロダクト共通仕様
 │   ├── product-requirements.md    #   PRD（機能要件・画面一覧）
-│   ├── product-strategy.md        #   プロダクト戦略
 │   ├── system-architecture.md     #   システム全体設計
 │   ├── infrastructure.md          #   インフラ設計（Vercel / Supabase）
 │   └── guidelines.md              #   開発ガイドライン（ブランチ・コミット・PR）
@@ -22,7 +21,13 @@ docs/
 │   ├── state-and-hooks.md         #   状態管理・カスタムフック設計
 │   ├── design-system.md           #   デザインシステム（カラー・トークン）
 │   ├── testing.md                 #   テスト方針
-│   └── screens.md                 #   画面仕様・ユーザーフロー
+│   ├── screens.md                 #   画面仕様・ユーザーフロー
+│   ├── pomodoro-timer.md          #   ポモドーロタイマー仕様
+│   ├── ui-improvement-plan.md     #   UI 改善計画
+│   ├── claude-config.md           #   .claude/ ディレクトリ設計書（完了）
+│   └── infrastructure/            #   環境構築・マイグレーション
+│       ├── environments.md
+│       └── migration-guide.md
 ├── marketing/                     # マーケティング
 │   ├── strategy.md                #   マーケティング戦略（ターゲット・料金・KPI）
 │   └── channels.md                #   集客チャネル運用計画
