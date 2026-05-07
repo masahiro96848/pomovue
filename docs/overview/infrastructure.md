@@ -200,6 +200,36 @@ Sentry でエラー監視・パフォーマンス計測を行う。
 
 ---
 
+## セキュリティヘッダー
+
+`next.config.ts` で全ルート (`/(.*)`) に以下のセキュリティヘッダーを設定している。
+
+| ヘッダー | 値 | 説明 |
+|---------|-----|------|
+| `X-Content-Type-Options` | `nosniff` | MIME タイプスニッフィング防止 |
+| `X-Frame-Options` | `DENY` | iframe 埋め込み禁止 |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | リファラー情報の制限 |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | デバイス API の無効化 |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | HTTPS 強制（HSTS preload 対応） |
+| `Content-Security-Policy` | 下記参照 | コンテンツの読み込み元を制限 |
+
+### CSP ディレクティブ
+
+| ディレクティブ | 値 | 説明 |
+|--------------|-----|------|
+| `default-src` | `'self'` | デフォルトは同一オリジンのみ |
+| `script-src` | `'self' 'unsafe-inline'`（開発時: `+ 'unsafe-eval'`） | スクリプトの読み込み元 |
+| `worker-src` | `'self' blob:` | Web Worker の読み込み元 |
+| `style-src` | `'self' 'unsafe-inline'` | スタイルシートの読み込み元 |
+| `img-src` | `'self' data: https:` | 画像の読み込み元 |
+| `connect-src` | `'self' https://*.supabase.co https://*.sentry.io ...` | API 接続先 |
+| `frame-ancestors` | `'none'` | iframe 埋め込み禁止（CSP 版） |
+| `form-action` | `'self'` | フォーム送信先を同一オリジンに制限 |
+| `object-src` | `'none'` | プラグイン（Flash 等）の読み込み禁止 |
+| `base-uri` | `'self'` | `<base>` タグの URI を同一オリジンに制限 |
+
+---
+
 ## DB バックアップ
 
 | プラン | バックアップ頻度 | 保持期間 |

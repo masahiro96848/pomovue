@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { COOKIE_OPTIONS } from "@external/client/supabase/cookie-options";
 import { ensurePublicUser } from "@external/handler/auth/auth.server";
 
 import type { NextRequest } from "next/server";
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           },
           setAll(cookiesToSet) {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
+              cookieStore.set(name, value, { ...COOKIE_OPTIONS, ...options }),
             );
           },
         },

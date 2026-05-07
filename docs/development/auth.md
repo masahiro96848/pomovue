@@ -61,6 +61,20 @@ Authentication > Providers > Google で Client ID / Secret を設定する。
 | セッション保持 | Supabase Auth（Cookie ベース） |
 | トークン更新 | Supabase SDK が自動リフレッシュ |
 
+### Cookie セキュリティ属性
+
+`src/external/client/supabase/cookie-options.ts` で定数 `COOKIE_OPTIONS` を定義し、全 Supabase クライアント（server / middleware / auth callback）に適用している。
+
+| 属性 | 値 | 説明 |
+|------|-----|------|
+| `httpOnly` | `true` | JavaScript からの Cookie アクセスを禁止（XSS 対策） |
+| `secure` | 本番: `true` / 開発: `false` | HTTPS 接続時のみ Cookie を送信 |
+| `sameSite` | `lax` | クロスサイトリクエストでの Cookie 送信を制限（CSRF 対策） |
+| `path` | `/` | サイト全体で Cookie を有効化 |
+| `maxAge` | `2592000`（30日間） | Cookie の有効期限 |
+
+Supabase SDK が渡す `options` を `COOKIE_OPTIONS` でマージしているため、SDK 側の設定が優先される（スプレッド順序: `{ ...COOKIE_OPTIONS, ...options }`）。
+
 ---
 
 ## 認可
