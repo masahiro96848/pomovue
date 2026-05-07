@@ -131,7 +131,6 @@ make help            # Makefile コマンド一覧
 | パス                                    | 内容                     |
 | --------------------------------------- | ------------------------ |
 | `docs/overview/product-requirements.md` | PRD                      |
-| `docs/overview/product-strategy.md`     | プロダクト戦略書         |
 | `docs/overview/system-architecture.md`  | アーキテクチャ設計書     |
 | `docs/overview/infrastructure.md`       | インフラ設計書           |
 | `docs/overview/guidelines.md`           | 開発ガイドライン         |

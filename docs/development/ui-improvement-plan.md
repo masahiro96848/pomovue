@@ -1,7 +1,8 @@
 # UI 改善計画 — 視認性・可読性・初回ユーザー体験
 
 **作成日**: 2026-04-25
-**ステータス**: 提案（レビュー待ち）
+**更新日**: 2026-05-07
+**ステータス**: 進行中（Phase A の大半が完了）
 
 ---
 
@@ -196,66 +197,15 @@ className={cn(
 
 ## 4. ローディング・空状態の改善
 
-### 4-1. ローディング表示の統一
+### 4-1. ローディング表示の統一 — **完了**
 
-**現状の課題**: 画面によってローディング表示がバラバラ。
+共通の `PageLoading` コンポーネント (`src/shared/components/shared/PageLoading.tsx`) を導入済み。
+全ページで統一的なスピナー表示を使用。
 
-| 画面 | 現状 |
-|------|------|
-| DashboardContent | `<DashboardSkeleton />`（スケルトン） |
-| GoalsPage | `"読み込み中..."` テキストのみ |
-| InsightsPage | `"読み込み中..."` テキストのみ |
-| WeeklyReviewDetailPage | `"読み込み中..."` テキストのみ |
+### 4-2. 空状態の改善 — **完了**
 
-**改善案**: 共通のローディングコンポーネントを用意し、2パターンに統一する。
-
-```tsx
-// パターン1: ページレベルスケルトン（データ構造が既知の場合）
-// → Dashboard のように各カードのスケルトンを表示
-
-// パターン2: 汎用ローディング（データ構造が不明 or シンプルなページ）
-// components/shared/PageLoading.tsx
-function PageLoading() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-20">
-      <div className="size-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-      <p className="text-muted-foreground text-sm font-medium">読み込み中...</p>
-    </div>
-  );
-}
-```
-
-### 4-2. 空状態の改善
-
-**現状の課題**: 空状態のメッセージが「データがありません」等の淡白なテキスト。初回ユーザーにとって次のアクションが不明瞭。
-
-**改善案**: 空状態に以下の3要素を必ず含める。
-
-1. **アイコン**: 何のデータがないかを視覚的に示す
-2. **メインメッセージ**: 状況を伝える（例: 「まだゴールがありません」）
-3. **サブメッセージ + CTA**: 次のアクションを具体的に提示
-
-```tsx
-// components/shared/EmptyState.tsx
-type EmptyStateProps = {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
-};
-```
-
-**各画面の改善例**:
-
-| 画面 | 現在のメッセージ | 改善後 |
-|------|-----------------|--------|
-| ゴール | 「ゴールがありません」 | 「最初のゴールを設定して、作業を整理しましょう」+ CTA ボタン |
-| インサイト | 「データがありません」 | 「ポモドーロを3回以上記録すると、あなたの集中パターンが見えてきます」 |
-| ダッシュボード空 | 「タスクをドラッグ」 | 「右上の + ボタンからタスクを追加、または他の日からドラッグ」 |
-| レビュー | 表示なし | 「最初の1週間の記録が溜まるとレビューが生成されます」 |
+共通の `EmptyState` コンポーネント (`src/shared/components/shared/EmptyState.tsx`) を導入済み。
+アイコン + メインメッセージ + サブメッセージ + CTA ボタンの構成で統一。
 
 ---
 
@@ -364,32 +314,32 @@ type EmptyStateProps = {
 
 ### Phase A: 即効性が高い（デザインシステム + 共通コンポーネント）
 
-| # | 項目 | 影響範囲 | 工数 |
-|---|------|---------|------|
-| A1 | カラートークン調整（muted-foreground, border） | 全画面 | 小 |
-| A2 | セマンティックカラー追加（success, warning, info） | globals.css + design-system.md | 小 |
-| A3 | PageHeader 共通コンポーネント化 | 全ページ | 中 |
-| A4 | Button バリアント追加 + 全画面統一 | 全画面 | 中 |
-| A5 | PageLoading / EmptyState 共通化 | 全画面 | 中 |
+| # | 項目 | 影響範囲 | 工数 | 状態 |
+|---|------|---------|------|------|
+| A1 | カラートークン調整（muted-foreground, border） | 全画面 | 小 | 未着手 |
+| A2 | セマンティックカラー追加（success, warning, info） | globals.css + design-system.md | 小 | 未着手 |
+| A3 | PageHeader 共通コンポーネント化 | 全ページ | 中 | **完了** — `src/shared/components/shared/PageHeader.tsx` |
+| A4 | Button バリアント追加 + 全画面統一 | 全画面 | 中 | 未着手 |
+| A5 | PageLoading / EmptyState 共通化 | 全画面 | 中 | **完了** — `src/shared/components/shared/PageLoading.tsx`, `EmptyState.tsx` |
 
 ### Phase B: 各画面の改善
 
-| # | 項目 | 影響範囲 | 工数 |
-|---|------|---------|------|
-| B1 | アイコン統一（インライン SVG → Phosphor） | GoalsPage, DailyCalendarGrid, PomodoroTimer | 中 |
-| B2 | cn() 統一（テンプレートリテラル排除） | KanbanCard, DailyCalendarGrid | 中 |
-| B3 | KanbanCard / TaskCard 情報密度最適化 | Dashboard | 中 |
-| B4 | カラムヘッダーの視認性改善 | Dashboard | 小 |
-| B5 | モーダル余白改善 | Modal, GoalFormModal, TaskFormModal | 小 |
-| B6 | Input 改善 | 全フォーム | 小 |
+| # | 項目 | 影響範囲 | 工数 | 状態 |
+|---|------|---------|------|------|
+| B1 | アイコン統一（インライン SVG → Phosphor） | GoalsPage, PomodoroTimer | 中 | **完了** — Phosphor Icons (react-icons/pi) に統一済み |
+| B2 | cn() 統一（テンプレートリテラル排除） | KanbanCard | 中 | 未着手 |
+| B3 | KanbanCard / TaskCard 情報密度最適化 | Tasks | 中 | 未着手 |
+| B4 | カラムヘッダーの視認性改善 | Tasks | 小 | 未着手 |
+| B5 | モーダル余白改善 | Modal, GoalFormModal, TaskFormModal | 小 | 未着手 |
+| B6 | Input 改善 | 全フォーム | 小 | 未着手 |
 
 ### Phase C: UX 向上
 
-| # | 項目 | 影響範囲 | 工数 |
-|---|------|---------|------|
-| C1 | マイクロインタラクション追加 | 全画面 | 中 |
-| C2 | モバイルリスト表示対応 | Dashboard | 大 |
-| C3 | 初回ユーザー向けオンボーディングヒント | Dashboard, Goals | 中 |
+| # | 項目 | 影響範囲 | 工数 | 状態 |
+|---|------|---------|------|------|
+| C1 | マイクロインタラクション追加 | 全画面 | 中 | 未着手 |
+| C2 | モバイルリスト表示対応 | Tasks | 大 | 未着手 |
+| C3 | 初回ユーザー向けオンボーディングヒント | Tasks, Goals | 中 | 未着手 |
 
 ---
 

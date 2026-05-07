@@ -103,7 +103,8 @@ src/
 │   ├── reviews/                         # 週次レビュー（list/detail パターン）
 │   ├── settings/                        # 設定
 │   ├── auth/                            # 認証
-│   └── timer/                           # ポモドーロタイマー（PomodoroContext）
+│   ├── landing-page/                    # ランディングページ
+│   └── pomodoroTimer/                   # ポモドーロタイマー（PomodoroContext）
 │
 ├── shared/                              # アプリ全体で使う汎用リソース
 │   ├── components/

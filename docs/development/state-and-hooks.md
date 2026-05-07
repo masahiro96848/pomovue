@@ -1,6 +1,6 @@
 # 状態管理・カスタムフック設計
 
-**更新日**: 2026-04-09
+**更新日**: 2026-05-07
 
 ---
 
@@ -98,9 +98,9 @@ export const useFetchSummary = (): UseFetchSummaryReturn => {
 }
 ```
 
-### 汎用 useQuery フック
+### 汎用 useQuery フック（実装済み）
 
-データ取得フックの共通パターン（useState + useEffect + version）は `src/shared/hooks/useQuery.ts` に汎用化されている。
+データ取得フックの共通パターン（useState + useEffect + version）は `src/shared/hooks/useQuery.ts` に汎用化済み。各 feature の query hook はこれをラップして使用する。
 
 ```ts
 import { useQuery } from "@shared/hooks/useQuery";
@@ -122,7 +122,7 @@ export function useGetGoals(status?: string) {
 
 | 種別 | プレフィックス | 例 |
 |------|--------------|-----|
-| データ取得 | `useFetch` | `useFetchTasks`, `useFetchSummary` |
+| データ取得 | `useGet` | `useGetGoals`, `useGetTasks` |
 | データ作成 | `useCreate` | `useCreateTask`, `useCreateGoal` |
 | データ更新 | `useUpdate` | `useUpdateTask`, `useUpdateWeeklyReview` |
 | データ削除 | `useDelete` | `useDeleteTask` |
@@ -132,8 +132,10 @@ export function useGetGoals(status?: string) {
 
 | 種別 | 配置場所 |
 |------|---------|
-| 特定ページ専用 | `components/pages/{Domain}/list/hooks/` または `detail/hooks/` |
-| 複数ページをまたいで使うもの | `components/pages/` 外（現状はアプリ全体で該当なし） |
+| 特定画面専用（一覧） | `features/{feature}/list/hooks/query/` または `mutation/` |
+| 特定画面専用（詳細） | `features/{feature}/detail/hooks/query/` または `mutation/` |
+| 単一画面 feature | `features/{feature}/hooks/query/` または `mutation/` |
+| 汎用フック | `shared/hooks/` |
 
 ### フックに持たせるもの・持たせないもの
 
@@ -147,26 +149,21 @@ export function useGetGoals(status?: string) {
 
 ## 3. API 関数の書き方
 
-API 関数は `api/` に配置し、フックから呼び出す。コンポーネントから直接呼ばない。
+API 関数は mutation hook 内に定義し、`fetch` + `JSON.stringify` で直接呼び出す。
 
 ```ts
-// api/tasks.ts
-import client from '@/lib/client'
-import { API_ROUTES } from '@/constants/apiRoutes'
-import type { Task } from '@/models/task'
+// features/goals/detail/hooks/mutation/useUpdateTask.ts
+import { API_ROUTES } from "@constants/apiRoutes";
+import { throwApiError } from "@lib/api-client";
+import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 
-// 戻り値の型を必ず明示する
-export const fetchTasks = async (goalId: number): Promise<Task[]> => {
-  const { data } = await client.get(API_ROUTES.TASK.GOAL_TASKS(goalId))
-  return data.tasks
-}
-
-export const createTask = async (
-  goalId: number,
-  input: { title: string; priority: string },
-): Promise<Task> => {
-  const { data } = await client.post(API_ROUTES.TASK.GOAL_TASKS(goalId), input)
-  return data.task
+export async function updateTask(id: string, input: UpdateTaskInput): Promise<void> {
+  const response = await fetch(API_ROUTES.tasks.detail(id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) await throwApiError(response, "タスクの更新に失敗しました");
 }
 ```
 
@@ -174,22 +171,8 @@ export const createTask = async (
 
 - 1関数 = 1エンドポイント
 - 戻り値の型は必ず明示する
-- snake_case のレスポンスは関数内で camelCase に変換する
-- エラーハンドリングは呼び出し元（フック）で行う
-
-### エラーハンドリングパターン
-
-```ts
-// フック側でエラーをキャッチする
-try {
-  const result = await fetchTasks(goalId)
-  setTasks(result)
-} catch {
-  setError('タスクの取得に失敗しました')
-} finally {
-  setIsLoading(false)
-}
-```
+- エラーハンドリングは `throwApiError` で統一（401 は自動リダイレクト）
+- mutation hook は `useCallback` で execute 関数を返し、呼び出し側で catch（toast 表示）
 
 ---
 
@@ -529,3 +512,5 @@ useEffect(() => {
 - [ ] 非同期処理がある場合、アンマウント / 依存更新時にキャンセル or ガードしているか？
 - [ ] クリーンアップ関数で購読解除・タイマー解除・AbortController.abort() をしているか？
 - [ ] ESLint の `react-hooks/*` 警告を `eslint-disable` で抑えていないか？
+
+> **例外**: モーダル/フォームの `useEffect` 内で `open` props に応じた `reset()` / `setState()` を呼ぶパターンでは、`// eslint-disable-next-line react-hooks/set-state-in-effect` を付与してよい。ただしコメントで理由を明記すること。
