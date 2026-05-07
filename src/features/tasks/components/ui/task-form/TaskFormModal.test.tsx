@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TaskFormModal } from "./TaskFormModal";
 
-import type { CreateTaskInput } from "@external/dto/task/task.dto";
+import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
 
 // Modal uses <dialog>.showModal() which jsdom doesn't support — render children directly
@@ -55,7 +55,7 @@ const GOALS: Goal[] = [
 
 function renderModal(props: Partial<React.ComponentProps<typeof TaskFormModal>> = {}) {
   const onSubmit = vi
-    .fn<(data: CreateTaskInput, keepOpen?: boolean) => Promise<void>>()
+    .fn<(data: UpdateTaskInput, keepOpen?: boolean) => Promise<void>>()
     .mockResolvedValue(undefined);
   const onClose = vi.fn();
   const result = render(

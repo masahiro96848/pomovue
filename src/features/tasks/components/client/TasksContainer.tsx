@@ -21,7 +21,7 @@ import { showErrorToast } from "@lib/api-client";
 
 import { TasksPresenter } from "./TasksPresenter";
 
-import type { CreateTaskInput } from "@external/dto/task/task.dto";
+import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
 import type { KanbanColumnId, KanbanTask } from "@features/tasks/types/kanban";
 
@@ -155,13 +155,13 @@ export function TasksContainer() {
     [columnDateMap, loadGoals],
   );
 
-  const handleSubmit = async (formData: CreateTaskInput, keepOpen?: boolean): Promise<void> => {
+  const handleSubmit = async (formData: UpdateTaskInput, keepOpen?: boolean): Promise<void> => {
     try {
       if (editingTask) {
         await updateTask(editingTask.id, formData);
         toast.success("タスクを更新しました");
       } else {
-        await createTask(formData);
+        await createTask(formData as CreateTaskInput);
         toast.success("タスクを作成しました");
       }
       if (!keepOpen) {

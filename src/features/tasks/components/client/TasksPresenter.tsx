@@ -13,7 +13,7 @@ import { TaskFormModal } from "../ui/task-form/TaskFormModal";
 
 import { COLUMN_ID } from "../../constants";
 
-import type { CreateTaskInput } from "@external/dto/task/task.dto";
+import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
 import type { BannerState } from "@features/tasks/hooks/query/useGetReviewReadiness";
 import type { KanbanColumnId, KanbanTask } from "@features/tasks/types/kanban";
@@ -42,7 +42,7 @@ type Props = {
   onAddTask: (columnId: KanbanColumnId) => void;
   onEditFromDetail: () => void;
   onDeleteTask: (taskId: string) => void;
-  onSubmitTask: (data: CreateTaskInput, keepOpen?: boolean) => Promise<void>;
+  onSubmitTask: (data: UpdateTaskInput, keepOpen?: boolean) => Promise<void>;
   onCloseModal: () => void;
   onCloseDetail: () => void;
   onDismissBanner: () => void;
