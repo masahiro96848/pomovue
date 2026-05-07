@@ -93,7 +93,7 @@ function MobileColumnContent({
             {column.tasks.length}件
           </span>
         </h3>
-        {column.id === COLUMN_ID.UNASSIGNED && (
+        {column.id !== COLUMN_ID.DONE && (
           <button
             type="button"
             onClick={() => onAddTask(column.id)}
@@ -131,7 +131,7 @@ const SWIPE_THRESHOLD = 50;
 
 export function MobileView({
   columns,
-  onMoveTask,
+  onMoveTask: _onMoveTask,
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,

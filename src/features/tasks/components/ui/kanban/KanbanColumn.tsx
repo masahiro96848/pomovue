@@ -78,7 +78,7 @@ export function KanbanColumn({
             {tasks.length}
           </span>
         </div>
-        {id === COLUMN_ID.UNASSIGNED && (
+        {id !== COLUMN_ID.DONE && (
           <button
             type="button"
             onClick={() => onAddTask(id)}

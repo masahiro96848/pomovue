@@ -11,21 +11,21 @@ import { Modal } from "@shared/components/ui/Modal";
 import { PriorityToggle } from "@shared/components/ui/PriorityToggle";
 import { Select } from "@shared/components/ui/Select";
 
-import { createTaskSchema } from "@external/dto/task/task.dto";
+import { createTaskSchema, updateTaskSchema } from "@external/dto/task/task.dto";
 
 import { TASK_PRIORITY } from "../../../constants";
 
-import type { CreateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
 import type { z } from "zod";
 import type { KanbanTask } from "../../../types/kanban";
 
-type FormValues = z.input<typeof createTaskSchema>;
+type FormValues = z.input<typeof updateTaskSchema>;
+type FormOutput = z.output<typeof updateTaskSchema>;
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateTaskInput, keepOpen?: boolean) => Promise<void>;
+  onSubmit: (data: FormOutput, keepOpen?: boolean) => Promise<void>;
   goals: Goal[];
   task?: KanbanTask | null;
   defaultScheduledDate?: string | undefined;
@@ -59,8 +59,8 @@ export function TaskFormModal({
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues, unknown, CreateTaskInput>({
-    resolver: zodResolver(createTaskSchema),
+  } = useForm<FormValues, unknown, FormOutput>({
+    resolver: zodResolver(isEdit ? updateTaskSchema : createTaskSchema),
     mode: "onChange",
   });
 

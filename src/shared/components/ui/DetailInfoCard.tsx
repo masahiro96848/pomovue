@@ -41,7 +41,7 @@ export const DetailInfoRow = ({
       </span>
       <div>
         <p className="text-muted-foreground text-xs">{label}</p>
-        <p className={cn("text-sm font-medium", valueClassName)}>{value}</p>
+        <span className={cn("block text-sm font-medium", valueClassName)}>{value}</span>
       </div>
     </div>
   );

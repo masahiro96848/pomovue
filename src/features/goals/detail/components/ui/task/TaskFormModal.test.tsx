@@ -181,11 +181,11 @@ describe("TaskFormModal (goals/detail)", () => {
     });
   });
 
-  it("milestoneFilter が設定されていると初期選択される", () => {
+  it("milestoneFilter が設定されていると読み取り専用で表示される", () => {
     renderModal({ initialMilestoneId: MILESTONE_ID });
 
-    // Select コンポーネントはボタンで表示される
-    const trigger = screen.getByRole("button", { name: /MVP リリース/ });
-    expect(trigger).toBeInTheDocument();
+    // initialMilestoneId 指定時は Select ではなくテキスト表示
+    expect(screen.getByText("MVP リリース")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /MVP リリース/ })).not.toBeInTheDocument();
   });
 });
