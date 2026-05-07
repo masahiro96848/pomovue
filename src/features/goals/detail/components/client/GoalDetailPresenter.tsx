@@ -4,14 +4,14 @@ import { PiArrowLeft, PiCalendarDotsDuotone, PiInfoDuotone, PiTrashDuotone } fro
 import { TASK_STATUS } from "@features/goals/constants";
 import { formatDate } from "@shared/lib/date";
 
-import { GoalDetailDrawer } from "../ui/GoalDetailDrawer";
-import { GoalFormModal } from "../ui/GoalFormModal";
-import { MilestoneDrawer } from "../ui/MilestoneDrawer";
-import { MilestoneFormModal } from "../ui/MilestoneFormModal";
-import { MilestoneToolbar } from "../ui/MilestoneToolbar";
-import { TaskDetailDrawer } from "../ui/TaskDetailDrawer";
-import { TaskFormModal } from "../ui/TaskFormModal";
-import { TaskListSection } from "../ui/TaskListSection";
+import { GoalDetailDrawer } from "../ui/goal/GoalDetailDrawer";
+import { GoalFormModal } from "../ui/goal/GoalFormModal";
+import { MilestoneDrawer } from "../ui/milestone/MilestoneDrawer";
+import { MilestoneFormModal } from "../ui/milestone/MilestoneFormModal";
+import { MilestoneToolbar } from "../ui/milestone/MilestoneToolbar";
+import { TaskDetailDrawer } from "../ui/task/TaskDetailDrawer";
+import { TaskFormModal } from "../ui/task/TaskFormModal";
+import { TaskListSection } from "../ui/task/TaskListSection";
 
 import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
@@ -19,7 +19,7 @@ import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal, GoalStatus } from "../../types/goal";
 import type { Milestone, MilestoneStatus } from "../../types/milestone";
 import type { Task, TaskStatus } from "../../types/task";
-import type { MilestoneFilter } from "../ui/TaskListSection";
+import type { MilestoneFilter } from "../ui/task/TaskListSection";
 
 type Props = {
   goalId: string;

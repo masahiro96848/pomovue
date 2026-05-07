@@ -4,7 +4,7 @@ import { formatSeconds } from "@shared/lib/date";
 
 import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
-import { CircularProgress } from "../ui/CircularProgress";
+import { CircularProgress } from "./CircularProgress";
 
 export function CompactTimer() {
   const { state, isPaused } = usePomodoro();

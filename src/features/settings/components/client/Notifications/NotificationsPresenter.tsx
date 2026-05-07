@@ -2,7 +2,7 @@
 
 import { PiBellDuotone, PiSpeakerHighDuotone, PiWarningDuotone } from "react-icons/pi";
 
-import { Toggle } from "./ui/Toggle";
+import { Toggle } from "../../ui/Toggle";
 
 type Props = {
   notificationEnabled: boolean;

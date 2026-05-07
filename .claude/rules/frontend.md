@@ -19,20 +19,24 @@ globs:
 src/features/{feature}/
 ├── components/
 │   ├── server/           # RSC テンプレート（XxxPageTemplate）
-│   └── client/           # Container/Presenter パターン
-│       ├── XxxContainer.tsx
-│       ├── XxxPresenter.tsx
-│       └── ui/           # Presenter の部品パーツ
-│           ├── PartA.tsx
-│           └── {機能名}/  # 複雑な場合はディレクトリで分割
-│               ├── SubPartX.tsx
-│               └── SubPartY.tsx
+│   ├── client/           # Container/Presenter パターン
+│   │   ├── XxxContainer.tsx
+│   │   └── XxxPresenter.tsx
+│   └── ui/               # Presenter の部品パーツ（ドメインごとにサブディレクトリ）
+│       ├── {domain}/     # 機能ドメイン単位で分割
+│       │   ├── PartA.tsx
+│       │   └── PartB.tsx
+│       └── {domain2}/
+│           └── PartC.tsx
 ├── list/
 │   └── components/       # 一覧画面用
 └── detail/
     └── components/       # 詳細画面用
         ├── client/
-        └── ui/           # 小さな UI パーツ
+        └── ui/           # ドメインごとにサブディレクトリ分割
+            ├── goal/
+            ├── milestone/
+            └── task/
 
 src/shared/components/
 ├── ui/                   # Button, Input, Modal, Select 等

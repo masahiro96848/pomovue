@@ -16,8 +16,8 @@ import { SegmentControl } from "@shared/components/ui/SegmentControl";
 import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
-import type { Milestone, MilestoneStatus } from "../../types/milestone";
-import type { Task } from "../../types/task";
+import type { Milestone, MilestoneStatus } from "../../../types/milestone";
+import type { Task } from "../../../types/task";
 
 type Props = {
   open: boolean;

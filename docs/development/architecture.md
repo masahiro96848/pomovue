@@ -1,6 +1,6 @@
 # アーキテクチャ設計
 
-**更新日**: 2026-04-26
+**更新日**: 2026-05-07
 
 ---
 
@@ -69,11 +69,15 @@ src/
 │   │   └── components/
 │   │       ├── server/                  #   RSC テンプレート
 │   │       │   └── XxxPageTemplate.tsx
-│   │       └── client/                  #   Container/Presenter パターン
-│   │           └── Xxx/
-│   │               ├── index.ts
-│   │               ├── XxxContainer.tsx
-│   │               └── XxxPresenter.tsx
+│   │       ├── client/                  #   Container/Presenter パターン
+│   │       │   └── Xxx/
+│   │       │       ├── index.ts
+│   │       │       ├── XxxContainer.tsx
+│   │       │       └── XxxPresenter.tsx
+│   │       └── ui/                      #   Presenter の部品パーツ
+│   │           └── {domain}/            #     機能ドメインごとにサブディレクトリ
+│   │               ├── PartA.tsx
+│   │               └── PartB.tsx
 │   │
 │   ├── {feature}/                       # list/detail パターンを持つ feature
 │   │   ├── types/                       #   feature 全体で共有するドメイン型
@@ -205,11 +209,13 @@ features/goals/
     │   └── mutation/
     └── components/
         ├── server/
-        └── client/
-            ├── GoalDetail/
-            ├── GoalFormModal.tsx
-            ├── TaskFormModal.tsx
-            └── ...
+        ├── client/
+        │   ├── GoalDetailContainer.tsx
+        │   └── GoalDetailPresenter.tsx
+        └── ui/
+            ├── goal/           # GoalDetailDrawer, GoalFormModal
+            ├── milestone/      # MilestoneDrawer, MilestoneFormModal, MilestoneToolbar
+            └── task/           # TaskDetailDrawer, TaskFormModal, TaskList*
 ```
 
 **ルール**:

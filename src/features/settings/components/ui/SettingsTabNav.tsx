@@ -2,7 +2,7 @@
 
 import { cn } from "@shared/lib/utils";
 
-import type { SettingsTab, TabItem } from "./SettingsPanelPresenter";
+import type { SettingsTab, TabItem } from "../client/SettingsPanel/SettingsPanelPresenter";
 
 type Props = {
   tabs: TabItem[];

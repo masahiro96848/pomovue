@@ -19,7 +19,7 @@ import { Button } from "@shared/components/ui/Button";
 import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
-import { GoalFormModal } from "../../../detail/components/ui/GoalFormModal";
+import { GoalFormModal } from "../../../detail/components/ui/goal/GoalFormModal";
 
 import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { Goal } from "../../types/goal";

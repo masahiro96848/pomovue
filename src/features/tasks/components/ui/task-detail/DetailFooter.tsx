@@ -8,9 +8,9 @@ import { cn } from "@shared/lib/utils";
 import { POMODORO_STATUS } from "@features/pomodoroTimer/context/PomodoroContext";
 import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
 
-import { TASK_STATUS } from "../../../../constants";
+import { TASK_STATUS } from "../../../constants";
 
-import type { KanbanTask } from "../../../../types/kanban";
+import type { KanbanTask } from "../../../types/kanban";
 
 type Props = {
   task: KanbanTask;

@@ -14,9 +14,9 @@ import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
 import { formatDateWithDay, formatTimeString } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
-import { TASK_PRIORITY, TASK_STATUS } from "../../../../constants";
+import { TASK_PRIORITY, TASK_STATUS } from "../../../constants";
 
-import type { KanbanTask } from "../../../../types/kanban";
+import type { KanbanTask } from "../../../types/kanban";
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
   [TASK_STATUS.TODO]: { label: "未完了", bg: "bg-blue-50 text-blue-700" },

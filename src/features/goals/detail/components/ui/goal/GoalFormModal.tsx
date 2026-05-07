@@ -18,7 +18,7 @@ import { createGoalSchema, goalStatusSchema } from "@external/dto/goal/goal.dto"
 
 import type { CreateGoalInput, UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { z } from "zod";
-import type { Goal } from "../../types/goal";
+import type { Goal } from "../../../types/goal";
 
 type GoalFormValues = z.input<typeof createGoalSchema>;
 type GoalStatus = z.infer<typeof goalStatusSchema>;

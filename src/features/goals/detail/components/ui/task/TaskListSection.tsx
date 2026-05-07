@@ -7,8 +7,8 @@ import { TaskListCompletionTabs } from "./TaskListCompletionTabs";
 import { TaskListGroupHeader } from "./TaskListGroupHeader";
 import { TaskListRow } from "./TaskListRow";
 
-import type { Milestone } from "../../types/milestone";
-import type { Task } from "../../types/task";
+import type { Milestone } from "../../../types/milestone";
+import type { Task } from "../../../types/task";
 import type { CompletionTab } from "./TaskListCompletionTabs";
 
 export type MilestoneFilter = string | null;

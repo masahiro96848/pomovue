@@ -6,9 +6,9 @@ import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
 import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
-import { TASK_PRIORITY } from "../../../constants";
+import { TASK_PRIORITY } from "../../../../constants";
 
-import type { Task } from "../../types/task";
+import type { Task } from "../../../types/task";
 
 type Props = {
   task: Task;

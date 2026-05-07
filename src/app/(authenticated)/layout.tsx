@@ -1,8 +1,8 @@
 import { AppLayout } from "@shared/components/layouts/AppLayout";
 import { AuthProvider } from "@shared/providers/AuthProvider";
 
-import { InterruptionModal } from "@features/pomodoroTimer/components/client/InterruptionModal";
-import { PomodoroCompletionModal } from "@features/pomodoroTimer/components/client/PomodoroCompletionModal";
+import { InterruptionModal } from "@features/pomodoroTimer/components/ui/InterruptionModal";
+import { PomodoroCompletionModal } from "@features/pomodoroTimer/components/ui/PomodoroCompletionModal";
 import { PomodoroProvider } from "@features/pomodoroTimer/context/PomodoroProvider";
 
 export default function AppGroupLayout({ children }: { children: React.ReactNode }) {

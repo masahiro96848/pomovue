@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { GoalFormModal } from "./GoalFormModal";
 
-import type { Goal } from "../../types/goal";
+import type { Goal } from "../../../types/goal";
 
 vi.mock("@shared/components/ui/Modal", () => ({
   Modal: ({

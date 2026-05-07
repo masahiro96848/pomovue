@@ -3,8 +3,8 @@
 import { DesktopView } from "./DesktopView";
 import { MobileView } from "./MobileView";
 
-import type { WeeklyColumn } from "../../../../hooks/useWeeklyKanban";
-import type { KanbanColumnId, KanbanTask } from "../../../../types/kanban";
+import type { WeeklyColumn } from "../../../hooks/useWeeklyKanban";
+import type { KanbanColumnId, KanbanTask } from "../../../types/kanban";
 
 type Props = {
   columns: WeeklyColumn[];

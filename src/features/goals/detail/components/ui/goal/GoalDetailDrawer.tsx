@@ -9,7 +9,7 @@ import { Drawer } from "@shared/components/ui/Drawer";
 import { DrawerActionButton } from "@shared/components/ui/DrawerActionButton";
 import { SegmentControl } from "@shared/components/ui/SegmentControl";
 
-import type { Goal, GoalStatus } from "../../types/goal";
+import type { Goal, GoalStatus } from "../../../types/goal";
 
 type Props = {
   goal: Goal | null;
