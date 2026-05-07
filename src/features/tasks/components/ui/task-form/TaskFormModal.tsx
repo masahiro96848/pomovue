@@ -15,7 +15,6 @@ import { createTaskSchema, updateTaskSchema } from "@external/dto/task/task.dto"
 
 import { TASK_PRIORITY } from "../../../constants";
 
-import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
 import type { z } from "zod";
 import type { KanbanTask } from "../../../types/kanban";

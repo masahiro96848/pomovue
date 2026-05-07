@@ -48,7 +48,11 @@ const nullableString = () =>
 export const updateTaskSchema = z.object({
   goalId: nullableString().pipe(z.string().uuid().nullable().optional()),
   milestoneId: nullableString().pipe(z.string().uuid().nullable().optional()),
-  title: z.string().min(1, "タスク名を入力してください").max(200, "200文字以内で入力してください").optional(),
+  title: z
+    .string()
+    .min(1, "タスク名を入力してください")
+    .max(200, "200文字以内で入力してください")
+    .optional(),
   description: z.string().max(2000).optional(),
   priority: nullableString().pipe(taskPrioritySchema.nullable().optional()),
   deadline: nullableString().pipe(z.string().date().nullable().optional()),

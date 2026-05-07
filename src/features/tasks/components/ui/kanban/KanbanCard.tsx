@@ -59,7 +59,6 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
           : "border-border/60 bg-card hover:border-border hover:shadow-sm",
       )}
     >
-
       {/* Title row with checkbox */}
       <div className="flex items-center gap-1">
         <button
@@ -106,7 +105,16 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
         </p>
         {!compact && task.priority === TASK_PRIORITY.HIGH && (
           <span className="shrink-0 text-red-500" title="重要">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
             </svg>
           </span>
