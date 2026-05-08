@@ -4,6 +4,8 @@ import { PiFlagDuotone, PiTrayDuotone } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
+import { formatMilestoneDateRange } from "../milestone/formatMilestoneDateRange";
+
 import type { Milestone } from "../../../types/milestone";
 
 type Props = {
@@ -32,6 +34,7 @@ export const TaskListGroupHeader = ({ milestone, count }: Props) => {
   }
 
   const isClosed = milestone.status === "closed";
+  const dateLabel = formatMilestoneDateRange(milestone.startDate, milestone.endDate);
 
   return (
     <div className="border-border flex items-end gap-3 border-b pb-3">
@@ -54,6 +57,11 @@ export const TaskListGroupHeader = ({ milestone, count }: Props) => {
           >
             · {isClosed ? "完了" : "進行中"}
           </span>
+          {dateLabel && (
+            <span className="bg-primary/15 text-primary rounded-full px-2 py-0.5 text-xs font-bold">
+              {dateLabel}
+            </span>
+          )}
         </div>
         <p className="text-foreground mt-0.5 truncate text-base font-bold">{milestone.title}</p>
       </div>

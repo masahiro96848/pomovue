@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -18,6 +19,7 @@ import type { Goal } from "../../types/goal";
 type FilterStatus = Goal["status"] | "all";
 
 export const GoalsListContainer = () => {
+  const router = useRouter();
   const { data, isLoading, refetch } = useGetGoals();
   const { execute: createGoal } = useCreateGoal();
   const { execute: updateGoal } = useUpdateGoal();
@@ -73,12 +75,14 @@ export const GoalsListContainer = () => {
       if (editingGoal) {
         await updateGoal(editingGoal.id, formData);
         toast.success("ゴールを更新しました");
+        setIsModalOpen(false);
+        refetch();
       } else {
-        await createGoal(formData as CreateGoalInput);
+        const goalId = await createGoal(formData as CreateGoalInput);
         toast.success("ゴールを作成しました");
+        setIsModalOpen(false);
+        router.push(`/goals/${goalId}`);
       }
-      setIsModalOpen(false);
-      refetch();
     } catch (e: unknown) {
       showErrorToast(e, "ゴールの保存に失敗しました");
     }
