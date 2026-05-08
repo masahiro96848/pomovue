@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { PiXBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
@@ -13,20 +13,20 @@ type Props = {
 };
 
 const LG_BREAKPOINT = 1024;
+const MOBILE_QUERY = `(max-width: ${LG_BREAKPOINT - 1}px)`;
 
-function useIsMobile(): boolean {
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+const subscribeMobile = (callback: () => void): (() => void) => {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+};
 
-  useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${LG_BREAKPOINT - 1}px)`);
-    setIsMobile(mql.matches);
-    const handler = (e: MediaQueryListEvent): void => setIsMobile(e.matches);
-    mql.addEventListener("change", handler);
-    return () => mql.removeEventListener("change", handler);
-  }, []);
+const getSnapshotMobile = (): boolean => window.matchMedia(MOBILE_QUERY).matches;
 
-  return isMobile;
-}
+const getServerSnapshotMobile = (): boolean => false;
+
+const useIsMobile = (): boolean =>
+  useSyncExternalStore(subscribeMobile, getSnapshotMobile, getServerSnapshotMobile);
 
 export function Drawer({ open, onClose, title, children }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -122,7 +122,10 @@ export function Drawer({ open, onClose, title, children }: Props) {
 
         {/* Content */}
         <div
-          className={cn("flex-1 overflow-y-auto px-5 py-5", isMobile && "pb-[env(safe-area-inset-bottom)]")}
+          className={cn(
+            "flex-1 overflow-y-auto px-5 py-5",
+            isMobile && "pb-[env(safe-area-inset-bottom)]",
+          )}
         >
           {children}
         </div>
