@@ -82,6 +82,8 @@ const setup = ({
     ReturnType<typeof vi.fn>;
   const fireNotification = vi.fn() as unknown as ((type: NotificationType) => void) &
     ReturnType<typeof vi.fn>;
+  const autoRecord = vi.fn().mockResolvedValue(undefined) as unknown as (() => Promise<void>) &
+    ReturnType<typeof vi.fn>;
 
   const { result, unmount, rerender } = renderHook(
     (props: SetupParams) =>
@@ -91,6 +93,7 @@ const setup = ({
         isHydrated: props.isHydrated ?? isHydrated,
         showCompletionModal: props.showCompletionModal ?? showCompletionModal,
         fireNotification,
+        autoRecord,
         setState,
         setShowCompletionModal,
         setIsLiveCompletion,

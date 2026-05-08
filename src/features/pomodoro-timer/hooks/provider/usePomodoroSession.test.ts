@@ -8,7 +8,11 @@ import type { PomodoroState } from "../../context/PomodoroContext";
 import { buildCompletedState, usePomodoroSession } from "./usePomodoroSession";
 
 vi.mock("../mutation/createTimeEntryMutation", () => ({
-  createTimeEntryMutation: vi.fn().mockResolvedValue(undefined),
+  createTimeEntryMutation: vi.fn().mockResolvedValue("entry-1"),
+}));
+
+vi.mock("../mutation/updateTimeEntryMutation", () => ({
+  updateTimeEntryMutation: vi.fn().mockResolvedValue(undefined),
 }));
 
 // ─── テスト用ヘルパー ───
@@ -54,6 +58,11 @@ const setup = ({ state = workingState }: SetupParams = {}) => {
   const setTodayPomodoroCount = vi.fn() as unknown as React.Dispatch<React.SetStateAction<number>> &
     ReturnType<typeof vi.fn>;
 
+  const setAutoRecordedEntryId = vi.fn() as unknown as React.Dispatch<
+    React.SetStateAction<string | null>
+  > &
+    ReturnType<typeof vi.fn>;
+
   const listeners = new Set<() => void>();
   const onSessionCompleteListeners = createRef<Set<() => void>>() as React.RefObject<
     Set<() => void>
@@ -65,6 +74,7 @@ const setup = ({ state = workingState }: SetupParams = {}) => {
       state,
       setState,
       setTodayPomodoroCount,
+      setAutoRecordedEntryId,
       onSessionCompleteListeners,
     }),
   );
@@ -73,6 +83,7 @@ const setup = ({ state = workingState }: SetupParams = {}) => {
     result,
     setState,
     setTodayPomodoroCount,
+    setAutoRecordedEntryId,
     listeners,
     getCurrentState: () => currentState,
   };
@@ -116,12 +127,12 @@ describe("usePomodoroSession", () => {
     vi.clearAllMocks();
   });
 
-  it("completeSession で TimeEntry が保存され state が IDLE に遷移する", async () => {
+  it("autoRecord で TimeEntry が自動保存され state が IDLE に遷移する", async () => {
     const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
-    const { result, setState, setTodayPomodoroCount } = setup();
+    const { result, setState, setTodayPomodoroCount, setAutoRecordedEntryId } = setup();
 
     await act(async () => {
-      await result.current.completeSession("high");
+      await result.current.autoRecord();
     });
 
     expect(createTimeEntryMutation).toHaveBeenCalledTimes(1);
@@ -129,28 +140,14 @@ describe("usePomodoroSession", () => {
       expect.objectContaining({
         taskId: "task-1",
         durationMinutes: 25,
-        focusLevel: "high",
+        focusLevel: null,
         sessionType: "pomodoro",
         completed: true,
       }),
     );
     expect(setState).toHaveBeenCalled();
     expect(setTodayPomodoroCount).toHaveBeenCalled();
-  });
-
-  it("focusLevel が null でも正常に動作する", async () => {
-    const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
-    const { result } = setup();
-
-    await act(async () => {
-      await result.current.completeSession(null);
-    });
-
-    expect(createTimeEntryMutation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        focusLevel: null,
-      }),
-    );
+    expect(setAutoRecordedEntryId).toHaveBeenCalledWith("entry-1");
   });
 
   it("taskId が null の場合は API を呼ばず state のみ更新する", async () => {
@@ -158,7 +155,7 @@ describe("usePomodoroSession", () => {
     const { result, setState, setTodayPomodoroCount } = setup({ state: workingStateNoTask });
 
     await act(async () => {
-      await result.current.completeSession("medium");
+      await result.current.autoRecord();
     });
 
     expect(createTimeEntryMutation).not.toHaveBeenCalled();
@@ -166,13 +163,13 @@ describe("usePomodoroSession", () => {
     expect(setTodayPomodoroCount).toHaveBeenCalled();
   });
 
-  it("completeSession 後に sessionStartRef が null になる", async () => {
+  it("autoRecord 後に sessionStartRef が null になる", async () => {
     const { result } = setup();
 
     result.current.sessionStartRef.current = "2026-01-01T00:00:00.000Z";
 
     await act(async () => {
-      await result.current.completeSession("high");
+      await result.current.autoRecord();
     });
 
     expect(result.current.sessionStartRef.current).toBeNull();
@@ -184,21 +181,37 @@ describe("usePomodoroSession", () => {
     listeners.add(listener);
 
     await act(async () => {
-      await result.current.completeSession("high");
+      await result.current.autoRecord();
     });
 
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("BREAK 状態で completeSession が呼ばれても status を上書きしない", async () => {
+  it("BREAK 状態で autoRecord が呼ばれても status を上書きしない", async () => {
     const { result, getCurrentState } = setup({ state: breakState });
 
     await act(async () => {
-      await result.current.completeSession("high");
+      await result.current.autoRecord();
     });
 
     const finalState = getCurrentState();
     expect(finalState.status).toBe(POMODORO_STATUS.BREAK);
     expect(finalState.sessionCount).toBe(1);
+  });
+
+  it("updateFocusLevel で既存の TimeEntry に集中度を PATCH する", async () => {
+    const { updateTimeEntryMutation } = await import("../mutation/updateTimeEntryMutation");
+    const { result } = setup();
+
+    // まず autoRecord で entryId をセット
+    await act(async () => {
+      await result.current.autoRecord();
+    });
+
+    await act(async () => {
+      await result.current.updateFocusLevel("high");
+    });
+
+    expect(updateTimeEntryMutation).toHaveBeenCalledWith("entry-1", { focusLevel: "high" });
   });
 });

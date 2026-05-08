@@ -1,6 +1,6 @@
 # API Routes 設計
 
-**更新日**: 2026-05-01
+**更新日**: 2026-05-08
 
 ---
 
@@ -51,7 +51,9 @@ src/app/api/
 │   └── streak/
 │       └── route.ts           # GET（ストリーク取得）
 ├── time-entries/
-│   └── route.ts              # GET / POST
+│   ├── route.ts              # GET / POST
+│   └── [id]/
+│       └── route.ts          # PATCH
 └── weekly-reviews/
     ├── route.ts               # GET（一覧 + 自動生成）
     ├── readiness/
@@ -201,6 +203,7 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 |---------|------|------|------|
 | GET | `/api/time-entries` | タイムエントリ一覧（フィルタ対応） | 必要 |
 | POST | `/api/time-entries` | タイムエントリ作成 | 必要 |
+| PATCH | `/api/time-entries/:id` | タイムエントリ更新（集中度） | 必要 |
 
 GET クエリパラメータ（すべて任意）:
 - `taskId`: タスクIDで絞り込み

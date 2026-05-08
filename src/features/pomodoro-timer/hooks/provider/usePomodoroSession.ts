@@ -5,8 +5,9 @@ import { useCallback, useRef } from "react";
 import { WORK_MINUTES } from "../../constants/pomodoro-settings";
 import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { createTimeEntryMutation } from "../mutation/createTimeEntryMutation";
+import { updateTimeEntryMutation } from "../mutation/updateTimeEntryMutation";
 
-import type { CreateTimeEntryInput, FocusLevel } from "@external/dto/time-entry/time-entry.dto";
+import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 import type { PomodoroState } from "../../context/PomodoroContext";
 
 // ────────────────────────────────────────
@@ -14,7 +15,8 @@ import type { PomodoroState } from "../../context/PomodoroContext";
 //
 // ポモドーロの作業セッション完了処理を担当する。
 //
-// - 集中度の記録と TimeEntry の保存
+// - 25分経過で TimeEntry を自動作成（focusLevel: null）
+// - 完了モーダルで集中度を後から PATCH
 // - セッション完了後の状態遷移（IDLE へ）
 // - 休憩が先に開始された場合の競合防止ガード
 // ────────────────────────────────────────
@@ -47,48 +49,68 @@ type UsePomodoroSessionParams = {
   state: PomodoroState;
   setState: React.Dispatch<React.SetStateAction<PomodoroState>>;
   setTodayPomodoroCount: React.Dispatch<React.SetStateAction<number>>;
+  setAutoRecordedEntryId: React.Dispatch<React.SetStateAction<string | null>>;
   onSessionCompleteListeners: React.RefObject<Set<() => void>>;
 };
 
 type UsePomodoroSessionReturn = {
   sessionStartRef: React.RefObject<string | null>;
-  completeSession: (focusLevel: FocusLevel | null) => Promise<void>;
+  autoRecord: () => Promise<void>;
+  updateFocusLevel: (focusLevel: FocusLevel) => Promise<void>;
 };
 
 export const usePomodoroSession = ({
   state,
   setState,
   setTodayPomodoroCount,
+  setAutoRecordedEntryId,
   onSessionCompleteListeners,
 }: UsePomodoroSessionParams): UsePomodoroSessionReturn => {
   const sessionStartRef = useRef<string | null>(null);
+  const autoRecordedEntryIdRef = useRef<string | null>(null);
 
-  const completeSession = useCallback(
-    async (focusLevel: FocusLevel | null) => {
-      const newCount = state.sessionCount + 1;
-      const startedAt =
-        sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
+  // 25分経過時に自動記録（focusLevel: null）
+  const autoRecord = useCallback(async () => {
+    // 二重記録防止
+    if (autoRecordedEntryIdRef.current) return;
 
-      if (state.taskId) {
-        const entry: CreateTimeEntryInput = {
-          taskId: state.taskId,
-          startedAt,
-          endedAt: new Date().toISOString(),
-          durationMinutes: WORK_MINUTES,
-          focusLevel,
-          sessionType: "pomodoro",
-          completed: true,
-        };
-        await createTimeEntryMutation(entry);
-        onSessionCompleteListeners.current.forEach((cb) => cb());
-      }
+    const newCount = state.sessionCount + 1;
+    const startedAt =
+      sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
 
-      setTodayPomodoroCount((prev) => prev + 1);
-      setState((prev) => buildCompletedState(prev, newCount));
-      sessionStartRef.current = null;
-    },
-    [state.sessionCount, state.taskId, setState, setTodayPomodoroCount, onSessionCompleteListeners],
-  );
+    if (state.taskId) {
+      const entryId = await createTimeEntryMutation({
+        taskId: state.taskId,
+        startedAt,
+        endedAt: new Date().toISOString(),
+        durationMinutes: WORK_MINUTES,
+        focusLevel: null,
+        sessionType: "pomodoro",
+        completed: true,
+      });
+      autoRecordedEntryIdRef.current = entryId;
+      setAutoRecordedEntryId(entryId);
+      onSessionCompleteListeners.current.forEach((cb) => cb());
+    }
 
-  return { sessionStartRef, completeSession };
+    setTodayPomodoroCount((prev) => prev + 1);
+    setState((prev) => buildCompletedState(prev, newCount));
+    sessionStartRef.current = null;
+  }, [
+    state.sessionCount,
+    state.taskId,
+    setState,
+    setTodayPomodoroCount,
+    setAutoRecordedEntryId,
+    onSessionCompleteListeners,
+  ]);
+
+  // 集中度を後から PATCH
+  const updateFocusLevel = useCallback(async (focusLevel: FocusLevel) => {
+    const entryId = autoRecordedEntryIdRef.current;
+    if (!entryId) return;
+    await updateTimeEntryMutation(entryId, { focusLevel });
+  }, []);
+
+  return { sessionStartRef, autoRecord, updateFocusLevel };
 };
