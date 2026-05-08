@@ -1,0 +1,23 @@
+{
+  "name": "Pomovue",
+  "short_name": "Pomovue",
+  "description": "毎週、少しずつ、時間の使い方がうまくなる。",
+  "start_url": "/tasks",
+  "display": "standalone",
+  "theme_color": "#f97316",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/images/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/apple-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
