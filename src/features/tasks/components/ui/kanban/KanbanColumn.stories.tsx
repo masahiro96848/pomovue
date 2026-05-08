@@ -1,8 +1,8 @@
 import { DndContext } from "@dnd-kit/core";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 
-import type { PomodoroContextValue } from "@features/pomodoroTimer/context/PomodoroContext";
-import { initialState, PomodoroContext } from "@features/pomodoroTimer/context/PomodoroContext";
+import type { PomodoroContextValue } from "@features/pomodoro-timer/context/PomodoroContext";
+import { initialState, PomodoroContext } from "@features/pomodoro-timer/context/PomodoroContext";
 
 import { mockTaskDone, mockTasks } from "../../../../../../.storybook/fixtures/kanban";
 import { COLUMN_ID } from "../../../constants/column";

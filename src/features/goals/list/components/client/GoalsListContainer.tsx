@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { getActivePomodoroGoalId } from "@features/pomodoroTimer/lib/pomodoro-storage";
+import { getActivePomodoroGoalId } from "@features/pomodoro-timer/lib/pomodoro-storage";
 import { showErrorToast } from "@lib/api-client";
 
 import { useCreateGoal } from "../../hooks/mutation/useCreateGoal";

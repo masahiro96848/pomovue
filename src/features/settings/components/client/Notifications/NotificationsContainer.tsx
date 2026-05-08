@@ -1,6 +1,6 @@
 "use client";
 
-import { useNotificationSettings } from "@features/pomodoroTimer/hooks/useNotificationSettings";
+import { useNotificationSettings } from "@features/pomodoro-timer/hooks/useNotificationSettings";
 
 import { NotificationsPresenter } from "./NotificationsPresenter";
 

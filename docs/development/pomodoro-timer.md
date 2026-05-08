@@ -7,7 +7,7 @@
 ## ファイル構成
 
 ```
-src/features/pomodoroTimer/
+src/features/pomodoro-timer/
 ├── context/
 │   ├── PomodoroContext.tsx          # Context 定義・型・initialState
 │   └── PomodoroProvider.tsx         # Provider 本体（ライフサイクル管理）
@@ -375,7 +375,7 @@ PomodoroProvider
 ```bash
 npm run test                          # 全テストをウォッチモードで実行
 npm run test:ci                       # CI 用（1回実行）
-npx vitest run src/features/pomodoroTimer/  # ポモドーロ関連のみ実行
+npx vitest run src/features/pomodoro-timer/  # ポモドーロ関連のみ実行
 ```
 
 ---

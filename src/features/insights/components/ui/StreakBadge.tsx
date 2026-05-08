@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { PiFireBold } from "react-icons/pi";
 
-import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
 
 import { useGetStreak } from "../../hooks/query/useGetStreak";
 

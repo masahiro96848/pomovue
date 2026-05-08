@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@shared/hooks/useAuth";
 
-import { STORAGE_KEY as POMODORO_STATE_KEY } from "@/features/pomodoroTimer/lib/pomodoro-storage";
+import { STORAGE_KEY as POMODORO_STATE_KEY } from "@/features/pomodoro-timer/lib/pomodoro-storage";
 
 import { useDeleteAccount } from "../../../hooks/mutation/useDeleteAccount";
 import { AccountPresenter } from "./AccountPresenter";

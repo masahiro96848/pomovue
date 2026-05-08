@@ -9,9 +9,9 @@ import { Label } from "@shared/components/ui/Label";
 import {
   SHORT_BREAK_MINUTES,
   WORK_MINUTES,
-} from "@features/pomodoroTimer/constants/pomodoro-settings";
+} from "@features/pomodoro-timer/constants/pomodoro-settings";
 
-import type { PomodoroSettings } from "@features/pomodoroTimer/constants/pomodoro-settings";
+import type { PomodoroSettings } from "@features/pomodoro-timer/constants/pomodoro-settings";
 
 type Props = {
   settings: PomodoroSettings;

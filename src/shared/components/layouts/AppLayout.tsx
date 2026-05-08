@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { usePomodoroKeyboard } from "@features/pomodoroTimer/hooks/usePomodoroKeyboard";
+import { usePomodoroKeyboard } from "@features/pomodoro-timer/hooks/usePomodoroKeyboard";
 
 import { AppHeader } from "./AppHeader";
 import { Sidebar } from "./sidebar";

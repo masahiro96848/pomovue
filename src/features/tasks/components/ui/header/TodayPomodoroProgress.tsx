@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
 import { formatMinutes } from "@shared/lib/date";
 
 import { useGetTodayPomodoroStats } from "../../../hooks/query/useGetTodayPomodoroStats";
