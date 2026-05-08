@@ -19,6 +19,7 @@ export const mockTask: KanbanTask = {
   updatedAt: "2026-04-01T00:00:00Z",
   goal: { id: "goal-1", name: "UI改善", color: "#6366f1" },
   pomodoroCount: 1,
+  totalMinutes: 25,
 };
 
 export const mockTaskDone: KanbanTask = {
@@ -40,6 +41,7 @@ export const mockTaskDone: KanbanTask = {
   updatedAt: "2026-04-29T10:00:00Z",
   goal: null,
   pomodoroCount: 2,
+  totalMinutes: 50,
 };
 
 export const mockTaskNoGoal: KanbanTask = {
@@ -61,6 +63,7 @@ export const mockTaskNoGoal: KanbanTask = {
   updatedAt: "2026-04-01T00:00:00Z",
   goal: null,
   pomodoroCount: 0,
+  totalMinutes: 0,
 };
 
 export const mockTasks: KanbanTask[] = [mockTask, mockTaskNoGoal];

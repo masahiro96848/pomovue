@@ -156,6 +156,7 @@ describe("TaskFormModal (tasks)", () => {
         createdAt: "2026-01-01",
         updatedAt: "2026-01-01",
         pomodoroCount: 0,
+        totalMinutes: 0,
         goal: { id: GOALS[0]!.id, name: "学習", color: "#3b82f6" },
       },
     });
@@ -186,6 +187,7 @@ describe("TaskFormModal (tasks)", () => {
         createdAt: "2026-01-01",
         updatedAt: "2026-01-01",
         pomodoroCount: 0,
+        totalMinutes: 0,
         goal: { id: GOALS[0]!.id, name: "学習", color: "#3b82f6" },
       },
     });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { SHORT_BREAK_MINUTES, WORK_MINUTES } from "../constants/pomodoro-settings";
 import { createTimeEntryMutation } from "../hooks/mutation/createTimeEntryMutation";
@@ -203,6 +204,9 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
           interruptionReason: reason,
         });
         sessionCompleteListenersRef.current.forEach((cb) => cb());
+        toast.success(`作業時間を記録しました（${durationMinutes}分）`);
+      } else {
+        toast("記録せずに終了しました");
       }
       clearInterruptionState();
     },
