@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PiXBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
@@ -12,8 +12,25 @@ type Props = {
   children: React.ReactNode;
 };
 
+const LG_BREAKPOINT = 1024;
+
+function useIsMobile(): boolean {
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia(`(max-width: ${LG_BREAKPOINT - 1}px)`);
+    setIsMobile(mql.matches);
+    const handler = (e: MediaQueryListEvent): void => setIsMobile(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
+
+  return isMobile;
+}
+
 export function Drawer({ open, onClose, title, children }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (!open) return;
@@ -35,6 +52,21 @@ export function Drawer({ open, onClose, title, children }: Props) {
     };
   }, [open]);
 
+  // タッチスワイプで下方向に閉じる（モバイルのみ）
+  const touchStartY = useRef<number>(0);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartY.current = e.touches[0]!.clientY;
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      const diff = e.changedTouches[0]!.clientY - touchStartY.current;
+      if (diff > 80) onClose();
+    },
+    [onClose],
+  );
+
   return (
     <>
       {/* Backdrop */}
@@ -53,11 +85,29 @@ export function Drawer({ open, onClose, title, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        onTouchStart={isMobile ? handleTouchStart : undefined}
+        onTouchEnd={isMobile ? handleTouchEnd : undefined}
         className={cn(
-          "bg-card fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col shadow-xl transition-transform duration-300 ease-out",
-          open ? "translate-x-0" : "translate-x-full",
+          "bg-card fixed z-50 flex flex-col shadow-xl transition-transform duration-300 ease-out",
+          isMobile
+            ? "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl"
+            : "top-0 right-0 h-full w-full max-w-md",
+          isMobile
+            ? open
+              ? "translate-y-0"
+              : "translate-y-full"
+            : open
+              ? "translate-x-0"
+              : "translate-x-full",
         )}
       >
+        {/* Drag handle (mobile) */}
+        {isMobile && (
+          <div className="flex justify-center pt-3 pb-1">
+            <div className="bg-muted-foreground/30 h-1 w-10 rounded-full" />
+          </div>
+        )}
+
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b px-5 py-4">
           <h2 className="text-foreground text-base font-bold">{title}</h2>
@@ -71,7 +121,11 @@ export function Drawer({ open, onClose, title, children }: Props) {
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        <div
+          className={cn("flex-1 overflow-y-auto px-5 py-5", isMobile && "pb-[env(safe-area-inset-bottom)]")}
+        >
+          {children}
+        </div>
       </div>
     </>
   );
