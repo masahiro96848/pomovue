@@ -26,7 +26,7 @@ const CompletionModalContent = () => {
   const {
     state,
     isLiveCompletion,
-    completeSession,
+    updateFocusLevel,
     startBreak,
     dismissCompletionModal,
     todayPomodoroCount,
@@ -37,7 +37,7 @@ const CompletionModalContent = () => {
   const tipRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const confettiFiredRef = useRef(false);
-  // completeSession 後に state がリセットされるため、マウント時のタスク名を保持
+  // autoRecord 後に state がリセットされるため、マウント時のタスク名を保持
   const [taskTitle] = useState<string>(state.taskTitle);
 
   const handleSelectFocus = (focusLevel: FocusLevel): void => {
@@ -45,7 +45,8 @@ const CompletionModalContent = () => {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    completeSession(focusLevel);
+    // 自動記録済みの TimeEntry に集中度を PATCH
+    void updateFocusLevel(focusLevel);
     setStep("next");
   };
 
@@ -94,7 +95,7 @@ const CompletionModalContent = () => {
           clearInterval(timerRef.current);
           timerRef.current = null;
         }
-        completeSession(null);
+        // 自動記録済みなので集中度未入力のまま次のステップへ
         setStep("next");
       }
     }, 1000);
@@ -104,8 +105,9 @@ const CompletionModalContent = () => {
     };
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const displayCount = todayPomodoroCount + (step === "focus" ? 1 : 0);
-  const streakCount = state.sessionCount + (step === "focus" ? 1 : 0);
+  // 自動記録済みなので todayPomodoroCount はそのまま表示
+  const displayCount = todayPomodoroCount;
+  const streakCount = state.sessionCount;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -160,7 +162,7 @@ const CompletionModalContent = () => {
               {/* Auto-close countdown */}
               <p className="text-muted-foreground mt-4 text-center text-xs">
                 <span ref={displayRef}>{AUTO_CLOSE_SECONDS}</span>
-                秒後に集中度「未回答」で自動記録されます
+                秒後に自動で閉じます（記録は完了済み）
               </p>
             </>
           ) : (

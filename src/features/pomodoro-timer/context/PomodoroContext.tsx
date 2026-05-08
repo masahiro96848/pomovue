@@ -41,12 +41,13 @@ export type PomodoroContextValue = {
   showInterruptionModal: boolean;
   interruptedMinutes: number;
   todayPomodoroCount: number;
+  autoRecordedEntryId: string | null;
   startPomodoro: (task: PomodoroTask) => void;
   pausePomodoro: () => void;
   resumePomodoro: () => void;
   stopPomodoro: () => void;
   stopBreak: () => void;
-  completeSession: (focusLevel: FocusLevel | null) => void;
+  updateFocusLevel: (focusLevel: FocusLevel) => void;
   dismissCompletionModal: () => void;
   confirmInterruption: (
     saveEntry: boolean,

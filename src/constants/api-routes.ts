@@ -27,6 +27,7 @@ export const API_ROUTES = {
   },
   timeEntries: {
     list: `${API_V1}/time-entries`,
+    detail: (id: string) => `${API_V1}/time-entries/${id}`,
   },
   weeklyReviews: {
     list: `${API_V1}/weekly-reviews`,

@@ -42,7 +42,8 @@ src/features/pomodoro-timer/
     │   ├── usePomodoroNotification.ts  # デスクトップ通知・サウンド発火
     │   └── usePomodoroNotification.test.ts
     └── mutation/
-        └── createTimeEntryMutation.ts  # タイムエントリー記録 API 呼び出し
+        ├── createTimeEntryMutation.ts  # タイムエントリー作成 API 呼び出し
+        └── updateTimeEntryMutation.ts  # タイムエントリー更新（集中度 PATCH）
 ```
 
 ---
@@ -126,20 +127,20 @@ type PomodoroState = {
 
 ### 3. 作業完了（タイマーが 0 に到達）
 
+- **タイムエントリーが自動記録される**（`autoRecord`、focusLevel: null、completed: true）
+  - タブ間の二重記録防止ロック（`acquireAutoRecordLock`）で別タブでは記録しない
 - 完了モーダル（`PomodoroCompletionModal`）が表示される
 - 紙吹雪（confetti）エフェクトで達成感を演出
 - デスクトップ通知 + サウンドで完了を通知
-- ユーザーは集中度（高 / 普通 / 低）を選択
-- 60秒以内に選択しない場合は「普通」で自動記録
-- 集中度選択後 (`completeSession`):
-  - タイムエントリーが API に記録される（completed: true）
-  - `sessionCount` がインクリメントされる
-  - ステータスが `idle` に戻る
-  - **休憩は自動開始しない** — ユーザーが任意で選択する
+- ユーザーは集中度（高 / 普通 / 低）を任意で選択
+  - 選択すると自動記録済みの TimeEntry に `PATCH` で集中度を更新（`updateFocusLevel`）
+- 60秒以内に選択しない場合は自動でモーダルを閉じる（記録は完了済み）
+- `sessionCount` がインクリメントされ、ステータスが `idle` に戻る
+- **休憩は自動開始しない** — ユーザーが任意で選択する
 
 ### 4. 休憩の選択（完了後）
 
-完了モーダルで集中度を選択した後、以下の選択肢を提示する:
+完了モーダルで集中度を選択した後（または未選択で閉じた後）、以下の選択肢を提示する:
 
 - **「休憩する」ボタン** (`startBreak`): 休憩タイマー（5分）を開始
 - **モーダルを閉じる / 何もしない**: そのまま `idle` 状態になる
@@ -317,7 +318,7 @@ PomodoroProvider
 ```
 1. 開始 (startPomodoro)
 2. 一時停止 / 再開 (pausePomodoro / resumePomodoro)
-3. 作業完了 → 集中度記録 (completeSession)
+3. 作業完了 → 自動記録 (autoRecord) → 集中度入力 (updateFocusLevel)
 4. 休憩 (startBreak / skipBreak / extendBreak / shortenBreak)
 5. 中断 (stopPomodoro → confirmInterruption)
 ```
@@ -338,7 +339,7 @@ PomodoroProvider
 | startedAt | セッション開始時刻 | セッション開始時刻 |
 | endedAt | 完了時刻 | 中断時刻 |
 | durationMinutes | 設定の作業時間（25分） | 実際の経過時間（最低1分） |
-| focusLevel | ユーザー選択（high/medium/low） | ユーザー選択（高/普通/低） |
+| focusLevel | null（自動記録）→ 後から PATCH で更新可 | ユーザー選択（高/普通/低） |
 | sessionType | "pomodoro" | "pomodoro" |
 | completed | true | false |
 | interruptionReason | null | ユーザー選択（external/self/meeting/other） |

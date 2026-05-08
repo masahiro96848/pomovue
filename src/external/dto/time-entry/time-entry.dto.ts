@@ -18,3 +18,9 @@ export const createTimeEntrySchema = z.object({
 });
 
 export type CreateTimeEntryInput = z.infer<typeof createTimeEntrySchema>;
+
+export const updateTimeEntrySchema = z.object({
+  focusLevel: focusLevelSchema.nullable(),
+});
+
+export type UpdateTimeEntryInput = z.infer<typeof updateTimeEntrySchema>;

@@ -20,7 +20,7 @@ import type { InterruptionReason, PomodoroState, PomodoroTask } from "./Pomodoro
 // ポモドーロのライフサイクル:
 //   1. 開始 (startPomodoro)
 //   2. 一時停止 / 再開 (pausePomodoro / resumePomodoro)
-//   3. 作業完了 → 集中度記録 (completeSession)
+//   3. 作業完了 → 自動記録 (autoRecord) → 集中度入力 (updateFocusLevel)
 //   4. 休憩 (startBreak)
 //   5. 中断 (stopPomodoro → confirmInterruption)
 // ────────────────────────────────────────
@@ -37,6 +37,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const [showInterruptionModal, setShowInterruptionModal] = useState<boolean>(false);
   const [interruptedMinutes, setInterruptedMinutes] = useState<number>(0);
   const [todayPomodoroCount, setTodayPomodoroCount] = useState<number>(0);
+  const [autoRecordedEntryId, setAutoRecordedEntryId] = useState<string | null>(null);
 
   // ── Refs ──
   const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
@@ -47,10 +48,11 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   } | null>(null);
 
   // ── Provider 内部フック ──
-  const { sessionStartRef, completeSession } = usePomodoroSession({
+  const { sessionStartRef, autoRecord, updateFocusLevel } = usePomodoroSession({
     state,
     setState,
     setTodayPomodoroCount,
+    setAutoRecordedEntryId,
     onSessionCompleteListeners: sessionCompleteListenersRef,
   });
 
@@ -70,6 +72,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     isHydrated,
     showCompletionModal,
     fireNotification,
+    autoRecord,
     setState,
     setShowCompletionModal,
     setIsLiveCompletion,
@@ -81,6 +84,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setState(initialState);
     setIsPaused(false);
     setShowCompletionModal(false);
+    setAutoRecordedEntryId(null);
     sessionStartRef.current = null;
   }, [clearTimer]);
 
@@ -99,6 +103,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
 
     const now = new Date().toISOString();
     sessionStartRef.current = now;
+    setAutoRecordedEntryId(null);
     setState({
       status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
       taskId: task.id,
@@ -134,8 +139,8 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);
     setIsLiveCompletion(false);
-    // completeSession の API 通信中に閉じられた場合、
-    // state が WORKING+timeRemaining=0 のままだと useEffect が再トリガーするため IDLE に遷移
+    setAutoRecordedEntryId(null);
+    // 自動記録済みなので WORKING+timeRemaining=0 のままの場合は IDLE に遷移
     setState((prev) => {
       if (prev.status === POMODORO_STATUS.WORKING && prev.timeRemaining === 0) {
         return {
@@ -238,12 +243,13 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
         showInterruptionModal,
         interruptedMinutes,
         todayPomodoroCount,
+        autoRecordedEntryId,
         startPomodoro,
         pausePomodoro,
         resumePomodoro,
         stopPomodoro,
         stopBreak,
-        completeSession,
+        updateFocusLevel,
         dismissCompletionModal,
         startBreak,
         confirmInterruption,
