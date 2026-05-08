@@ -21,13 +21,13 @@ const focusOptions: { value: FocusLevel; emoji: string; label: string }[] = [
   { value: "low", emoji: "😴", label: "低集中" },
 ];
 
-function ToggleButton({
+const ToggleButton = ({
   defaultChecked,
   onChange,
 }: {
   defaultChecked: boolean;
   onChange: (checked: boolean) => void;
-}) {
+}) => {
   const [checked, setChecked] = useState<boolean>(defaultChecked);
 
   return (
@@ -51,9 +51,9 @@ function ToggleButton({
       />
     </button>
   );
-}
+};
 
-function InterruptionModalContent() {
+const InterruptionModalContent = () => {
   const { interruptedMinutes, confirmInterruption, dismissInterruptionModal } = usePomodoro();
   // 5分未満はデフォルトで記録しない
   const defaultSave = interruptedMinutes >= 5;
@@ -151,11 +151,11 @@ function InterruptionModalContent() {
       </div>
     </div>
   );
-}
+};
 
 // モーダル表示のたびに内部状態をリセットするためコンポーネントを分離
-export function InterruptionModal() {
+export const InterruptionModal = () => {
   const { showInterruptionModal } = usePomodoro();
   if (!showInterruptionModal) return null;
   return <InterruptionModalContent />;
-}
+};

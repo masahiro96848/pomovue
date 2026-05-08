@@ -7,7 +7,7 @@ import { usePomodoro } from "../../hooks/usePomodoro";
 import { CompactTimer } from "../ui/CompactTimer";
 import { ExpandedPanel } from "../ui/ExpandedPanel";
 
-export function PomodoroTimer() {
+export const PomodoroTimer = () => {
   const { state } = usePomodoro();
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const prevStatusRef = useRef(state.status);
@@ -40,4 +40,4 @@ export function PomodoroTimer() {
       {isExpanded && <ExpandedPanel onClose={() => setIsExpanded(false)} />}
     </div>
   );
-}
+};

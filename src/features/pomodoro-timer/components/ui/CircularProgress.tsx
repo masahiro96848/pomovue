@@ -8,7 +8,7 @@ type Props = {
   isPaused: boolean;
 };
 
-export function CircularProgress({ progress, size, strokeWidth, isBreak, isPaused }: Props) {
+export const CircularProgress = ({ progress, size, strokeWidth, isBreak, isPaused }: Props) => {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - progress);
@@ -43,4 +43,4 @@ export function CircularProgress({ progress, size, strokeWidth, isBreak, isPause
       />
     </svg>
   );
-}
+};

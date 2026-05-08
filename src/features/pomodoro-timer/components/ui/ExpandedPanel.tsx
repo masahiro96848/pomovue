@@ -15,7 +15,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function ExpandedPanel({ onClose }: Props) {
+export const ExpandedPanel = ({ onClose }: Props) => {
   const { state, isPaused, pausePomodoro, resumePomodoro, stopPomodoro, stopBreak } = usePomodoro();
   const isBreak = state.status === POMODORO_STATUS.BREAK;
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
@@ -132,4 +132,4 @@ export function ExpandedPanel({ onClose }: Props) {
       </div>
     </>
   );
-}
+};

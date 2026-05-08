@@ -16,13 +16,13 @@ const focusOptions: { value: FocusLevel; emoji: string; label: string; descripti
   { value: "low", emoji: "😴", label: "低集中", description: "集中できなかった" },
 ];
 
-export function PomodoroCompletionModal() {
+export const PomodoroCompletionModal = () => {
   const { showCompletionModal } = usePomodoro();
   if (!showCompletionModal) return null;
   return <CompletionModalContent />;
-}
+};
 
-function CompletionModalContent() {
+const CompletionModalContent = () => {
   const {
     state,
     isLiveCompletion,
@@ -195,4 +195,4 @@ function CompletionModalContent() {
       </div>
     </div>
   );
-}
+};

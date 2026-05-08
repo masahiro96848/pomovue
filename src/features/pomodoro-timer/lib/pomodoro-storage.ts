@@ -6,7 +6,7 @@ import type { PomodoroState } from "../context/PomodoroContext";
 
 export const STORAGE_KEY = "pomovue:pomodoro";
 
-export function loadState(): PomodoroState | null {
+export const loadState = (): PomodoroState | null => {
   if (typeof window === "undefined") return null;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -20,33 +20,33 @@ export function loadState(): PomodoroState | null {
     });
     return null;
   }
-}
+};
 
-export function saveState(state: PomodoroState): void {
+export const saveState = (state: PomodoroState): void => {
   if (typeof window === "undefined") return;
   if (state.status === POMODORO_STATUS.IDLE) {
     localStorage.removeItem(STORAGE_KEY);
   } else {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
-}
+};
 
 /** アクティブなポモドーロのタスク ID を返す（なければ null） */
-export function getActivePomodoroTaskId(): string | null {
+export const getActivePomodoroTaskId = (): string | null => {
   const state = loadState();
   if (!state || state.status === POMODORO_STATUS.IDLE) return null;
   return state.taskId;
-}
+};
 
 /** アクティブなポモドーロのゴール ID を返す（なければ null） */
-export function getActivePomodoroGoalId(): string | null {
+export const getActivePomodoroGoalId = (): string | null => {
   const state = loadState();
   if (!state || state.status === POMODORO_STATUS.IDLE) return null;
   return state.goalId;
-}
+};
 
-export function recalculateTimeRemaining(state: PomodoroState): number {
+export const recalculateTimeRemaining = (state: PomodoroState): number => {
   if (!state.startedAt) return state.timeRemaining;
   const elapsed = Math.floor((Date.now() - new Date(state.startedAt).getTime()) / 1000);
   return Math.max(0, state.totalDuration - elapsed);
-}
+};

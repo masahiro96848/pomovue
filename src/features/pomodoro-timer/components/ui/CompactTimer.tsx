@@ -6,7 +6,7 @@ import { POMODORO_STATUS } from "../../context/PomodoroContext";
 import { usePomodoro } from "../../hooks/usePomodoro";
 import { CircularProgress } from "./CircularProgress";
 
-export function CompactTimer() {
+export const CompactTimer = () => {
   const { state, isPaused } = usePomodoro();
   const isBreak = state.status === POMODORO_STATUS.BREAK;
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
@@ -31,4 +31,4 @@ export function CompactTimer() {
       )}
     </div>
   );
-}
+};

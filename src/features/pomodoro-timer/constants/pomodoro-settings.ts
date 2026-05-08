@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS: PomodoroSettings = {
   weeklyGoalPomodoros: 20,
 };
 
-export function loadPomodoroSettings(): PomodoroSettings {
+export const loadPomodoroSettings = (): PomodoroSettings => {
   if (typeof window === "undefined") return DEFAULT_SETTINGS;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -22,9 +22,9 @@ export function loadPomodoroSettings(): PomodoroSettings {
   } catch {
     return DEFAULT_SETTINGS;
   }
-}
+};
 
-export function savePomodoroSettings(settings: PomodoroSettings): void {
+export const savePomodoroSettings = (settings: PomodoroSettings): void => {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-}
+};

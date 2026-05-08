@@ -12,7 +12,7 @@ type Props = {
   };
 };
 
-export function PomodoroStartButton({ task }: Props) {
+export const PomodoroStartButton = ({ task }: Props) => {
   const { state, startPomodoro } = usePomodoro();
   const isActiveForThis = state.status === POMODORO_STATUS.WORKING && state.taskId === task.id;
   const isOtherActive = state.status !== POMODORO_STATUS.IDLE && !isActiveForThis;
@@ -53,4 +53,4 @@ export function PomodoroStartButton({ task }: Props) {
       </svg>
     </button>
   );
-}
+};
