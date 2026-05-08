@@ -19,7 +19,7 @@ type Props = {
   className?: string;
 };
 
-export function Select({ value, onChange, options, placeholder, className }: Props) {
+export const Select = ({ value, onChange, options, placeholder, className }: Props) => {
   const [open, setOpen] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -99,4 +99,4 @@ export function Select({ value, onChange, options, placeholder, className }: Pro
       )}
     </div>
   );
-}
+};

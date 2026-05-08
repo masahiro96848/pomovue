@@ -28,7 +28,7 @@ const getServerSnapshotMobile = (): boolean => false;
 const useIsMobile = (): boolean =>
   useSyncExternalStore(subscribeMobile, getSnapshotMobile, getServerSnapshotMobile);
 
-export function Drawer({ open, onClose, title, children }: Props) {
+export const Drawer = ({ open, onClose, title, children }: Props) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
 
@@ -132,4 +132,4 @@ export function Drawer({ open, onClose, title, children }: Props) {
       </div>
     </>
   );
-}
+};
