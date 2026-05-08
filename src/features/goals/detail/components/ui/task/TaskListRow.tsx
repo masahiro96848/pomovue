@@ -18,7 +18,7 @@ type Props = {
   onTaskClick?: ((task: Task) => void) | undefined;
 };
 
-export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onTaskClick }: Props) {
+export const TaskListRow = ({ task, goalColor: _goalColor, onEdit, onDelete, onTaskClick }: Props) => {
   const isDone = task.status === "done";
   const deadline = task.deadline ? formatDate(task.deadline) : null;
 
@@ -89,4 +89,4 @@ export function TaskListRow({ task, goalColor: _goalColor, onEdit, onDelete, onT
       </div>
     </div>
   );
-}
+};

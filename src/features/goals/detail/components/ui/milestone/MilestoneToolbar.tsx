@@ -11,12 +11,12 @@ type Props = {
   onOpenMilestoneDrawer: () => void;
 };
 
-export function MilestoneToolbar({
+export const MilestoneToolbar = ({
   milestoneCount,
   onAddTask,
   onAddMilestone,
   onOpenMilestoneDrawer,
-}: Props) {
+}: Props) => {
   return (
     <div className="flex items-center gap-2">
       <Button variant="outline" size="sm" onClick={onAddMilestone}>
@@ -37,4 +37,4 @@ export function MilestoneToolbar({
       </Button>
     </div>
   );
-}
+};

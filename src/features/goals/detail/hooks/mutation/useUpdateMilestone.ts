@@ -7,7 +7,7 @@ import { type UpdateMilestoneInput } from "@external/dto/milestone/milestone.dto
 
 import { throwApiError } from "@lib/api-client";
 
-export function useUpdateMilestone() {
+export const useUpdateMilestone = () => {
   const execute = useCallback(async (id: string, input: UpdateMilestoneInput): Promise<void> => {
     const response = await fetch(API_ROUTES.milestones.detail(id), {
       method: "PATCH",
@@ -18,4 +18,4 @@ export function useUpdateMilestone() {
   }, []);
 
   return { execute };
-}
+};

@@ -26,23 +26,23 @@ const STATUS_OPTIONS: { value: GoalStatus; label: string }[] = [
   { value: "archived", label: "アーカイブ" },
 ];
 
-function formatDate(dateStr: string | null): string | null {
+const formatDate = (dateStr: string | null): string | null => {
   if (!dateStr) return null;
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return null;
   const dayNames = ["日", "月", "火", "水", "木", "金", "土"];
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${dayNames[d.getDay()]}）`;
-}
+};
 
 /* ── Detail content ── */
 
-function DetailContent({
+const DetailContent = ({
   goal,
   onChangeStatus,
 }: {
   goal: Goal;
   onChangeStatus: (goal: Goal, status: GoalStatus) => void;
-}) {
+}) => {
   const startDate = formatDate(goal.startDate);
   const endDate = formatDate(goal.endDate);
   const hasDateRange = startDate || endDate;
@@ -84,22 +84,22 @@ function DetailContent({
       <DescriptionField value={goal.description} />
     </div>
   );
-}
+};
 
 /* ── Footer actions ── */
 
-function DetailFooter({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+const DetailFooter = ({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) => {
   return (
     <div className="border-border flex flex-col gap-2 border-t pt-5">
       <DrawerActionButton variant="edit" onClick={onEdit} />
       <DrawerActionButton variant="delete" label="ゴールを削除" onClick={onDelete} />
     </div>
   );
-}
+};
 
 /* ── Main component ── */
 
-export function GoalDetailDrawer({ goal, open, onClose, onEdit, onDelete, onChangeStatus }: Props) {
+export const GoalDetailDrawer = ({ goal, open, onClose, onEdit, onDelete, onChangeStatus }: Props) => {
   const [cachedGoal, setCachedGoal] = useState<Goal | null>(null);
   const [optimisticStatus, setOptimisticStatus] = useState<GoalStatus | null>(null);
 
@@ -136,4 +136,4 @@ export function GoalDetailDrawer({ goal, open, onClose, onEdit, onDelete, onChan
       />
     </Drawer>
   );
-}
+};

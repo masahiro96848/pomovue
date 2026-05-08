@@ -48,7 +48,7 @@ const STATUS_OPTIONS = goalStatusSchema.options.map((s) => ({
   label: s === "active" ? "進行中" : s === "completed" ? "完了" : "アーカイブ",
 }));
 
-export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
+export const GoalFormModal = ({ open, onClose, onSubmit, goal }: Props) => {
   const isEdit = !!goal;
   const [goalStatus, setGoalStatus] = useState<GoalStatus>(goal?.status ?? "active");
 
@@ -204,4 +204,4 @@ export function GoalFormModal({ open, onClose, onSubmit, goal }: Props) {
       </form>
     </Modal>
   );
-}
+};

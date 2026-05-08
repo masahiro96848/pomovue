@@ -7,16 +7,16 @@ import { type UpdateTaskInput } from "@external/dto/task/task.dto";
 
 import { throwApiError } from "@lib/api-client";
 
-export async function updateTask(id: string, input: UpdateTaskInput): Promise<void> {
+export const updateTask = async (id: string, input: UpdateTaskInput): Promise<void> => {
   const response = await fetch(API_ROUTES.tasks.detail(id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
   if (!response.ok) await throwApiError(response, "タスクの更新に失敗しました");
-}
+};
 
-export function useUpdateTask() {
+export const useUpdateTask = () => {
   const execute = useCallback(async (id: string, input: UpdateTaskInput): Promise<void> => {
     const response = await fetch(API_ROUTES.tasks.detail(id), {
       method: "PATCH",
@@ -27,4 +27,4 @@ export function useUpdateTask() {
   }, []);
 
   return { execute };
-}
+};

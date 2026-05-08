@@ -24,7 +24,7 @@ type Props = {
   onTaskClick?: (task: Task) => void;
 };
 
-export function TaskListSection({
+export const TaskListSection = ({
   tasks,
   milestones,
   milestoneFilter,
@@ -33,7 +33,7 @@ export function TaskListSection({
   onDelete,
   onCreateTask,
   onTaskClick,
-}: Props) {
+}: Props) => {
   const [completionTab, setCompletionTab] = useState<CompletionTab>("todo");
 
   // milestoneFilter: null = マイルストーンなし, string = 指定マイルストーン
@@ -120,4 +120,4 @@ export function TaskListSection({
       )}
     </div>
   );
-}
+};

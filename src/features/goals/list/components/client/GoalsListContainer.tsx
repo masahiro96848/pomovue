@@ -17,7 +17,7 @@ import type { Goal } from "../../types/goal";
 
 type FilterStatus = Goal["status"] | "all";
 
-export function GoalsListContainer() {
+export const GoalsListContainer = () => {
   const { data, isLoading, refetch } = useGetGoals();
   const { execute: createGoal } = useCreateGoal();
   const { execute: updateGoal } = useUpdateGoal();
@@ -101,4 +101,4 @@ export function GoalsListContainer() {
       onModalClose={() => setIsModalOpen(false)}
     />
   );
-}
+};

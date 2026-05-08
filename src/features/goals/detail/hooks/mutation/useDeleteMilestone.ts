@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-export function useDeleteMilestone() {
+export const useDeleteMilestone = () => {
   const execute = useCallback(async (id: string) => {
     const response = await fetch(API_ROUTES.milestones.detail(id), {
       method: "DELETE",
@@ -15,4 +15,4 @@ export function useDeleteMilestone() {
   }, []);
 
   return { execute };
-}
+};

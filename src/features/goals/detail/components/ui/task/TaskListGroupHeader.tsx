@@ -11,7 +11,7 @@ type Props = {
   count: number;
 };
 
-export function TaskListGroupHeader({ milestone, count }: Props) {
+export const TaskListGroupHeader = ({ milestone, count }: Props) => {
   if (milestone === null) {
     return (
       <div className="border-border flex items-end gap-3 border-b border-dashed pb-3">
@@ -62,4 +62,4 @@ export function TaskListGroupHeader({ milestone, count }: Props) {
       </span>
     </div>
   );
-}
+};

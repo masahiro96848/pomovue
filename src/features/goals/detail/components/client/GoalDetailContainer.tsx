@@ -36,7 +36,7 @@ type Props = {
   goalId: string;
 };
 
-export function GoalDetailContainer({ goalId }: Props) {
+export const GoalDetailContainer = ({ goalId }: Props) => {
   const router = useRouter();
 
   // --- データ取得 ---
@@ -277,4 +277,4 @@ export function GoalDetailContainer({ goalId }: Props) {
       onChangeTaskStatus={handleChangeTaskStatus}
     />
   );
-}
+};
