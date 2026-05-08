@@ -17,7 +17,7 @@ type Props = {
   onToggleStatus: (taskId: string) => void;
 };
 
-export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleStatus }: Props) {
+export const KanbanCard = ({ task, compact, sortable = true, onEdit, onToggleStatus }: Props) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: !sortable,
@@ -147,4 +147,4 @@ export function KanbanCard({ task, compact, sortable = true, onEdit, onToggleSta
       )}
     </div>
   );
-}
+};

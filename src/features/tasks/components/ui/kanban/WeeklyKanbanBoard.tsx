@@ -14,7 +14,7 @@ type Props = {
   onToggleTaskStatus: (taskId: string) => void;
 };
 
-export function WeeklyKanbanBoard(props: Props) {
+export const WeeklyKanbanBoard = (props: Props) => {
   return (
     <>
       <div className="sm:hidden">
@@ -25,4 +25,4 @@ export function WeeklyKanbanBoard(props: Props) {
       </div>
     </>
   );
-}
+};

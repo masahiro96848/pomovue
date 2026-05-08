@@ -31,7 +31,7 @@ type Props = {
   defaultScheduledDate?: string | undefined;
 };
 
-function formatScheduledDateLabel(dateStr: string | undefined): string | null {
+const formatScheduledDateLabel = (dateStr: string | undefined): string | null => {
   if (!dateStr) return null;
   const d = new Date(dateStr + "T00:00:00");
   if (Number.isNaN(d.getTime())) return null;
@@ -40,16 +40,16 @@ function formatScheduledDateLabel(dateStr: string | undefined): string | null {
   const day = d.getDate();
   const dow = dayNames[d.getDay()]!;
   return `${m}/${day}（${dow}）`;
-}
+};
 
-export function TaskFormModal({
+export const TaskFormModal = ({
   open,
   onClose,
   onSubmit,
   goals,
   task,
   defaultScheduledDate,
-}: Props) {
+}: Props) => {
   const isEdit = !!task;
 
   const {
@@ -214,4 +214,4 @@ export function TaskFormModal({
       </form>
     </Modal>
   );
-}
+};

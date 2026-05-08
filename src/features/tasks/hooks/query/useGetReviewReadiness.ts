@@ -44,22 +44,22 @@ const INITIAL_DATA: ReviewReadinessData = {
 
 const DISMISS_KEY_PREFIX = "pomovue:review-banner-dismissed:";
 
-function buildDismissKey(weekStartDate: string): string {
+const buildDismissKey = (weekStartDate: string): string => {
   return `${DISMISS_KEY_PREFIX}${weekStartDate.slice(0, 10)}`;
-}
+};
 
-function saveDismissState(weekStartDate: string): void {
+const saveDismissState = (weekStartDate: string): void => {
   localStorage.setItem(buildDismissKey(weekStartDate), "true");
-}
+};
 
-function loadDismissState(weekStartDate: string): boolean {
+const loadDismissState = (weekStartDate: string): boolean => {
   if (typeof window === "undefined" || !weekStartDate) return false;
   return localStorage.getItem(buildDismissKey(weekStartDate)) === "true";
-}
+};
 
 // --- バナー状態の算出 ---
 
-function computeBannerState(data: ReviewReadinessData, isDismissed: boolean): BannerState {
+const computeBannerState = (data: ReviewReadinessData, isDismissed: boolean): BannerState => {
   const hasNoActivity = data.pomodoroCount === 0;
   if (hasNoActivity || data.isReviewCompleted || isDismissed) {
     return "hidden";
@@ -69,18 +69,18 @@ function computeBannerState(data: ReviewReadinessData, isDismissed: boolean): Ba
   const isReady = data.remainingPomodoros === 0 && data.remainingActiveDays === 0 && isSunday;
 
   return isReady ? "ready" : "progress";
-}
+};
 
 // --- API フェッチ ---
 
-async function fetchReadiness(): Promise<ReviewReadinessData> {
+const fetchReadiness = async (): Promise<ReviewReadinessData> => {
   const response = await fetch(API_ROUTES.weeklyReviews.readiness);
   if (!response.ok) {
     await throwApiError(response, "振り返り準備状況の取得に失敗しました");
   }
   const json = (await response.json()) as { data: ReviewReadinessData };
   return json.data;
-}
+};
 
 // --- Hook ---
 
@@ -93,7 +93,7 @@ type UseGetReviewReadinessReturn = {
   silentRefetch: () => void;
 };
 
-export function useGetReviewReadiness(): UseGetReviewReadinessReturn {
+export const useGetReviewReadiness = (): UseGetReviewReadinessReturn => {
   const [dismissed, setDismissed] = useState<boolean>(false);
 
   const fetcher = useCallback(async (): Promise<ReviewReadinessData> => {
@@ -125,4 +125,4 @@ export function useGetReviewReadiness(): UseGetReviewReadinessReturn {
     refetch,
     silentRefetch,
   };
-}
+};

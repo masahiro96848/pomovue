@@ -11,14 +11,14 @@ type Props = {
   onDismiss: () => void;
 };
 
-function buildProgressMessage(remainingPomodoros: number, remainingActiveDays: number): string {
+const buildProgressMessage = (remainingPomodoros: number, remainingActiveDays: number): string => {
   const conditions: string[] = [];
   if (remainingPomodoros > 0) conditions.push(`あと${remainingPomodoros}ポモドーロ`);
   if (remainingActiveDays > 0) conditions.push(`あと${remainingActiveDays}日のアクティブ日`);
 
   if (conditions.length === 0) return "日曜日になると今週の振り返りができます";
   return `${conditions.join("と")}で今週の振り返りができます`;
-}
+};
 
 const ProgressBanner = ({
   remainingPomodoros,

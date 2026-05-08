@@ -15,21 +15,21 @@ export type WeeklyColumn = {
   isPast: boolean;
 };
 
-function formatDayLabel(date: Date, isToday: boolean): string {
+const formatDayLabel = (date: Date, isToday: boolean): string => {
   const dayOfWeek = DAY_LABELS_JA[date.getDay()] ?? "";
   const m = date.getMonth() + 1;
   const d = date.getDate();
   if (isToday) return `今日 ${m}/${d}（${dayOfWeek}）`;
   return `${m}/${d}（${dayOfWeek}）`;
-}
+};
 
 /** getDay() → DAY_COLUMN_IDS のカラムIDに変換 */
-function getColumnIdForDate(date: Date): KanbanColumnId {
+const getColumnIdForDate = (date: Date): KanbanColumnId => {
   const dayOfWeek = date.getDay();
   return DAY_COLUMN_IDS[dayOfWeek === 0 ? 6 : dayOfWeek - 1] ?? COLUMN_ID.MON;
-}
+};
 
-export function useWeeklyKanban(tasks: KanbanTask[]): WeeklyColumn[] {
+export const useWeeklyKanban = (tasks: KanbanTask[]): WeeklyColumn[] => {
   return useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -103,4 +103,4 @@ export function useWeeklyKanban(tasks: KanbanTask[]): WeeklyColumn[] {
 
     return columns;
   }, [tasks]);
-}
+};

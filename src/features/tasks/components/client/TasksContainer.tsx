@@ -25,7 +25,7 @@ import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.d
 import type { Goal } from "@features/goals/list/types/goal";
 import type { KanbanColumnId, KanbanTask } from "@features/tasks/types/kanban";
 
-export function TasksContainer() {
+export const TasksContainer = () => {
   const [tasks, setTasks] = useState<KanbanTask[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -80,13 +80,13 @@ export function TasksContainer() {
   }, []);
 
   useEffect(() => {
-    async function init() {
+    const init = async () => {
       try {
         await Promise.all([loadTasks(), loadGoals()]);
       } finally {
         setLoading(false);
       }
-    }
+    };
     init();
   }, [loadTasks, loadGoals]);
 
@@ -213,4 +213,4 @@ export function TasksContainer() {
       onDismissBanner={dismissBanner}
     />
   );
-}
+};

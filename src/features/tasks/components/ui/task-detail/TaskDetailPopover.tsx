@@ -18,14 +18,14 @@ type Props = {
   onDelete: (taskId: string) => void;
 };
 
-export function TaskDetailPopover({
+export const TaskDetailPopover = ({
   task,
   open,
   onClose,
   onEdit,
   onToggleStatus,
   onDelete,
-}: Props) {
+}: Props) => {
   const [cachedTask, setCachedTask] = useState<KanbanTask | null>(null);
 
   if (task !== null && task !== cachedTask) {
@@ -47,4 +47,4 @@ export function TaskDetailPopover({
       />
     </Drawer>
   );
-}
+};

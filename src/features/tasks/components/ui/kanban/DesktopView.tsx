@@ -24,13 +24,13 @@ type Props = {
   onToggleTaskStatus: (taskId: string) => void;
 };
 
-export function DesktopView({
+export const DesktopView = ({
   columns,
   onMoveTask,
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,
-}: Props) {
+}: Props) => {
   const [activeTask, setActiveTask] = useState<KanbanTask | null>(null);
   const [overColumnId, setOverColumnId] = useState<KanbanColumnId | null>(null);
 
@@ -41,28 +41,28 @@ export function DesktopView({
 
   const allTasks = columns.flatMap((c) => c.tasks);
 
-  function resolveColumnId(elementId: string): KanbanColumnId | null {
+  const resolveColumnId = (elementId: string): KanbanColumnId | null => {
     const col = columns.find((c) => c.id === elementId);
     if (col) return col.id;
     const colByTask = columns.find((c) => c.tasks.some((t) => t.id === elementId));
     return colByTask?.id ?? null;
-  }
+  };
 
-  function handleDragStart(event: DragStartEvent) {
+  const handleDragStart = (event: DragStartEvent) => {
     const task = allTasks.find((t) => t.id === event.active.id);
     setActiveTask(task ?? null);
-  }
+  };
 
-  function handleDragOver(event: DragOverEvent) {
+  const handleDragOver = (event: DragOverEvent) => {
     const { over } = event;
     if (!over) {
       setOverColumnId(null);
       return;
     }
     setOverColumnId(resolveColumnId(over.id as string));
-  }
+  };
 
-  function handleDragEnd(event: DragEndEvent) {
+  const handleDragEnd = (event: DragEndEvent) => {
     setActiveTask(null);
     setOverColumnId(null);
     const { active, over } = event;
@@ -77,7 +77,7 @@ export function DesktopView({
       if (sourceColumn?.id === targetColId) return;
       onMoveTask(taskId, targetColId);
     }
-  }
+  };
 
   const isDragging = activeTask !== null;
 
@@ -127,4 +127,4 @@ export function DesktopView({
       </DragOverlay>
     </DndContext>
   );
-}
+};

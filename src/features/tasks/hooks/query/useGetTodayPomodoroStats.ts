@@ -22,7 +22,7 @@ export type TodayPomodoroStats = {
 
 const INITIAL_STATS: TodayPomodoroStats = { completedCount: 0, totalMinutes: 0 };
 
-async function fetchTodayPomodoroStats(today: string): Promise<TodayPomodoroStats> {
+const fetchTodayPomodoroStats = async (today: string): Promise<TodayPomodoroStats> => {
   const params = new URLSearchParams({
     date: today,
     completed: "true",
@@ -41,12 +41,12 @@ async function fetchTodayPomodoroStats(today: string): Promise<TodayPomodoroStat
     completedCount: entries.length,
     totalMinutes: entries.reduce((sum, e) => sum + e.durationMinutes, 0),
   };
-}
+};
 
-export function useGetTodayPomodoroStats(today: string) {
+export const useGetTodayPomodoroStats = (today: string) => {
   const fetcher = useCallback(async (): Promise<TodayPomodoroStats> => {
     return fetchTodayPomodoroStats(today);
   }, [today]);
 
   return useQuery<TodayPomodoroStats>({ fetcher, initialData: INITIAL_STATS, deps: [today] });
-}
+};

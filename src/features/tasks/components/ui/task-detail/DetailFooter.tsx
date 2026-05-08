@@ -20,7 +20,7 @@ type Props = {
   onDelete: (taskId: string) => void;
 };
 
-export function DetailFooter({ task, onClose, onEdit, onToggleStatus, onDelete }: Props) {
+export const DetailFooter = ({ task, onClose, onEdit, onToggleStatus, onDelete }: Props) => {
   const isDone = task.status === TASK_STATUS.DONE;
   const { state, isPaused, startPomodoro, stopPomodoro } = usePomodoro();
   const isRunning =
@@ -96,4 +96,4 @@ export function DetailFooter({ task, onClose, onEdit, onToggleStatus, onDelete }
       />
     </div>
   );
-}
+};

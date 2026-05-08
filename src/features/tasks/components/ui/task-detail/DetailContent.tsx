@@ -24,7 +24,7 @@ const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
   [TASK_STATUS.DONE]: { label: "完了", bg: "bg-emerald-50 text-emerald-700" },
 };
 
-export function DetailContent({ task }: { task: KanbanTask }) {
+export const DetailContent = ({ task }: { task: KanbanTask }) => {
   const isDone = task.status === TASK_STATUS.DONE;
   const status = STATUS_CONFIG[task.status] ?? { label: "未完了", bg: "bg-blue-50 text-blue-700" };
   const scheduledDate = task.scheduledDate ? formatDateWithDay(task.scheduledDate) : null;
@@ -131,4 +131,4 @@ export function DetailContent({ task }: { task: KanbanTask }) {
       <DescriptionField value={task.description} />
     </div>
   );
-}
+};
