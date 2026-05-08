@@ -27,6 +27,7 @@ export const metadata: Metadata = {
     template: "%s | Pomovue",
   },
   description: "毎週、少しずつ、時間の使い方がうまくなる。",
+  manifest: "/manifest.json",
   icons: {
     icon: [
       { url: "/images/favicon.ico", sizes: "16x16 32x32" },

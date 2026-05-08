@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 
 import { NOTIFICATION_CONFIG } from "../../constants/notification";
+import { cancelSwNotification, scheduleSwNotification } from "../../lib/sw-notification";
 import { useNotificationSettings } from "../useNotificationSettings";
 
 import type { NotificationType } from "../../constants/notification";
@@ -12,16 +13,23 @@ import type { NotificationType } from "../../constants/notification";
 //
 // タイマー完了時の通知発火を担当する。
 //
-// - Notification API: デスクトップ通知（クリックでウィンドウにフォーカス）
+// - Service Worker 対応ブラウザ: SW 経由で showNotification()
+//   → バックグラウンドタブ・フルスクリーンでも通知が届く
+// - SW 未対応ブラウザ: フォールバックで new Notification()
 // - Audio API: 完了サウンド再生（/sounds/complete.wav）
 // - useNotificationSettings の設定に従い、各通知の ON/OFF を制御
 // ────────────────────────────────────────
 
-export const usePomodoroNotification = (): {
+type UsePomodoroNotificationReturn = {
   fireNotification: (type: NotificationType) => void;
-} => {
+  scheduleNotification: (type: NotificationType, delayMs: number) => void;
+  cancelScheduledNotification: () => void;
+};
+
+export const usePomodoroNotification = (): UsePomodoroNotificationReturn => {
   const { notificationEnabled, soundEnabled } = useNotificationSettings();
 
+  // 即時通知（タイマーゼロ到達時に呼ばれる）
   const fireNotification = useCallback(
     (type: NotificationType) => {
       const config = NOTIFICATION_CONFIG[type];
@@ -31,14 +39,18 @@ export const usePomodoroNotification = (): {
         typeof Notification !== "undefined" &&
         Notification.permission === "granted"
       ) {
-        const notification = new Notification(config.title, {
-          body: config.body,
-          icon: "/images/icon.svg",
-        });
-        notification.onclick = () => {
-          window.focus();
-          notification.close();
-        };
+        // SW 経由で通知を試み、失敗時はフォールバック
+        const swHandled = scheduleSwNotification(config.title, config.body, 0);
+        if (!swHandled) {
+          const notification = new Notification(config.title, {
+            body: config.body,
+            icon: "/images/icon.svg",
+          });
+          notification.onclick = () => {
+            window.focus();
+            notification.close();
+          };
+        }
       }
 
       if (soundEnabled) {
@@ -51,5 +63,22 @@ export const usePomodoroNotification = (): {
     [notificationEnabled, soundEnabled],
   );
 
-  return { fireNotification };
+  // 予約通知（タイマー開始時に呼ばれる）
+  const scheduleNotification = useCallback(
+    (type: NotificationType, delayMs: number) => {
+      if (!notificationEnabled) return;
+      if (typeof Notification !== "undefined" && Notification.permission !== "granted") return;
+
+      const config = NOTIFICATION_CONFIG[type];
+      scheduleSwNotification(config.title, config.body, delayMs);
+    },
+    [notificationEnabled],
+  );
+
+  // 予約キャンセル（タイマー停止・一時停止・リセット時に呼ばれる）
+  const cancelScheduledNotification = useCallback(() => {
+    cancelSwNotification();
+  }, []);
+
+  return { fireNotification, scheduleNotification, cancelScheduledNotification };
 };

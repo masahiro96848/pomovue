@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { usePomodoroKeyboard } from "@features/pomodoro-timer/hooks/usePomodoroKeyboard";
+import { useServiceWorker } from "@shared/hooks/useServiceWorker";
 
 import { AppHeader } from "./AppHeader";
 import { Sidebar } from "./sidebar";
@@ -10,6 +11,7 @@ import { Sidebar } from "./sidebar";
 export const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
   usePomodoroKeyboard();
+  useServiceWorker();
 
   return (
     <div className="flex h-dvh overflow-hidden">
