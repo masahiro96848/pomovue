@@ -15,6 +15,7 @@ import { Select } from "@shared/components/ui/Select";
 import { createTaskSchema, taskStatusSchema, updateTaskSchema } from "@external/dto/task/task.dto";
 
 import { TASK_PRIORITY } from "../../../../constants";
+import { formatMilestoneDateRange } from "../milestone/formatMilestoneDateRange";
 
 import type { z } from "zod";
 import type { Milestone } from "../../../types/milestone";
@@ -61,6 +62,14 @@ export const TaskFormModal = ({
     resolver: zodResolver(isEdit ? updateTaskSchema : createTaskSchema),
     mode: "onChange",
   });
+
+  const selectedMilestoneId = initialMilestoneId ?? watch("milestoneId");
+  const selectedMilestone = selectedMilestoneId
+    ? (openMilestones.find((m) => m.id === selectedMilestoneId) ?? null)
+    : null;
+  const milestoneDateLabel = selectedMilestone
+    ? formatMilestoneDateRange(selectedMilestone.startDate, selectedMilestone.endDate)
+    : null;
 
   useEffect(() => {
     if (open) {
@@ -138,7 +147,14 @@ export const TaskFormModal = ({
 
         {openMilestones.length > 0 && (
           <div className="flex flex-col gap-2">
-            <Label>マイルストーン</Label>
+            <Label>
+              マイルストーン
+              {milestoneDateLabel && (
+                <span className="bg-primary/10 text-primary ml-2 rounded-full px-2 py-0.5 text-xs font-medium">
+                  {milestoneDateLabel}
+                </span>
+              )}
+            </Label>
             {!isEdit && initialMilestoneId ? (
               <div className="border-input bg-muted/40 text-muted-foreground flex min-h-[44px] w-full items-center rounded-xl border px-4 py-2.5 text-sm font-medium">
                 {openMilestones.find((m) => m.id === initialMilestoneId)?.title ?? "なし"}
