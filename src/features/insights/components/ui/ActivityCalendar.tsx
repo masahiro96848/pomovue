@@ -16,20 +16,20 @@ const GAP = 3;
 
 const DAY_LABELS = ["", "月", "", "水", "", "金", ""];
 
-function getIntensity(count: number, max: number): string {
+const getIntensity = (count: number, max: number): string => {
   if (count === 0) return "bg-muted/40";
   const ratio = count / max;
   if (ratio > 0.75) return "bg-primary shadow-[0_0_6px_var(--color-primary)]";
   if (ratio > 0.5) return "bg-primary/75";
   if (ratio > 0.25) return "bg-primary/45";
   return "bg-primary/20";
-}
+};
 
-function getYear(dateStr: string): string {
+const getYear = (dateStr: string): string => {
   return `${new Date(dateStr).getFullYear()}`;
-}
+};
 
-function buildWeeks(data: CalendarDay[]): (CalendarDay | null)[][] {
+const buildWeeks = (data: CalendarDay[]): (CalendarDay | null)[][] => {
   if (data.length === 0) return [];
 
   const weeks: (CalendarDay | null)[][] = [];
@@ -53,9 +53,9 @@ function buildWeeks(data: CalendarDay[]): (CalendarDay | null)[][] {
   }
 
   return weeks;
-}
+};
 
-function CalendarGrid({ weeks, max }: { weeks: (CalendarDay | null)[][]; max: number }) {
+const CalendarGrid = ({ weeks, max }: { weeks: (CalendarDay | null)[][]; max: number }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // 最新を左にするため逆順
@@ -152,9 +152,9 @@ function CalendarGrid({ weeks, max }: { weeks: (CalendarDay | null)[][]; max: nu
       </div>
     </div>
   );
-}
+};
 
-export function ActivityCalendar({ data }: ActivityCalendarProps) {
+export const ActivityCalendar = ({ data }: ActivityCalendarProps) => {
   const yearOptions = useMemo(() => {
     const years = new Set<string>();
     for (const d of data) {
@@ -202,4 +202,4 @@ export function ActivityCalendar({ data }: ActivityCalendarProps) {
       <CalendarGrid weeks={weeks} max={max} />
     </div>
   );
-}
+};

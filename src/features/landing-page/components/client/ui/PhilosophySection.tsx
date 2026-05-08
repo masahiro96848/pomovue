@@ -2,7 +2,7 @@
 
 import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScroll";
 
-export function PhilosophySection() {
+export const PhilosophySection = () => {
   const ref = useRevealOnScroll();
 
   return (
@@ -21,4 +21,4 @@ export function PhilosophySection() {
       </div>
     </section>
   );
-}
+};

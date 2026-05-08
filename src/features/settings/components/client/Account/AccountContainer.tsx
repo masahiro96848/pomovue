@@ -12,15 +12,15 @@ import { AccountPresenter } from "./AccountPresenter";
 const POMODORO_SETTINGS_KEY = "pomovue:pomodoro-settings";
 const REVIEW_DISMISS_PREFIX = "pomovue:review-banner-dismissed:";
 
-function clearUserLocalStorage(): void {
+const clearUserLocalStorage = (): void => {
   localStorage.removeItem(POMODORO_STATE_KEY);
   localStorage.removeItem(POMODORO_SETTINGS_KEY);
   Object.keys(localStorage)
     .filter((key) => key.startsWith(REVIEW_DISMISS_PREFIX))
     .forEach((key) => localStorage.removeItem(key));
-}
+};
 
-export function AccountContainer() {
+export const AccountContainer = () => {
   const { signOut } = useAuth();
   const router = useRouter();
   const { execute: deleteAccount } = useDeleteAccount();
@@ -38,4 +38,4 @@ export function AccountContainer() {
   };
 
   return <AccountPresenter onLogout={handleLogout} onDeleteAccount={handleDeleteAccount} />;
-}
+};

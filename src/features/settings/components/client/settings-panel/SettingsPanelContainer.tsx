@@ -59,7 +59,7 @@ const TAB_CONTENT: Record<SettingsTab, React.ReactNode> = {
   account: <AccountContainer />,
 };
 
-export function SettingsPanelContainer() {
+export const SettingsPanelContainer = () => {
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
 
   return (
@@ -70,4 +70,4 @@ export function SettingsPanelContainer() {
       tabContent={TAB_CONTENT[activeTab]}
     />
   );
-}
+};

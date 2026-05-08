@@ -8,7 +8,7 @@ type Props = {
   id: string;
 };
 
-export function WeeklyReviewDetailContainer({ id }: Props) {
+export const WeeklyReviewDetailContainer = ({ id }: Props) => {
   const { data: review, isLoading: reviewLoading } = useGetWeeklyReview(id);
   const { data: stats, isLoading: statsLoading } = useGetWeeklyReviewStats(id);
 
@@ -19,4 +19,4 @@ export function WeeklyReviewDetailContainer({ id }: Props) {
       isLoading={reviewLoading || statsLoading}
     />
   );
-}
+};

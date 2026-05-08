@@ -16,7 +16,7 @@ type Props = {
   oauthError?: boolean | undefined;
 };
 
-export function LoginFormContainer({ oauthError }: Props) {
+export const LoginFormContainer = ({ oauthError }: Props) => {
   const router = useRouter();
   const { execute: login } = useLogin();
   const { execute: googleAuth } = useGoogleAuth();
@@ -45,4 +45,4 @@ export function LoginFormContainer({ oauthError }: Props) {
   };
 
   return <LoginFormPresenter onSubmit={handleSubmit} onGoogleAuth={handleGoogleAuth} />;
-}
+};

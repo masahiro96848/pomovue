@@ -15,7 +15,7 @@ const REASON_LABELS: Record<string, string> = {
   other: "その他",
 };
 
-export function InterruptionStatsSection({ data }: InterruptionStatsSectionProps) {
+export const InterruptionStatsSection = ({ data }: InterruptionStatsSectionProps) => {
   const totalSessions = data.completedCount + data.interruptedCount;
 
   if (totalSessions === 0) {
@@ -67,4 +67,4 @@ export function InterruptionStatsSection({ data }: InterruptionStatsSectionProps
       )}
     </SectionCard>
   );
-}
+};

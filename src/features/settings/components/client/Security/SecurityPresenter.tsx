@@ -21,7 +21,7 @@ import { getErrorMessage } from "@lib/api-client";
 
 import type { ChangePasswordFormData } from "@external/dto/settings/settings.dto";
 
-function PasswordInput({
+const PasswordInput = ({
   id,
   placeholder,
   invalid,
@@ -30,7 +30,7 @@ function PasswordInput({
   id: string;
   placeholder: string;
   invalid?: boolean;
-}) {
+}) => {
   const [show, setShow] = useState<boolean>(false);
   return (
     <div className="relative">
@@ -52,13 +52,13 @@ function PasswordInput({
       </button>
     </div>
   );
-}
+};
 
 type Props = {
   onUpdatePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
 };
 
-export function SecurityPresenter({ onUpdatePassword }: Props) {
+export const SecurityPresenter = ({ onUpdatePassword }: Props) => {
   const {
     register,
     handleSubmit,
@@ -155,4 +155,4 @@ export function SecurityPresenter({ onUpdatePassword }: Props) {
       </form>
     </div>
   );
-}
+};

@@ -5,7 +5,7 @@ import { PiArrowRightBold } from "react-icons/pi";
 
 import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScroll";
 
-export function FinalCtaSection() {
+export const FinalCtaSection = () => {
   const ref = useRevealOnScroll();
 
   return (
@@ -27,4 +27,4 @@ export function FinalCtaSection() {
       </div>
     </section>
   );
-}
+};

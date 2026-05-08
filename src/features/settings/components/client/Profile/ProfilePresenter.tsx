@@ -18,7 +18,7 @@ import { getUserDisplayName, getUserInitial } from "@lib/auth";
 import type { UpdateProfileFormData } from "@external/dto/settings/settings.dto";
 import type { User } from "@supabase/supabase-js";
 
-function formatJoinedDate(iso: string | null | undefined): string {
+const formatJoinedDate = (iso: string | null | undefined): string => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
@@ -28,14 +28,14 @@ function formatJoinedDate(iso: string | null | undefined): string {
     day: "numeric",
     timeZone: "Asia/Tokyo",
   }).format(d);
-}
+};
 
 type Props = {
   user: User | null;
   onUpdateProfile: (input: { name: string }) => Promise<void>;
 };
 
-export function ProfilePresenter({ user, onUpdateProfile }: Props) {
+export const ProfilePresenter = ({ user, onUpdateProfile }: Props) => {
   const displayName = getUserDisplayName(user);
   const initial = getUserInitial(user);
   const joinedAt = formatJoinedDate(user?.created_at);
@@ -136,4 +136,4 @@ export function ProfilePresenter({ user, onUpdateProfile }: Props) {
       </div>
     </div>
   );
-}
+};

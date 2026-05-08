@@ -7,7 +7,7 @@ type SectionCardProps = {
   className?: string;
 };
 
-export function SectionCard({ title, icon, children, className }: SectionCardProps) {
+export const SectionCard = ({ title, icon, children, className }: SectionCardProps) => {
   return (
     <div className={cn("border-border bg-card rounded-2xl border", className)}>
       <div className="border-border flex items-center gap-2 border-b px-4 py-3 sm:px-5">
@@ -17,4 +17,4 @@ export function SectionCard({ title, icon, children, className }: SectionCardPro
       <div className="px-4 py-4 sm:px-5">{children}</div>
     </div>
   );
-}
+};

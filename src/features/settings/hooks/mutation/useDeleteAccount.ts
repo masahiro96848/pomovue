@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-export function useDeleteAccount() {
+export const useDeleteAccount = () => {
   const execute = useCallback(async () => {
     const response = await fetch(API_ROUTES.settings.account, {
       method: "DELETE",
@@ -15,4 +15,4 @@ export function useDeleteAccount() {
   }, []);
 
   return { execute };
-}
+};

@@ -2,6 +2,6 @@
 
 import { LandingPagePresenter } from "./LandingPagePresenter";
 
-export function LandingPageContainer() {
+export const LandingPageContainer = () => {
   return <LandingPagePresenter />;
-}
+};

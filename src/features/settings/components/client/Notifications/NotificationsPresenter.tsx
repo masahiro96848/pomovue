@@ -12,13 +12,13 @@ type Props = {
   onToggleSound: (enabled: boolean) => void;
 };
 
-export function NotificationsPresenter({
+export const NotificationsPresenter = ({
   notificationEnabled,
   soundEnabled,
   browserPermission,
   onToggleNotification,
   onToggleSound,
-}: Props) {
+}: Props) => {
   const isDenied = browserPermission === "denied";
 
   return (
@@ -72,4 +72,4 @@ export function NotificationsPresenter({
       )}
     </div>
   );
-}
+};

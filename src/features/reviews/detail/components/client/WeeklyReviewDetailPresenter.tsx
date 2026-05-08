@@ -19,7 +19,7 @@ type Props = {
   isLoading: boolean;
 };
 
-export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props) {
+export const WeeklyReviewDetailPresenter = ({ review, stats, isLoading }: Props) => {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
@@ -70,4 +70,4 @@ export function WeeklyReviewDetailPresenter({ review, stats, isLoading }: Props)
       </div>
     </div>
   );
-}
+};

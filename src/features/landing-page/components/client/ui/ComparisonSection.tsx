@@ -11,15 +11,15 @@ const ROWS = [
   { feature: "無料で利用可能", pomovue: true, a: true, b: true, c: false },
 ];
 
-function Check() {
+const Check = () => {
   return <span className="lp-comparison__check">&#10003;</span>;
-}
+};
 
-function Cross() {
+const Cross = () => {
   return <span className="lp-comparison__cross">&mdash;</span>;
-}
+};
 
-export function ComparisonSection() {
+export const ComparisonSection = () => {
   const ref = useRevealOnScroll();
 
   return (
@@ -56,4 +56,4 @@ export function ComparisonSection() {
       </div>
     </section>
   );
-}
+};

@@ -10,7 +10,7 @@ import {
 import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScroll";
 
 /* ─── Timer Mockup ────────────────────────────────────────────────────── */
-function TimerMockup() {
+const TimerMockup = () => {
   return (
     <div className="lp-mock-timer">
       <div className="lp-mock-timer__circle">
@@ -46,10 +46,10 @@ function TimerMockup() {
       </div>
     </div>
   );
-}
+};
 
 /* ─── Analytics Mockup ────────────────────────────────────────────────── */
-function AnalyticsMockup() {
+const AnalyticsMockup = () => {
   const bars = [40, 65, 55, 80, 70, 45, 30];
   const days = ["月", "火", "水", "木", "金", "土", "日"];
 
@@ -112,10 +112,10 @@ function AnalyticsMockup() {
       </div>
     </div>
   );
-}
+};
 
 /* ─── Review Mockup ───────────────────────────────────────────────────── */
-function ReviewMockup() {
+const ReviewMockup = () => {
   return (
     <div className="lp-mock-review">
       <div className="lp-mock-review__header">
@@ -156,10 +156,10 @@ function ReviewMockup() {
       </div>
     </div>
   );
-}
+};
 
 /* ─── Kanban Mockup (compact) ─────────────────────────────────────────── */
-function KanbanMockup() {
+const KanbanMockup = () => {
   return (
     <div style={{ padding: "1.25rem" }}>
       <div className="lp-preview__page-header" style={{ marginBottom: "0.75rem" }}>
@@ -230,7 +230,7 @@ function KanbanMockup() {
       </div>
     </div>
   );
-}
+};
 
 /* ─── Feature Data ────────────────────────────────────────────────────── */
 const FEATURES = [
@@ -267,7 +267,7 @@ const FEATURES = [
   },
 ];
 
-function FeatureItem({ feature }: { feature: (typeof FEATURES)[number] }) {
+const FeatureItem = ({ feature }: { feature: (typeof FEATURES)[number] }) => {
   const ref = useRevealOnScroll();
 
   return (
@@ -286,9 +286,9 @@ function FeatureItem({ feature }: { feature: (typeof FEATURES)[number] }) {
       <div className="lp-feature__visual">{feature.mockup}</div>
     </div>
   );
-}
+};
 
-export function FeatureSection() {
+export const FeatureSection = () => {
   return (
     <section className="lp-section lp-section--alt">
       <div className="lp-container">
@@ -302,4 +302,4 @@ export function FeatureSection() {
       </div>
     </section>
   );
-}
+};

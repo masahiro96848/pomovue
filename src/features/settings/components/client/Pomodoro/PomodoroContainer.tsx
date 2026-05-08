@@ -13,7 +13,7 @@ import { PomodoroPresenter } from "./PomodoroPresenter";
 
 import type { PomodoroSettings } from "@features/pomodoro-timer/constants/pomodoro-settings";
 
-export function PomodoroContainer() {
+export const PomodoroContainer = () => {
   const [settings, setSettings] = useState<PomodoroSettings>(loadPomodoroSettings);
 
   const handleChange = (key: keyof PomodoroSettings, value: string) => {
@@ -41,4 +41,4 @@ export function PomodoroContainer() {
       onReset={handleReset}
     />
   );
-}
+};

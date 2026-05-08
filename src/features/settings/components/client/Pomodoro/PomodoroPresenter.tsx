@@ -20,7 +20,7 @@ type Props = {
   onReset: () => void;
 };
 
-export function PomodoroPresenter({ settings, onChangeField, onSave, onReset }: Props) {
+export const PomodoroPresenter = ({ settings, onChangeField, onSave, onReset }: Props) => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-border bg-card rounded-xl border">
@@ -72,4 +72,4 @@ export function PomodoroPresenter({ settings, onChangeField, onSave, onReset }: 
       </div>
     </div>
   );
-}
+};

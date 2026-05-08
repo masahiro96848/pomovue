@@ -4,7 +4,7 @@ import { useNotificationSettings } from "@features/pomodoro-timer/hooks/useNotif
 
 import { NotificationsPresenter } from "./NotificationsPresenter";
 
-export function NotificationsContainer() {
+export const NotificationsContainer = () => {
   const {
     notificationEnabled,
     soundEnabled,
@@ -22,4 +22,4 @@ export function NotificationsContainer() {
       onToggleSound={setSoundEnabled}
     />
   );
-}
+};

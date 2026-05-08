@@ -16,7 +16,7 @@ type WeeklyStatsSectionProps = {
 
 const DEFAULT_GOAL_COLOR = "#6B7280";
 
-export function WeeklyStatsSection({ byDayOfWeek, byGoal }: WeeklyStatsSectionProps) {
+export const WeeklyStatsSection = ({ byDayOfWeek, byGoal }: WeeklyStatsSectionProps) => {
   const maxGoalCount = Math.max(...byGoal.map((g) => g.pomodoroCount), 1);
 
   return (
@@ -75,4 +75,4 @@ export function WeeklyStatsSection({ byDayOfWeek, byGoal }: WeeklyStatsSectionPr
       </SectionCard>
     </div>
   );
-}
+};

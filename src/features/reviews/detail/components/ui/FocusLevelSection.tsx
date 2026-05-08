@@ -27,7 +27,7 @@ const STROKE_WIDTH = 8;
 const RADIUS = (CIRCLE_SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-function CircleProgress({
+const CircleProgress = ({
   percentage,
   stroke,
   opacity,
@@ -35,7 +35,7 @@ function CircleProgress({
   percentage: number;
   stroke: string;
   opacity?: number;
-}) {
+}) => {
   const offset = CIRCUMFERENCE - (percentage / 100) * CIRCUMFERENCE;
 
   return (
@@ -64,9 +64,9 @@ function CircleProgress({
       />
     </svg>
   );
-}
+};
 
-export function FocusLevelSection({ data }: FocusLevelSectionProps) {
+export const FocusLevelSection = ({ data }: FocusLevelSectionProps) => {
   const total = data.reduce((sum, d) => sum + d.count, 0);
 
   return (
@@ -102,4 +102,4 @@ export function FocusLevelSection({ data }: FocusLevelSectionProps) {
       )}
     </SectionCard>
   );
-}
+};

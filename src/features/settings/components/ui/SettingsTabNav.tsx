@@ -10,7 +10,7 @@ type Props = {
   onTabChange: (tab: SettingsTab) => void;
 };
 
-export function SettingsTabNav({ tabs, activeTab, onTabChange }: Props) {
+export const SettingsTabNav = ({ tabs, activeTab, onTabChange }: Props) => {
   return (
     <nav className="lg:w-56 lg:shrink-0">
       {/* モバイル: 横スクロール・下線タブ */}
@@ -86,4 +86,4 @@ export function SettingsTabNav({ tabs, activeTab, onTabChange }: Props) {
       </ul>
     </nav>
   );
-}
+};

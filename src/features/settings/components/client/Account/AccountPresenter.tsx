@@ -14,7 +14,7 @@ type Props = {
   onDeleteAccount: () => Promise<void>;
 };
 
-export function AccountPresenter({ onLogout, onDeleteAccount }: Props) {
+export const AccountPresenter = ({ onLogout, onDeleteAccount }: Props) => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
@@ -101,4 +101,4 @@ export function AccountPresenter({ onLogout, onDeleteAccount }: Props) {
       </Modal>
     </div>
   );
-}
+};

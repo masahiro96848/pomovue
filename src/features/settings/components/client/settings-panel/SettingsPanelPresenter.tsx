@@ -21,7 +21,7 @@ type Props = {
   tabContent: React.ReactNode;
 };
 
-export function SettingsPanelPresenter({ tabs, activeTab, onTabChange, tabContent }: Props) {
+export const SettingsPanelPresenter = ({ tabs, activeTab, onTabChange, tabContent }: Props) => {
   const currentTab = tabs.find((t) => t.value === activeTab)!;
 
   return (
@@ -42,4 +42,4 @@ export function SettingsPanelPresenter({ tabs, activeTab, onTabChange, tabConten
       </div>
     </div>
   );
-}
+};

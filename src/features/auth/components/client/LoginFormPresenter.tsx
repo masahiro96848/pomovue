@@ -21,7 +21,7 @@ type Props = {
   onGoogleAuth: () => void;
 };
 
-export function LoginFormPresenter({ onSubmit, onGoogleAuth }: Props) {
+export const LoginFormPresenter = ({ onSubmit, onGoogleAuth }: Props) => {
   const {
     register,
     handleSubmit,
@@ -134,4 +134,4 @@ export function LoginFormPresenter({ onSubmit, onGoogleAuth }: Props) {
       </div>
     </div>
   );
-}
+};

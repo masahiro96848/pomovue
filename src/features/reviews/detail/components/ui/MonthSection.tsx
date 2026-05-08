@@ -7,7 +7,7 @@ type MonthSectionProps = {
   reviews: WeeklyReview[];
 };
 
-export function MonthSection({ label, reviews }: MonthSectionProps) {
+export const MonthSection = ({ label, reviews }: MonthSectionProps) => {
   return (
     <div>
       <h2 className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
@@ -20,4 +20,4 @@ export function MonthSection({ label, reviews }: MonthSectionProps) {
       </ul>
     </div>
   );
-}
+};

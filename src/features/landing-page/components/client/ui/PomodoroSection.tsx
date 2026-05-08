@@ -2,7 +2,7 @@
 
 import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScroll";
 
-function TimerVisual() {
+const TimerVisual = () => {
   return (
     <div className="lp-pomodoro__timer-wrap">
       <div>
@@ -25,9 +25,9 @@ function TimerVisual() {
       </div>
     </div>
   );
-}
+};
 
-export function PomodoroSection() {
+export const PomodoroSection = () => {
   const ref = useRevealOnScroll();
 
   return (
@@ -85,4 +85,4 @@ export function PomodoroSection() {
       </div>
     </section>
   );
-}
+};

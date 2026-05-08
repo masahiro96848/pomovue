@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-export function useLogin() {
+export const useLogin = () => {
   const execute = useCallback(async (input: { email: string; password: string }) => {
     const response = await fetch(API_ROUTES.auth.login, {
       method: "POST",
@@ -20,4 +20,4 @@ export function useLogin() {
   }, []);
 
   return { execute };
-}
+};
