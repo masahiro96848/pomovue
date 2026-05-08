@@ -37,7 +37,7 @@ const MILESTONE_STATUS_OPTIONS: { value: MilestoneStatus; label: string }[] = [
   { value: "closed", label: "クローズ" },
 ];
 
-function MilestoneDetail({
+const MilestoneDetail = ({
   milestone,
   taskCount,
   onBack,
@@ -53,7 +53,7 @@ function MilestoneDetail({
   onEdit: () => void;
   onDelete: () => void;
   onChangeStatus: (status: MilestoneStatus) => void;
-}) {
+}) => {
   const isClosed = milestone.status === "closed";
   const startDate = milestone.startDate ? formatDate(milestone.startDate) : null;
   const endDate = milestone.endDate ? formatDate(milestone.endDate) : null;
@@ -142,11 +142,11 @@ function MilestoneDetail({
       </div>
     </div>
   );
-}
+};
 
 /* ── メインコンポーネント ── */
 
-export function MilestoneDrawer({
+export const MilestoneDrawer = ({
   open,
   onClose,
   milestones,
@@ -155,7 +155,7 @@ export function MilestoneDrawer({
   onEdit,
   onDelete,
   onChangeStatus,
-}: Props) {
+}: Props) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [optimisticStatus, setOptimisticStatus] = useState<MilestoneStatus | null>(null);
 
@@ -284,4 +284,4 @@ export function MilestoneDrawer({
       </div>
     </Drawer>
   );
-}
+};

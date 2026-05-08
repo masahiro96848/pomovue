@@ -12,7 +12,7 @@ import {
 
 import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScroll";
 
-function DashboardPreview() {
+const DashboardPreview = () => {
   const columns = [
     {
       title: "未割当",
@@ -164,9 +164,9 @@ function DashboardPreview() {
       </div>
     </div>
   );
-}
+};
 
-export function HeroSection() {
+export const HeroSection = () => {
   const ref = useRevealOnScroll(0.05);
 
   return (
@@ -200,4 +200,4 @@ export function HeroSection() {
       </div>
     </section>
   );
-}
+};

@@ -3,8 +3,8 @@
 import { useGetInsights } from "../../hooks/query/useGetInsights";
 import { InsightsDashboardPresenter } from "./InsightsDashboardPresenter";
 
-export function InsightsDashboardContainer() {
+export const InsightsDashboardContainer = () => {
   const { data, isLoading } = useGetInsights();
 
   return <InsightsDashboardPresenter data={data} isLoading={isLoading} />;
-}
+};

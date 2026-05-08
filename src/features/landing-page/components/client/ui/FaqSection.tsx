@@ -25,7 +25,7 @@ const FAQS = [
   },
 ];
 
-export function FaqSection() {
+export const FaqSection = () => {
   const ref = useRevealOnScroll();
 
   return (
@@ -43,4 +43,4 @@ export function FaqSection() {
       </div>
     </section>
   );
-}
+};

@@ -8,7 +8,7 @@ import { throwApiError } from "@lib/api-client";
 
 import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
 
-export function useCreateGoal() {
+export const useCreateGoal = () => {
   const execute = useCallback(async (input: CreateGoalInput) => {
     const response = await fetch(API_ROUTES.goals.list, {
       method: "POST",
@@ -19,4 +19,4 @@ export function useCreateGoal() {
   }, []);
 
   return { execute };
-}
+};

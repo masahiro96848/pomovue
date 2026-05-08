@@ -25,7 +25,7 @@ const STEPS = [
   },
 ];
 
-export function ConceptSection() {
+export const ConceptSection = () => {
   const ref = useRevealOnScroll();
 
   return (
@@ -53,4 +53,4 @@ export function ConceptSection() {
       </div>
     </section>
   );
-}
+};

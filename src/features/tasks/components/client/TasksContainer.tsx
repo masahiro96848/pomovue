@@ -7,8 +7,8 @@ import { createTask } from "@features/goals/detail/hooks/mutation/useCreateTask"
 import { deleteTask } from "@features/goals/detail/hooks/mutation/useDeleteTask";
 import { updateTask } from "@features/goals/detail/hooks/mutation/useUpdateTask";
 import { fetchGoals } from "@features/goals/list/hooks/query/useGetGoals";
-import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
-import { getActivePomodoroTaskId } from "@features/pomodoroTimer/lib/pomodoro-storage";
+import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
+import { getActivePomodoroTaskId } from "@features/pomodoro-timer/lib/pomodoro-storage";
 import { COLUMN_ID } from "@features/tasks/constants";
 import { useTaskMove } from "@features/tasks/hooks/mutation/useTaskMove";
 import { fetchKanbanTasks } from "@features/tasks/hooks/query/useGetKanbanTasks";
@@ -25,7 +25,7 @@ import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.d
 import type { Goal } from "@features/goals/list/types/goal";
 import type { KanbanColumnId, KanbanTask } from "@features/tasks/types/kanban";
 
-export function TasksContainer() {
+export const TasksContainer = () => {
   const [tasks, setTasks] = useState<KanbanTask[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -80,13 +80,13 @@ export function TasksContainer() {
   }, []);
 
   useEffect(() => {
-    async function init() {
+    const init = async () => {
       try {
         await Promise.all([loadTasks(), loadGoals()]);
       } finally {
         setLoading(false);
       }
-    }
+    };
     init();
   }, [loadTasks, loadGoals]);
 
@@ -213,4 +213,4 @@ export function TasksContainer() {
       onDismissBanner={dismissBanner}
     />
   );
-}
+};

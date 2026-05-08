@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-export function useUpdateProfile() {
+export const useUpdateProfile = () => {
   const execute = useCallback(async (input: { name: string }) => {
     const response = await fetch(API_ROUTES.settings.profile, {
       method: "PATCH",
@@ -17,4 +17,4 @@ export function useUpdateProfile() {
   }, []);
 
   return { execute };
-}
+};

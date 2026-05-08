@@ -24,7 +24,7 @@ type Props = {
   isLoading: boolean;
 };
 
-function getCheerMessage(totalPomodoros: number): string {
+const getCheerMessage = (totalPomodoros: number): string => {
   if (totalPomodoros >= 100) return "🎊 100回突破！もう立派なポモドーロマスターです！";
   if (totalPomodoros >= 90) return "✨ あと少しで100回！伝説の域に到達します！";
   if (totalPomodoros >= 80) return "🚀 80回達成！集中力が完全に習慣化していますね！";
@@ -36,9 +36,9 @@ function getCheerMessage(totalPomodoros: number): string {
   if (totalPomodoros >= 20) return "🌱 20回突破！集中の習慣が芽生えてきました！";
   if (totalPomodoros >= 10) return "👏 10回達成！最初の一歩を踏み出しました！";
   return "🍅 さあ、最初のポモドーロを始めましょう！";
-}
+};
 
-function StatCard({
+const StatCard = ({
   icon,
   label,
   value,
@@ -52,7 +52,7 @@ function StatCard({
   unit?: string;
   gradient: string;
   iconBg: string;
-}) {
+}) => {
   return (
     <div className={`rounded-xl border bg-gradient-to-br px-4 py-4 ${gradient}`}>
       <div className="mb-2 flex items-center gap-2 sm:mb-3 sm:flex-col sm:items-start sm:gap-1">
@@ -67,9 +67,9 @@ function StatCard({
       </p>
     </div>
   );
-}
+};
 
-export function InsightsDashboardPresenter({ data, isLoading }: Props) {
+export const InsightsDashboardPresenter = ({ data, isLoading }: Props) => {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PageHeader englishLabel="Insights" title="あなたの記録" />
@@ -203,4 +203,4 @@ export function InsightsDashboardPresenter({ data, isLoading }: Props) {
       )}
     </div>
   );
-}
+};

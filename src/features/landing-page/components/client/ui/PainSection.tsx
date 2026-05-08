@@ -22,7 +22,7 @@ const PAINS = [
   },
 ];
 
-export function PainSection() {
+export const PainSection = () => {
   const ref = useRevealOnScroll();
 
   return (
@@ -45,4 +45,4 @@ export function PainSection() {
       </div>
     </section>
   );
-}
+};

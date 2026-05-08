@@ -79,7 +79,7 @@ const STATUS_CONFIG: Record<Goal["status"], { label: string }> = {
 
 const DEFAULT_GOAL_COLOR = "#6B7280";
 
-export function GoalDetailPresenter({
+export const GoalDetailPresenter = ({
   goalId,
   goal,
   tasks,
@@ -119,7 +119,7 @@ export function GoalDetailPresenter({
   onUpdateTask,
   onDeleteTask,
   onChangeTaskStatus,
-}: Props) {
+}: Props) => {
   // --- 派生値 ---
   const doneCount = tasks.filter((t) => t.status === TASK_STATUS.DONE).length;
   const totalCount = tasks.length;
@@ -361,4 +361,4 @@ export function GoalDetailPresenter({
       />
     </div>
   );
-}
+};

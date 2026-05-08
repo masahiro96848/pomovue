@@ -5,8 +5,8 @@ import { PiCheckCircleBold, PiPlayCircleFill, PiStopCircleBold } from "react-ico
 import { DrawerActionButton } from "@shared/components/ui/DrawerActionButton";
 import { cn } from "@shared/lib/utils";
 
-import { POMODORO_STATUS } from "@features/pomodoroTimer/context/PomodoroContext";
-import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+import { POMODORO_STATUS } from "@features/pomodoro-timer/context/PomodoroContext";
+import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
 
 import { TASK_STATUS } from "../../../constants";
 
@@ -20,7 +20,7 @@ type Props = {
   onDelete: (taskId: string) => void;
 };
 
-export function DetailFooter({ task, onClose, onEdit, onToggleStatus, onDelete }: Props) {
+export const DetailFooter = ({ task, onClose, onEdit, onToggleStatus, onDelete }: Props) => {
   const isDone = task.status === TASK_STATUS.DONE;
   const { state, isPaused, startPomodoro, stopPomodoro } = usePomodoro();
   const isRunning =
@@ -96,4 +96,4 @@ export function DetailFooter({ task, onClose, onEdit, onToggleStatus, onDelete }
       />
     </div>
   );
-}
+};

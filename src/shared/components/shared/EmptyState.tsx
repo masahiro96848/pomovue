@@ -10,7 +10,7 @@ type EmptyStateProps = {
   };
 };
 
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
+export const EmptyState = ({ icon, title, description, action }: EmptyStateProps) => {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-20">
       <div className="bg-muted flex size-12 items-center justify-center rounded-full">{icon}</div>
@@ -23,4 +23,4 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
       )}
     </div>
   );
-}
+};

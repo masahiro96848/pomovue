@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export function useRevealOnScroll<T extends HTMLElement = HTMLDivElement>(threshold = 0.15) {
+export const useRevealOnScroll = <T extends HTMLElement = HTMLDivElement>(threshold = 0.15) => {
   const ref = useRef<T>(null);
 
   useEffect(() => {
@@ -26,4 +26,4 @@ export function useRevealOnScroll<T extends HTMLElement = HTMLDivElement>(thresh
   }, [threshold]);
 
   return ref;
-}
+};

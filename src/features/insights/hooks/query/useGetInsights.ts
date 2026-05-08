@@ -8,7 +8,7 @@ import { useQuery } from "@shared/hooks/useQuery";
 
 import type { InsightsData } from "../../types/insights";
 
-export function useGetInsights() {
+export const useGetInsights = () => {
   const fetcher = useCallback(async (): Promise<InsightsData | null> => {
     const response = await fetch(API_ROUTES.insights.root);
     if (!response.ok) throw new Error("Failed to fetch insights");
@@ -17,4 +17,4 @@ export function useGetInsights() {
   }, []);
 
   return useQuery<InsightsData | null>({ fetcher, initialData: null });
-}
+};

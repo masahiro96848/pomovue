@@ -10,7 +10,7 @@ import { useQuery } from "@shared/hooks/useQuery";
 
 import type { Task } from "../../types/task";
 
-export function useGetTasks(goalId: string) {
+export const useGetTasks = (goalId: string) => {
   const fetcher = useCallback(async (): Promise<Task[]> => {
     const response = await fetch(`${API_ROUTES.tasks.list}?goalId=${goalId}`);
     if (!response.ok) await throwApiError(response, "タスクの取得に失敗しました");
@@ -19,4 +19,4 @@ export function useGetTasks(goalId: string) {
   }, [goalId]);
 
   return useQuery<Task[]>({ fetcher, initialData: [], deps: [goalId] });
-}
+};

@@ -22,10 +22,10 @@ export type WeeklyPomodoroStats = {
 
 const INITIAL_STATS: WeeklyPomodoroStats = { completedCount: 0, totalMinutes: 0 };
 
-async function fetchWeeklyPomodoroStats(
+const fetchWeeklyPomodoroStats = async (
   startDate: string,
   endDate: string,
-): Promise<WeeklyPomodoroStats> {
+): Promise<WeeklyPomodoroStats> => {
   const params = new URLSearchParams({
     startDate,
     endDate,
@@ -45,9 +45,9 @@ async function fetchWeeklyPomodoroStats(
     completedCount: entries.length,
     totalMinutes: entries.reduce((sum, e) => sum + e.durationMinutes, 0),
   };
-}
+};
 
-export function useGetWeeklyPomodoroStats(startDate: string, endDate: string) {
+export const useGetWeeklyPomodoroStats = (startDate: string, endDate: string) => {
   const fetcher = useCallback(async (): Promise<WeeklyPomodoroStats> => {
     return fetchWeeklyPomodoroStats(startDate, endDate);
   }, [startDate, endDate]);
@@ -57,4 +57,4 @@ export function useGetWeeklyPomodoroStats(startDate: string, endDate: string) {
     initialData: INITIAL_STATS,
     deps: [startDate, endDate],
   });
-}
+};

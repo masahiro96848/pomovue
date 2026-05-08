@@ -6,13 +6,13 @@ type TaskRankingSectionProps = {
   tasks: TaskPomodoroRanking[];
 };
 
-function formatMinutes(minutes: number): string {
+const formatMinutes = (minutes: number): string => {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h > 0 ? `${h}h ${m.toString().padStart(2, "0")}m` : `${m}m`;
-}
+};
 
-function EstimateBadge({ estimated, actual }: { estimated: number; actual: number }) {
+const EstimateBadge = ({ estimated, actual }: { estimated: number; actual: number }) => {
   const diff = actual - estimated;
   if (diff === 0) {
     return (
@@ -33,9 +33,9 @@ function EstimateBadge({ estimated, actual }: { estimated: number; actual: numbe
       {diff} 余裕
     </span>
   );
-}
+};
 
-function EstimationAccuracySummary({ tasks }: { tasks: TaskPomodoroRanking[] }) {
+const EstimationAccuracySummary = ({ tasks }: { tasks: TaskPomodoroRanking[] }) => {
   const withEstimate = tasks.filter(
     (t) => t.estimatedPomodoros != null && t.estimatedPomodoros > 0,
   );
@@ -73,9 +73,9 @@ function EstimationAccuracySummary({ tasks }: { tasks: TaskPomodoroRanking[] }) 
       )}
     </div>
   );
-}
+};
 
-export function TaskRankingSection({ tasks }: TaskRankingSectionProps) {
+export const TaskRankingSection = ({ tasks }: TaskRankingSectionProps) => {
   const maxCount = Math.max(...tasks.map((t) => t.pomodoroCount), 1);
 
   return (
@@ -149,4 +149,4 @@ export function TaskRankingSection({ tasks }: TaskRankingSectionProps) {
       )}
     </SectionCard>
   );
-}
+};

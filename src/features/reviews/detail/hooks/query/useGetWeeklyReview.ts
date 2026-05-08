@@ -10,7 +10,7 @@ import { useQuery } from "@shared/hooks/useQuery";
 
 import type { WeeklyReviewDetail } from "../../types/review";
 
-export function useGetWeeklyReview(id: string) {
+export const useGetWeeklyReview = (id: string) => {
   const fetcher = useCallback(async (): Promise<WeeklyReviewDetail | null> => {
     const response = await fetch(API_ROUTES.weeklyReviews.detail(id));
     if (!response.ok) await throwApiError(response, "週次レビューの取得に失敗しました");
@@ -19,4 +19,4 @@ export function useGetWeeklyReview(id: string) {
   }, [id]);
 
   return useQuery<WeeklyReviewDetail | null>({ fetcher, initialData: null, deps: [id] });
-}
+};

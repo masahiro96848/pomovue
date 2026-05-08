@@ -10,13 +10,13 @@ type Props = {
   doneCount: number;
 };
 
-export function TaskListCompletionTabs({
+export const TaskListCompletionTabs = ({
   value,
   onChange,
   todoCount,
   inProgressCount,
   doneCount,
-}: Props) {
+}: Props) => {
   const options: { value: CompletionTab; label: string; count: number }[] = [
     { value: "todo", label: "未完了", count: todoCount },
     { value: "in_progress", label: "進行中", count: inProgressCount },
@@ -24,4 +24,4 @@ export function TaskListCompletionTabs({
   ];
 
   return <SegmentControl value={value} onChange={onChange} options={options} />;
-}
+};

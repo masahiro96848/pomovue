@@ -8,7 +8,7 @@ import { GOAL_STATUS, MILESTONE_STATUS, TASK_STATUS } from "@features/goals/cons
 import {
   getActivePomodoroGoalId,
   getActivePomodoroTaskId,
-} from "@features/pomodoroTimer/lib/pomodoro-storage";
+} from "@features/pomodoro-timer/lib/pomodoro-storage";
 import { showErrorToast } from "@lib/api-client";
 
 import { useCreateMilestone } from "../../hooks/mutation/useCreateMilestone";
@@ -36,7 +36,7 @@ type Props = {
   goalId: string;
 };
 
-export function GoalDetailContainer({ goalId }: Props) {
+export const GoalDetailContainer = ({ goalId }: Props) => {
   const router = useRouter();
 
   // --- データ取得 ---
@@ -277,4 +277,4 @@ export function GoalDetailContainer({ goalId }: Props) {
       onChangeTaskStatus={handleChangeTaskStatus}
     />
   );
-}
+};

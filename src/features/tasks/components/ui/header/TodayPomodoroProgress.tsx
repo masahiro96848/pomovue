@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
 import { formatMinutes } from "@shared/lib/date";
 
 import { useGetTodayPomodoroStats } from "../../../hooks/query/useGetTodayPomodoroStats";
@@ -16,10 +16,10 @@ export type TodayPomodoroProgressViewProps = {
   totalMinutes: number;
 };
 
-export function TodayPomodoroProgressView({
+export const TodayPomodoroProgressView = ({
   completedCount,
   totalMinutes,
-}: TodayPomodoroProgressViewProps) {
+}: TodayPomodoroProgressViewProps) => {
   return (
     <div className="border-border/60 flex flex-col gap-1 rounded-xl border bg-white px-3 py-2 shadow-sm sm:px-4">
       <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
@@ -41,9 +41,9 @@ export function TodayPomodoroProgressView({
       </div>
     </div>
   );
-}
+};
 
-export function TodayPomodoroProgress({ todayStr }: Props) {
+export const TodayPomodoroProgress = ({ todayStr }: Props) => {
   const { data: stats, refetch } = useGetTodayPomodoroStats(todayStr);
   const { onSessionComplete } = usePomodoro();
 
@@ -59,4 +59,4 @@ export function TodayPomodoroProgress({ todayStr }: Props) {
       totalMinutes={stats.totalMinutes}
     />
   );
-}
+};

@@ -20,12 +20,12 @@ type UseTaskMoveReturn = {
   handleToggleTaskStatus: (taskId: string) => Promise<void>;
 };
 
-export function useTaskMove({
+export const useTaskMove = ({
   tasks,
   setTasks,
   columnDateMap,
   loadTasks,
-}: UseTaskMoveParams): UseTaskMoveReturn {
+}: UseTaskMoveParams): UseTaskMoveReturn => {
   const moveVersionRef = useRef<number>(0);
 
   const handleMoveTask = useCallback(
@@ -111,4 +111,4 @@ export function useTaskMove({
   );
 
   return { handleMoveTask, handleToggleTaskStatus };
-}
+};

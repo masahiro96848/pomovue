@@ -14,7 +14,7 @@ type Props = {
   autoFocus?: boolean;
 };
 
-export function Modal({
+export const Modal = ({
   open,
   onClose,
   title,
@@ -22,7 +22,7 @@ export function Modal({
   footer,
   size = "md",
   autoFocus = true,
-}: Props) {
+}: Props) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -66,4 +66,4 @@ export function Modal({
       </div>
     </dialog>
   );
-}
+};

@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 import { PiFireBold } from "react-icons/pi";
 
-import { usePomodoro } from "@features/pomodoroTimer/hooks/usePomodoro";
+import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
 
 import { useGetStreak } from "../../hooks/query/useGetStreak";
 
-export function StreakBadge() {
+export const StreakBadge = () => {
   const { data, refetch } = useGetStreak();
   const { onSessionComplete } = usePomodoro();
 
@@ -26,4 +26,4 @@ export function StreakBadge() {
       <span className="text-sm font-bold tabular-nums">{data.currentStreak}日連続</span>
     </div>
   );
-}
+};

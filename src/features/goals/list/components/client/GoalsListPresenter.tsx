@@ -45,22 +45,22 @@ type Props = {
 
 // --- 日付ユーティリティ ---
 
-function getTodayDateStr() {
+const getTodayDateStr = () => {
   return new Date().toISOString().slice(0, 10);
-}
+};
 
-function getDateStrAfterDays(days: number) {
+const getDateStrAfterDays = (days: number) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
-}
+};
 
-function getEndDateUrgency(endDate: string): "overdue" | "soon" | "normal" {
+const getEndDateUrgency = (endDate: string): "overdue" | "soon" | "normal" => {
   const dateStr = endDate.slice(0, 10);
   if (dateStr < getTodayDateStr()) return "overdue";
   if (dateStr <= getDateStrAfterDays(7)) return "soon";
   return "normal";
-}
+};
 
 // --- ステータス設定 ---
 
@@ -101,7 +101,7 @@ const STATS = [
 
 const DEFAULT_GOAL_COLOR = "#6B7280";
 
-export function GoalsListPresenter({
+export const GoalsListPresenter = ({
   goals,
   isLoading,
   counts,
@@ -115,7 +115,7 @@ export function GoalsListPresenter({
   onDelete,
   onSubmit,
   onModalClose,
-}: Props) {
+}: Props) => {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
@@ -335,4 +335,4 @@ export function GoalsListPresenter({
       />
     </div>
   );
-}
+};

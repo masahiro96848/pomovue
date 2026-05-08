@@ -35,7 +35,7 @@ const TASK_STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: "done", label: "完了" },
 ];
 
-function DetailContent({
+const DetailContent = ({
   task,
   milestones,
   onChangeStatus,
@@ -43,7 +43,7 @@ function DetailContent({
   task: Task;
   milestones: Milestone[];
   onChangeStatus: (task: Task, status: TaskStatus) => void;
-}) {
+}) => {
   const isDone = task.status === "done";
   const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
   const milestone = task.milestoneId
@@ -117,22 +117,22 @@ function DetailContent({
       <DescriptionField value={task.description} />
     </div>
   );
-}
+};
 
 /* ── Footer actions ── */
 
-function DetailFooter({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+const DetailFooter = ({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) => {
   return (
     <div className="border-border flex flex-col gap-2 border-t pt-5">
       <DrawerActionButton variant="edit" onClick={onEdit} />
       <DrawerActionButton variant="delete" label="タスクを削除" onClick={onDelete} />
     </div>
   );
-}
+};
 
 /* ── Main component ── */
 
-export function TaskDetailDrawer({
+export const TaskDetailDrawer = ({
   task,
   open,
   onClose,
@@ -140,7 +140,7 @@ export function TaskDetailDrawer({
   onEdit,
   onDelete,
   onChangeStatus,
-}: Props) {
+}: Props) => {
   const [cachedTask, setCachedTask] = useState<Task | null>(null);
   const [optimisticStatus, setOptimisticStatus] = useState<TaskStatus | null>(null);
 
@@ -181,4 +181,4 @@ export function TaskDetailDrawer({
       />
     </Drawer>
   );
-}
+};

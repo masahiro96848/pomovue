@@ -23,7 +23,7 @@ type Props = {
   onToggleTaskStatus: (taskId: string) => void;
 };
 
-export function KanbanColumn({
+export const KanbanColumn = ({
   id,
   label,
   tasks,
@@ -33,7 +33,7 @@ export function KanbanColumn({
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,
-}: Props) {
+}: Props) => {
   const { setNodeRef } = useDroppable({ id });
 
   return (
@@ -139,4 +139,4 @@ export function KanbanColumn({
       </div>
     </div>
   );
-}
+};

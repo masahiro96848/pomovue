@@ -10,11 +10,11 @@ import { useQuery } from "@shared/hooks/useQuery";
 
 import type { KanbanTask } from "../../types/kanban";
 
-export async function fetchKanbanTasks(
+export const fetchKanbanTasks = async (
   weekStart: string,
   weekEnd: string,
   today: string,
-): Promise<KanbanTask[]> {
+): Promise<KanbanTask[]> => {
   const params = new URLSearchParams({ weekStart, weekEnd, today });
   const response = await fetch(`${API_ROUTES.tasks.kanban}?${params}`);
 
@@ -24,9 +24,9 @@ export async function fetchKanbanTasks(
 
   const json = (await response.json()) as { data: KanbanTask[] };
   return json.data;
-}
+};
 
-export function useGetKanbanTasks(weekStart: string, weekEnd: string, today: string) {
+export const useGetKanbanTasks = (weekStart: string, weekEnd: string, today: string) => {
   const fetcher = useCallback(async (): Promise<KanbanTask[]> => {
     return fetchKanbanTasks(weekStart, weekEnd, today);
   }, [weekStart, weekEnd, today]);
@@ -36,4 +36,4 @@ export function useGetKanbanTasks(weekStart: string, weekEnd: string, today: str
     initialData: [],
     deps: [weekStart, weekEnd, today],
   });
-}
+};

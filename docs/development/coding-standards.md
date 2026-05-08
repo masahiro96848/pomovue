@@ -1,6 +1,6 @@
 # コーディング規約
 
-**更新日**: 2026-04-26
+**更新日**: 2026-05-08
 
 ---
 
@@ -97,6 +97,7 @@ export const TimerCard = ({ timer }: TimerCardProps) => { ... }
 ```
 
 App Router の `page.tsx` / `layout.tsx` は Next.js 規約に従い `export default function` を使う。
+RSC テンプレート（`components/server/*.tsx`）と API Route（`route.ts` の GET/POST 等）も `export function` のまま。
 
 ```tsx
 // app/(authenticated)/tasks/page.tsx
@@ -592,7 +593,7 @@ export const GoalsListPresenter = ({ goals, isLoading, ...props }: GoalsListPres
 ```tsx
 "use client";
 
-export function useGetGoals(status?: string) {
+export const useGetGoals = (status?: string) => {
   const [data, setData] = useState<Goal[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [version, setVersion] = useState<number>(0);
@@ -621,7 +622,7 @@ export function useGetGoals(status?: string) {
   }, [version, status]);
 
   return { data, isLoading, refetch };
-}
+};
 ```
 
 ### mutation hook パターン
@@ -629,7 +630,7 @@ export function useGetGoals(status?: string) {
 ```tsx
 "use client";
 
-export function useCreateGoal() {
+export const useCreateGoal = () => {
   const execute = useCallback(async (input: CreateGoalInput) => {
     const response = await fetch(API_ROUTES.goals.list, {
       method: "POST",
@@ -640,7 +641,7 @@ export function useCreateGoal() {
   }, []);
 
   return { execute };
-}
+};
 ```
 
 ---

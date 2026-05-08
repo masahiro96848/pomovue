@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
-export function LandingHeader() {
+export const LandingHeader = () => {
   const [scrolled, setScrolled] = useState<boolean>(false);
 
   useEffect(() => {
@@ -26,4 +26,4 @@ export function LandingHeader() {
       </div>
     </header>
   );
-}
+};

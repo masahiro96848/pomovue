@@ -10,7 +10,7 @@ import { useQuery } from "@shared/hooks/useQuery";
 
 import type { Milestone } from "../../types/milestone";
 
-export function useGetMilestones(goalId: string) {
+export const useGetMilestones = (goalId: string) => {
   const fetcher = useCallback(async (): Promise<Milestone[]> => {
     const response = await fetch(`${API_ROUTES.milestones.list}?goalId=${goalId}`);
     if (!response.ok) await throwApiError(response, "マイルストーンの取得に失敗しました");
@@ -19,4 +19,4 @@ export function useGetMilestones(goalId: string) {
   }, [goalId]);
 
   return useQuery<Milestone[]>({ fetcher, initialData: [], deps: [goalId] });
-}
+};

@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { BrandWordmark } from "@shared/components/shared/BrandLogo";
 
-export function LandingFooter() {
+export const LandingFooter = () => {
   const year = new Date().getFullYear();
 
   return (
@@ -26,4 +26,4 @@ export function LandingFooter() {
       </div>
     </footer>
   );
-}
+};

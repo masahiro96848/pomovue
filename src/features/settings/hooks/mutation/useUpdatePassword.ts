@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-export function useUpdatePassword() {
+export const useUpdatePassword = () => {
   const execute = useCallback(async (input: { currentPassword: string; newPassword: string }) => {
     const response = await fetch(API_ROUTES.settings.password, {
       method: "PATCH",
@@ -17,4 +17,4 @@ export function useUpdatePassword() {
   }, []);
 
   return { execute };
-}
+};

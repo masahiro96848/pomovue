@@ -25,7 +25,7 @@ type Props = {
   milestone?: Milestone | null;
 };
 
-export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props) {
+export const MilestoneFormModal = ({ open, onClose, onSubmit, milestone }: Props) => {
   const isEdit = !!milestone;
 
   const {
@@ -122,4 +122,4 @@ export function MilestoneFormModal({ open, onClose, onSubmit, milestone }: Props
       </form>
     </Modal>
   );
-}
+};

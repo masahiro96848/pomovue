@@ -35,7 +35,7 @@ Context は「型定義 + Context 作成」と「Provider 本体」を別ファ�
 | `{Feature}Context.tsx` | `createContext`、型 export（`State`、`ContextValue` 等）、`initialState` |
 | `{Feature}Provider.tsx` | `"use client"` Provider。state 管理、副作用、アクション関数を定義し `Context.Provider` で配信 |
 
-実例: `shared/providers/AuthProvider.tsx`、`features/pomodoroTimer/context/`
+実例: `shared/providers/AuthProvider.tsx`、`features/pomodoro-timer/context/`
 
 ---
 

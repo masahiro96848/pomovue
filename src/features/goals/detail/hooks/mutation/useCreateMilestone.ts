@@ -8,7 +8,7 @@ import { throwApiError } from "@lib/api-client";
 
 import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
 
-export function useCreateMilestone() {
+export const useCreateMilestone = () => {
   const execute = useCallback(async (goalId: string, input: CreateMilestoneInput) => {
     const response = await fetch(API_ROUTES.milestones.list, {
       method: "POST",
@@ -19,4 +19,4 @@ export function useCreateMilestone() {
   }, []);
 
   return { execute };
-}
+};

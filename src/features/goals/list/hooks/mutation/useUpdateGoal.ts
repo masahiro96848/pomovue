@@ -7,7 +7,7 @@ import { type UpdateGoalInput } from "@external/dto/goal/goal.dto";
 
 import { throwApiError } from "@lib/api-client";
 
-export function useUpdateGoal() {
+export const useUpdateGoal = () => {
   const execute = useCallback(async (id: string, input: UpdateGoalInput): Promise<void> => {
     const response = await fetch(API_ROUTES.goals.detail(id), {
       method: "PATCH",
@@ -18,4 +18,4 @@ export function useUpdateGoal() {
   }, []);
 
   return { execute };
-}
+};

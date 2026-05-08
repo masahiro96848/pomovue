@@ -8,13 +8,13 @@ type PageHeaderProps = {
   className?: string;
 };
 
-export function PageHeader({
+export const PageHeader = ({
   englishLabel,
   title,
   description,
   action,
   className,
-}: PageHeaderProps) {
+}: PageHeaderProps) => {
   return (
     <div
       className={cn(
@@ -38,4 +38,4 @@ export function PageHeader({
       {action && <div className="flex shrink-0 items-center gap-2 self-end">{action}</div>}
     </div>
   );
-}
+};

@@ -47,7 +47,7 @@ const CARDS = [
   },
 ];
 
-export function SummaryCards({ summary }: SummaryCardsProps) {
+export const SummaryCards = ({ summary }: SummaryCardsProps) => {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {CARDS.map(({ key, label, sublabel, format, icon: Icon, gradient, iconColor }) => (
@@ -69,4 +69,4 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
       ))}
     </div>
   );
-}
+};

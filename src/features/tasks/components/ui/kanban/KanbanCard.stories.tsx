@@ -2,12 +2,12 @@ import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 
-import type { PomodoroContextValue } from "@features/pomodoroTimer/context/PomodoroContext";
+import type { PomodoroContextValue } from "@features/pomodoro-timer/context/PomodoroContext";
 import {
   initialState,
   POMODORO_STATUS,
   PomodoroContext,
-} from "@features/pomodoroTimer/context/PomodoroContext";
+} from "@features/pomodoro-timer/context/PomodoroContext";
 
 import {
   mockTask,

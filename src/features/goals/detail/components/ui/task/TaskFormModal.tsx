@@ -38,7 +38,7 @@ const STATUS_OPTIONS = taskStatusSchema.options.map((s) => ({
   label: s === "todo" ? "未着手" : s === "in_progress" ? "進行中" : "完了",
 }));
 
-export function TaskFormModal({
+export const TaskFormModal = ({
   open,
   onClose,
   onSubmit,
@@ -46,7 +46,7 @@ export function TaskFormModal({
   milestones,
   task,
   initialMilestoneId,
-}: Props) {
+}: Props) => {
   const isEdit = !!task;
   const openMilestones = milestones.filter((m) => m.status === "open");
 
@@ -194,4 +194,4 @@ export function TaskFormModal({
       </form>
     </Modal>
   );
-}
+};

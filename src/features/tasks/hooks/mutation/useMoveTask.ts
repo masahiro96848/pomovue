@@ -18,11 +18,11 @@ type MoveTaskPayload = {
   status?: (typeof TASK_STATUS)[keyof typeof TASK_STATUS];
 };
 
-export function buildMovePayload(
+export const buildMovePayload = (
   columnId: KanbanColumnId,
   weekDates: Record<string, string>,
   nextMonday: string,
-): MoveTaskPayload {
+): MoveTaskPayload => {
   if (columnId === COLUMN_ID.DONE) {
     return { status: TASK_STATUS.DONE };
   }
@@ -56,21 +56,21 @@ export function buildMovePayload(
     addedToTodayAt: null,
     status: TASK_STATUS.TODO,
   };
-}
+};
 
-export async function moveTask(id: string, payload: MoveTaskPayload): Promise<void> {
+export const moveTask = async (id: string, payload: MoveTaskPayload): Promise<void> => {
   const response = await fetch(API_ROUTES.tasks.detail(id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!response.ok) await throwApiError(response, "タスクの移動に失敗しました");
-}
+};
 
-export function useMoveTask() {
+export const useMoveTask = () => {
   const execute = useCallback(async (id: string, payload: MoveTaskPayload) => {
     await moveTask(id, payload);
   }, []);
 
   return { execute };
-}
+};

@@ -18,11 +18,11 @@ type Props = {
   isLoading: boolean;
 };
 
-function getYear(dateStr: string): string {
+const getYear = (dateStr: string): string => {
   return `${new Date(dateStr).getFullYear()}`;
-}
+};
 
-export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
+export const WeeklyReviewsListPresenter = ({ data, isLoading }: Props) => {
   const yearOptions = useMemo(() => {
     const years = new Set<string>();
     for (const review of data) {
@@ -94,4 +94,4 @@ export function WeeklyReviewsListPresenter({ data, isLoading }: Props) {
       )}
     </div>
   );
-}
+};

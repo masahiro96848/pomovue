@@ -10,7 +10,7 @@ type ReviewCardProps = {
   review: WeeklyReview;
 };
 
-export function ReviewCard({ review }: ReviewCardProps) {
+export const ReviewCard = ({ review }: ReviewCardProps) => {
   const startStr = formatShortDateWithDay(review.weekStartDate);
   const endStr = formatShortDateWithDay(review.weekEndDate);
   const diff = review.pomodoroCount - review.prevPomodoroCount;
@@ -57,4 +57,4 @@ export function ReviewCard({ review }: ReviewCardProps) {
       </Link>
     </li>
   );
-}
+};

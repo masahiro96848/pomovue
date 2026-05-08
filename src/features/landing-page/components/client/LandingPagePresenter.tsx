@@ -12,7 +12,7 @@ import { PainSection } from "./ui/PainSection";
 import { PhilosophySection } from "./ui/PhilosophySection";
 import { PomodoroSection } from "./ui/PomodoroSection";
 
-export function LandingPagePresenter() {
+export const LandingPagePresenter = () => {
   return (
     <div className="lp-page">
       <LandingHeader />
@@ -30,4 +30,4 @@ export function LandingPagePresenter() {
       <LandingFooter />
     </div>
   );
-}
+};

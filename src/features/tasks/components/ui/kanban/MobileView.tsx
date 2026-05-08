@@ -19,7 +19,7 @@ type Props = {
   onToggleTaskStatus: (taskId: string) => void;
 };
 
-function MobileTabBar({
+const MobileTabBar = ({
   columns,
   activeIndex,
   onSelect,
@@ -27,7 +27,7 @@ function MobileTabBar({
   columns: WeeklyColumn[];
   activeIndex: number;
   onSelect: (index: number) => void;
-}) {
+}) => {
   return (
     <div className="flex gap-1.5 overflow-x-auto">
       {columns.map((col, i) => {
@@ -71,9 +71,9 @@ function MobileTabBar({
       })}
     </div>
   );
-}
+};
 
-function MobileColumnContent({
+const MobileColumnContent = ({
   column,
   onTaskClick,
   onAddTask,
@@ -83,7 +83,7 @@ function MobileColumnContent({
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
-}) {
+}) => {
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex items-center justify-between py-2">
@@ -125,17 +125,17 @@ function MobileColumnContent({
       </div>
     </div>
   );
-}
+};
 
 const SWIPE_THRESHOLD = 50;
 
-export function MobileView({
+export const MobileView = ({
   columns,
   onMoveTask: _onMoveTask,
   onTaskClick,
   onAddTask,
   onToggleTaskStatus,
-}: Props) {
+}: Props) => {
   const todayIndex = columns.findIndex((c) => c.isToday);
   const [activeIndex, setActiveIndex] = useState<number>(todayIndex >= 0 ? todayIndex : 0);
   const touchStartX = useRef<number>(0);
@@ -203,4 +203,4 @@ export function MobileView({
       </div>
     </div>
   );
-}
+};

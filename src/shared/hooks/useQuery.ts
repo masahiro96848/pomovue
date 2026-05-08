@@ -18,11 +18,11 @@ type UseQueryReturn<T> = {
   silentRefetch: () => void;
 };
 
-export function useQuery<T>({
+export const useQuery = <T>({
   fetcher,
   initialData,
   deps = [],
-}: UseQueryOptions<T>): UseQueryReturn<T> {
+}: UseQueryOptions<T>): UseQueryReturn<T> => {
   const [data, setData] = useState<T>(initialData);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [version, setVersion] = useState<number>(0);
@@ -58,4 +58,4 @@ export function useQuery<T>({
   }, [version, ...deps]);
 
   return { data, setData, isLoading, refetch, silentRefetch };
-}
+};

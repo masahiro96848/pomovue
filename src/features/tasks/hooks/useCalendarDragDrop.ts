@@ -7,10 +7,10 @@ import { moveTask } from "./mutation/useMoveTask";
 
 import type { KanbanTask } from "../types/kanban";
 
-export function useCalendarDragDrop(
+export const useCalendarDragDrop = (
   setTasks: React.Dispatch<React.SetStateAction<KanbanTask[]>>,
   loadTasks: () => Promise<void>,
-) {
+) => {
   const handleDayDrop = useCallback(
     async (taskId: string, dateStr: string) => {
       // Optimistic update
@@ -70,4 +70,4 @@ export function useCalendarDragDrop(
   );
 
   return { handleDayDrop, handleUnschedule };
-}
+};

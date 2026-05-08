@@ -4,7 +4,7 @@ import { PiListBold } from "react-icons/pi";
 
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
-import { PomodoroTimer } from "@features/pomodoroTimer/components/client/PomodoroTimer";
+import { PomodoroTimer } from "@features/pomodoro-timer/components/client/PomodoroTimer";
 
 type AppHeaderProps = {
   onMobileMenuOpen: () => void;

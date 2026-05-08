@@ -6,7 +6,7 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { throwApiError } from "@lib/api-client";
 
-export function useDeleteGoal() {
+export const useDeleteGoal = () => {
   const execute = useCallback(async (id: string) => {
     const response = await fetch(API_ROUTES.goals.detail(id), {
       method: "DELETE",
@@ -15,4 +15,4 @@ export function useDeleteGoal() {
   }, []);
 
   return { execute };
-}
+};
