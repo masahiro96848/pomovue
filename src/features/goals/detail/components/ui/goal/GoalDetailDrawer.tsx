@@ -99,7 +99,14 @@ const DetailFooter = ({ onEdit, onDelete }: { onEdit: () => void; onDelete: () =
 
 /* ── Main component ── */
 
-export const GoalDetailDrawer = ({ goal, open, onClose, onEdit, onDelete, onChangeStatus }: Props) => {
+export const GoalDetailDrawer = ({
+  goal,
+  open,
+  onClose,
+  onEdit,
+  onDelete,
+  onChangeStatus,
+}: Props) => {
   const [cachedGoal, setCachedGoal] = useState<Goal | null>(null);
   const [optimisticStatus, setOptimisticStatus] = useState<GoalStatus | null>(null);
 
