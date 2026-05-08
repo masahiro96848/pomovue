@@ -1,6 +1,6 @@
 # アーキテクチャ設計
 
-**更新日**: 2026-05-07
+**更新日**: 2026-05-08
 
 ---
 
@@ -104,7 +104,7 @@ src/
 │   ├── settings/                        # 設定
 │   ├── auth/                            # 認証
 │   ├── landing-page/                    # ランディングページ
-│   └── pomodoroTimer/                   # ポモドーロタイマー（PomodoroContext）
+│   └── pomodoro-timer/                  # ポモドーロタイマー（PomodoroContext）
 │
 ├── shared/                              # アプリ全体で使う汎用リソース
 │   ├── components/
