@@ -184,12 +184,6 @@ export function TasksContainer() {
     setDetailTask(null);
   };
 
-  const todayColumn = columns.find((c) => c.isToday);
-  const estimatedTotal = useMemo(
-    () => (todayColumn?.tasks ?? []).reduce((sum, t) => sum + (t.estimatedPomodoros ?? 0), 0),
-    [todayColumn],
-  );
-
   return (
     <TasksPresenter
       loading={loading}
@@ -197,7 +191,6 @@ export function TasksContainer() {
       todayStr={todayStr}
       weekStart={weekStart}
       weekEnd={weekEnd}
-      estimatedTotal={estimatedTotal}
       goals={goals}
       modalOpen={modalOpen}
       modalKey={modalKey}

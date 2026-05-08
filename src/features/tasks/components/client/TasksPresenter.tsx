@@ -25,7 +25,6 @@ type Props = {
   todayStr: string;
   weekStart: string;
   weekEnd: string;
-  estimatedTotal: number;
   goals: Goal[];
   modalOpen: boolean;
   modalKey: number;
@@ -52,7 +51,6 @@ export function TasksPresenter({
   loading,
   columns,
   todayStr,
-  estimatedTotal,
   goals,
   modalOpen,
   modalKey,
@@ -116,7 +114,7 @@ export function TasksPresenter({
         action={
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <StreakBadge />
-            <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
+            <TodayPomodoroProgress todayStr={todayStr} />
           </div>
         }
       />
