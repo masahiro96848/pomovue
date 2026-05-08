@@ -11,7 +11,7 @@ import {
 import { DescriptionField } from "@shared/components/ui/DescriptionField";
 import { DetailInfoCard, DetailInfoRow } from "@shared/components/ui/DetailInfoCard";
 import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
-import { formatDateWithDay, formatTimeString } from "@shared/lib/date";
+import { formatDateWithDay, formatMinutes, formatTimeString } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import { TASK_PRIORITY, TASK_STATUS } from "../../../constants";
@@ -105,6 +105,13 @@ export function DetailContent({ task }: { task: KanbanTask }) {
             </span>
           }
         />
+        {task.totalMinutes > 0 && (
+          <DetailInfoRow
+            icon={<PiClockBold className="size-4" />}
+            label="作業時間"
+            value={<span className="tabular-nums">{formatMinutes(task.totalMinutes)}</span>}
+          />
+        )}
         {isDone && completedDate && (
           <DetailInfoRow
             icon={<PiCheckCircleBold className="size-4" />}

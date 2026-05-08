@@ -79,13 +79,18 @@ export async function GET(req: Request) {
             },
           },
         },
+        timeEntries: {
+          where: { sessionType: "pomodoro" },
+          select: { durationMinutes: true },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
     const data = tasks.map((task) => {
-      const { _count, ...rest } = task;
-      return { ...rest, pomodoroCount: _count.timeEntries };
+      const { _count, timeEntries, ...rest } = task;
+      const totalMinutes = timeEntries.reduce((sum, e) => sum + e.durationMinutes, 0);
+      return { ...rest, pomodoroCount: _count.timeEntries, totalMinutes };
     });
 
     return successResponse(data);

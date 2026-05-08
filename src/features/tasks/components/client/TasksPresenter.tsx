@@ -5,8 +5,8 @@ import { PiPlusBold } from "react-icons/pi";
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { Button } from "@shared/components/ui/Button";
-import { TodayPomodoroProgress } from "../ui/dashboard/TodayPomodoroProgress";
-import { WeeklyReviewBanner } from "../ui/dashboard/WeeklyReviewBanner";
+import { TodayPomodoroProgress } from "../ui/header/TodayPomodoroProgress";
+import { WeeklyReviewBanner } from "../ui/header/WeeklyReviewBanner";
 import { WeeklyKanbanBoard } from "../ui/kanban/WeeklyKanbanBoard";
 import { TaskDetailPopover } from "../ui/task-detail/TaskDetailPopover";
 import { TaskFormModal } from "../ui/task-form/TaskFormModal";
@@ -25,7 +25,6 @@ type Props = {
   todayStr: string;
   weekStart: string;
   weekEnd: string;
-  estimatedTotal: number;
   goals: Goal[];
   modalOpen: boolean;
   modalKey: number;
@@ -52,7 +51,6 @@ export function TasksPresenter({
   loading,
   columns,
   todayStr,
-  estimatedTotal,
   goals,
   modalOpen,
   modalKey,
@@ -116,7 +114,7 @@ export function TasksPresenter({
         action={
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <StreakBadge />
-            <TodayPomodoroProgress todayStr={todayStr} estimatedTotal={estimatedTotal} />
+            <TodayPomodoroProgress todayStr={todayStr} />
           </div>
         }
       />

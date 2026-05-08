@@ -375,7 +375,7 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 - `createPortal(... document.body)` でレンダリング（AppLayout の `overflow-hidden` を回避）
 - 背景: 半透明オーバーレイ（`bg-black/40`）でクリック外閉じ
 - ヘッダー: タイトル「タスク詳細」 + 編集ボタン + 閉じるボタン
-- 表示内容: タイトル、ステータス/優先度バッジ、ゴール名、予定日・時間、締切、ポモドーロ数（実績/見積）、完了日、説明
+- 表示内容: タイトル、ステータス/優先度バッジ、ゴール名、予定日・時間、締切、ポモドーロ数（実績/見積）、作業時間（合計）、完了日、説明
 - フッターアクション: ポモドーロ開始/停止、完了/未完了トグル、タスク削除
 - `pb-[env(safe-area-inset-bottom)]` で iPhone のホームバー領域に対応
 - Escape キーで閉じる
@@ -416,6 +416,7 @@ Toggl Track のような柔軟なタイムトラッキングと、Focus To-Do �
 - 5分以上の作業はデフォルトで記録ON、5分未満はデフォルトOFF
 - 記録時: `completed: false`, `focusLevel: "low"`, `interruptionReason` を設定した TimeEntry を作成
 - 中断理由: `external`（割り込み）/ `self`（自己中断）/ `meeting`（会議）/ `other`（その他）
+- toast 表示: 記録時「作業時間を記録しました（N分）」（success）、非記録時「記録せずに終了しました」（default）
 
 ### 完了モーダル（PomodoroCompletionModal）— UX改善済み
 
