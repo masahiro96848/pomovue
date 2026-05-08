@@ -9,11 +9,11 @@ import {
   PiUserCircleDuotone,
 } from "react-icons/pi";
 
-import { AccountContainer } from "../Account";
-import { NotificationsContainer } from "../Notifications";
-import { PomodoroContainer } from "../Pomodoro";
-import { ProfileContainer } from "../Profile";
-import { SecurityContainer } from "../Security";
+import { AccountContainer } from "../account";
+import { NotificationsContainer } from "../notifications";
+import { PomodoroContainer } from "../pomodoro";
+import { ProfileContainer } from "../profile";
+import { SecurityContainer } from "../security";
 import { SettingsPanelPresenter } from "./SettingsPanelPresenter";
 
 import type { SettingsTab, TabItem } from "./SettingsPanelPresenter";
