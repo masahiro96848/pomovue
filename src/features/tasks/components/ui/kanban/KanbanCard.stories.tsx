@@ -32,7 +32,7 @@ const mockPomodoroContext: PomodoroContextValue = {
   autoRecordedEntryId: null,
   updateFocusLevel: () => {},
   dismissCompletionModal: () => {},
-  confirmInterruption: () => {},
+  confirmInterruption: async () => {},
   dismissInterruptionModal: () => {},
   onSessionComplete: () => () => {},
   startBreak: () => {},
