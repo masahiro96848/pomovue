@@ -21,12 +21,7 @@ const subscribeSidebarStorage = (callback: () => void): (() => void) => {
 const getSidebarSnapshot = (): boolean => localStorage.getItem(STORAGE_KEY) === "true";
 const getSidebarServerSnapshot = (): boolean => false;
 
-type SidebarContainerProps = {
-  isMobileOpen: boolean;
-  onMobileClose: () => void;
-};
-
-export const SidebarContainer = ({ isMobileOpen, onMobileClose }: SidebarContainerProps) => {
+export const SidebarContainer = () => {
   const { user } = useAuth();
   const pathname = usePathname();
   const storedCollapsed = useSyncExternalStore(
@@ -49,13 +44,11 @@ export const SidebarContainer = ({ isMobileOpen, onMobileClose }: SidebarContain
 
   return (
     <SidebarPresenter
-      isMobileOpen={isMobileOpen}
       isCollapsed={isCollapsed}
       pathname={pathname}
       displayName={displayName}
       avatarFallback={avatarFallback}
       email={user?.email ?? ""}
-      onMobileClose={onMobileClose}
       onToggleCollapsed={toggleCollapsed}
     />
   );

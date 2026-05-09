@@ -1,16 +1,17 @@
 "use client";
 
-import { PiListBold } from "react-icons/pi";
+import Link from "next/link";
 
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
+import { useAuth } from "@shared/hooks/useAuth";
 
 import { PomodoroTimer } from "@features/pomodoro-timer/components/client/PomodoroTimer";
+import { getUserInitial } from "@lib/auth";
 
-type AppHeaderProps = {
-  onMobileMenuOpen: () => void;
-};
+export const AppHeader = () => {
+  const { user } = useAuth();
+  const avatarFallback = getUserInitial(user);
 
-export const AppHeader = ({ onMobileMenuOpen }: AppHeaderProps) => {
   return (
     <header className="border-border bg-card flex h-14 shrink-0 items-center border-b px-4">
       <div className="md:hidden">
@@ -18,13 +19,13 @@ export const AppHeader = ({ onMobileMenuOpen }: AppHeaderProps) => {
       </div>
       <div className="ml-auto flex items-center gap-2">
         <PomodoroTimer />
-        <button
-          onClick={onMobileMenuOpen}
-          className="text-muted-foreground hover:bg-muted flex size-11 items-center justify-center rounded-lg transition-colors md:hidden"
-          aria-label="メニューを開く"
+        <Link
+          href="/settings"
+          className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-xs font-bold text-white shadow-md shadow-orange-300/30 transition-opacity hover:opacity-80 md:hidden"
+          aria-label="設定"
         >
-          <PiListBold className="size-5" />
-        </button>
+          {avatarFallback}
+        </Link>
       </div>
     </header>
   );

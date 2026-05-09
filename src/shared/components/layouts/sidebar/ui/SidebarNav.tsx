@@ -9,10 +9,9 @@ import { SidebarNavItem } from "./SidebarNavItem";
 type SidebarNavProps = {
   isCollapsed: boolean;
   pathname: string;
-  onMobileClose: () => void;
 };
 
-export const SidebarNav = ({ isCollapsed, pathname, onMobileClose }: SidebarNavProps) => {
+export const SidebarNav = ({ isCollapsed, pathname }: SidebarNavProps) => {
   return (
     <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-3">
       {sidebarNavGroups.map((group) => (
@@ -39,7 +38,6 @@ export const SidebarNav = ({ isCollapsed, pathname, onMobileClose }: SidebarNavP
                 icon={icon}
                 isActive={isActive}
                 isCollapsed={isCollapsed}
-                onMobileClose={onMobileClose}
               />
             );
           })}

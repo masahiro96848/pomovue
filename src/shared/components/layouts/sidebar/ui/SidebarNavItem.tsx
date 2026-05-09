@@ -12,7 +12,6 @@ type SidebarNavItemProps = {
   icon: ComponentType<{ className?: string }>;
   isActive: boolean;
   isCollapsed: boolean;
-  onMobileClose: () => void;
 };
 
 export const SidebarNavItem = ({
@@ -21,13 +20,11 @@ export const SidebarNavItem = ({
   icon: Icon,
   isActive,
   isCollapsed,
-  onMobileClose,
 }: SidebarNavItemProps) => {
   return (
     <Link
       href={href}
       title={isCollapsed ? label : undefined}
-      onClick={onMobileClose}
       className={cn(
         "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150",
         isCollapsed && "md:justify-center md:gap-0",
