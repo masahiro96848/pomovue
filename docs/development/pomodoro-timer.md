@@ -37,6 +37,7 @@ src/features/pomodoro-timer/
     ├── useNotificationSettings.ts   # 通知・サウンド設定の読み書き
     ├── useNotificationSettings.test.ts
     ├── provider/                    # PomodoroProvider 内部で使用するフック群
+    │   ├── usePomodoroSession.ts    # セッション完了処理（autoRecord + updateFocusLevel）
     │   ├── usePomodoroHydration.ts  # 状態の復元・永続化・タブ間同期
     │   ├── usePomodoroHydration.test.ts
     │   ├── usePomodoroInterval.ts   # カウントダウン・ゼロ到達時の遷移処理
@@ -305,6 +306,7 @@ Provider 内部で4つの専用フックを使用し、関心ごとに分離し�
 
 ```
 PomodoroProvider
+├── usePomodoroSession       → { sessionStartRef, autoRecord, updateFocusLevel }
 ├── usePomodoroNotification  → { fireNotification }
 ├── usePomodoroHydration     → { isHydrated }
 ├── usePomodoroInterval      → { clearTimer }
@@ -313,6 +315,7 @@ PomodoroProvider
 
 | フック | 責務 |
 |-------|------|
+| `usePomodoroSession` | セッション完了時の TimeEntry 自動記録・集中度更新 |
 | `usePomodoroNotification` | 通知設定を読み込み、Notification API / Audio API で通知を発火 |
 | `usePomodoroHydration` | 初期復元・永続化・タブ復帰再計算・タブ間同期 |
 | `usePomodoroInterval` | 1秒ごとのカウントダウン・ゼロ到達時のステータス遷移 |
@@ -333,6 +336,88 @@ PomodoroProvider
 - `sessionCompleteListenersRef` で登録されたコールバックを管理
 - タイムエントリーの保存成功後に全リスナーを呼び出す
 - 外部コンポーネント（タスクリスト等）がセッション完了を検知してデータを再取得するために使用
+
+---
+
+## ポモドーロ完了ワークフロー（autoRecord 詳細）
+
+### 処理フロー
+
+```
+setInterval(1s)
+  └─ setState(decrementTime)       ← 純粋な状態更新のみ
+  └─ if (pendingZeroRef) {         ← ゼロ到達を検知
+       handleZeroReached()         ← setState の外で副作用を実行
+         ├─ setShowCompletionModal(true)
+         ├─ fireNotification()
+         └─ autoRecord(taskId, sessionCount)
+               ├─ createTimeEntryMutation()  ← API 呼び出し
+               ├─ setAutoRecordedEntryId()
+               ├─ onSessionCompleteListeners → 外部の refetch トリガー
+               ├─ setTodayPomodoroCount(+1)
+               └─ setState(buildCompletedState)
+     }
+```
+
+### 設計上の注意点
+
+#### 1. setState 内で副作用を実行しない
+
+React の `setState` updater 関数は純粋関数であるべき。API 呼び出し・通知・DOM 操作などの副作用は `setState` の外で実行する。
+
+```typescript
+// NG: setState 内で副作用を実行
+setState((prev) => {
+  autoRecord(); // ← 副作用
+  return { ...prev, timeRemaining: 0 };
+});
+
+// OK: setState の外で副作用を実行
+setState((prev) => decrementTime(prev));
+if (pendingZeroRef.current) {
+  handleZeroReached(); // ← setState の外
+}
+```
+
+#### 2. Stale Closure の回避
+
+`setInterval` 内のコールバックはクロージャにより古い `state` を参照する可能性がある。`autoRecord` は `taskId` と `sessionCount` を引数で受け取ることで、常に最新の値を使用する。
+
+```typescript
+// NG: クロージャの state.taskId は古い値の可能性がある
+const autoRecord = useCallback(async () => {
+  await createTimeEntryMutation({ taskId: state.taskId, ... });
+}, [state.taskId]); // ← 再生成されるが setInterval 内では古い参照
+
+// OK: 引数で最新の値を渡す
+const autoRecord = useCallback(async (taskId: string, sessionCount: number) => {
+  await createTimeEntryMutation({ taskId, ... });
+}, []); // ← 安定した参照、useRef で最新版を保持
+```
+
+#### 3. スナップショットパターン
+
+`setState` updater 内でゼロ到達を検知した時点の `taskId`・`sessionCount` をスナップショットに保存し、`setState` の外で使用する。
+
+```typescript
+const snapshotRef = { status, taskId, sessionCount };
+
+setState((prev) => {
+  const next = decrementTime(prev);
+  if (didReachZero(prev, next)) {
+    snapshotRef.taskId = prev.taskId;       // ← ゼロ到達時の最新値
+    snapshotRef.sessionCount = prev.sessionCount;
+  }
+  return next;
+});
+
+// setState の外でスナップショットを使用
+handleZeroReached(snapshotRef.taskId, snapshotRef.sessionCount);
+```
+
+#### 4. エラーハンドリング
+
+`autoRecord` の Promise エラーは `.catch()` でユーザーに通知する。`void` キャストで握りつぶさない。
 
 ---
 
