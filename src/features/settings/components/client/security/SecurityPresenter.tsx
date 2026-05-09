@@ -148,8 +148,8 @@ export const SecurityPresenter = ({ onUpdatePassword }: Props) => {
         </div>
 
         <div className="flex justify-end pt-1">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "変更中..." : "パスワードを変更"}
+          <Button type="submit" isLoading={isSubmitting}>
+            パスワードを変更
           </Button>
         </div>
       </form>

@@ -116,15 +116,15 @@ export const TaskFormModal = ({
             <Button
               type="button"
               variant="outline"
-              disabled={isSubmitting}
+              isLoading={isSubmitting}
               onClick={() => submitAndContinue()}
               className="hidden sm:inline-flex"
             >
-              {isSubmitting ? "作成中..." : "作成して続ける"}
+              作成して続ける
             </Button>
           )}
-          <Button type="button" onClick={() => submitAndClose()} disabled={isSubmitting}>
-            {isSubmitting ? (isEdit ? "更新中..." : "作成中...") : isEdit ? "更新" : "作成"}
+          <Button type="button" onClick={() => submitAndClose()} isLoading={isSubmitting}>
+            {isEdit ? "更新" : "作成"}
           </Button>
         </>
       }

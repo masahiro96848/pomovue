@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export const LoginFormPresenter = ({ onSubmit, onGoogleAuth }: Props) => {
+  const [isGoogleLoading, setIsGoogleLoading] = useState<boolean>(false);
   const {
     register,
     handleSubmit,
@@ -67,7 +69,11 @@ export const LoginFormPresenter = ({ onSubmit, onGoogleAuth }: Props) => {
             type="button"
             variant="outline"
             className="h-12 w-full text-base font-semibold shadow-sm"
-            onClick={onGoogleAuth}
+            isLoading={isGoogleLoading}
+            onClick={() => {
+              setIsGoogleLoading(true);
+              onGoogleAuth();
+            }}
           >
             <GoogleIcon />
             Google でログイン
@@ -118,9 +124,9 @@ export const LoginFormPresenter = ({ onSubmit, onGoogleAuth }: Props) => {
             <Button
               type="submit"
               className="bg-primary hover:bg-primary/90 h-12 w-full text-base font-semibold text-white shadow-sm"
-              disabled={isSubmitting}
+              isLoading={isSubmitting}
             >
-              {isSubmitting ? "ログイン中..." : "ログイン"}
+              ログイン
             </Button>
           </form>
 
