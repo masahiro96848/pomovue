@@ -78,6 +78,98 @@ type Props = {
 }
 ```
 
+### 意図が伝わる命名（Intention-Revealing Names）
+
+変数名・関数名は **「何をしているか」ではなく「なぜそうしているか・どんな意味があるか」** が伝わる名前をつける。
+後から読み返した時に、コードを追わなくても名前だけで処理の意図が理解できることを目指す。
+
+#### 原則
+
+| # | 原則 | 説明 |
+|---|------|------|
+| 1 | **主語・目的語を省略しない** | `isActive` → 何がアクティブ？ `isTimerRunning` なら一目で分かる |
+| 2 | **ドメイン用語を使う** | `data` → `pomodoroEntries`、`items` → `pendingTasks` |
+| 3 | **条件式には「判定の意図」を名前にする** | `flag` → `hasUnsavedChanges`、`check` → `isNotificationPermitted` |
+| 4 | **動詞は具体的に** | `handle` → `transitionToIdle`、`process` → `recordCompletedSession` |
+| 5 | **略語を避ける** | `cb` → `onComplete`、`idx` → `taskIndex`、`prev` は React の慣習で許容 |
+| 6 | **否定形を避ける** | `!isNotDisabled` のような二重否定は禁止。肯定形で書く |
+
+#### 真偽値の命名パターン
+
+真偽値は `is / has / can / should` プレフィックスをつけるが、**何の状態かを必ず明示する**。
+
+```typescript
+// NG: 主語や対象が不明
+const isActive = state.status !== POMODORO_STATUS.IDLE && !isPaused;
+const canNotify = !isRestored && !notificationFiredRef.current;
+const flag = response.ok;
+
+// OK: 名前だけで意図が伝わる
+const isTimerRunning = state.status !== POMODORO_STATUS.IDLE && !isPaused;
+const canSendCompletionNotification = !isRestored && !notificationFiredRef.current;
+const isResponseSuccessful = response.ok;
+```
+
+#### 関数の命名パターン
+
+| パターン | 用途 | 例 |
+|---------|------|-----|
+| `動詞 + 目的語` | 一般的なアクション | `createTimeEntry`, `deleteSchedule` |
+| `try + 動詞` | 失敗する可能性がある処理 | `tryAcquireNotificationLock` |
+| `on + イベント名` | イベントハンドラ（props） | `onSessionComplete` |
+| `handle + イベント名` | イベントハンドラ（定義側） | `handleTimerZeroReached` |
+| `is/has/can/should + 状態` | 述語関数（boolean を返す） | `shouldSkipNotification`, `hasReachedZero` |
+| `build/create + 名詞` | オブジェクト生成 | `buildCompletedState` |
+| `parse/format + 名詞` | 変換処理 | `parseStorageEvent`, `formatDuration` |
+| `validate + 名詞` | バリデーション | `validateTaskInput` |
+
+#### 述語関数（条件を関数化した場合）の命名
+
+複合条件を関数に切り出す場合、**「何を判定しているか」を動詞で始める**。
+
+```typescript
+// NG: 曖昧な名前
+const check = () => { ... };
+const isOk = () => { ... };
+
+// OK: 判定内容が名前から分かる
+const isNotificationPermittedAndAvailable = (): boolean => {
+  if (!notificationEnabled) return false;
+  if (typeof Notification === "undefined") return false;
+  return Notification.permission === "granted";
+};
+
+const shouldShowCompletionModal = (): boolean => {
+  if (state.status !== POMODORO_STATUS.WORKING) return false;
+  if (state.timeRemaining !== 0) return false;
+  if (showCompletionModal) return false;
+  return isHydrated;
+};
+```
+
+#### コンポーネント内のローカル変数
+
+JSX で使う派生値には、**表示内容が想像できる名前** をつける。
+
+```typescript
+// NG: 何の判定か不明
+const isAlmostDone = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
+
+// OK: 表示内容と結びつく名前
+const shouldShowBreakEndingSoon = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
+```
+
+#### 避けるべき命名
+
+| 避けるべきパターン | 理由 | 改善例 |
+|-------------------|------|--------|
+| `data`, `info`, `item`, `value` | 中身が分からない | `taskList`, `userProfile` |
+| `temp`, `tmp`, `result` | 一時変数でも意図を示す | `filteredTasks`, `parsedState` |
+| `flag`, `status`（boolean に使う場合） | 何のフラグ/ステータスか不明 | `isFormDirty`, `hasValidationError` |
+| `handle` 単体 | 何を handle するか不明 | `handleBreakComplete` |
+| `Manager`, `Processor`, `Helper` | 責務が曖昧になる | 具体的な動詞で命名 |
+| `utils`, `misc` | 何でも入る袋になる | 機能ごとにファイル分割 |
+
 ---
 
 ## 2. コードスタイル
@@ -453,6 +545,169 @@ PC とモバイルでレイアウトが異なるコンポーネントでは、**
 {/* モバイル: メニューボタン常時表示 */}
 <div className="sm:hidden">...</div>
 ```
+
+### 条件分岐の可読性ルール
+
+条件分岐は「上から順に読んで意図が分かる」状態を目指す。
+
+#### ルール1: 複合条件は述語関数か名前付き変数に切り出す
+
+`&&` / `||` が **3つ以上** 連なる場合、または **同じ条件パターンが2箇所以上** で登場する場合は、述語関数か名前付き変数に切り出す。
+
+```typescript
+// ── NG: 条件の意図が読み取れない ──
+if (
+  notificationEnabled &&
+  typeof Notification !== "undefined" &&
+  Notification.permission === "granted"
+) {
+  new Notification(title, { body });
+}
+
+// ── OK 案A: 述語関数（ガード節でフラットに書ける） ──
+const isDesktopNotificationAvailable = (): boolean => {
+  if (!notificationEnabled) return false;
+  if (typeof Notification === "undefined") return false;
+  return Notification.permission === "granted";
+};
+
+if (isDesktopNotificationAvailable()) {
+  new Notification(title, { body });
+}
+
+// ── OK 案B: 名前付き変数（再利用しない場合） ──
+const isDesktopNotificationAvailable =
+  notificationEnabled &&
+  typeof Notification !== "undefined" &&
+  Notification.permission === "granted";
+
+if (isDesktopNotificationAvailable) {
+  new Notification(title, { body });
+}
+```
+
+**使い分け**:
+- 内部にガード節（early return）を使いたい場合 → 述語関数
+- 単純な `&&` / `||` の組み合わせで1箇所だけ → 名前付き変数
+- 2箇所以上で同じ条件を使う場合 → 述語関数（必須）
+
+#### ルール2: else if を使わず if + return でフラット化する
+
+`else if` は原則使わない。`if + return`（早期リターン）でフラット化する。
+1つの if ブロック内が **10行を超える** 場合は関数に切り出す。
+
+```typescript
+// ── NG: else if のネスト ──
+const handleZeroReached = (status, isRestored) => {
+  if (status === POMODORO_STATUS.WORKING) {
+    // 20行のロジック...
+    if (canNotify) {
+      // さらにネスト...
+    }
+  } else if (status === POMODORO_STATUS.BREAK) {
+    // 15行のロジック...
+  }
+};
+
+// ── OK: ステータスごとに関数分割 + early return ──
+const onWorkingComplete = (taskId, sessionCount, isRestored) => {
+  showCompletionModal(isRestored);
+  notifyIfEligible(isRestored, NOTIFICATION_TYPE.WORKING_COMPLETE);
+  recordSessionIfEligible(taskId, sessionCount);
+};
+
+const onBreakComplete = (isRestored) => {
+  notifyIfEligible(isRestored, NOTIFICATION_TYPE.BREAK_COMPLETE);
+  transitionToIdle();
+};
+
+const handleZeroReached = (status, taskId, sessionCount, isRestored) => {
+  if (status === POMODORO_STATUS.WORKING) {
+    onWorkingComplete(taskId, sessionCount, isRestored);
+    return;
+  }
+  if (status === POMODORO_STATUS.BREAK) {
+    onBreakComplete(isRestored);
+    return;
+  }
+};
+```
+
+**内部関数の命名**: 分割した関数は **「何をするか」を動詞で始める**。
+`handleXxx` のような曖昧な名前ではなく、`notifyIfEligible`、`recordSessionIfEligible`、`transitionToIdle` のように具体的に書く。
+
+#### ルール3: JSX の三項演算子ネストは1段まで
+
+三項演算子のネストは **1段まで**。2段以上になったら変数かコンポーネントに切り出す。
+
+```tsx
+// ── NG: 2段ネスト ──
+{isBreak ? (
+  <span>休憩</span>
+) : state.taskTitle ? (
+  <span>{state.taskTitle}</span>
+) : null}
+
+// ── OK 案A: 変数に切り出す（単純なテキスト分岐） ──
+const timerLabel = isBreak ? "休憩" : state.taskTitle || null;
+
+{timerLabel && <span className="...">{timerLabel}</span>}
+
+// ── OK 案B: ヘルパーコンポーネントに切り出す（JSX構造が異なる場合） ──
+const StatusMessage = (): React.ReactElement => {
+  if (isBreak) {
+    return <p>{shouldShowBreakEndingSoon ? "もうすぐ作業再開です" : "ちょっと休憩"}</p>;
+  }
+  if (isPaused) {
+    return <p>中断中...</p>;
+  }
+  return <p><span ref={workMessageRef} /></p>;
+};
+
+// JSX側はスッキリ
+<StatusMessage />
+```
+
+#### ルール4: ガード節は関数の先頭にまとめる
+
+関数の先頭でガード条件をチェックし、本題のロジックはインデントなしで書く。
+
+```typescript
+// ── NG: ガード条件が本題に混ざる ──
+const recordSessionIfEligible = (taskId, sessionCount) => {
+  if (!autoRecordFiredRef.current && acquireAutoRecordLock()) {
+    autoRecordFiredRef.current = true;
+    if (taskId) {
+      autoRecordRef.current(taskId, sessionCount).catch(() => {
+        toast.error("保存に失敗しました");
+      });
+    }
+  }
+};
+
+// ── OK: ガード → 本題の順でフラットに ──
+const recordSessionIfEligible = (taskId: string | null, sessionCount: number): void => {
+  if (!taskId) return;
+  if (autoRecordFiredRef.current) return;
+  if (!acquireAutoRecordLock()) return;
+
+  autoRecordFiredRef.current = true;
+  autoRecordRef.current(taskId, sessionCount).catch(() => {
+    toast.error("保存に失敗しました");
+  });
+};
+```
+
+#### まとめ
+
+| # | ルール | 適用基準 |
+|---|--------|---------|
+| 1 | 複合条件は述語関数か名前付き変数に切り出す | `&&`/`||` が3つ以上、または2箇所以上で重複 |
+| 2 | `else if` を使わず `if + return` でフラット化 | 1ブロック10行超、またはネスト2段以上 |
+| 3 | JSX の三項演算子ネストは1段まで | ネスト2段以上で変数かコンポーネントに切り出す |
+| 4 | ガード節は関数の先頭にまとめる | ガード条件が本題のロジックに混ざっている場合 |
+
+---
 
 ### TODO / FIXME コメント
 
