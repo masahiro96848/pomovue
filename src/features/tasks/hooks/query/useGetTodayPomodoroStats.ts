@@ -25,7 +25,6 @@ const INITIAL_STATS: TodayPomodoroStats = { completedCount: 0, totalMinutes: 0 }
 const fetchTodayPomodoroStats = async (today: string): Promise<TodayPomodoroStats> => {
   const params = new URLSearchParams({
     date: today,
-    completed: "true",
     sessionType: "pomodoro",
   });
   const response = await fetch(`${API_ROUTES.timeEntries.list}?${params}`);
@@ -38,7 +37,7 @@ const fetchTodayPomodoroStats = async (today: string): Promise<TodayPomodoroStat
   const entries = json.data.items;
 
   return {
-    completedCount: entries.length,
+    completedCount: entries.filter((e) => e.completed).length,
     totalMinutes: entries.reduce((sum, e) => sum + e.durationMinutes, 0),
   };
 };

@@ -26,9 +26,13 @@ export const CompactTimer = () => {
       <span className="text-foreground font-mono text-xs font-bold tabular-nums sm:text-sm">
         {formatSeconds(state.timeRemaining)}
       </span>
-      {isBreak && (
+      {isBreak ? (
         <span className="text-muted-foreground hidden text-xs font-medium sm:inline">休憩</span>
-      )}
+      ) : state.taskTitle ? (
+        <span className="text-muted-foreground hidden max-w-[120px] truncate text-xs font-medium sm:inline">
+          {state.taskTitle}
+        </span>
+      ) : null}
     </div>
   );
 };
