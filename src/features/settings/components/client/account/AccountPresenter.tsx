@@ -17,6 +17,7 @@ type Props = {
 export const AccountPresenter = ({ onLogout, onDeleteAccount }: Props) => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
@@ -45,7 +46,15 @@ export const AccountPresenter = ({ onLogout, onDeleteAccount }: Props) => {
           <p className="text-muted-foreground text-sm">
             ログアウトするとすべてのデータは保持されます。次回ログイン時に続きから使えます。
           </p>
-          <Button variant="outline" className="shrink-0" onClick={onLogout}>
+          <Button
+            variant="outline"
+            className="shrink-0"
+            isLoading={isLoggingOut}
+            onClick={async () => {
+              setIsLoggingOut(true);
+              await onLogout();
+            }}
+          >
             ログアウト
           </Button>
         </div>
@@ -86,8 +95,8 @@ export const AccountPresenter = ({ onLogout, onDeleteAccount }: Props) => {
             <Button variant="outline" onClick={() => setShowModal(false)} disabled={isDeleting}>
               キャンセル
             </Button>
-            <Button variant="destructive" onClick={handleDeleteAccount} disabled={isDeleting}>
-              {isDeleting ? "削除中..." : "削除する"}
+            <Button variant="destructive" onClick={handleDeleteAccount} isLoading={isDeleting}>
+              削除する
             </Button>
           </>
         }

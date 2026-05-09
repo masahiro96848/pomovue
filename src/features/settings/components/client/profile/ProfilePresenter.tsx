@@ -128,8 +128,8 @@ export const ProfilePresenter = ({ user, onUpdateProfile }: Props) => {
           </div>
 
           <div className="flex justify-end pt-1">
-            <Button type="submit" disabled={isSubmitting || !isDirty}>
-              {isSubmitting ? "保存中..." : "変更を保存"}
+            <Button type="submit" isLoading={isSubmitting} disabled={!isDirty}>
+              変更を保存
             </Button>
           </div>
         </form>

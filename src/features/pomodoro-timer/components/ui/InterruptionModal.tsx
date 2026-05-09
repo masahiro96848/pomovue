@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { PiSpinner } from "react-icons/pi";
 
 import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 
@@ -61,6 +62,16 @@ const InterruptionModalContent = () => {
   const [saveEntry, setSaveEntry] = useState<boolean>(defaultSave);
   const [selectedReason, setSelectedReason] = useState<InterruptionReason | null>(null);
   const [selectedFocusLevel, setSelectedFocusLevel] = useState<FocusLevel>("low");
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const handleConfirm = useCallback(async () => {
+    setIsSubmitting(true);
+    try {
+      await confirmInterruption(saveEntry, selectedReason, selectedFocusLevel);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [confirmInterruption, saveEntry, selectedReason, selectedFocusLevel]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -142,10 +153,11 @@ const InterruptionModalContent = () => {
           {/* アクション */}
           <button
             type="button"
-            onClick={() => confirmInterruption(saveEntry, selectedReason, selectedFocusLevel)}
-            className="bg-primary hover:bg-primary/90 min-h-[44px] w-full rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors"
+            onClick={handleConfirm}
+            disabled={isSubmitting}
+            className="bg-primary hover:bg-primary/90 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors disabled:pointer-events-none disabled:opacity-50"
           >
-            終了
+            {isSubmitting ? <PiSpinner className="size-5 animate-spin" /> : "終了"}
           </button>
         </div>
       </div>
