@@ -10,6 +10,7 @@ import { usePomodoroHydration } from "../hooks/provider/usePomodoroHydration";
 import { usePomodoroInterval } from "../hooks/provider/usePomodoroInterval";
 import { usePomodoroNotification } from "../hooks/provider/usePomodoroNotification";
 import { usePomodoroSession } from "../hooks/provider/usePomodoroSession";
+import { useWakeLock } from "../hooks/provider/useWakeLock";
 import { createPomodoroSchedule, deletePomodoroSchedule } from "../lib/pomodoro-schedule";
 import { registerPushSubscription } from "../lib/push-subscription";
 
@@ -70,6 +71,8 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setShowCompletionModal,
   });
 
+  const { requestWakeLock, releaseWakeLock } = useWakeLock({ state, isPaused });
+
   const { clearTimer } = usePomodoroInterval({
     state,
     isPaused,
@@ -87,12 +90,13 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     clearTimer();
     cancelScheduledNotification();
     deletePomodoroSchedule();
+    releaseWakeLock();
     setState(initialState);
     setIsPaused(false);
     setShowCompletionModal(false);
     setAutoRecordedEntryId(null);
     sessionStartRef.current = null;
-  }, [clearTimer, cancelScheduledNotification]);
+  }, [clearTimer, cancelScheduledNotification, releaseWakeLock]);
 
   const clearInterruptionState = useCallback(() => {
     interruptionStateRef.current = null;
@@ -126,13 +130,14 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       setIsPaused(false);
       setShowCompletionModal(false);
       scheduleNotification(NOTIFICATION_TYPE.WORKING_COMPLETE, WORK_DURATION * 1000);
+      requestWakeLock();
 
       // サーバーサイド Push 通知: Subscription 登録 + スケジュール作成
       registerPushSubscription();
       const notifyAt = new Date(now.getTime() + WORK_DURATION * 1000).toISOString();
       createPomodoroSchedule(task.id, notifyAt);
     },
-    [scheduleNotification],
+    [scheduleNotification, requestWakeLock],
   );
 
   // ── 2. 一時停止 / 再開 ──
@@ -142,7 +147,8 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setState((prev) => ({ ...prev, startedAt: null }));
     cancelScheduledNotification();
     deletePomodoroSchedule();
-  }, [cancelScheduledNotification]);
+    releaseWakeLock();
+  }, [cancelScheduledNotification, releaseWakeLock]);
 
   const resumePomodoro = useCallback(() => {
     setState((prev) => {
@@ -165,7 +171,8 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       return { ...prev, startedAt: resumeAt.toISOString() };
     });
     setIsPaused(false);
-  }, [scheduleNotification]);
+    requestWakeLock();
+  }, [scheduleNotification, requestWakeLock]);
 
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);

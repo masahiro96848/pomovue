@@ -42,7 +42,8 @@ src/features/pomodoro-timer/
     │   ├── usePomodoroInterval.ts   # カウントダウン・ゼロ到達時の遷移処理
     │   ├── usePomodoroInterval.test.ts
     │   ├── usePomodoroNotification.ts  # デスクトップ通知・サウンド発火
-    │   └── usePomodoroNotification.test.ts
+    │   ├── usePomodoroNotification.test.ts
+    │   └── useWakeLock.ts             # Screen Wake Lock API（画面スリープ防止）
     └── mutation/
         ├── createTimeEntryMutation.ts  # タイムエントリー作成 API 呼び出し
         └── updateTimeEntryMutation.ts  # タイムエントリー更新（集中度 PATCH）
@@ -300,13 +301,14 @@ type PomodoroState = {
 
 ### Hook 構成
 
-Provider 内部で3つの専用フックを使用し、関心ごとに分離している。
+Provider 内部で4つの専用フックを使用し、関心ごとに分離している。
 
 ```
 PomodoroProvider
 ├── usePomodoroNotification  → { fireNotification }
 ├── usePomodoroHydration     → { isHydrated }
-└── usePomodoroInterval      → { clearTimer }
+├── usePomodoroInterval      → { clearTimer }
+└── useWakeLock              → { requestWakeLock, releaseWakeLock }
 ```
 
 | フック | 責務 |
@@ -314,6 +316,7 @@ PomodoroProvider
 | `usePomodoroNotification` | 通知設定を読み込み、Notification API / Audio API で通知を発火 |
 | `usePomodoroHydration` | 初期復元・永続化・タブ復帰再計算・タブ間同期 |
 | `usePomodoroInterval` | 1秒ごとのカウントダウン・ゼロ到達時のステータス遷移 |
+| `useWakeLock` | Screen Wake Lock API で画面スリープ防止（作業中・休憩中） |
 
 ### ライフサイクル
 
