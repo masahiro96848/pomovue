@@ -85,11 +85,13 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  goals         Goal[]
-  milestones    Milestone[]
-  tasks         Task[]
-  weeklyReviews WeeklyReview[]
-  timeEntries   TimeEntry[]
+  goals              Goal[]
+  milestones         Milestone[]
+  tasks              Task[]
+  weeklyReviews      WeeklyReview[]
+  timeEntries        TimeEntry[]
+  fcmTokens          FcmToken[]
+  pomodoroSchedules  PomodoroSchedule[]
 
   @@map("users")
 }
@@ -160,10 +162,11 @@ model Task {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal        Goal?       @relation(fields: [goalId], references: [id], onDelete: Cascade)
-  milestone   Milestone?  @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
-  timeEntries TimeEntry[]
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal               Goal?              @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  milestone          Milestone?         @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  timeEntries        TimeEntry[]
+  pomodoroSchedules  PomodoroSchedule[]
 
   @@index([userId])
   @@index([goalId])
@@ -199,6 +202,41 @@ model TimeEntry {
   @@index([userId, startedAt])
   @@index([userId, completed])
   @@map("time_entries")
+}
+
+/// FCM トークン — デバイスごとの Firebase Cloud Messaging 送信先
+model FcmToken {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String @map("user_id") @db.Uuid /// 所有者
+  token     String @db.Text /// FCM トークン
+  userAgent String @default("") @map("user_agent") @db.VarChar(500) /// デバイス識別用
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, token])
+  @@index([userId])
+  @@map("fcm_tokens")
+}
+
+/// ポモドーロ通知スケジュール — pg_cron がチェックして Push 通知を送信
+model PomodoroSchedule {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId   String   @map("user_id") @db.Uuid /// 所有者
+  taskId   String   @map("task_id") @db.Uuid /// 対象タスク
+  notifyAt DateTime @map("notify_at") /// 通知予定時刻
+  notified Boolean  @default(false) /// 送信済みフラグ
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([notified, notifyAt])
+  @@index([userId])
+  @@map("pomodoro_schedules")
 }
 
 /// 週次レビュー — 毎週の振り返り記録

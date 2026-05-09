@@ -39,4 +39,10 @@ export const API_ROUTES = {
     root: `${API_V1}/insights`,
     streak: `${API_V1}/insights/streak`,
   },
+  pushSubscriptions: {
+    root: `${API_V1}/push-subscriptions`,
+  },
+  pomodoroSchedules: {
+    root: `${API_V1}/pomodoro-schedules`,
+  },
 } as const;

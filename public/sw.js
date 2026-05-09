@@ -1,10 +1,48 @@
 // ────────────────────────────────────────
 // Pomovue Service Worker
 //
-// ポモドーロタイマーの通知を一元管理する。
-// タブとは独立したスレッドで動作するため、
-// バックグラウンドタブやフルスクリーン中でも通知を表示できる。
+// 役割:
+//   1. Phase 1: タイマー完了の即時通知（SW setTimeout）
+//   2. Phase 3: FCM Push 通知の受信・表示
+//
+// FCM は firebase-messaging-sw.js を探すが、
+// useServiceWorker で sw.js を登録しているため、
+// SW 内で Firebase を初期化して対応する。
 // ────────────────────────────────────────
+
+// ── Firebase SDK（SW 用） ──
+importScripts("https://www.gstatic.com/firebasejs/11.8.1/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/11.8.1/firebase-messaging-compat.js");
+
+// ── Firebase 初期化 ──
+// SW 内では process.env が使えないため、
+// メインスレッドから postMessage で設定を受け取る
+let firebaseInitialized = false;
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "FIREBASE_CONFIG" && !firebaseInitialized) {
+    firebase.initializeApp(event.data.config);
+    const messaging = firebase.messaging();
+
+    // バックグラウンドメッセージ受信
+    messaging.onBackgroundMessage((payload) => {
+      const title = payload.notification?.title || payload.data?.title || "Pomovue";
+      const body = payload.notification?.body || payload.data?.body || "";
+
+      self.registration.showNotification(title, {
+        body,
+        icon: "/images/icon.svg",
+        badge: "/images/icon.svg",
+        tag: "pomovue-timer",
+        renotify: true,
+      });
+    });
+
+    firebaseInitialized = true;
+  }
+});
+
+// ── Phase 1: タイマー完了の即時通知 ──
 
 /** @type {number | null} */
 let notificationTimerId = null;
@@ -17,14 +55,11 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-// ── メッセージハンドラ ──
-
 self.addEventListener("message", (event) => {
   const { type, payload } = event.data;
 
   switch (type) {
     case "SCHEDULE_NOTIFICATION": {
-      // 既存の予約をキャンセルしてから新規予約
       if (notificationTimerId !== null) {
         clearTimeout(notificationTimerId);
       }
@@ -52,8 +87,6 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// ── 通知表示 ──
-
 function showNotification(title, body) {
   self.registration.showNotification(title, {
     body,
@@ -71,30 +104,37 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      // 既存のウィンドウがあればフォーカス
       for (const client of clients) {
         if (client.url.includes(self.location.origin)) {
           return client.focus();
         }
       }
-      // なければ新しいウィンドウを開く
       return self.clients.openWindow("/tasks");
     }),
   );
 });
 
-// ── Push イベント（Phase 3 用の空ハンドラ） ──
+// ── FCM Push イベント（フォールバック） ──
+// onBackgroundMessage で処理できない場合のフォールバック
 
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
-  const data = event.data.json();
-  event.waitUntil(
-    self.registration.showNotification(data.title || "Pomovue", {
-      body: data.body || "",
-      icon: "/images/icon.svg",
-      badge: "/images/icon.svg",
-      tag: "pomovue-push",
-    }),
-  );
+  try {
+    const data = event.data.json();
+    const title = data.notification?.title || data.data?.title || "Pomovue";
+    const body = data.notification?.body || data.data?.body || "";
+
+    event.waitUntil(
+      self.registration.showNotification(title, {
+        body,
+        icon: "/images/icon.svg",
+        badge: "/images/icon.svg",
+        tag: "pomovue-timer",
+        renotify: true,
+      }),
+    );
+  } catch {
+    // パースに失敗した場合は無視
+  }
 });
