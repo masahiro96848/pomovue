@@ -53,6 +53,8 @@ function isRateLimited(key: string, config: RateLimitConfig): boolean {
 }
 
 export function checkRateLimit(request: NextRequest): NextResponse | null {
+  if (process.env.NODE_ENV === "development") return null;
+
   const pathname = request.nextUrl.pathname;
 
   if (!pathname.startsWith("/api/")) return null;
