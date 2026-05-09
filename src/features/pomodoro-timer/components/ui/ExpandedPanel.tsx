@@ -66,6 +66,9 @@ export const ExpandedPanel = ({ onClose }: Props) => {
               <span ref={workMessageRef} />
             </p>
           )}
+          {!isBreak && state.taskTitle && (
+            <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{state.taskTitle}</p>
+          )}
           {isBreak && !isAlmostDone && (
             <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
               💡 <span ref={breakTipRef} />
