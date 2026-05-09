@@ -170,7 +170,7 @@ export const TaskFormModal = ({
               id="task-description"
               rows={2}
               placeholder="タスクの詳細を入力"
-              className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
+              className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-base transition-colors outline-none focus-visible:ring-2 md:text-sm"
               {...register("description")}
             />
           </div>
