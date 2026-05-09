@@ -44,6 +44,10 @@ const base64UrlEncode = (data) => {
 };
 
 const getAccessToken = async (serviceAccount) => {
+  if (!serviceAccount.client_email || !serviceAccount.private_key) {
+    throw new Error("Service account missing client_email or private_key");
+  }
+
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "RS256", typ: "JWT" };
   const payload = {
@@ -57,19 +61,24 @@ const getAccessToken = async (serviceAccount) => {
   const unsignedToken = `${base64UrlEncode(header)}.${base64UrlEncode(payload)}`;
 
   // PEM → DER 形式に変換して秘密鍵をインポート
-  const pemContent = serviceAccount.private_key
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\n/g, "");
-  const binaryDer = Uint8Array.from(atob(pemContent), (c) => c.charCodeAt(0));
+  let privateKey;
+  try {
+    const pemContent = serviceAccount.private_key
+      .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+      .replace(/-----END PRIVATE KEY-----/g, "")
+      .replace(/\n/g, "");
+    const binaryDer = Uint8Array.from(atob(pemContent), (c) => c.charCodeAt(0));
 
-  const privateKey = await crypto.subtle.importKey(
-    "pkcs8",
-    binaryDer,
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
+    privateKey = await crypto.subtle.importKey(
+      "pkcs8",
+      binaryDer,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+  } catch (err) {
+    throw new Error(`Failed to import private key: ${err.message}`);
+  }
 
   const signature = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
@@ -96,6 +105,13 @@ const getAccessToken = async (serviceAccount) => {
   });
 
   const tokenData = await tokenResponse.json();
+
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    throw new Error(
+      `OAuth token request failed (${tokenResponse.status}): ${JSON.stringify(tokenData)}`,
+    );
+  }
+
   return tokenData.access_token;
 };
 
@@ -144,78 +160,126 @@ Deno.serve(async (req) => {
   }
 
   if (!FIREBASE_SERVICE_ACCOUNT_JSON) {
+    console.error("[send-push-notification] FIREBASE_SERVICE_ACCOUNT_JSON not set");
     return new Response(JSON.stringify({ error: "FIREBASE_SERVICE_ACCOUNT_JSON not set" }), {
       status: 500,
     });
   }
 
-  const serviceAccount = JSON.parse(FIREBASE_SERVICE_ACCOUNT_JSON);
+  let serviceAccount;
+  try {
+    serviceAccount = JSON.parse(FIREBASE_SERVICE_ACCOUNT_JSON);
+  } catch (err) {
+    console.error("[send-push-notification] Invalid FIREBASE_SERVICE_ACCOUNT_JSON:", err.message);
+    return new Response(JSON.stringify({ error: "Invalid service account JSON" }), { status: 500 });
+  }
+
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-  // 未通知 & 通知予定時刻を過ぎたスケジュールを取得
-  const { data: schedules, error: schedulesError } = await supabase
-    .from("pomodoro_schedules")
-    .select("id, user_id, task_id")
-    .eq("notified", false)
-    .lte("notify_at", new Date().toISOString())
-    .limit(50);
+  try {
+    // 未通知 & 通知予定時刻を過ぎたスケジュールを取得
+    const { data: schedules, error: schedulesError } = await supabase
+      .from("pomodoro_schedules")
+      .select("id, user_id, task_id")
+      .eq("notified", false)
+      .lte("notify_at", new Date().toISOString())
+      .limit(50);
 
-  if (schedulesError) {
-    console.error("Failed to fetch schedules:", schedulesError);
-    return new Response(JSON.stringify({ error: schedulesError.message }), { status: 500 });
-  }
-
-  if (!schedules || schedules.length === 0) {
-    return new Response(JSON.stringify({ sent: 0 }), { status: 200 });
-  }
-
-  // Google OAuth2 アクセストークンを取得
-  const accessToken = await getAccessToken(serviceAccount);
-  let sentCount = 0;
-  const expiredTokens = [];
-
-  for (const schedule of schedules) {
-    // ユーザーの FCM トークンを取得
-    const { data: tokens } = await supabase
-      .from("fcm_tokens")
-      .select("token")
-      .eq("user_id", schedule.user_id);
-
-    if (!tokens || tokens.length === 0) {
-      await supabase.from("pomodoro_schedules").update({ notified: true }).eq("id", schedule.id);
-      continue;
+    if (schedulesError) {
+      console.error("[send-push-notification] Failed to fetch schedules:", schedulesError);
+      return new Response(JSON.stringify({ error: schedulesError.message }), { status: 500 });
     }
 
-    for (const { token } of tokens) {
-      const result = await sendFcmNotification(
-        serviceAccount.project_id,
-        accessToken,
-        token,
-        "ポモドーロ完了！",
-        "お疲れさまでした。集中度を記録しましょう。",
-      );
+    if (!schedules || schedules.length === 0) {
+      return new Response(JSON.stringify({ sent: 0 }), { status: 200 });
+    }
 
-      if (result.success) {
-        sentCount++;
-      } else if (
-        result.error?.code === 404 ||
-        result.error?.code === 410 ||
-        result.error?.details?.some((d) => d.errorCode === "UNREGISTERED")
-      ) {
-        expiredTokens.push(token);
+    console.log(`[send-push-notification] Processing ${schedules.length} schedule(s)`);
+
+    // Google OAuth2 アクセストークンを取得
+    let accessToken;
+    try {
+      accessToken = await getAccessToken(serviceAccount);
+    } catch (err) {
+      console.error("[send-push-notification] Failed to get access token:", err.message);
+      return new Response(JSON.stringify({ error: `Auth failed: ${err.message}` }), {
+        status: 500,
+      });
+    }
+
+    let sentCount = 0;
+    const failedCount = 0;
+    const expiredTokens = [];
+
+    for (const schedule of schedules) {
+      // ユーザーの FCM トークンを取得
+      const { data: tokens, error: tokensError } = await supabase
+        .from("fcm_tokens")
+        .select("token")
+        .eq("user_id", schedule.user_id);
+
+      if (tokensError) {
+        console.error(
+          `[send-push-notification] Failed to fetch tokens for user ${schedule.user_id}:`,
+          tokensError,
+        );
       }
+
+      if (!tokens || tokens.length === 0) {
+        await supabase
+          .from("pomodoro_schedules")
+          .update({ notified: true })
+          .eq("id", schedule.id);
+        continue;
+      }
+
+      for (const { token } of tokens) {
+        const result = await sendFcmNotification(
+          serviceAccount.project_id,
+          accessToken,
+          token,
+          "ポモドーロ完了！",
+          "お疲れさまでした。集中度を記録しましょう。",
+        );
+
+        if (result.success) {
+          sentCount++;
+        } else if (
+          result.error?.code === 404 ||
+          result.error?.code === 410 ||
+          result.error?.details?.some((d) => d.errorCode === "UNREGISTERED")
+        ) {
+          console.log(`[send-push-notification] Expired token detected, will remove`);
+          expiredTokens.push(token);
+        } else {
+          console.error(
+            `[send-push-notification] FCM send failed (${result.statusCode}):`,
+            JSON.stringify(result.error),
+          );
+        }
+      }
+
+      // スケジュールを通知済みに更新
+      await supabase
+        .from("pomodoro_schedules")
+        .update({ notified: true })
+        .eq("id", schedule.id);
     }
 
-    // スケジュールを通知済みに更新
-    await supabase.from("pomodoro_schedules").update({ notified: true }).eq("id", schedule.id);
-  }
+    // 無効なトークンを削除
+    for (const token of expiredTokens) {
+      await supabase.from("fcm_tokens").delete().eq("token", token);
+    }
 
-  // 無効なトークンを削除
-  for (const token of expiredTokens) {
-    await supabase.from("fcm_tokens").delete().eq("token", token);
-  }
+    console.log(
+      `[send-push-notification] Done: sent=${sentCount}, expired=${expiredTokens.length}`,
+    );
 
-  return new Response(JSON.stringify({ sent: sentCount, expired: expiredTokens.length }), {
-    status: 200,
-  });
+    return new Response(JSON.stringify({ sent: sentCount, expired: expiredTokens.length }), {
+      status: 200,
+    });
+  } catch (err) {
+    console.error("[send-push-notification] Unexpected error:", err.message, err.stack);
+    return new Response(JSON.stringify({ error: `Unexpected: ${err.message}` }), { status: 500 });
+  }
 });
