@@ -1,6 +1,6 @@
 # コーディング規約
 
-**更新日**: 2026-05-08
+**更新日**: 2026-05-10
 
 ---
 
@@ -96,7 +96,7 @@ type Props = {
 
 #### 真偽値の命名パターン
 
-真偽値は `is / has / can / should` プレフィックスをつけるが、**何の状態かを必ず明示する**。
+真偽値は `is / has / can` プレフィックスをつけるが、**何の状態かを必ず明示する**。
 
 ```typescript
 // NG: 主語や対象が不明
@@ -118,7 +118,7 @@ const isResponseSuccessful = response.ok;
 | `try + 動詞` | 失敗する可能性がある処理 | `tryAcquireNotificationLock` |
 | `on + イベント名` | イベントハンドラ（props） | `onSessionComplete` |
 | `handle + イベント名` | イベントハンドラ（定義側） | `handleTimerZeroReached` |
-| `is/has/can/should + 状態` | 述語関数（boolean を返す） | `shouldSkipNotification`, `hasReachedZero` |
+| `is/has/can + 状態` | 述語関数（boolean を返す） | `isNotificationSkipped`, `hasReachedZero` |
 | `build/create + 名詞` | オブジェクト生成 | `buildCompletedState` |
 | `parse/format + 名詞` | 変換処理 | `parseStorageEvent`, `formatDuration` |
 | `validate + 名詞` | バリデーション | `validateTaskInput` |
@@ -139,7 +139,7 @@ const isNotificationPermittedAndAvailable = (): boolean => {
   return Notification.permission === "granted";
 };
 
-const shouldShowCompletionModal = (): boolean => {
+const canShowCompletionModal = (): boolean => {
   if (state.status !== POMODORO_STATUS.WORKING) return false;
   if (state.timeRemaining !== 0) return false;
   if (showCompletionModal) return false;
@@ -156,7 +156,7 @@ JSX で使う派生値には、**表示内容が想像できる名前** をつ�
 const isAlmostDone = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
 
 // OK: 表示内容と結びつく名前
-const shouldShowBreakEndingSoon = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
+const isBreakEndingSoon = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
 ```
 
 #### 避けるべき命名
@@ -434,10 +434,30 @@ export const Foo = ({ propA, propB }: Props) => {
 
 ## 3. コメント・ドキュメント
 
-```ts
-// コメントは日本語で記述する
-// 「何をしているか」ではなく「なぜそうしているか」を書く
+### コメントを書く基準
 
+コメントは日本語で記述する。
+**「何をしているか」ではなく「なぜそうしているか」** を書く。
+
+#### 書くべきコメント
+
+| 種類 | 例 | 理由 |
+|------|-----|------|
+| **なぜその処理が必要か（意図・背景）** | `// 同期するとモーダル＋花吹雪が再トリガーされるため` | コードだけでは意図が読めない |
+| **ビジネスルール・仕様上の制約** | `// 5分未満はデフォルトで記録しない` | 仕様の根拠を残す |
+| **罠・落とし穴の回避理由** | `// autoRecord 後に state がリセットされるため、マウント時のタスク名を保持` | 知らないとバグを踏む |
+| **外部仕様への依存** | `// Autoplay 制限でブロックされた場合は無視` | ブラウザの制約を説明 |
+
+#### 書かないコメント
+
+| 種類 | NG 例 | 理由 |
+|------|-------|------|
+| **関数名・変数名で分かること** | `// 集中度を後から PATCH` → 関数名 `updateFocusLevel` で自明 | 名前が意図を伝えている |
+| **ガード節の説明** | `// 二重記録防止` / `// 既に取得済みなら何もしない` | `if (autoRecordedEntryIdRef.current) return;` で自明 |
+| **React の標準パターン** | `// アンマウント時に解放` / `// 状態変更の永続化` | return cleanup / useEffect の慣習 |
+| **型や構造から明らかなこと（短いファイル）** | `// ── State ──`（useState が2〜3個のファイル） | useState / useRef で自明。ただし 100行以上のファイルで State が多数ある場合は `// ── State: タイマーの状態・UI表示制御 ──` のように目的を添えて書いてよい |
+
+```ts
 // NG（コードを読めばわかる）
 // tasks を filter する
 const activeTasks = tasks.filter((t) => t.status !== 'done')
@@ -446,6 +466,77 @@ const activeTasks = tasks.filter((t) => t.status !== 'done')
 // 完了済みタスクはホーム画面のアクティブセクションに含めない（別セクションで表示するため）
 const activeTasks = tasks.filter((t) => t.status !== 'done')
 ```
+
+### ファイルヘッダーコメント
+
+フック・ライブラリファイルの先頭には、**そのファイルの責務・処理フロー・設計上の注意点** を記述する。
+後から読み返した時に、コードを1行ずつ読まなくてもファイル全体の役割と処理の流れが把握できることを目指す。
+
+#### 記述レベルの使い分け
+
+| 複雑度 | ヘッダーの書き方 | 対象例 |
+|--------|----------------|--------|
+| **高（非同期・タブ間連携・複数の副作用が絡む）** | 責務 + 処理フロー + 分岐 + 設計上の注意点 | `usePomodoroInterval`, `usePomodoroHydration`, `PomodoroProvider` |
+| **中（複数の関数が連携する）** | 責務 + 箇条書きで機能を列挙 | `usePomodoroNotification`, `usePomodoroSession`, `useWakeLock` |
+| **低（単純なCRUD・ユーティリティ）** | 責務を1行で | `useGetGoals`, `formatDuration` |
+
+#### 複雑なファイルの例
+
+```ts
+// ────────────────────────────────────────
+// usePomodoroInterval — 1秒ごとのカウントダウンとゼロ到達時の遷移処理
+//
+// 処理フロー:
+//   1. setInterval 内で setState(decrementTime) を毎秒実行
+//   2. setState updater 内でゼロ到達を検知 → pendingZeroRef にフラグを立てる
+//      （setState updater 内で副作用を実行しないため、フラグで外に伝える）
+//   3. setInterval のコールバック後半で pendingZeroRef を確認し、
+//      handleTimerZeroReached() で通知・自動記録・モーダル表示を実行
+//
+// ゼロ到達時の分岐:
+//   - WORKING → onWorkingComplete: 完了モーダル + 通知 + 自動記録
+//   - BREAK   → onBreakComplete: 通知 + toast + IDLE へ遷移
+//
+// 重複防止: タブ間ロック（localStorage）で通知・自動記録の重複を防止
+// ハイドレーション復元: 復元時のゼロは通知をスキップし、モーダルのみ表示する
+// ────────────────────────────────────────
+```
+
+#### シンプルなファイルの例
+
+```ts
+// useGetGoals — ゴール一覧の取得と状態管理
+```
+
+### セクション区切りコメント
+
+ファイル内の大きなブロック（ライフサイクルのフェーズ、関数グループなど）の区切りに使う。
+長いファイル（100行以上）では、読み手がどのセクションにいるかを素早く把握できるようにする。
+
+#### 使い方
+
+```ts
+// ── 開始 ──
+// ── 一時停止 / 再開 ──
+// ── 中断 ──
+
+// ── 純粋関数: タイマーの状態判定・更新 ──
+// ── 通知を1回だけ発火する ──
+// ── 作業完了時の処理 ──
+// ── メインのインターバル処理 ──
+```
+
+#### 関数の役割コメント
+
+複雑な処理を担う関数には、セクション区切りと合わせて **その関数が何をするか** を1〜2行で説明する。
+
+```ts
+// ── 作業完了時の処理 ──
+// 完了モーダル表示 → 通知発火 → セッション自動記録 の順で実行
+const onWorkingComplete = (...) => { ... };
+```
+
+**基準**: 50行未満の単純なファイルでは不要。100行以上のファイルや、複数の関数が連携する場合は積極的に使う。
 
 ### API 関数のコメント（JSDoc）
 
@@ -656,7 +747,7 @@ const timerLabel = isBreak ? "休憩" : state.taskTitle || null;
 // ── OK 案B: ヘルパーコンポーネントに切り出す（JSX構造が異なる場合） ──
 const StatusMessage = (): React.ReactElement => {
   if (isBreak) {
-    return <p>{shouldShowBreakEndingSoon ? "もうすぐ作業再開です" : "ちょっと休憩"}</p>;
+    return <p>{isBreakEndingSoon ? "もうすぐ作業再開です" : "ちょっと休憩"}</p>;
   }
   if (isPaused) {
     return <p>中断中...</p>;

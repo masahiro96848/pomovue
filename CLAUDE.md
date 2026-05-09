@@ -94,7 +94,7 @@ api-routes/ → external/ & lib/
 ### 命名の原則
 
 - 変数名・関数名は **名前だけで意図が分かる** ように（`isActive` → `isTimerRunning`）
-- 真偽値は `is/has/can/should` + **何の状態かを必ず明示**
+- 真偽値は `is/has/can` + **何の状態かを必ず明示**
 - 略語を避け、否定形の二重否定を禁止
 
 ### 条件分岐の可読性

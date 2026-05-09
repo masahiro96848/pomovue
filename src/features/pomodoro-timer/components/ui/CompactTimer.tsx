@@ -10,6 +10,7 @@ export const CompactTimer = () => {
   const { state, isPaused } = usePomodoro();
   const isBreak = state.status === POMODORO_STATUS.BREAK;
   const progress = state.totalDuration > 0 ? 1 - state.timeRemaining / state.totalDuration : 0;
+  const timerLabel = isBreak ? "休憩" : state.taskTitle || null;
 
   return (
     <div className="flex items-center gap-1.5 sm:gap-2">
@@ -26,13 +27,11 @@ export const CompactTimer = () => {
       <span className="text-foreground font-mono text-xs font-bold tabular-nums sm:text-sm">
         {formatSeconds(state.timeRemaining)}
       </span>
-      {isBreak ? (
-        <span className="text-muted-foreground hidden text-xs font-medium sm:inline">休憩</span>
-      ) : state.taskTitle ? (
+      {timerLabel && (
         <span className="text-muted-foreground hidden max-w-[120px] truncate text-xs font-medium sm:inline">
-          {state.taskTitle}
+          {timerLabel}
         </span>
-      ) : null}
+      )}
     </div>
   );
 };

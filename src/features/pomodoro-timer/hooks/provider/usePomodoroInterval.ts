@@ -10,15 +10,31 @@ import type { NotificationType } from "../../constants/notification";
 import type { PomodoroState } from "../../context/PomodoroContext";
 
 // ────────────────────────────────────────
-// usePomodoroInterval
+// usePomodoroInterval — 1秒ごとのカウントダウンとゼロ到達時の遷移処理
 //
-// 1秒ごとのカウントダウンとゼロ到達時の遷移処理を担当する。
+// タイマーの心臓部。setInterval(1000ms) で timeRemaining をデクリメントし、
+// ゼロ到達時にステータスに応じた完了処理を実行する。
 //
-// - setInterval(1000ms) で timeRemaining をデクリメント
-// - WORKING でゼロ到達 → setState 外で副作用を実行（autoRecord + 通知）
-// - BREAK でゼロ到達 → IDLE に遷移 + toast 通知
-// - ハイドレーション復元時のゼロは通知をスキップ（モーダルのみ）
-// - タブ間ロック（localStorage）で重複通知・重複記録を防止
+// 処理フロー:
+//   1. setInterval 内で setState(decrementTime) を毎秒実行
+//   2. setState updater 内でゼロ到達を検知 → pendingZeroRef にフラグを立てる
+//      （setState updater 内で副作用を実行しないため、フラグで外に伝える）
+//   3. setInterval のコールバック後半で pendingZeroRef を確認し、
+//      handleTimerZeroReached() で通知・自動記録・モーダル表示を実行
+//
+// ゼロ到達時の分岐:
+//   - WORKING → onWorkingComplete: 完了モーダル表示 + 通知 + TimeEntry 自動記録
+//   - BREAK   → onBreakComplete: 通知 + toast + IDLE へ遷移
+//
+// 重複防止の仕組み:
+//   - タブ間ロック（localStorage）で通知・自動記録の重複を防止
+//     → acquireNotificationLock / acquireAutoRecordLock
+//   - notificationFiredRef / autoRecordFiredRef でタブ内の重複も防止
+//
+// ハイドレーション復元時の特殊処理:
+//   - ブラウザ再読み込み時にすでに timeRemaining=0 の場合は「復元ゼロ」として扱い、
+//     通知・自動記録をスキップし、完了モーダルのみ表示する
+//     → isRestoredZeroRef で復元ゼロかリアルタイムゼロかを区別
 // ────────────────────────────────────────
 
 const NOTIFICATION_LOCK_KEY = "pomovue:notification:lock";
@@ -63,21 +79,23 @@ type UsePomodoroIntervalParams = {
   setIsLiveCompletion: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
-// ── インターバル開始が不要な状態か判定 ──
-const shouldSkipInterval = (state: PomodoroState, isPaused: boolean): boolean =>
+// ── 純粋関数: タイマーの状態判定・更新 ──
+
+// タイマーが動作していない状態かを判定する
+// startedAt が null = 一時停止中で開始時刻が未設定
+const isTimerInactive = (state: PomodoroState, isPaused: boolean): boolean =>
   state.status === POMODORO_STATUS.IDLE || isPaused || !state.startedAt;
 
-// ── カウントダウン: 毎秒の timeRemaining デクリメント ──
+// timeRemaining を1秒デクリメントする純粋関数（setState updater で使用）
 const decrementTime = (prev: PomodoroState): PomodoroState => {
   if (prev.status === POMODORO_STATUS.IDLE) return prev;
   const next = prev.timeRemaining <= 1 ? 0 : prev.timeRemaining - 1;
   return { ...prev, timeRemaining: next };
 };
 
-const didReachZero = (prev: PomodoroState, next: PomodoroState): boolean =>
+// 前回と今回の状態を比較し、ゼロに到達した瞬間かを判定する
+const hasTimerReachedZero = (prev: PomodoroState, next: PomodoroState): boolean =>
   next.timeRemaining === 0 && prev.timeRemaining > 0;
-
-// ── Hook 本体 ──
 
 export const usePomodoroInterval = ({
   state,
@@ -96,7 +114,7 @@ export const usePomodoroInterval = ({
   const autoRecordFiredRef = useRef<boolean>(false);
   const isRestoredZeroRef = useRef<boolean>(false);
 
-  // 最新の関数参照を保持（クロージャの stale 問題を回避）
+  // stale closure 回避: setInterval 内から常に最新の関数を参照するため
   const fireNotificationRef = useRef(fireNotification);
   useEffect(() => {
     fireNotificationRef.current = fireNotification;
@@ -107,78 +125,104 @@ export const usePomodoroInterval = ({
     autoRecordRef.current = autoRecord;
   });
 
-  // pause 中でも timeRemaining=0 の working 状態なら完了モーダルを表示する
+  // pause 中や復元直後でも timeRemaining=0 なら完了モーダルを確実に表示する
   useEffect(() => {
-    const shouldShowModal =
-      state.status === POMODORO_STATUS.WORKING &&
-      state.timeRemaining === 0 &&
-      !showCompletionModal &&
-      isHydrated;
+    const isWorkingAndTimerExpired =
+      state.status === POMODORO_STATUS.WORKING && state.timeRemaining === 0;
+    const canShowCompletionModal = isWorkingAndTimerExpired && !showCompletionModal && isHydrated;
 
-    if (shouldShowModal) {
+    if (canShowCompletionModal) {
       setShowCompletionModal(true);
     }
   }, [state.status, state.timeRemaining, showCompletionModal, isHydrated, setShowCompletionModal]);
 
-  // ── ゼロ到達時の副作用を setState の外で実行 ──
-  const handleZeroReached = useCallback(
+  // ── 通知を1回だけ発火する ──
+  // 復元ゼロ・発火済み・他タブがロック取得済みの場合はスキップ
+  const notifyOnceIfEligible = (isRestored: boolean, type: NotificationType): boolean => {
+    if (isRestored) return false;
+    if (notificationFiredRef.current) return false;
+    if (!acquireNotificationLock()) return false;
+
+    notificationFiredRef.current = true;
+    fireNotificationRef.current(type);
+    return true;
+  };
+
+  // ── セッションの自動記録（TimeEntry 作成）──
+  // タスク未設定・記録済み・他タブがロック取得済みの場合はスキップ
+  const recordSessionIfEligible = (taskId: string | null, sessionCount: number): void => {
+    if (!taskId) return;
+    if (autoRecordFiredRef.current) return;
+    if (!acquireAutoRecordLock()) return;
+
+    autoRecordFiredRef.current = true;
+    autoRecordRef.current(taskId, sessionCount).catch(() => {
+      toast.error("作業記録の保存に失敗しました。ページをリロードしてください。");
+    });
+  };
+
+  // ── 作業完了時の処理 ──
+  // 完了モーダル表示 → 通知発火 → セッション自動記録 の順で実行
+  const onWorkingComplete = (
+    taskId: string | null,
+    sessionCount: number,
+    isRestored: boolean,
+  ): void => {
+    setShowCompletionModal(true);
+    setIsLiveCompletion(!isRestored);
+    notifyOnceIfEligible(isRestored, NOTIFICATION_TYPE.WORKING_COMPLETE);
+    recordSessionIfEligible(taskId, sessionCount);
+  };
+
+  // ── 休憩完了時の処理 ──
+  // 通知発火 → toast 表示 → IDLE へ遷移
+  const onBreakComplete = (isRestored: boolean): void => {
+    if (notifyOnceIfEligible(isRestored, NOTIFICATION_TYPE.BREAK_COMPLETE)) {
+      toast.info(NOTIFICATION_CONFIG[NOTIFICATION_TYPE.BREAK_COMPLETE].body);
+    }
+
+    setState((prev) => ({
+      ...prev,
+      status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
+      timeRemaining: 0,
+      totalDuration: 0,
+      startedAt: null,
+    }));
+  };
+
+  // ── ゼロ到達時のディスパッチ ──
+  // ステータスに応じて作業完了 or 休憩完了の処理を振り分ける
+  const handleTimerZeroReached = useCallback(
     (status: string, taskId: string | null, sessionCount: number, isRestored: boolean) => {
       if (status === POMODORO_STATUS.WORKING) {
-        setShowCompletionModal(true);
-        setIsLiveCompletion(!isRestored);
-
-        // 通知
-        const canNotify = !isRestored && !notificationFiredRef.current && acquireNotificationLock();
-        if (canNotify) {
-          notificationFiredRef.current = true;
-          fireNotificationRef.current(NOTIFICATION_TYPE.WORKING_COMPLETE);
-        }
-
-        // 自動記録（引数で最新の taskId/sessionCount を渡す）
-        if (!autoRecordFiredRef.current && acquireAutoRecordLock()) {
-          autoRecordFiredRef.current = true;
-          if (taskId) {
-            autoRecordRef.current(taskId, sessionCount).catch(() => {
-              toast.error("作業記録の保存に失敗しました。ページをリロードしてください。");
-            });
-          }
-        }
-      } else if (status === POMODORO_STATUS.BREAK) {
-        const canNotify = !isRestored && !notificationFiredRef.current && acquireNotificationLock();
-        if (canNotify) {
-          notificationFiredRef.current = true;
-          fireNotificationRef.current(NOTIFICATION_TYPE.BREAK_COMPLETE);
-          toast.info(NOTIFICATION_CONFIG[NOTIFICATION_TYPE.BREAK_COMPLETE].body);
-        }
-
-        setState((prev) => ({
-          ...prev,
-          status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
-          timeRemaining: 0,
-          totalDuration: 0,
-          startedAt: null,
-        }));
+        onWorkingComplete(taskId, sessionCount, isRestored);
+        return;
+      }
+      if (status === POMODORO_STATUS.BREAK) {
+        onBreakComplete(isRestored);
+        return;
       }
     },
     [setState, setShowCompletionModal, setIsLiveCompletion],
   );
 
-  // タイマーインターバル — カウントダウンとゼロ到達時の遷移処理
+  // ── メインのインターバル処理 ──
+  // タイマーが動作中のとき、1秒ごとにカウントダウンを実行する
   useEffect(() => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
 
-    if (shouldSkipInterval(state, isPaused)) return;
+    if (isTimerInactive(state, isPaused)) return;
 
-    // ハイドレーション復元で timeRemaining=0 の場合を検出（通知はスキップ、モーダルのみ）
+    // 復元時のゼロは通知をスキップし、モーダルのみ表示する
     if (state.timeRemaining === 0) {
       pendingZeroRef.current = true;
       isRestoredZeroRef.current = true;
     }
 
-    // ゼロ到達時に使用するスナップショットを保持
+    // setState updater 内からゼロ到達時の値を外に伝えるためのスナップショット
     const snapshotRef = {
       status: state.status,
       taskId: state.taskId,
@@ -189,7 +233,7 @@ export const usePomodoroInterval = ({
       // 1. カウントダウン（純粋な状態更新のみ）
       setState((prev) => {
         const next = decrementTime(prev);
-        if (didReachZero(prev, next)) {
+        if (hasTimerReachedZero(prev, next)) {
           pendingZeroRef.current = true;
           // ゼロ到達時の最新値をスナップショットに保存
           snapshotRef.status = prev.status;
@@ -208,7 +252,7 @@ export const usePomodoroInterval = ({
       notificationFiredRef.current = false;
       autoRecordFiredRef.current = false;
 
-      handleZeroReached(
+      handleTimerZeroReached(
         snapshotRef.status,
         snapshotRef.taskId,
         snapshotRef.sessionCount,
@@ -229,7 +273,7 @@ export const usePomodoroInterval = ({
     state.sessionCount,
     isPaused,
     setState,
-    handleZeroReached,
+    handleTimerZeroReached,
   ]);
 
   const clearTimer = useCallback(() => {

@@ -18,7 +18,10 @@ const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "";
  */
 export const registerPushSubscription = async (): Promise<boolean> => {
   if (!VAPID_KEY) return false;
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+
+  const isNotificationGranted =
+    typeof Notification !== "undefined" && Notification.permission === "granted";
+  if (!isNotificationGranted) return false;
 
   try {
     const messaging = await getFirebaseMessaging();

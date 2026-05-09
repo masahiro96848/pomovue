@@ -38,9 +38,25 @@ export const ExpandedPanel = ({ onClose }: Props) => {
     }
   }, [isBreak, isPaused, state.status]);
 
-  const isAlmostDone = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
+  const isBreakEndingSoon = isBreak && state.timeRemaining <= 30 && state.timeRemaining > 0;
 
-  const statusEmoji = isBreak ? (isAlmostDone ? "⏰" : "☕") : isPaused ? "⏸️" : "🍅";
+  const statusEmoji = (): string => {
+    if (isBreak) return isBreakEndingSoon ? "⏰" : "☕";
+    if (isPaused) return "⏸️";
+    return "🍅";
+  };
+
+  const statusMessage = isBreak ? (
+    <p className="text-foreground text-sm font-bold">
+      {isBreakEndingSoon ? "もうすぐ作業再開です" : "ちょっと休憩"}
+    </p>
+  ) : isPaused ? (
+    <p className="text-muted-foreground text-sm font-bold">中断中...</p>
+  ) : (
+    <p className="text-foreground text-sm font-bold">
+      <span ref={workMessageRef} />
+    </p>
+  );
 
   return (
     <>
@@ -54,22 +70,12 @@ export const ExpandedPanel = ({ onClose }: Props) => {
       >
         {/* Status */}
         <div className="mb-4 text-center">
-          <span className="mb-1 block text-2xl">{statusEmoji}</span>
-          {isBreak ? (
-            <p className="text-foreground text-sm font-bold">
-              {isAlmostDone ? "もうすぐ作業再開です" : "ちょっと休憩"}
-            </p>
-          ) : isPaused ? (
-            <p className="text-muted-foreground text-sm font-bold">中断中...</p>
-          ) : (
-            <p className="text-foreground text-sm font-bold">
-              <span ref={workMessageRef} />
-            </p>
-          )}
+          <span className="mb-1 block text-2xl">{statusEmoji()}</span>
+          {statusMessage}
           {!isBreak && state.taskTitle && (
             <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{state.taskTitle}</p>
           )}
-          {isBreak && !isAlmostDone && (
+          {isBreak && !isBreakEndingSoon && (
             <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
               💡 <span ref={breakTipRef} />
             </p>
@@ -97,7 +103,7 @@ export const ExpandedPanel = ({ onClose }: Props) => {
 
         {/* Controls */}
         <div className="flex items-center justify-center gap-2">
-          {isBreak ? (
+          {isBreak && (
             <Button
               variant="secondary"
               onClick={() => {
@@ -108,12 +114,14 @@ export const ExpandedPanel = ({ onClose }: Props) => {
               <PiStopBold className="size-4" />
               休憩を終了
             </Button>
-          ) : isPaused ? (
+          )}
+          {!isBreak && isPaused && (
             <Button onClick={resumePomodoro}>
               <PiPlayBold className="size-4" />
               再開
             </Button>
-          ) : (
+          )}
+          {!isBreak && !isPaused && (
             <Button variant="secondary" onClick={pausePomodoro}>
               <PiPauseBold className="size-4" />
               一時停止

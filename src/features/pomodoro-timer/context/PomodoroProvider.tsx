@@ -21,19 +21,30 @@ import { initialState, POMODORO_STATUS, PomodoroContext } from "./PomodoroContex
 import type { InterruptionReason, PomodoroState, PomodoroTask } from "./PomodoroContext";
 
 // ────────────────────────────────────────
-// ポモドーロのライフサイクル:
-//   1. 開始 (startPomodoro)
-//   2. 一時停止 / 再開 (pausePomodoro / resumePomodoro)
-//   3. 作業完了 → 自動記録 (autoRecord) → 集中度入力 (updateFocusLevel)
-//   4. 休憩 (startBreak)
-//   5. 中断 (stopPomodoro → confirmInterruption)
+// PomodoroProvider — ポモドーロタイマーのライフサイクル全体を管理する Context Provider
+//
+// タイマーの状態管理と操作関数を Context 経由で子コンポーネントに提供する。
+// 実際の処理は各 Provider Hook に委譲し、この Provider は統合・組み立てを担当する。
+//
+// ライフサイクル:
+//   開始(startPomodoro) → 一時停止(pausePomodoro) / 再開(resumePomodoro)
+//   → 25分経過で自動記録(autoRecord) + 完了モーダル表示
+//   → 休憩開始(startBreak) → 休憩終了(stopBreak)
+//   → 中断(stopPomodoro) → 中断確認モーダル(confirmInterruption)
+//
+// 委譲先の Provider Hook:
+//   - usePomodoroSession:      セッション完了時の TimeEntry 記録・集中度更新
+//   - usePomodoroNotification:  デスクトップ通知・サウンド通知の発火・予約・キャンセル
+//   - usePomodoroHydration:     localStorage 永続化・復元・タブ間同期
+//   - useWakeLock:              画面スリープ防止（Screen Wake Lock API）
+//   - usePomodoroInterval:      1秒カウントダウン・ゼロ到達時の完了処理
 // ────────────────────────────────────────
 
 const WORK_DURATION = WORK_MINUTES * 60;
 const SHORT_BREAK_DURATION = SHORT_BREAK_MINUTES * 60;
 
 export const PomodoroProvider = ({ children }: { children: React.ReactNode }) => {
-  // ── State ──
+  // ── State: タイマーの状態・UI表示制御 ──
   const [state, setState] = useState<PomodoroState>(initialState);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [showCompletionModal, setShowCompletionModal] = useState<boolean>(false);
@@ -43,7 +54,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const [todayPomodoroCount, setTodayPomodoroCount] = useState<number>(0);
   const [autoRecordedEntryId, setAutoRecordedEntryId] = useState<string | null>(null);
 
-  // ── Refs ──
+  // ── Refs: セッション完了コールバック・中断時の一時データ ──
   const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
   const interruptionStateRef = useRef<{
     taskId: string;
@@ -51,7 +62,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     durationMinutes: number;
   } | null>(null);
 
-  // ── Provider 内部フック ──
+  // ── Provider Hook の初期化 ──
   const { sessionStartRef, autoRecord, updateFocusLevel } = usePomodoroSession({
     setState,
     setTodayPomodoroCount,
@@ -84,7 +95,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setIsLiveCompletion,
   });
 
-  // ── ヘルパー ──
   const resetTimer = useCallback(() => {
     clearTimer();
     cancelScheduledNotification();
@@ -103,11 +113,13 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setInterruptedMinutes(0);
   }, []);
 
-  // ── 1. 開始 ──
+  // ── 開始 ──
 
   const startPomodoro = useCallback(
     (task: PomodoroTask) => {
-      if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      const needsNotificationPermission =
+        typeof Notification !== "undefined" && Notification.permission === "default";
+      if (needsNotificationPermission) {
         Notification.requestPermission();
       }
 
@@ -131,7 +143,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       scheduleNotification(NOTIFICATION_TYPE.WORKING_COMPLETE, WORK_DURATION * 1000);
       requestWakeLock();
 
-      // サーバーサイド Push 通知: Subscription 登録 + スケジュール作成
       registerPushSubscription();
       const notifyAt = new Date(now.getTime() + WORK_DURATION * 1000).toISOString();
       createPomodoroSchedule(task.id, notifyAt);
@@ -139,7 +150,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     [scheduleNotification, requestWakeLock],
   );
 
-  // ── 2. 一時停止 / 再開 ──
+  // ── 一時停止 / 再開 ──
 
   const pausePomodoro = useCallback(() => {
     setIsPaused(true);
@@ -150,47 +161,48 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   }, [cancelScheduledNotification, releaseWakeLock]);
 
   const resumePomodoro = useCallback(() => {
-    setState((prev) => {
-      const now = new Date();
-      const elapsed = prev.totalDuration - prev.timeRemaining;
-      const resumeAt = new Date(now.getTime() - elapsed * 1000);
-      // 残り時間で SW 通知を再予約
-      const statusType =
-        prev.status === POMODORO_STATUS.WORKING
-          ? NOTIFICATION_TYPE.WORKING_COMPLETE
-          : NOTIFICATION_TYPE.BREAK_COMPLETE;
-      scheduleNotification(statusType, prev.timeRemaining * 1000);
+    const { status, taskId, totalDuration, timeRemaining } = state;
+    const now = new Date();
+    const remainingMs = timeRemaining * 1000;
 
-      // サーバーサイドのスケジュールを残り時間で再作成
-      if (prev.status === POMODORO_STATUS.WORKING && prev.taskId) {
-        const notifyAt = new Date(now.getTime() + prev.timeRemaining * 1000).toISOString();
-        createPomodoroSchedule(prev.taskId, notifyAt);
-      }
+    const notificationType =
+      status === POMODORO_STATUS.WORKING
+        ? NOTIFICATION_TYPE.WORKING_COMPLETE
+        : NOTIFICATION_TYPE.BREAK_COMPLETE;
+    scheduleNotification(notificationType, remainingMs);
 
-      return { ...prev, startedAt: resumeAt.toISOString() };
-    });
+    const isWorkingWithTask = status === POMODORO_STATUS.WORKING && taskId;
+    if (isWorkingWithTask) {
+      const notifyAt = new Date(now.getTime() + remainingMs).toISOString();
+      createPomodoroSchedule(taskId, notifyAt);
+    }
+
+    const elapsed = totalDuration - timeRemaining;
+    const resumeAt = new Date(now.getTime() - elapsed * 1000);
+    setState((prev) => ({ ...prev, startedAt: resumeAt.toISOString() }));
     setIsPaused(false);
     requestWakeLock();
-  }, [scheduleNotification, requestWakeLock]);
+  }, [state, scheduleNotification, requestWakeLock]);
 
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);
     setIsLiveCompletion(false);
     setAutoRecordedEntryId(null);
-    // 自動記録済みなので WORKING+timeRemaining=0 のままの場合は IDLE に遷移
+    // 自動記録済みでタイマーが0のまま残っている場合は IDLE に遷移
     setState((prev) => {
-      if (prev.status === POMODORO_STATUS.WORKING && prev.timeRemaining === 0) {
-        return {
-          ...prev,
-          status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
-          startedAt: null,
-        };
-      }
-      return prev;
+      const isWorkingAndTimerExpired =
+        prev.status === POMODORO_STATUS.WORKING && prev.timeRemaining === 0;
+      if (!isWorkingAndTimerExpired) return prev;
+
+      return {
+        ...prev,
+        status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
+        startedAt: null,
+      };
     });
   }, []);
 
-  // ── 4. 休憩 ──
+  // ── 休憩 ──
 
   const startBreak = useCallback(() => {
     const now = new Date().toISOString();
@@ -209,48 +221,51 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     resetTimer();
   }, [resetTimer]);
 
-  // ── 5. 中断 ──
+  // ── 中断 ──
 
   const stopPomodoro = useCallback(() => {
-    if (state.status !== POMODORO_STATUS.WORKING) return;
+    const isNotWorking = state.status !== POMODORO_STATUS.WORKING;
+    if (isNotWorking) return;
 
     const elapsedSeconds = state.totalDuration - state.timeRemaining;
-    const minutes = Math.max(1, Math.round(elapsedSeconds / 60));
-    const startedAt =
+    const interruptedDurationMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
+    const sessionStartedAt =
       sessionStartRef.current ?? new Date(Date.now() - elapsedSeconds * 1000).toISOString();
 
     if (state.taskId) {
       interruptionStateRef.current = {
         taskId: state.taskId,
-        startedAt,
-        durationMinutes: minutes,
+        startedAt: sessionStartedAt,
+        durationMinutes: interruptedDurationMinutes,
       };
     }
 
-    setInterruptedMinutes(minutes);
+    setInterruptedMinutes(interruptedDurationMinutes);
     setShowInterruptionModal(true);
     resetTimer();
   }, [state.status, state.totalDuration, state.timeRemaining, state.taskId, resetTimer]);
 
   const confirmInterruption = useCallback(
     async (saveEntry: boolean, reason: InterruptionReason | null, focusLevel: FocusLevel) => {
-      if (saveEntry && interruptionStateRef.current) {
-        const { taskId, startedAt, durationMinutes } = interruptionStateRef.current;
-        await createTimeEntryMutation({
-          taskId,
-          startedAt,
-          endedAt: new Date().toISOString(),
-          durationMinutes,
-          focusLevel,
-          sessionType: "pomodoro",
-          completed: false,
-          interruptionReason: reason,
-        });
-        sessionCompleteListenersRef.current.forEach((cb) => cb());
-        toast.success(`作業時間を記録しました（${durationMinutes}分）`);
-      } else {
+      if (!saveEntry || !interruptionStateRef.current) {
         toast("記録せずに終了しました");
+        clearInterruptionState();
+        return;
       }
+
+      const { taskId, startedAt, durationMinutes } = interruptionStateRef.current;
+      await createTimeEntryMutation({
+        taskId,
+        startedAt,
+        endedAt: new Date().toISOString(),
+        durationMinutes,
+        focusLevel,
+        sessionType: "pomodoro",
+        completed: false,
+        interruptionReason: reason,
+      });
+      sessionCompleteListenersRef.current.forEach((listener) => listener());
+      toast.success(`作業時間を記録しました（${durationMinutes}分）`);
       clearInterruptionState();
     },
     [clearInterruptionState],
@@ -260,16 +275,12 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     clearInterruptionState();
   }, [clearInterruptionState]);
 
-  // ── リスナー登録 ──
-
   const onSessionComplete = useCallback((callback: () => void) => {
     sessionCompleteListenersRef.current.add(callback);
     return () => {
       sessionCompleteListenersRef.current.delete(callback);
     };
   }, []);
-
-  // ── Provider ──
 
   return (
     <PomodoroContext.Provider
