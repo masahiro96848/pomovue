@@ -15,7 +15,7 @@ import type { PomodoroState } from "../../context/PomodoroContext";
 // 1秒ごとのカウントダウンとゼロ到達時の遷移処理を担当する。
 //
 // - setInterval(1000ms) で timeRemaining をデクリメント
-// - WORKING でゼロ到達 → TimeEntry 自動記録 + 完了モーダル表示 + デスクトップ通知
+// - WORKING でゼロ到達 → setState 外で副作用を実行（autoRecord + 通知）
 // - BREAK でゼロ到達 → IDLE に遷移 + toast 通知
 // - ハイドレーション復元時のゼロは通知をスキップ（モーダルのみ）
 // - タブ間ロック（localStorage）で重複通知・重複記録を防止
@@ -57,7 +57,7 @@ type UsePomodoroIntervalParams = {
   isHydrated: boolean;
   showCompletionModal: boolean;
   fireNotification: (type: NotificationType) => void;
-  autoRecord: () => Promise<void>;
+  autoRecord: (taskId: string, sessionCount: number) => Promise<void>;
   setState: React.Dispatch<React.SetStateAction<PomodoroState>>;
   setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>;
   setIsLiveCompletion: React.Dispatch<React.SetStateAction<boolean>>;
@@ -76,57 +76,6 @@ const decrementTime = (prev: PomodoroState): PomodoroState => {
 
 const didReachZero = (prev: PomodoroState, next: PomodoroState): boolean =>
   next.timeRemaining === 0 && prev.timeRemaining > 0;
-
-// ── ゼロ到達時の遷移処理 ──
-const handleWorkingComplete = (
-  prev: PomodoroState,
-  isRestored: boolean,
-  notificationFiredRef: React.RefObject<boolean>,
-  autoRecordFiredRef: React.RefObject<boolean>,
-  fireNotification: (type: NotificationType) => void,
-  autoRecord: () => Promise<void>,
-  setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>,
-  setIsLiveCompletion: React.Dispatch<React.SetStateAction<boolean>>,
-): PomodoroState => {
-  setShowCompletionModal(true);
-  setIsLiveCompletion(!isRestored);
-
-  const canNotify = !isRestored && !notificationFiredRef.current && acquireNotificationLock();
-  if (canNotify) {
-    notificationFiredRef.current = true;
-    fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
-  }
-
-  // 自動記録: 別タブでの重複を防ぐ
-  if (!autoRecordFiredRef.current && acquireAutoRecordLock()) {
-    autoRecordFiredRef.current = true;
-    void autoRecord();
-  }
-
-  return prev;
-};
-
-const handleBreakComplete = (
-  prev: PomodoroState,
-  isRestored: boolean,
-  notificationFiredRef: React.RefObject<boolean>,
-  fireNotification: (type: NotificationType) => void,
-): PomodoroState => {
-  const canNotify = !isRestored && !notificationFiredRef.current && acquireNotificationLock();
-  if (canNotify) {
-    notificationFiredRef.current = true;
-    fireNotification(NOTIFICATION_TYPE.BREAK_COMPLETE);
-    toast.info(NOTIFICATION_CONFIG[NOTIFICATION_TYPE.BREAK_COMPLETE].body);
-  }
-
-  return {
-    ...prev,
-    status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
-    timeRemaining: 0,
-    totalDuration: 0,
-    startedAt: null,
-  };
-};
 
 // ── Hook 本体 ──
 
@@ -147,6 +96,7 @@ export const usePomodoroInterval = ({
   const autoRecordFiredRef = useRef<boolean>(false);
   const isRestoredZeroRef = useRef<boolean>(false);
 
+  // 最新の関数参照を保持（クロージャの stale 問題を回避）
   const fireNotificationRef = useRef(fireNotification);
   useEffect(() => {
     fireNotificationRef.current = fireNotification;
@@ -170,6 +120,49 @@ export const usePomodoroInterval = ({
     }
   }, [state.status, state.timeRemaining, showCompletionModal, isHydrated, setShowCompletionModal]);
 
+  // ── ゼロ到達時の副作用を setState の外で実行 ──
+  const handleZeroReached = useCallback(
+    (status: string, taskId: string | null, sessionCount: number, isRestored: boolean) => {
+      if (status === POMODORO_STATUS.WORKING) {
+        setShowCompletionModal(true);
+        setIsLiveCompletion(!isRestored);
+
+        // 通知
+        const canNotify = !isRestored && !notificationFiredRef.current && acquireNotificationLock();
+        if (canNotify) {
+          notificationFiredRef.current = true;
+          fireNotificationRef.current(NOTIFICATION_TYPE.WORKING_COMPLETE);
+        }
+
+        // 自動記録（引数で最新の taskId/sessionCount を渡す）
+        if (!autoRecordFiredRef.current && acquireAutoRecordLock()) {
+          autoRecordFiredRef.current = true;
+          if (taskId) {
+            autoRecordRef.current(taskId, sessionCount).catch(() => {
+              toast.error("作業記録の保存に失敗しました。ページをリロードしてください。");
+            });
+          }
+        }
+      } else if (status === POMODORO_STATUS.BREAK) {
+        const canNotify = !isRestored && !notificationFiredRef.current && acquireNotificationLock();
+        if (canNotify) {
+          notificationFiredRef.current = true;
+          fireNotificationRef.current(NOTIFICATION_TYPE.BREAK_COMPLETE);
+          toast.info(NOTIFICATION_CONFIG[NOTIFICATION_TYPE.BREAK_COMPLETE].body);
+        }
+
+        setState((prev) => ({
+          ...prev,
+          status: POMODORO_STATUS.IDLE as typeof POMODORO_STATUS.IDLE,
+          timeRemaining: 0,
+          totalDuration: 0,
+          startedAt: null,
+        }));
+      }
+    },
+    [setState, setShowCompletionModal, setIsLiveCompletion],
+  );
+
   // タイマーインターバル — カウントダウンとゼロ到達時の遷移処理
   useEffect(() => {
     if (intervalRef.current) {
@@ -185,17 +178,28 @@ export const usePomodoroInterval = ({
       isRestoredZeroRef.current = true;
     }
 
+    // ゼロ到達時に使用するスナップショットを保持
+    const snapshotRef = {
+      status: state.status,
+      taskId: state.taskId,
+      sessionCount: state.sessionCount,
+    };
+
     intervalRef.current = setInterval(() => {
-      // 1. カウントダウン
+      // 1. カウントダウン（純粋な状態更新のみ）
       setState((prev) => {
         const next = decrementTime(prev);
         if (didReachZero(prev, next)) {
           pendingZeroRef.current = true;
+          // ゼロ到達時の最新値をスナップショットに保存
+          snapshotRef.status = prev.status;
+          snapshotRef.taskId = prev.taskId;
+          snapshotRef.sessionCount = prev.sessionCount;
         }
         return next;
       });
 
-      // 2. ゼロ到達時の遷移処理
+      // 2. ゼロ到達時の副作用を setState の外で実行
       if (!pendingZeroRef.current) return;
 
       const isRestored = isRestoredZeroRef.current;
@@ -204,33 +208,12 @@ export const usePomodoroInterval = ({
       notificationFiredRef.current = false;
       autoRecordFiredRef.current = false;
 
-      setState((prev) => {
-        if (prev.timeRemaining !== 0 || prev.status === POMODORO_STATUS.IDLE) return prev;
-
-        if (prev.status === POMODORO_STATUS.WORKING) {
-          return handleWorkingComplete(
-            prev,
-            isRestored,
-            notificationFiredRef,
-            autoRecordFiredRef,
-            fireNotificationRef.current,
-            autoRecordRef.current,
-            setShowCompletionModal,
-            setIsLiveCompletion,
-          );
-        }
-
-        if (prev.status === POMODORO_STATUS.BREAK) {
-          return handleBreakComplete(
-            prev,
-            isRestored,
-            notificationFiredRef,
-            fireNotificationRef.current,
-          );
-        }
-
-        return prev;
-      });
+      handleZeroReached(
+        snapshotRef.status,
+        snapshotRef.taskId,
+        snapshotRef.sessionCount,
+        isRestored,
+      );
     }, 1000);
 
     return () => {
@@ -242,10 +225,11 @@ export const usePomodoroInterval = ({
   }, [
     state.status,
     state.startedAt,
+    state.taskId,
+    state.sessionCount,
     isPaused,
     setState,
-    setShowCompletionModal,
-    setIsLiveCompletion,
+    handleZeroReached,
   ]);
 
   const clearTimer = useCallback(() => {

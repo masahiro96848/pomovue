@@ -53,7 +53,6 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
 
   // ── Provider 内部フック ──
   const { sessionStartRef, autoRecord, updateFocusLevel } = usePomodoroSession({
-    state,
     setState,
     setTodayPomodoroCount,
     setAutoRecordedEntryId,

@@ -8,6 +8,7 @@ import { createTimeEntryMutation } from "../mutation/createTimeEntryMutation";
 import { updateTimeEntryMutation } from "../mutation/updateTimeEntryMutation";
 
 import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
+
 import type { PomodoroState } from "../../context/PomodoroContext";
 
 // ────────────────────────────────────────
@@ -46,7 +47,6 @@ export const buildCompletedState = (
 };
 
 type UsePomodoroSessionParams = {
-  state: PomodoroState;
   setState: React.Dispatch<React.SetStateAction<PomodoroState>>;
   setTodayPomodoroCount: React.Dispatch<React.SetStateAction<number>>;
   setAutoRecordedEntryId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -55,12 +55,11 @@ type UsePomodoroSessionParams = {
 
 type UsePomodoroSessionReturn = {
   sessionStartRef: React.RefObject<string | null>;
-  autoRecord: () => Promise<void>;
+  autoRecord: (taskId: string, sessionCount: number) => Promise<void>;
   updateFocusLevel: (focusLevel: FocusLevel) => Promise<void>;
 };
 
 export const usePomodoroSession = ({
-  state,
   setState,
   setTodayPomodoroCount,
   setAutoRecordedEntryId,
@@ -70,17 +69,18 @@ export const usePomodoroSession = ({
   const autoRecordedEntryIdRef = useRef<string | null>(null);
 
   // 25分経過時に自動記録（focusLevel: null）
-  const autoRecord = useCallback(async () => {
-    // 二重記録防止
-    if (autoRecordedEntryIdRef.current) return;
+  // taskId と sessionCount は引数で受け取る（stale closure 回避）
+  const autoRecord = useCallback(
+    async (taskId: string, sessionCount: number) => {
+      // 二重記録防止
+      if (autoRecordedEntryIdRef.current) return;
 
-    const newCount = state.sessionCount + 1;
-    const startedAt =
-      sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
+      const newCount = sessionCount + 1;
+      const startedAt =
+        sessionStartRef.current ?? new Date(Date.now() - WORK_DURATION * 1000).toISOString();
 
-    if (state.taskId) {
       const entryId = await createTimeEntryMutation({
-        taskId: state.taskId,
+        taskId,
         startedAt,
         endedAt: new Date().toISOString(),
         durationMinutes: WORK_MINUTES,
@@ -91,19 +91,13 @@ export const usePomodoroSession = ({
       autoRecordedEntryIdRef.current = entryId;
       setAutoRecordedEntryId(entryId);
       onSessionCompleteListeners.current.forEach((cb) => cb());
-    }
 
-    setTodayPomodoroCount((prev) => prev + 1);
-    setState((prev) => buildCompletedState(prev, newCount));
-    sessionStartRef.current = null;
-  }, [
-    state.sessionCount,
-    state.taskId,
-    setState,
-    setTodayPomodoroCount,
-    setAutoRecordedEntryId,
-    onSessionCompleteListeners,
-  ]);
+      setTodayPomodoroCount((prev) => prev + 1);
+      setState((prev) => buildCompletedState(prev, newCount));
+      sessionStartRef.current = null;
+    },
+    [setState, setTodayPomodoroCount, setAutoRecordedEntryId, onSessionCompleteListeners],
+  );
 
   // 集中度を後から PATCH
   const updateFocusLevel = useCallback(async (focusLevel: FocusLevel) => {
