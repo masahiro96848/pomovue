@@ -1,0 +1,8 @@
+import { z } from "zod";
+
+export const createPomodoroScheduleSchema = z.object({
+  taskId: z.string().uuid("タスクを選択してください"),
+  notifyAt: z.string().datetime(),
+});
+
+export type CreatePomodoroScheduleInput = z.infer<typeof createPomodoroScheduleSchema>;

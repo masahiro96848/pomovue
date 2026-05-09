@@ -1,6 +1,6 @@
 # データベース設計
 
-**更新日**: 2026-05-01
+**更新日**: 2026-05-09
 
 ---
 
@@ -56,6 +56,8 @@
 |---------|------|
 | `20260501015228_init` | 全テーブル・enum・インデックスの作成 |
 | `20260501041359_add_rls_policies` | RLS 有効化・GRANT・ポリシー設定 |
+| `20260509032245_add_fcm_tokens_and_pomodoro_schedules` | FCM トークン・ポモドーロスケジュールテーブル追加 |
+| `20260509032424_add_fcm_pomodoro_rls` | fcm_tokens・pomodoro_schedules の RLS ポリシー設定 |
 
 ---
 
@@ -83,6 +85,8 @@
 | tasks | o | o | o | o | `user_id = auth.uid()` |
 | time_entries | o | o | o | o | `user_id = auth.uid()` |
 | weekly_reviews | o | o | o | o | `user_id = auth.uid()` |
+| fcm_tokens | o | o | o | o | `user_id = auth.uid()` |
+| pomodoro_schedules | o | o | o | o | `user_id = auth.uid()` |
 
 - users の INSERT は Auth トリガー経由のみ（アプリからは不要）
 - users の DELETE は設定画面のアカウント削除で service_role 経由で実行

@@ -10,6 +10,8 @@ import { usePomodoroHydration } from "../hooks/provider/usePomodoroHydration";
 import { usePomodoroInterval } from "../hooks/provider/usePomodoroInterval";
 import { usePomodoroNotification } from "../hooks/provider/usePomodoroNotification";
 import { usePomodoroSession } from "../hooks/provider/usePomodoroSession";
+import { createPomodoroSchedule, deletePomodoroSchedule } from "../lib/pomodoro-schedule";
+import { registerPushSubscription } from "../lib/push-subscription";
 
 import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 
@@ -84,6 +86,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const resetTimer = useCallback(() => {
     clearTimer();
     cancelScheduledNotification();
+    deletePomodoroSchedule();
     setState(initialState);
     setIsPaused(false);
     setShowCompletionModal(false);
@@ -105,8 +108,9 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
         Notification.requestPermission();
       }
 
-      const now = new Date().toISOString();
-      sessionStartRef.current = now;
+      const now = new Date();
+      const nowIso = now.toISOString();
+      sessionStartRef.current = nowIso;
       setAutoRecordedEntryId(null);
       setState({
         status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
@@ -117,11 +121,16 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
         timeRemaining: WORK_DURATION,
         totalDuration: WORK_DURATION,
         sessionCount: 0,
-        startedAt: now,
+        startedAt: nowIso,
       });
       setIsPaused(false);
       setShowCompletionModal(false);
       scheduleNotification(NOTIFICATION_TYPE.WORKING_COMPLETE, WORK_DURATION * 1000);
+
+      // サーバーサイド Push 通知: Subscription 登録 + スケジュール作成
+      registerPushSubscription();
+      const notifyAt = new Date(now.getTime() + WORK_DURATION * 1000).toISOString();
+      createPomodoroSchedule(task.id, notifyAt);
     },
     [scheduleNotification],
   );
@@ -132,6 +141,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setIsPaused(true);
     setState((prev) => ({ ...prev, startedAt: null }));
     cancelScheduledNotification();
+    deletePomodoroSchedule();
   }, [cancelScheduledNotification]);
 
   const resumePomodoro = useCallback(() => {
@@ -145,6 +155,13 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
           ? NOTIFICATION_TYPE.WORKING_COMPLETE
           : NOTIFICATION_TYPE.BREAK_COMPLETE;
       scheduleNotification(statusType, prev.timeRemaining * 1000);
+
+      // サーバーサイドのスケジュールを残り時間で再作成
+      if (prev.status === POMODORO_STATUS.WORKING && prev.taskId) {
+        const notifyAt = new Date(now.getTime() + prev.timeRemaining * 1000).toISOString();
+        createPomodoroSchedule(prev.taskId, notifyAt);
+      }
+
       return { ...prev, startedAt: resumeAt.toISOString() };
     });
     setIsPaused(false);

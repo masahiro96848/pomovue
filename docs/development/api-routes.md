@@ -1,6 +1,6 @@
 # API Routes 設計
 
-**更新日**: 2026-05-08
+**更新日**: 2026-05-09
 
 ---
 
@@ -54,6 +54,10 @@ src/app/api/
 │   ├── route.ts              # GET / POST
 │   └── [id]/
 │       └── route.ts          # PATCH
+├── push-subscriptions/
+│   └── route.ts               # POST / DELETE（FCM トークン管理）
+├── pomodoro-schedules/
+│   └── route.ts               # POST / DELETE（Push 通知スケジュール管理）
 └── weekly-reviews/
     ├── route.ts               # GET（一覧 + 自動生成）
     ├── readiness/
@@ -252,5 +256,19 @@ GET クエリパラメータ（すべて任意）:
 - `focusAnalysis`: 時間帯別・曜日別の高集中率
 - `cards`: 自動生成されたインサイトカード（ゴールデンタイム、成長、弱点曜日など）
 - `totalPomodoros`, `totalMinutes`: 期間内の合計値
+
+### Push 通知（`/api/push-subscriptions`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| POST | `/api/push-subscriptions` | FCM トークンを登録（upsert） | 必要 |
+| DELETE | `/api/push-subscriptions` | FCM トークンを削除 | 必要 |
+
+### ポモドーロスケジュール（`/api/pomodoro-schedules`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| POST | `/api/pomodoro-schedules` | 通知スケジュールを作成（既存の未通知分は自動削除） | 必要 |
+| DELETE | `/api/pomodoro-schedules` | 未通知のスケジュールを全削除 | 必要 |
 
 > 他のリソース API は実装に合わせて随時追加する。

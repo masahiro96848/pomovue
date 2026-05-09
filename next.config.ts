@@ -21,11 +21,11 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ""}`,
       "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
-      `connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io${isDev ? " http://127.0.0.1:*" : ""}`,
+      `connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com${isDev ? " http://127.0.0.1:*" : ""}`,
       "frame-ancestors 'none'",
       "form-action 'self'",
       "object-src 'none'",

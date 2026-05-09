@@ -1,6 +1,6 @@
 # ポモドーロタイマー仕様書
 
-**更新日**: 2026-05-06
+**更新日**: 2026-05-09
 
 ---
 
@@ -13,7 +13,9 @@ src/features/pomodoro-timer/
 │   └── PomodoroProvider.tsx         # Provider 本体（ライフサイクル管理）
 ├── lib/
 │   ├── pomodoro-storage.ts          # localStorage 操作（loadState, saveState, recalculateTimeRemaining）
-│   └── pomodoro-storage.test.ts     # pomodoro-storage のテスト
+│   ├── pomodoro-storage.test.ts     # pomodoro-storage のテスト
+│   ├── push-subscription.ts         # FCM トークン登録ヘルパー
+│   └── pomodoro-schedule.ts         # サーバーサイド通知スケジュール管理
 ├── components/
 │   ├── client/
 │   │   ├── PomodoroTimer.tsx        # タイマー UI
@@ -378,6 +380,52 @@ npm run test                          # 全テストをウォッチモードで�
 npm run test:ci                       # CI 用（1回実行）
 npx vitest run src/features/pomodoro-timer/  # ポモドーロ関連のみ実行
 ```
+
+---
+
+## サーバーサイド Push 通知（FCM）
+
+### 概要
+
+Firebase Cloud Messaging（FCM）を使用し、ブラウザタブが閉じている場合でもポモドーロ完了通知を受信できる。
+
+### アーキテクチャ
+
+```
+ポモドーロ開始 → FCM トークン登録 + 通知スケジュール作成（API Route → DB）
+                                         ↓
+pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに Push 通知
+                                         ↓
+                                   Service Worker で通知表示
+```
+
+### 通知の二重送信防止
+
+- Phase 1（SW setTimeout）と Phase 3（FCM Push）の両方が通知タグ `pomovue-timer` を使用
+- 同じタグの通知は上書きされるため、ユーザーには1回だけ表示される
+
+### ライフサイクルとスケジュール同期
+
+| アクション | 通知スケジュール |
+|-----------|----------------|
+| 開始 (`startPomodoro`) | FCM トークン登録 + スケジュール作成 |
+| 一時停止 (`pausePomodoro`) | スケジュール削除 |
+| 再開 (`resumePomodoro`) | 残り時間でスケジュール再作成 |
+| 中断 / リセット (`resetTimer`) | スケジュール削除 |
+
+### 関連テーブル
+
+| テーブル | 用途 |
+|---------|------|
+| `fcm_tokens` | ユーザーごとの FCM トークン（userId + token でユニーク） |
+| `pomodoro_schedules` | 通知予定時刻（pg_cron が毎分チェック） |
+
+### Service Worker（`public/sw.js`）
+
+- Firebase SDK（compat 版）を `importScripts` で読み込み
+- メインスレッドから `postMessage` で Firebase Config を受信して初期化
+- `onBackgroundMessage` で FCM Push 通知を受信・表示
+- `push` イベントのフォールバックハンドラーも実装
 
 ---
 

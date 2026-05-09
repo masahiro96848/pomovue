@@ -1,6 +1,6 @@
 # インフラ設計書
 
-**更新日**: 2026-05-02
+**更新日**: 2026-05-09
 
 ---
 
@@ -9,7 +9,8 @@
 | サービス | 用途 |
 |---------|------|
 | Vercel | Next.js ホスティング |
-| Supabase | PostgreSQL / Auth / Storage |
+| Supabase | PostgreSQL / Auth / Storage / Edge Functions |
+| Firebase | Cloud Messaging（FCM Push 通知） |
 | Sentry | エラー監視 / パフォーマンス計測 |
 
 ## 環境
@@ -76,6 +77,13 @@ Vercel ダッシュボード → Settings → Environment Variables で管理。
 | `SENTRY_ORG` | サーバーのみ | Sentry 組織名 |
 | `SENTRY_PROJECT` | サーバーのみ | Sentry プロジェクト名 |
 | `SENTRY_AUTH_TOKEN` | サーバーのみ | ソースマップアップロード用トークン |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | クライアント | Firebase API キー |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | クライアント | Firebase Auth ドメイン |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | クライアント | Firebase プロジェクト ID |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | クライアント | Firebase Storage バケット |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | クライアント | Firebase Messaging 送信者 ID |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | クライアント | Firebase アプリ ID |
+| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | クライアント | FCM Web Push 証明書キー |
 
 ### GitHub Secrets
 
@@ -218,15 +226,52 @@ Sentry でエラー監視・パフォーマンス計測を行う。
 | ディレクティブ | 値 | 説明 |
 |--------------|-----|------|
 | `default-src` | `'self'` | デフォルトは同一オリジンのみ |
-| `script-src` | `'self' 'unsafe-inline'`（開発時: `+ 'unsafe-eval'`） | スクリプトの読み込み元 |
+| `script-src` | `'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com`（開発時: `+ 'unsafe-eval'`） | スクリプトの読み込み元（Firebase SDK 含む） |
 | `worker-src` | `'self' blob:` | Web Worker の読み込み元 |
 | `style-src` | `'self' 'unsafe-inline'` | スタイルシートの読み込み元 |
 | `img-src` | `'self' data: https:` | 画像の読み込み元 |
-| `connect-src` | `'self' https://*.supabase.co https://*.sentry.io ...` | API 接続先 |
+| `connect-src` | `'self' https://*.supabase.co https://*.sentry.io https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com ...` | API 接続先（FCM 含む） |
 | `frame-ancestors` | `'none'` | iframe 埋め込み禁止（CSP 版） |
 | `form-action` | `'self'` | フォーム送信先を同一オリジンに制限 |
 | `object-src` | `'none'` | プラグイン（Flash 等）の読み込み禁止 |
 | `base-uri` | `'self'` | `<base>` タグの URI を同一オリジンに制限 |
+
+---
+
+## Supabase Edge Functions
+
+### send-push-notification
+
+ポモドーロ完了時の FCM Push 通知を送信する Edge Function。
+
+| 項目 | 値 |
+|------|-----|
+| ランタイム | Deno |
+| 呼び出し | pg_cron（毎分） |
+| 環境変数 | `FIREBASE_SERVICE_ACCOUNT_JSON`（Edge Function Secrets） |
+
+#### 処理フロー
+
+1. `pomodoro_schedules` から通知予定時刻を過ぎた未送信レコードを取得
+2. 該当ユーザーの `fcm_tokens` を取得
+3. Google OAuth2 アクセストークンを生成（サービスアカウント JWT）
+4. FCM v1 API で Push 通知を送信
+5. スケジュールの `notified` フラグを `true` に更新
+6. 無効トークン（UNREGISTERED）を自動削除
+
+#### pg_cron 設定
+
+```sql
+SELECT cron.schedule(
+  'send-pomodoro-push',
+  '* * * * *',
+  $$SELECT net.http_post(
+    url := '<SUPABASE_URL>/functions/v1/send-push-notification',
+    headers := jsonb_build_object('Authorization', 'Bearer <ANON_KEY>'),
+    body := '{}'::jsonb
+  )$$
+);
+```
 
 ---
 
