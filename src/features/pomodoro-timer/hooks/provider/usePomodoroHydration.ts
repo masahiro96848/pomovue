@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { POMODORO_STATUS, initialState } from "../../context/PomodoroContext";
+import { deletePomodoroSchedule } from "../../lib/pomodoro-schedule";
 import {
   STORAGE_KEY,
   loadState,
@@ -56,7 +57,9 @@ const restoreState = (
   }
 
   // WORKING が時間切れ → timeRemaining=0 + 完了モーダル表示
+  // DBスケジュールを削除して pg_cron による FCM Push の重複送信を防ぐ
   if (saved.status === POMODORO_STATUS.WORKING) {
+    deletePomodoroSchedule();
     setState({ ...saved, timeRemaining: 0 });
     setShowCompletionModal(true);
   }

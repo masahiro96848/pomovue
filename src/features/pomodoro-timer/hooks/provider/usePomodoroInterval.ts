@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { NOTIFICATION_CONFIG, NOTIFICATION_TYPE } from "../../constants/notification";
 import { POMODORO_STATUS } from "../../context/PomodoroContext";
+import { deletePomodoroSchedule } from "../../lib/pomodoro-schedule";
 
 import type { NotificationType } from "../../constants/notification";
 import type { PomodoroState } from "../../context/PomodoroContext";
@@ -162,12 +163,14 @@ export const usePomodoroInterval = ({
   };
 
   // ── 作業完了時の処理 ──
-  // 完了モーダル表示 → 通知発火 → セッション自動記録 の順で実行
+  // DBスケジュール削除 → 完了モーダル表示 → 通知発火 → セッション自動記録 の順で実行
+  // DBスケジュールを最初に削除して、pg_cron による FCM Push の重複送信を防ぐ
   const onWorkingComplete = (
     taskId: string | null,
     sessionCount: number,
     isRestored: boolean,
   ): void => {
+    deletePomodoroSchedule();
     setShowCompletionModal(true);
     setIsLiveCompletion(!isRestored);
     notifyOnceIfEligible(isRestored, NOTIFICATION_TYPE.WORKING_COMPLETE);
