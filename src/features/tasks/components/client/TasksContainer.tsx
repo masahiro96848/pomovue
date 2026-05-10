@@ -13,8 +13,8 @@ import { COLUMN_ID } from "@features/tasks/constants";
 import { useTaskMove } from "@features/tasks/hooks/mutation/useTaskMove";
 import { fetchKanbanTasks } from "@features/tasks/hooks/query/useGetKanbanTasks";
 import { useGetReviewReadiness } from "@features/tasks/hooks/query/useGetReviewReadiness";
-import { getWeekDateStrings } from "@features/tasks/hooks/useKanbanColumns";
-import { useWeeklyKanban } from "@features/tasks/hooks/useWeeklyKanban";
+import { useTodayKanban } from "@features/tasks/hooks/useTodayKanban";
+import { getWeekDateStrings, useWeekKanban } from "@features/tasks/hooks/useWeekKanban";
 import { toDateString } from "@shared/lib/date";
 
 import { showErrorToast } from "@lib/api-client";
@@ -23,28 +23,22 @@ import { TasksPresenter } from "./TasksPresenter";
 
 import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
-import type { KanbanColumnId, KanbanTask } from "@features/tasks/types/kanban";
+import type { KanbanColumnId, KanbanTask, KanbanViewMode } from "@features/tasks/types/kanban";
 
 export const TasksContainer = () => {
   const [tasks, setTasks] = useState<KanbanTask[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<KanbanViewMode>("today");
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<KanbanTask | null>(null);
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
   const [modalKey, setModalKey] = useState<number>(0);
   const [detailTask, setDetailTask] = useState<KanbanTask | null>(null);
 
-  const columns = useWeeklyKanban(tasks);
+  const todayColumns = useTodayKanban(tasks);
+  const weekColumns = useWeekKanban(tasks);
   const todayStr = useMemo(() => toDateString(new Date()), []);
-  const { weekStart, weekEnd } = useMemo(() => {
-    const today = new Date();
-    const dateStrings = getWeekDateStrings(today);
-    return {
-      weekStart: dateStrings[COLUMN_ID.MON] ?? "",
-      weekEnd: dateStrings[COLUMN_ID.SUN] ?? "",
-    };
-  }, []);
   const { onSessionComplete } = usePomodoro();
   const {
     bannerState,
@@ -54,13 +48,15 @@ export const TasksContainer = () => {
     silentRefetch: refetchReadiness,
   } = useGetReviewReadiness();
 
-  const columnDateMap = useMemo(() => {
-    const map: Record<string, string | undefined> = {};
-    for (const col of columns) {
-      map[col.id] = col.dateStr;
-    }
-    return map;
-  }, [columns]);
+  // カラムID → 日付のマップ（Today / Week 両方で使用）
+  const columnDateMap = useMemo((): Record<string, string | undefined> => {
+    const today = new Date();
+    const dateStrings = getWeekDateStrings(today);
+    return {
+      ...dateStrings,
+      [COLUMN_ID.TODAY]: todayStr,
+    };
+  }, [todayStr]);
 
   const loadTasks = useCallback(async () => {
     const today = new Date();
@@ -141,7 +137,7 @@ export const TasksContainer = () => {
     (columnId: KanbanColumnId) => {
       setEditingTask(null);
 
-      if (columnId === COLUMN_ID.UNASSIGNED || columnId === COLUMN_ID.DONE) {
+      if (columnId === COLUMN_ID.DONE) {
         setDefaultScheduledDate(undefined);
       } else {
         setDefaultScheduledDate(columnDateMap[columnId]);
@@ -149,7 +145,6 @@ export const TasksContainer = () => {
 
       setModalKey((k) => k + 1);
       setModalOpen(true);
-      // モーダルオープン時にゴール一覧を最新化
       void loadGoals();
     },
     [columnDateMap, loadGoals],
@@ -187,10 +182,11 @@ export const TasksContainer = () => {
   return (
     <TasksPresenter
       loading={loading}
-      columns={columns}
+      viewMode={viewMode}
+      onChangeViewMode={setViewMode}
+      todayColumns={todayColumns}
+      weekColumns={weekColumns}
       todayStr={todayStr}
-      weekStart={weekStart}
-      weekEnd={weekEnd}
       goals={goals}
       modalOpen={modalOpen}
       modalKey={modalKey}

@@ -21,16 +21,9 @@ type Props = {
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
-  onToggleTaskStatus: (taskId: string) => void;
 };
 
-export const DesktopView = ({
-  columns,
-  onMoveTask,
-  onTaskClick,
-  onAddTask,
-  onToggleTaskStatus,
-}: Props) => {
+export const DesktopView = ({ columns, onMoveTask, onTaskClick, onAddTask }: Props) => {
   const [activeTask, setActiveTask] = useState<KanbanTask | null>(null);
   const [overColumnId, setOverColumnId] = useState<KanbanColumnId | null>(null);
 
@@ -100,7 +93,6 @@ export const DesktopView = ({
             isOverColumn={overColumnId === column.id}
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
-            onToggleTaskStatus={onToggleTaskStatus}
           />
         ))}
       </div>

@@ -20,7 +20,6 @@ type Props = {
   isOverColumn: boolean;
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
-  onToggleTaskStatus: (taskId: string) => void;
 };
 
 export const KanbanColumn = ({
@@ -32,7 +31,6 @@ export const KanbanColumn = ({
   isOverColumn,
   onTaskClick,
   onAddTask,
-  onToggleTaskStatus,
 }: Props) => {
   const { setNodeRef } = useDroppable({ id });
 
@@ -99,7 +97,6 @@ export const KanbanColumn = ({
               task={task}
               compact={id === COLUMN_ID.DONE}
               onEdit={onTaskClick}
-              onToggleStatus={onToggleTaskStatus}
             />
           ))}
         </SortableContext>

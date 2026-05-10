@@ -16,7 +16,6 @@ type Props = {
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
-  onToggleTaskStatus: (taskId: string) => void;
 };
 
 const MobileTabBar = ({
@@ -77,12 +76,10 @@ const MobileColumnContent = ({
   column,
   onTaskClick,
   onAddTask,
-  onToggleTaskStatus,
 }: {
   column: WeeklyColumn;
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
-  onToggleTaskStatus: (taskId: string) => void;
 }) => {
   return (
     <div className="flex flex-1 flex-col">
@@ -118,7 +115,6 @@ const MobileColumnContent = ({
               compact={false}
               sortable={false}
               onEdit={onTaskClick}
-              onToggleStatus={onToggleTaskStatus}
             />
           ))
         )}
@@ -129,13 +125,7 @@ const MobileColumnContent = ({
 
 const SWIPE_THRESHOLD = 50;
 
-export const MobileView = ({
-  columns,
-  onMoveTask: _onMoveTask,
-  onTaskClick,
-  onAddTask,
-  onToggleTaskStatus,
-}: Props) => {
+export const MobileView = ({ columns, onMoveTask: _onMoveTask, onTaskClick, onAddTask }: Props) => {
   const todayIndex = columns.findIndex((c) => c.isToday);
   const [activeIndex, setActiveIndex] = useState<number>(todayIndex >= 0 ? todayIndex : 0);
   const touchStartX = useRef<number>(0);
@@ -198,7 +188,6 @@ export const MobileView = ({
           column={activeColumn}
           onTaskClick={onTaskClick}
           onAddTask={onAddTask}
-          onToggleTaskStatus={onToggleTaskStatus}
         />
       </div>
     </div>

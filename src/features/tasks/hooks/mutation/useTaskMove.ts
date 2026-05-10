@@ -30,26 +30,7 @@ export const useTaskMove = ({
 
   const handleMoveTask = useCallback(
     async (taskId: string, toColumn: KanbanColumnId): Promise<void> => {
-      type MovePayload = {
-        status?: typeof TASK_STATUS.TODO | typeof TASK_STATUS.DONE;
-        scheduledDate?: string | null;
-        addedToTodayAt?: string | null;
-      };
-
-      let payload: MovePayload;
-
-      if (toColumn === COLUMN_ID.DONE) {
-        payload = { status: TASK_STATUS.DONE };
-      } else if (toColumn === COLUMN_ID.UNASSIGNED) {
-        payload = { scheduledDate: null, addedToTodayAt: null, status: TASK_STATUS.TODO };
-      } else {
-        const dateStr = columnDateMap[toColumn];
-        payload = {
-          scheduledDate: dateStr ?? null,
-          addedToTodayAt: null,
-          status: TASK_STATUS.TODO,
-        };
-      }
+      const payload = buildMovePayload(toColumn, columnDateMap);
 
       const version = ++moveVersionRef.current;
       setTasks((prev) =>
@@ -111,4 +92,28 @@ export const useTaskMove = ({
   );
 
   return { handleMoveTask, handleToggleTaskStatus };
+};
+
+type MovePayload = {
+  status: typeof TASK_STATUS.TODO | typeof TASK_STATUS.DONE;
+  scheduledDate?: string | null;
+  addedToTodayAt?: string | null;
+};
+
+const buildMovePayload = (
+  toColumn: KanbanColumnId,
+  columnDateMap: Record<string, string | undefined>,
+): MovePayload => {
+  if (toColumn === COLUMN_ID.DONE) {
+    return { status: TASK_STATUS.DONE };
+  }
+
+  const scheduledDate = columnDateMap[toColumn] ?? null;
+  const isToday = toColumn === COLUMN_ID.TODAY;
+
+  return {
+    status: TASK_STATUS.TODO,
+    scheduledDate,
+    addedToTodayAt: isToday ? new Date().toISOString() : null,
+  };
 };

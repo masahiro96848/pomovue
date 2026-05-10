@@ -21,7 +21,6 @@ type MoveTaskPayload = {
 export const buildMovePayload = (
   columnId: KanbanColumnId,
   weekDates: Record<string, string>,
-  nextMonday: string,
 ): MoveTaskPayload => {
   if (columnId === COLUMN_ID.DONE) {
     return { status: TASK_STATUS.DONE };
@@ -37,14 +36,6 @@ export const buildMovePayload = (
   if (columnId === COLUMN_ID.UNASSIGNED) {
     return {
       scheduledDate: null,
-      addedToTodayAt: null,
-      status: TASK_STATUS.TODO,
-    };
-  }
-
-  if (columnId === COLUMN_ID.NEXT_WEEK) {
-    return {
-      scheduledDate: nextMonday,
       addedToTodayAt: null,
       status: TASK_STATUS.TODO,
     };

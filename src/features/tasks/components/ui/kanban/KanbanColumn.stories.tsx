@@ -60,7 +60,6 @@ export const Today: Story = {
     isOverColumn: false,
     onTaskClick: () => {},
     onAddTask: () => {},
-    onToggleTaskStatus: () => {},
   },
 };
 
@@ -74,7 +73,6 @@ export const Empty: Story = {
     isOverColumn: false,
     onTaskClick: () => {},
     onAddTask: () => {},
-    onToggleTaskStatus: () => {},
   },
 };
 
@@ -88,7 +86,6 @@ export const Done: Story = {
     isOverColumn: false,
     onTaskClick: () => {},
     onAddTask: () => {},
-    onToggleTaskStatus: () => {},
   },
 };
 
@@ -102,6 +99,5 @@ export const Unassigned: Story = {
     isOverColumn: false,
     onTaskClick: () => {},
     onAddTask: () => {},
-    onToggleTaskStatus: () => {},
   },
 };

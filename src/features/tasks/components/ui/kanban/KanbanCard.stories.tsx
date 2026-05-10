@@ -64,7 +64,6 @@ export const Default: Story = {
   args: {
     task: mockTask,
     onEdit: () => {},
-    onToggleStatus: () => {},
   },
 };
 
@@ -72,7 +71,6 @@ export const Done: Story = {
   args: {
     task: mockTaskDone,
     onEdit: () => {},
-    onToggleStatus: () => {},
   },
 };
 
@@ -80,7 +78,6 @@ export const NoGoal: Story = {
   args: {
     task: mockTaskNoGoal,
     onEdit: () => {},
-    onToggleStatus: () => {},
   },
 };
 
@@ -89,7 +86,6 @@ export const Compact: Story = {
     task: mockTask,
     compact: true,
     onEdit: () => {},
-    onToggleStatus: () => {},
   },
 };
 
@@ -120,6 +116,5 @@ export const ActivePomodoro: Story = {
   args: {
     task: mockTask,
     onEdit: () => {},
-    onToggleStatus: () => {},
   },
 };
