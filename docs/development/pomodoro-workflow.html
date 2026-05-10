@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pomovue - Pomodoro Workflow</title>
+  <style>
+    :root {
+      --orange: #f97316;
+      --orange-light: #fff7ed;
+      --orange-border: #fdba74;
+      --blue: #3b82f6;
+      --blue-light: #eff6ff;
+      --blue-border: #93c5fd;
+      --green: #22c55e;
+      --green-light: #f0fdf4;
+      --green-border: #86efac;
+      --red: #ef4444;
+      --red-light: #fef2f2;
+      --red-border: #fca5a5;
+      --purple: #8b5cf6;
+      --purple-light: #f5f3ff;
+      --purple-border: #c4b5fd;
+      --gray: #6b7280;
+      --gray-light: #f9fafb;
+      --gray-border: #d1d5db;
+      --bg: #fafaf9;
+      --text: #1c1917;
+      --text-muted: #78716c;
+      --card-bg: #ffffff;
+      --border: #e7e5e4;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Inter", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 0 0 80px;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      background: linear-gradient(135deg, var(--orange) 0%, #ea580c 100%);
+      color: white;
+      padding: 48px 32px;
+      text-align: center;
+    }
+    .page-header h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-header p { margin-top: 8px; font-size: 15px; opacity: 0.85; }
+
+    /* ── Container ── */
+    .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── Section ── */
+    .section { margin-top: 48px; }
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--orange);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title .badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--orange);
+      color: white;
+      padding: 2px 10px;
+      border-radius: 100px;
+    }
+
+    /* ── State Diagram ── */
+    .state-diagram {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 24px;
+      overflow-x: auto;
+    }
+    .state-diagram svg { display: block; margin: 0 auto; }
+
+    /* ── Workflow Card ── */
+    .wf-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .wf-card-header {
+      padding: 16px 20px;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+    .wf-card-header:hover { background: var(--gray-light); }
+    .wf-card-header .wf-id {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .wf-card-header .arrow {
+      margin-left: auto;
+      font-size: 18px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+    .wf-card.open .arrow { transform: rotate(90deg); }
+    .wf-card-body {
+      display: none;
+      padding: 0 20px 20px;
+    }
+    .wf-card.open .wf-card-body { display: block; }
+
+    /* WF colors */
+    .wf-normal .wf-id { background: var(--green-light); color: #15803d; }
+    .wf-interrupt .wf-id { background: var(--red-light); color: #dc2626; }
+    .wf-pause .wf-id { background: var(--blue-light); color: #2563eb; }
+    .wf-break .wf-id { background: var(--purple-light); color: #7c3aed; }
+    .wf-restore .wf-id { background: var(--orange-light); color: #ea580c; }
+    .wf-multi .wf-id { background: #fefce8; color: #a16207; }
+
+    /* ── Flow Steps ── */
+    .flow { display: flex; flex-direction: column; gap: 0; margin: 16px 0; }
+    .flow-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      position: relative;
+      padding: 10px 0;
+    }
+    .flow-step::before {
+      content: "";
+      position: absolute;
+      left: 15px;
+      top: 36px;
+      bottom: -10px;
+      width: 2px;
+      background: var(--border);
+    }
+    .flow-step:last-child::before { display: none; }
+    .flow-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: white;
+    }
+    .flow-dot.idle { background: var(--gray); }
+    .flow-dot.working { background: var(--orange); }
+    .flow-dot.break { background: var(--purple); }
+    .flow-dot.action { background: var(--blue); }
+    .flow-dot.complete { background: var(--green); }
+    .flow-dot.error { background: var(--red); }
+    .flow-content { flex: 1; padding-top: 4px; }
+    .flow-content strong { font-size: 14px; }
+    .flow-content p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .flow-content code {
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 12px;
+      background: #f5f5f4;
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #c2410c;
+    }
+
+    /* ── Result Tag ── */
+    .result-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+    .result-tag.success { background: var(--green-light); color: #15803d; border: 1px solid var(--green-border); }
+    .result-tag.skip { background: var(--gray-light); color: var(--gray); border: 1px solid var(--gray-border); }
+    .result-tag.warn { background: #fefce8; color: #a16207; border: 1px solid #fde68a; }
+
+    /* ── Table ── */
+    .styled-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .styled-table th {
+      background: #f5f5f4;
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .styled-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .styled-table tr:last-child td { border-bottom: none; }
+    .styled-table .circle { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+    .styled-table .circle.on { background: var(--green); }
+    .styled-table .circle.off { background: var(--gray-border); }
+    .styled-table .circle.fallback { background: var(--blue); }
+
+    /* ── Edge Case ── */
+    .edge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .edge-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .edge-card .edge-id {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .edge-card h4 { font-size: 14px; font-weight: 700; margin: 4px 0 8px; }
+    .edge-card p { font-size: 13px; color: var(--text-muted); }
+    .edge-card .edge-status {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 100px;
+    }
+    .edge-card .edge-status.handled { background: var(--green-light); color: #15803d; }
+    .edge-card .edge-status.known { background: #fefce8; color: #a16207; }
+    .edge-card .edge-status.unhandled { background: var(--red-light); color: #dc2626; }
+
+    /* ── Keyboard ── */
+    kbd {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f5f5f4;
+      border: 1px solid var(--gray-border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      box-shadow: 0 1px 0 var(--gray-border);
+    }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 20px;
+      font-size: 13px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .legend-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .page-header { padding: 32px 20px; }
+      .page-header h1 { font-size: 22px; }
+      .edge-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="page-header">
+  <h1>Pomodoro Timer Workflow</h1>
+  <p>Pomovue - 状態遷移とワークフローの全体図（2026-05-10 更新）</p>
+</header>
+
+<div class="container">
+
+<!-- State Diagram -->
+<section class="section">
+  <h2 class="section-title">状態遷移図</h2>
+  <div class="state-diagram">
+    <svg viewBox="0 0 800 520" width="800" height="520" xmlns="http://www.w3.org/2000/svg" font-family="Inter, system-ui, sans-serif">
+      <!-- Nodes -->
+      <!-- IDLE -->
+      <rect x="40" y="220" width="120" height="56" rx="28" fill="#f5f5f4" stroke="#a8a29e" stroke-width="2"/>
+      <text x="100" y="254" text-anchor="middle" font-size="16" font-weight="700" fill="#57534e">IDLE</text>
+
+      <!-- WORKING -->
+      <rect x="280" y="220" width="160" height="56" rx="28" fill="#fff7ed" stroke="#f97316" stroke-width="2.5"/>
+      <text x="360" y="254" text-anchor="middle" font-size="16" font-weight="700" fill="#ea580c">WORKING</text>
+
+      <!-- Paused indicator -->
+      <rect x="310" y="130" width="100" height="40" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="360" y="155" text-anchor="middle" font-size="12" font-weight="600" fill="#2563eb">Paused</text>
+
+      <!-- Completion Modal -->
+      <rect x="530" y="100" width="130" height="50" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+      <text x="595" y="121" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">完了モーダル</text>
+      <text x="595" y="137" text-anchor="middle" font-size="10" fill="#16a34a">集中度選択</text>
+
+      <!-- Interruption Modal -->
+      <rect x="530" y="310" width="130" height="50" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+      <text x="595" y="331" text-anchor="middle" font-size="11" font-weight="600" fill="#dc2626">中断モーダル</text>
+      <text x="595" y="347" text-anchor="middle" font-size="10" fill="#ef4444">記録/破棄</text>
+
+      <!-- BREAK -->
+      <rect x="530" y="430" width="130" height="56" rx="28" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2"/>
+      <text x="595" y="464" text-anchor="middle" font-size="16" font-weight="700" fill="#7c3aed">BREAK</text>
+
+      <!-- Arrows -->
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#78716c"/>
+        </marker>
+        <marker id="arr-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#f97316"/>
+        </marker>
+        <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#22c55e"/>
+        </marker>
+        <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/>
+        </marker>
+        <marker id="arr-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b5cf6"/>
+        </marker>
+        <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
+        </marker>
+      </defs>
+
+      <!-- IDLE → WORKING -->
+      <line x1="160" y1="248" x2="275" y2="248" stroke="#f97316" stroke-width="2" marker-end="url(#arr-orange)"/>
+      <text x="217" y="238" text-anchor="middle" font-size="10" fill="#ea580c" font-weight="600">startPomodoro</text>
+
+      <!-- WORKING ↔ Paused -->
+      <line x1="340" y1="220" x2="340" y2="175" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+      <text x="290" y="200" font-size="9" fill="#2563eb">pause</text>
+      <line x1="380" y1="170" x2="380" y2="215" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+      <text x="410" y="200" font-size="9" fill="#2563eb">resume</text>
+
+      <!-- WORKING → Completion Modal (25min) -->
+      <path d="M 440 232 Q 490 180 527 125" fill="none" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-green)"/>
+      <text x="470" y="170" font-size="10" fill="#15803d" font-weight="600">25分経過</text>
+
+      <!-- WORKING → Interruption Modal (stop) -->
+      <path d="M 440 262 Q 490 300 527 330" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arr-red)"/>
+      <text x="462" y="310" font-size="10" fill="#dc2626" font-weight="600">やめる</text>
+
+      <!-- Completion Modal → IDLE -->
+      <path d="M 530 110 Q 200 50 105 215" fill="none" stroke="#78716c" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr)"/>
+      <text x="280" y="70" font-size="9" fill="#78716c">閉じる → IDLE</text>
+
+      <!-- Interruption Modal → IDLE -->
+      <path d="M 530 345 Q 200 420 105 280" fill="none" stroke="#78716c" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr)"/>
+      <text x="270" y="400" font-size="9" fill="#78716c">終了 → IDLE（既にリセット済み）</text>
+
+      <!-- Completion Modal → BREAK -->
+      <line x1="595" y1="150" x2="595" y2="425" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arr-purple)"/>
+      <text x="620" y="290" font-size="10" fill="#7c3aed" font-weight="600">休憩する</text>
+
+      <!-- BREAK → IDLE -->
+      <path d="M 530 460 Q 300 500 105 280" fill="none" stroke="#78716c" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr)"/>
+      <text x="300" y="490" font-size="9" fill="#78716c">5分経過 / 休憩を終了 → IDLE</text>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#a8a29e"></div>IDLE（待機）</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div>WORKING（作業中）</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div>BREAK（休憩中）</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>完了</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>中断</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>一時停止/再開</div>
+  </div>
+</section>
+
+<!-- Workflows -->
+<section class="section">
+  <h2 class="section-title">ワークフロー一覧 <span class="badge">11 flows</span></h2>
+
+  <!-- WF-01 -->
+  <div class="wf-card wf-normal open">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-01</span>
+      正常完了フロー（基本パス）
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot idle">1</div>
+          <div class="flow-content">
+            <strong>タスクを選択</strong>
+            <p>タスク一覧の「今日」カラムからポモドーロを開始するタスクを選ぶ</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot working">2</div>
+          <div class="flow-content">
+            <strong>ポモドーロ開始</strong>
+            <p><code>startPomodoro(task)</code> → WORKING へ遷移</p>
+            <p>SW 通知予約 / FCM スケジュール作成 / Wake Lock 取得 / 通知権限リクエスト（初回）</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot working">3</div>
+          <div class="flow-content">
+            <strong>25分カウントダウン</strong>
+            <p><code>setInterval(1000ms)</code> で毎秒 <code>timeRemaining</code> をデクリメント</p>
+            <p>CompactTimer（ヘッダー）+ ExpandedPanel（展開）で表示 / localStorage に毎回保存</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot complete">4</div>
+          <div class="flow-content">
+            <strong>ゼロ到達 → 自動記録</strong>
+            <p><code>pendingZeroRef</code> でゼロ検知 → <code>handleTimerZeroReached()</code></p>
+            <p><code>acquireAutoRecordLock()</code> → <code>autoRecord(taskId, sessionCount)</code></p>
+            <p>TimeEntry を POST（<code>completed: true</code>, <code>focusLevel: null</code>）</p>
+            <p>デスクトップ通知（SW → フォールバック）+ サウンド再生</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot complete">5</div>
+          <div class="flow-content">
+            <strong>完了モーダル表示（集中度選択ステップ）</strong>
+            <p>紙吹雪エフェクト（<code>isLiveCompletion</code> 時のみ）</p>
+            <p>集中度選択（高/普通/低） → TimeEntry を PATCH で更新</p>
+            <p>60秒操作なしで自動で休憩提案ステップへ遷移（<code>focusLevel: null</code> のまま）</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">6</div>
+          <div class="flow-content">
+            <strong>休憩提案ステップ</strong>
+            <p>「休憩する」→ WF-06 / 「閉じる」→ <code>dismissCompletionModal()</code> → IDLE</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag success">DB 記録: TimeEntry（completed: true）</div>
+    </div>
+  </div>
+
+  <!-- WF-02 -->
+  <div class="wf-card wf-interrupt">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-02</span>
+      中断フロー（作業途中でやめる）
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot working">1</div>
+          <div class="flow-content">
+            <strong>「やめる」ボタン or <kbd>Escape</kbd></strong>
+            <p>WORKING 状態からユーザーが中断を選択</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot error">2</div>
+          <div class="flow-content">
+            <strong>タイマーリセット + 中断情報保存</strong>
+            <p><code>stopPomodoro()</code> → 経過時間を計算（最低1分）</p>
+            <p><code>interruptionStateRef</code> に taskId / startedAt / durationMinutes を保存</p>
+            <p><code>resetTimer()</code> で IDLE にリセット</p>
+            <p>SW 通知キャンセル / FCM スケジュール削除 / Wake Lock 解放</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot action">3</div>
+          <div class="flow-content">
+            <strong>中断モーダル表示</strong>
+            <p>経過時間を表示 / 「作業時間を記録する」トグル（5分未満: OFF、5分以上: ON）</p>
+            <p>トグル ON → 集中度（デフォルト: 低）+ 中断理由（任意）を選択可能</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot complete">4</div>
+          <div class="flow-content">
+            <strong>「終了」ボタン押下</strong>
+            <p><code>confirmInterruption(saveEntry, reason, focusLevel)</code> を呼び出し</p>
+            <p>トグル ON: TimeEntry 作成（<code>completed: false</code>） + toast 成功</p>
+            <p>トグル OFF: 記録せず終了 + toast 通知</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag warn">DB 記録: トグル ON の場合のみ TimeEntry（completed: false）</div>
+    </div>
+  </div>
+
+  <!-- WF-03 -->
+  <div class="wf-card wf-pause">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-03</span>
+      一時停止 → 再開フロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot action">1</div>
+          <div class="flow-content">
+            <strong>一時停止</strong>
+            <p>「一時停止」ボタン or <kbd>Space</kbd></p>
+            <p><code>pausePomodoro()</code> → <code>isPaused = true</code>, <code>startedAt = null</code></p>
+            <p>SW 通知キャンセル / FCM スケジュール削除 / Wake Lock 解放</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">2</div>
+          <div class="flow-content">
+            <strong>任意の時間経過</strong>
+            <p><code>startedAt = null</code> のため経過時間が凍結される</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot action">3</div>
+          <div class="flow-content">
+            <strong>再開</strong>
+            <p>「再開」ボタン or <kbd>Space</kbd></p>
+            <p><code>resumePomodoro()</code> → <code>startedAt</code> を再設定（経過時間を保持したまま逆算）</p>
+            <p>SW 通知を残り時間分で再予約 / FCM スケジュール再作成 / Wake Lock 再取得</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot working">4</div>
+          <div class="flow-content">
+            <strong>カウントダウン再開</strong>
+            <p>WF-01 のステップ 4 へ合流</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag skip">DB 記録: なし（一時停止自体は記録対象外）</div>
+    </div>
+  </div>
+
+  <!-- WF-04 -->
+  <div class="wf-card wf-interrupt">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-04</span>
+      一時停止 → 中断フロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot action">1</div>
+          <div class="flow-content">
+            <strong>一時停止</strong>
+            <p>WF-03 のステップ 1 と同じ</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot error">2</div>
+          <div class="flow-content">
+            <strong>「やめる」ボタン or <kbd>Escape</kbd></strong>
+            <p>WF-02 のステップ 2 以降と同じ</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag warn">DB 記録: WF-02 と同じ</div>
+    </div>
+  </div>
+
+  <!-- WF-05 -->
+  <div class="wf-card wf-normal">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-05</span>
+      完了モーダル自動遷移フロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot complete">1</div>
+          <div class="flow-content">
+            <strong>完了モーダル表示（集中度選択ステップ）</strong>
+            <p>WF-01 のステップ 5 まで到達</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">2</div>
+          <div class="flow-content">
+            <strong>60秒間操作なし</strong>
+            <p>自動的に休憩提案ステップに遷移（<code>setStep("next")</code>）</p>
+            <p>記録は完了済みのため <code>focusLevel: null</code> のまま</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">3</div>
+          <div class="flow-content">
+            <strong>休憩 or 終了を選択</strong>
+            <p>「休憩する」→ WF-06 / 「閉じる」→ IDLE</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag success">DB 記録: TimeEntry 記録済み（focusLevel: null のまま）</div>
+    </div>
+  </div>
+
+  <!-- WF-06 -->
+  <div class="wf-card wf-break">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-06</span>
+      休憩フロー（正常終了）
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot break">1</div>
+          <div class="flow-content">
+            <strong>休憩開始</strong>
+            <p><code>startBreak()</code> → BREAK（<code>timeRemaining = 300</code>秒）</p>
+            <p>SW 通知を5分後に予約</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot break">2</div>
+          <div class="flow-content">
+            <strong>5分カウントダウン</strong>
+            <p>ExpandedPanel に休憩チップ表示（ストレッチ、深呼吸などのアドバイス）</p>
+            <p>残り30秒以下で「もうすぐ作業再開です」表示</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">3</div>
+          <div class="flow-content">
+            <strong>5分経過 → 自動終了</strong>
+            <p>デスクトップ通知 + サウンド + toast: 「次のポモドーロを始めましょう。」</p>
+            <p>IDLE に戻る</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag skip">DB 記録: なし（休憩は記録対象外）</div>
+    </div>
+  </div>
+
+  <!-- WF-07 -->
+  <div class="wf-card wf-break">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-07</span>
+      休憩手動終了フロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot break">1</div>
+          <div class="flow-content"><strong>BREAK 状態で「休憩を終了」ボタン</strong></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">2</div>
+          <div class="flow-content">
+            <strong><code>stopBreak()</code> → <code>resetTimer()</code> → IDLE</strong>
+            <p>SW 通知キャンセル / FCM スケジュール削除</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag skip">DB 記録: なし</div>
+    </div>
+  </div>
+
+  <!-- WF-08 -->
+  <div class="wf-card wf-restore">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-08</span>
+      ページリロード → 復元フロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot action">1</div>
+          <div class="flow-content">
+            <strong>ページロード</strong>
+            <p><code>usePomodoroHydration</code> が発火</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot action">2</div>
+          <div class="flow-content">
+            <strong>localStorage から読み込み</strong>
+            <p><code>loadState()</code> で PomodoroState を取得</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">3a</div>
+          <div class="flow-content">
+            <strong>保存データなし → IDLE</strong>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot error">3b</div>
+          <div class="flow-content">
+            <strong>保存データ破損</strong>
+            <p>localStorage 削除 + toast エラー + IDLE</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot complete">3c</div>
+          <div class="flow-content">
+            <strong>保存データあり → 復元</strong>
+            <p><code>recalculateTimeRemaining()</code> で <code>startedAt</code> からの残り時間を再計算</p>
+            <p>残り &gt; 0 → 復元してカウントダウン再開</p>
+            <p>WORKING かつ残り &le; 0 → <code>timeRemaining=0</code> + 完了モーダル表示（<code>isRestoredZeroRef</code>: 紙吹雪・通知なし）</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag warn">DB 記録: 復元ゼロ到達時は通知・自動記録をスキップし、モーダルのみ表示</div>
+    </div>
+  </div>
+
+  <!-- WF-09 -->
+  <div class="wf-card wf-restore">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-09</span>
+      バックグラウンドタブ → 復帰フロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot working">1</div>
+          <div class="flow-content">
+            <strong>タブが非表示になる</strong>
+            <p><code>setInterval</code> がブラウザにスロットルされる可能性</p>
+            <p>SW 通知は予約済みのため配信される</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot action">2</div>
+          <div class="flow-content">
+            <strong>タブ復帰</strong>
+            <p><code>visibilitychange</code> → <code>recalculateOnVisible()</code></p>
+            <p>一時停止中（<code>isPaused</code>）はスキップ</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot complete">3</div>
+          <div class="flow-content">
+            <strong>残り時間に応じて分岐</strong>
+            <p>残り &gt; 0 → カウントダウン継続</p>
+            <p>残り &le; 0 → 完了処理が発火</p>
+          </div>
+        </div>
+      </div>
+      <div class="result-tag skip">DB 記録: ゼロ到達時は WF-01 と同じ</div>
+    </div>
+  </div>
+
+  <!-- WF-10 -->
+  <div class="wf-card wf-multi">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-10</span>
+      マルチタブ同期フロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot working">1</div>
+          <div class="flow-content">
+            <strong>Tab A で <code>startPomodoro()</code></strong>
+            <p>localStorage に state を保存</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot action">2</div>
+          <div class="flow-content">
+            <strong>Tab B が <code>storage</code> イベントで検知</strong>
+            <p>state を同期して同じカウントダウンを表示</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot complete">3</div>
+          <div class="flow-content">
+            <strong>ゼロ到達 → ロック取得</strong>
+            <p>Tab A: <code>acquireAutoRecordLock()</code> → true → <code>autoRecord()</code></p>
+            <p>Tab B: <code>acquireAutoRecordLock()</code> → false → スキップ</p>
+            <p>Tab A: <code>acquireNotificationLock()</code> → true → 通知発火</p>
+            <p>Tab B: <code>acquireNotificationLock()</code> → false → スキップ</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot idle">4</div>
+          <div class="flow-content">
+            <strong>Tab A でリセット</strong>
+            <p><code>resetTimer()</code> → localStorage 削除 → Tab B が <code>storage</code> イベントで IDLE にリセット</p>
+          </div>
+        </div>
+      </div>
+
+      <h4 style="margin-top:20px; font-size:14px;">同期ルール</h4>
+      <table class="styled-table" style="margin-top:10px;">
+        <thead>
+          <tr><th>Tab B の状態</th><th>受信データ</th><th>動作</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>IDLE</td><td>WORKING / BREAK（残り &gt; 0）</td><td>無視（リセット直後の上書き防止）</td></tr>
+          <tr><td>WORKING</td><td>WORKING（残り &le; 0）</td><td>スキップ（モーダル重複防止）</td></tr>
+          <tr><td>WORKING</td><td>null（削除）</td><td>IDLE にリセット + isPaused / showCompletionModal もリセット</td></tr>
+          <tr><td>WORKING</td><td>WORKING（残り &gt; 0）</td><td>同期して timeRemaining 更新</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- WF-11 -->
+  <div class="wf-card wf-normal">
+    <div class="wf-card-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="wf-id">WF-11</span>
+      連続ポモドーロフロー
+      <span class="arrow">&#9654;</span>
+    </div>
+    <div class="wf-card-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-dot complete">1</div>
+          <div class="flow-content"><strong>WF-01 完了（sessionCount: 0 → 1）</strong></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot break">2</div>
+          <div class="flow-content"><strong>休憩（WF-06）完了</strong></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot working">3</div>
+          <div class="flow-content">
+            <strong>次のポモドーロ開始</strong>
+            <p>同じタスク or 別タスクを選択 → <code>startPomodoro()</code></p>
+            <p><code>sessionCount</code> は 0 からリスタート（タスクごと）</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-dot complete">4</div>
+          <div class="flow-content"><strong>WF-01 を繰り返す</strong></div>
+        </div>
+      </div>
+      <div class="result-tag success">DB 記録: ポモドーロごとに TimeEntry が作成される</div>
+    </div>
+  </div>
+</section>
+
+<!-- Notification Paths -->
+<section class="section">
+  <h2 class="section-title">通知パス一覧</h2>
+  <table class="styled-table">
+    <thead>
+      <tr>
+        <th>トリガー</th>
+        <th>SW 通知</th>
+        <th>ブラウザ通知</th>
+        <th>サウンド</th>
+        <th>toast</th>
+        <th>紙吹雪</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>作業完了（リアルタイム）</strong></td>
+        <td><span class="circle on"></span></td>
+        <td><span class="circle fallback"></span> フォールバック</td>
+        <td><span class="circle on"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle on"></span></td>
+      </tr>
+      <tr>
+        <td><strong>作業完了（復元時）</strong></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+      </tr>
+      <tr>
+        <td><strong>休憩終了（リアルタイム）</strong></td>
+        <td><span class="circle on"></span></td>
+        <td><span class="circle fallback"></span> フォールバック</td>
+        <td><span class="circle on"></span></td>
+        <td><span class="circle on"></span></td>
+        <td><span class="circle off"></span></td>
+      </tr>
+      <tr>
+        <td><strong>休憩終了（復元時）</strong></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+      </tr>
+      <tr>
+        <td><strong>中断（トグル ON）</strong></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle on"></span> success</td>
+        <td><span class="circle off"></span></td>
+      </tr>
+      <tr>
+        <td><strong>中断（トグル OFF）</strong></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle on"></span> info</td>
+        <td><span class="circle off"></span></td>
+      </tr>
+      <tr>
+        <td><strong>FCM Push（タブ閉鎖時）</strong></td>
+        <td><span class="circle on"></span> SW push</td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+        <td><span class="circle off"></span></td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">
+    通知タグ <code>pomovue-timer</code> により、SW 通知と FCM Push が同時に届いた場合は上書きされ1回のみ表示
+  </p>
+</section>
+
+<!-- Edge Cases -->
+<section class="section">
+  <h2 class="section-title">エッジケース <span class="badge">7 cases</span></h2>
+  <div class="edge-grid">
+    <div class="edge-card">
+      <div class="edge-id">EC-01</div>
+      <h4>タイマー中にログアウト</h4>
+      <p>localStorage の state は残る。再ログイン後に WF-08（復元）。認証情報が変わっている場合は API が 401。</p>
+      <span class="edge-status known">既知の制限</span>
+    </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-02</div>
+      <h4>ネットワーク切断中の完了</h4>
+      <p><code>autoRecord()</code> の fetch がエラー。<code>.catch()</code> で toast エラー表示（「作業記録の保存に失敗しました」）。</p>
+      <span class="edge-status handled">対応済み</span>
+    </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-03</div>
+      <h4>localStorage 容量超過</h4>
+      <p><code>saveState()</code> が例外を throw。タイマーは継続するがリロード時に復元不可。</p>
+      <span class="edge-status known">既知の制限</span>
+    </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-04</div>
+      <h4>setInterval スロットル</h4>
+      <p>バックグラウンドタブで最大 1000ms に制限。<code>visibilitychange</code> 復帰時に <code>recalculateOnVisible()</code> で補正。</p>
+      <span class="edge-status handled">対応済み</span>
+    </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-05</div>
+      <h4>タスク・ゴール削除中のアクティブセッション</h4>
+      <p>実行中のタスク・ゴールの削除をブロック（UI でエラー表示）。<code>getActivePomodoroTaskId()</code> / <code>getActivePomodoroGoalId()</code> でチェック。</p>
+      <span class="edge-status handled">対応済み</span>
+    </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-06</div>
+      <h4>Service Worker 未登録・未対応</h4>
+      <p>フォールバック: 直接 <code>new Notification()</code> を使用。バックグラウンド通知は利用不可。</p>
+      <span class="edge-status handled">対応済み</span>
+    </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-07</div>
+      <h4>ブラウザ通知権限拒否</h4>
+      <p>通知系の処理を全てスキップ。完了モーダルのみで通知。サウンドは独立して制御。</p>
+      <span class="edge-status handled">対応済み</span>
+    </div>
+  </div>
+</section>
+
+<!-- Keyboard Shortcuts -->
+<section class="section">
+  <h2 class="section-title">キーボードショートカット</h2>
+  <table class="styled-table">
+    <thead>
+      <tr><th>キー</th><th>状態</th><th>アクション</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><kbd>Space</kbd></td><td>WORKING（実行中）</td><td>一時停止</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>WORKING（一時停止中）</td><td>再開</td></tr>
+      <tr><td><kbd>Escape</kbd></td><td>WORKING</td><td>中断（やめる）→ 中断モーダル表示</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px; color:var(--text-muted); margin-top:12px;">
+    INPUT, TEXTAREA, SELECT, contentEditable 要素にフォーカス中は無効
+  </p>
+  <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">
+    <strong>注意:</strong> BREAK 中の Escape は <code>stopPomodoro()</code> を呼ぶが、WORKING ガードにより無効。
+    休憩終了は ExpandedPanel の「休憩を終了」ボタンで行う。
+  </p>
+</section>
+
+<!-- Related Files -->
+<section class="section">
+  <h2 class="section-title">関連ファイル</h2>
+  <table class="styled-table">
+    <thead>
+      <tr><th>ファイル</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>context/PomodoroContext.tsx</code></td><td>型定義・初期値・Context</td></tr>
+      <tr><td><code>context/PomodoroProvider.tsx</code></td><td>Provider 本体（ライフサイクル管理・5つの Hook を統合）</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroInterval.ts</code></td><td>カウントダウン・ゼロ到達遷移・タブ間ロック</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroHydration.ts</code></td><td>localStorage 永続化・復元・タブ同期</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroSession.ts</code></td><td>自動記録・集中度更新・buildCompletedState</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroNotification.ts</code></td><td>通知発火・SW予約・キャンセル</td></tr>
+      <tr><td><code>hooks/provider/useWakeLock.ts</code></td><td>Screen Wake Lock API（タブ復帰時の再取得含む）</td></tr>
+      <tr><td><code>hooks/usePomodoro.ts</code></td><td>Context 消費フック</td></tr>
+      <tr><td><code>hooks/usePomodoroKeyboard.ts</code></td><td>キーボードショートカット（Space / Escape）</td></tr>
+      <tr><td><code>hooks/useNotificationSettings.ts</code></td><td>通知・サウンド設定の読み書き</td></tr>
+      <tr><td><code>lib/pomodoro-storage.ts</code></td><td>localStorage 読み書き・時間再計算</td></tr>
+      <tr><td><code>lib/sw-notification.ts</code></td><td>SW 通知予約・キャンセル（postMessage）</td></tr>
+      <tr><td><code>lib/push-subscription.ts</code></td><td>FCM トークン登録</td></tr>
+      <tr><td><code>lib/pomodoro-schedule.ts</code></td><td>サーバー通知スケジュール管理</td></tr>
+      <tr><td><code>components/client/PomodoroTimer.tsx</code></td><td>タイマー UI（Container）</td></tr>
+      <tr><td><code>components/ui/CompactTimer.tsx</code></td><td>ヘッダー内コンパクトタイマー</td></tr>
+      <tr><td><code>components/ui/ExpandedPanel.tsx</code></td><td>クリック展開パネル（作業中・休憩中の操作）</td></tr>
+      <tr><td><code>components/ui/PomodoroCompletionModal.tsx</code></td><td>完了モーダル（集中度選択 + 休憩提案）</td></tr>
+      <tr><td><code>components/ui/InterruptionModal.tsx</code></td><td>中断モーダル（記録トグル + 理由・集中度選択）</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:13px; color:var(--text-muted); margin-top:12px;">
+    全ファイルのベースパス: <code>src/features/pomodoro-timer/</code>
+    <br>技術仕様の詳細: <code>docs/development/pomodoro-timer.md</code>
+  </p>
+</section>
+
+</div>
+</body>
+</html>

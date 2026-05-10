@@ -1,6 +1,6 @@
 # ポモドーロタイマー仕様書
 
-**更新日**: 2026-05-09
+**更新日**: 2026-05-10
 
 ---
 
@@ -14,22 +14,23 @@ src/features/pomodoro-timer/
 ├── lib/
 │   ├── pomodoro-storage.ts          # localStorage 操作（loadState, saveState, recalculateTimeRemaining）
 │   ├── pomodoro-storage.test.ts     # pomodoro-storage のテスト
+│   ├── sw-notification.ts           # Service Worker 通知予約・キャンセル
 │   ├── push-subscription.ts         # FCM トークン登録ヘルパー
 │   └── pomodoro-schedule.ts         # サーバーサイド通知スケジュール管理
 ├── components/
 │   ├── client/
-│   │   ├── PomodoroTimer.tsx        # タイマー UI
-│   │   ├── CompactTimer.tsx         # ヘッダー内コンパクトタイマー
-│   │   ├── ExpandedPanel.tsx        # クリック展開パネル
-│   │   ├── PomodoroStartButton.tsx  # 開始ボタン
-│   │   ├── PomodoroCompletionModal.tsx  # 作業完了モーダル
-│   │   └── InterruptionModal.tsx    # 中断モーダル
+│   │   └── PomodoroTimer.tsx        # タイマー UI（Container）
 │   └── ui/
-│       └── CircularProgress.tsx     # 円形プログレスバー
+│       ├── CircularProgress.tsx     # 円形プログレスバー
+│       ├── CompactTimer.tsx         # ヘッダー内コンパクトタイマー
+│       ├── ExpandedPanel.tsx        # クリック展開パネル
+│       ├── PomodoroStartButton.tsx  # 開始ボタン
+│       ├── PomodoroCompletionModal.tsx  # 作業完了モーダル
+│       └── InterruptionModal.tsx    # 中断モーダル
 ├── constants/
 │   ├── pomodoro-settings.ts         # タイマー設定値（WORK_MINUTES, SHORT_BREAK_MINUTES）
 │   ├── notification.ts              # 通知メッセージ定義
-│   └── break-tips.ts               # 休憩チップ
+│   └── break-tips.ts               # 休憩チップ・作業メッセージ
 └── hooks/
     ├── usePomodoro.ts               # Context 消費フック
     ├── usePomodoroKeyboard.ts       # キーボードショートカット（Space / Escape）
@@ -42,7 +43,7 @@ src/features/pomodoro-timer/
     │   ├── usePomodoroHydration.test.ts
     │   ├── usePomodoroInterval.ts   # カウントダウン・ゼロ到達時の遷移処理
     │   ├── usePomodoroInterval.test.ts
-    │   ├── usePomodoroNotification.ts  # デスクトップ通知・サウンド発火
+    │   ├── usePomodoroNotification.ts  # デスクトップ通知・サウンド発火・SW通知予約
     │   ├── usePomodoroNotification.test.ts
     │   └── useWakeLock.ts             # Screen Wake Lock API（画面スリープ防止）
     └── mutation/
@@ -138,26 +139,23 @@ type PomodoroState = {
 - デスクトップ通知 + サウンドで完了を通知
 - ユーザーは集中度（高 / 普通 / 低）を任意で選択
   - 選択すると自動記録済みの TimeEntry に `PATCH` で集中度を更新（`updateFocusLevel`）
-- 60秒以内に選択しない場合は自動でモーダルを閉じる（記録は完了済み）
+- 60秒以内に選択しない場合は自動で次のステップ（休憩提案画面）に遷移する（記録は完了済み）
 - `sessionCount` がインクリメントされ、ステータスが `idle` に戻る
 - **休憩は自動開始しない** — ユーザーが任意で選択する
 
 ### 4. 休憩の選択（完了後）
 
-完了モーダルで集中度を選択した後（または未選択で閉じた後）、以下の選択肢を提示する:
+完了モーダルで集中度を選択した後（または60秒経過で自動遷移した後）、休憩提案画面を表示する:
 
-- **「休憩する」ボタン** (`startBreak`): 休憩タイマー（5分）を開始
-- **モーダルを閉じる / 何もしない**: そのまま `idle` 状態になる
+- **「休憩する」ボタン** (`startBreak`): `dismissCompletionModal()` → 休憩タイマー（5分）を開始
+- **「閉じる」ボタン** (`dismissCompletionModal`): WORKING + timeRemaining=0 の場合は IDLE に遷移
 
 ### 5. 休憩中（break）
 
 - 休憩タイマーがカウントダウンする
 - 操作可能なアクション:
-  - **スキップ** (`skipBreak`): 休憩をスキップし次の作業を即開始 → `working` に遷移
-  - **-2分** (`shortenBreak`): 休憩時間を2分短縮（最低60秒、クールダウン300ms）
-  - **+5分** (`extendBreak`): 休憩時間を5分延長（クールダウン300ms）
-  - **やめる** (`stopPomodoro`): 休憩を終了 → `idle` に遷移
-- 休憩チップ（ストレッチ、水分補給などのヒント）を表示
+  - **休憩を終了** (`stopBreak`): 休憩を手動で終了 → `idle` に遷移（SW 通知キャンセル + FCM スケジュール削除）
+- 休憩チップ（ストレッチ、水分補給などのヒント）を ExpandedPanel に表示
 
 ### 6. 休憩終了（タイマーが 0 に到達）
 
@@ -170,15 +168,18 @@ type PomodoroState = {
 
 作業中に「やめる」を押した場合:
 
+- タイマーを `resetTimer()` で IDLE にリセットし、中断時の情報を `interruptionStateRef` に保存
 - 中断モーダル（`InterruptionModal`）が表示される
 - 経過時間（分）を表示
-- 選択肢:
-  - **作業時間を記録する**: トグルで ON/OFF（5分未満はデフォルト OFF）
-  - **中断理由**: 割り込み(`external`) / 自己中断(`self`) / 会議(`meeting`) / その他(`other`)
-  - **集中度**: 高 / 普通 / 低
-  - **「記録して終了」** (`confirmInterruption`): タイムエントリーを API に記録（completed: false）
-  - **「記録しない」**: 記録せず終了
-- 中断後は `idle` に戻る
+- UI 構成:
+  - **作業時間を記録する**: トグルで ON/OFF（5分未満はデフォルト OFF、5分以上はデフォルト ON）
+  - トグルが ON の場合のみ以下が表示される:
+    - **集中度**: 高 / 普通 / 低（デフォルト: 低）
+    - **中断理由**（任意）: 割り込み(`external`) / 自己中断(`self`) / 会議(`meeting`) / その他(`other`)
+  - **「終了」ボタン**: `confirmInterruption(saveEntry, reason, focusLevel)` を呼ぶ
+    - `saveEntry=true`: タイムエントリーを API に記録（`completed: false`）+ toast 成功
+    - `saveEntry=false`: 記録せず終了 + toast 通知
+- 中断後は `idle` に戻る（`resetTimer` で既にリセット済み）
 
 ---
 
@@ -188,7 +189,7 @@ type PomodoroState = {
 |------|------|-----------|
 | Space | `working` + 実行中 | 一時停止 |
 | Space | `working` + 一時停止中 | 再開 |
-| Escape | `working` / `break` | 中断（やめる） |
+| Escape | `working` | 中断（やめる）→ 中断モーダル表示 |
 
 - `INPUT`, `TEXTAREA`, `SELECT`, `contentEditable` 要素にフォーカス中は無効
 
@@ -198,7 +199,9 @@ type PomodoroState = {
 
 ### デスクトップ通知 (`usePomodoroNotification`)
 
-ブラウザの Notification API を使用してタイマー完了を通知する。
+Service Worker 対応ブラウザでは SW 経由で `showNotification()` を使用し、
+バックグラウンドタブやフルスクリーンでも通知が届く。
+SW 未対応ブラウザではフォールバックで `new Notification()` を使用する。
 
 | イベント | 通知タイトル | 通知本文 |
 |---------|-------------|---------|
@@ -220,13 +223,14 @@ type PomodoroState = {
 | デスクトップ通知 | `pomovue:notification:enabled` | true |
 | サウンド通知 | `pomovue:notification:sound` | true |
 
-### タブ間通知ロック (`usePomodoroInterval`)
+### タブ間ロック (`usePomodoroInterval`)
 
-複数タブが同時に開かれている場合、通知の重複発火を防ぐ。
+複数タブが同時に開かれている場合、通知・自動記録の重複を防ぐ。
 
-- localStorage キー: `pomovue:notification:lock`
-- TTL: 3000ms
-- 最初にロックを取得したタブのみが通知を発火する
+- 通知ロック: `pomovue:notification:lock`（TTL: 3000ms）
+- 自動記録ロック: `pomovue:auto-record:lock`（TTL: 5000ms）
+- 最初にロックを取得したタブのみが通知発火・API 記録を実行する
+- タブ内の重複防止は `notificationFiredRef` / `autoRecordFiredRef` で制御
 
 ---
 
@@ -302,12 +306,12 @@ type PomodoroState = {
 
 ### Hook 構成
 
-Provider 内部で4つの専用フックを使用し、関心ごとに分離している。
+Provider 内部で5つの専用フックを使用し、関心ごとに分離している。
 
 ```
 PomodoroProvider
 ├── usePomodoroSession       → { sessionStartRef, autoRecord, updateFocusLevel }
-├── usePomodoroNotification  → { fireNotification }
+├── usePomodoroNotification  → { fireNotification, scheduleNotification, cancelScheduledNotification }
 ├── usePomodoroHydration     → { isHydrated }
 ├── usePomodoroInterval      → { clearTimer }
 └── useWakeLock              → { requestWakeLock, releaseWakeLock }
@@ -316,7 +320,7 @@ PomodoroProvider
 | フック | 責務 |
 |-------|------|
 | `usePomodoroSession` | セッション完了時の TimeEntry 自動記録・集中度更新 |
-| `usePomodoroNotification` | 通知設定を読み込み、Notification API / Audio API で通知を発火 |
+| `usePomodoroNotification` | SW/Notification API で通知発火・予約・キャンセル + Audio API でサウンド再生 |
 | `usePomodoroHydration` | 初期復元・永続化・タブ復帰再計算・タブ間同期 |
 | `usePomodoroInterval` | 1秒ごとのカウントダウン・ゼロ到達時のステータス遷移 |
 | `useWakeLock` | Screen Wake Lock API で画面スリープ防止（作業中・休憩中） |
@@ -327,8 +331,9 @@ PomodoroProvider
 1. 開始 (startPomodoro)
 2. 一時停止 / 再開 (pausePomodoro / resumePomodoro)
 3. 作業完了 → 自動記録 (autoRecord) → 集中度入力 (updateFocusLevel)
-4. 休憩 (startBreak / skipBreak / extendBreak / shortenBreak)
-5. 中断 (stopPomodoro → confirmInterruption)
+4. 完了モーダル閉じる (dismissCompletionModal)
+5. 休憩 (startBreak / stopBreak)
+6. 中断 (stopPomodoro → confirmInterruption / dismissInterruptionModal)
 ```
 
 ### セッション完了リスナー (`onSessionComplete`)
@@ -444,7 +449,8 @@ handleZeroReached(snapshotRef.taskId, snapshotRef.sessionCount);
 | `pomovue:pomodoro-settings` | タイマー設定 | JSON（PomodoroSettings） |
 | `pomovue:notification:enabled` | デスクトップ通知の ON/OFF | "true" / "false" |
 | `pomovue:notification:sound` | サウンド通知の ON/OFF | "true" / "false" |
-| `pomovue:notification:lock` | タブ間通知ロック | タイムスタンプ文字列 |
+| `pomovue:notification:lock` | タブ間通知ロック | タイムスタンプ文字列（TTL: 3000ms） |
+| `pomovue:auto-record:lock` | タブ間自動記録ロック | タイムスタンプ文字列（TTL: 5000ms） |
 
 ---
 
@@ -524,4 +530,6 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 | タスクごとのポモドーロ見積もり数 | 未実装 | 今後実装予定 |
 | 長い休憩（ロングブレイク） | 未実装 | 現在は短い休憩のみ |
 | 作業時間・休憩時間のカスタマイズ | 未実装 | 現在は固定値（25分/5分） |
+| 休憩時間の延長・短縮 | 未実装 | ExpandedPanel に時間調整ボタンを追加予定 |
+| BREAK 中の Escape キー | 未対応 | `stopPomodoro` の WORKING ガードにより無効。UI ボタンで代替 |
 | タスク・ゴール削除時のアクティブセッション保護 | 対応済み | localStorage のポモドーロ状態をチェックし、実行中のタスク・ゴールの削除をブロック |
