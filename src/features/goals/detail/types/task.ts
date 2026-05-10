@@ -1,4 +1,4 @@
-export type TaskStatus = "todo" | "in_progress" | "done";
+export type TaskStatus = "todo" | "done";
 export type TaskPriority = "high";
 
 export type Task = {
@@ -9,7 +9,6 @@ export type Task = {
   description: string | null;
   status: TaskStatus;
   priority: TaskPriority | null;
-  deadline: string | null;
   scheduledDate: string | null;
   scheduledStartTime: string | null;
   scheduledEndTime: string | null;

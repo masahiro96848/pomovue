@@ -47,8 +47,7 @@ export async function POST(req: Request) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
     }
 
-    const { goalId, milestoneId, title, description, priority, deadline, scheduledDate } =
-      parsed.data;
+    const { goalId, milestoneId, title, description, priority, scheduledDate } = parsed.data;
 
     if (goalId) {
       const goal = await prisma.goal.findUnique({
@@ -65,7 +64,6 @@ export async function POST(req: Request) {
         ...(milestoneId != null && { milestoneId }),
         ...(description != null && { description }),
         ...(priority != null && { priority }),
-        ...(deadline != null && { deadline: new Date(deadline) }),
         ...(scheduledDate != null && { scheduledDate: new Date(scheduledDate) }),
       },
     });

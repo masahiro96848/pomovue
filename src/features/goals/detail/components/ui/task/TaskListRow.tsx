@@ -1,9 +1,8 @@
 "use client";
 
-import { PiCalendarDotsDuotone, PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
+import { PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
 
 import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
-import { formatDate } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import { TASK_PRIORITY } from "../../../../constants";
@@ -26,7 +25,6 @@ export const TaskListRow = ({
   onTaskClick,
 }: Props) => {
   const isDone = task.status === "done";
-  const deadline = task.deadline ? formatDate(task.deadline) : null;
 
   return (
     <div
@@ -56,15 +54,11 @@ export const TaskListRow = ({
             >
               {task.title}
             </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {task.priority === TASK_PRIORITY.HIGH && <PriorityBadge variant="icon" />}
-              {deadline && !isDone && (
-                <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                  <PiCalendarDotsDuotone className="size-3" />
-                  {deadline}
-                </span>
-              )}
-            </div>
+            {task.priority === TASK_PRIORITY.HIGH && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <PriorityBadge variant="icon" />
+              </div>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1">

@@ -12,7 +12,7 @@ import { Modal } from "@shared/components/ui/Modal";
 import { PriorityToggle } from "@shared/components/ui/PriorityToggle";
 import { Select } from "@shared/components/ui/Select";
 
-import { createTaskSchema, taskStatusSchema, updateTaskSchema } from "@external/dto/task/task.dto";
+import { createTaskSchema, updateTaskSchema } from "@external/dto/task/task.dto";
 
 import { TASK_PRIORITY } from "../../../../constants";
 import { formatMilestoneDateRange } from "../milestone/formatMilestoneDateRange";
@@ -33,11 +33,6 @@ type Props = {
   task?: Task | null;
   initialMilestoneId?: string | undefined;
 };
-
-const STATUS_OPTIONS = taskStatusSchema.options.map((s) => ({
-  value: s,
-  label: s === "todo" ? "未着手" : s === "in_progress" ? "進行中" : "完了",
-}));
 
 export const TaskFormModal = ({
   open,
@@ -81,8 +76,7 @@ export const TaskFormModal = ({
               description: task.description ?? "",
               milestoneId: task.milestoneId ?? "",
               priority: task.priority === TASK_PRIORITY.HIGH ? TASK_PRIORITY.HIGH : "",
-              deadline: task.deadline?.slice(0, 10) ?? "",
-              status: task.status,
+              scheduledDate: task.scheduledDate?.slice(0, 10) ?? "",
             }
           : {
               goalId,
@@ -120,30 +114,6 @@ export const TaskFormModal = ({
           />
           {errors.title && <p className="text-destructive text-sm">{errors.title.message}</p>}
         </div>
-
-        {isEdit && (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="task-status">ステータス</Label>
-            <div className="bg-muted flex gap-1 rounded-xl p-1">
-              {STATUS_OPTIONS.map((opt) => (
-                <label
-                  key={opt.value}
-                  className="flex flex-1 cursor-pointer items-center justify-center"
-                >
-                  <input
-                    type="radio"
-                    value={opt.value}
-                    className="peer hidden"
-                    {...register("status")}
-                  />
-                  <span className="peer-checked:bg-background peer-checked:text-foreground text-muted-foreground w-full rounded-lg px-3 py-2 text-center text-sm font-medium transition-all peer-checked:shadow-sm">
-                    {opt.label}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
 
         {openMilestones.length > 0 && (
           <div className="flex flex-col gap-2">
@@ -185,8 +155,8 @@ export const TaskFormModal = ({
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="task-deadline">期限</Label>
-          <DateInput id="task-deadline" {...register("deadline")} />
+          <Label htmlFor="task-scheduled-date">予定日</Label>
+          <DateInput id="task-scheduled-date" {...register("scheduledDate")} />
         </div>
 
         <input type="hidden" {...register("priority")} />

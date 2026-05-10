@@ -49,7 +49,6 @@ const EXISTING_TASK: Task = {
   description: "説明",
   status: "todo",
   priority: "high",
-  deadline: "2026-06-01",
   scheduledDate: null,
   scheduledStartTime: null,
   scheduledEndTime: null,
@@ -101,7 +100,7 @@ describe("TaskFormModal (goals/detail)", () => {
     await user.click(screen.getByRole("button", { name: /なし/ }));
     await user.click(screen.getByRole("button", { name: /MVP リリース/ }));
     await user.type(screen.getByLabelText(/説明/), "タスクの詳細");
-    await user.type(screen.getByLabelText(/期限/), "2026-12-31");
+    await user.type(screen.getByLabelText(/予定日/), "2026-12-31");
     await user.click(screen.getByText("重要なタスクにする"));
 
     await user.click(screen.getByRole("button", { name: "作成" }));
@@ -113,7 +112,7 @@ describe("TaskFormModal (goals/detail)", () => {
     expect(data.title).toBe("重要タスク");
     expect(data.milestoneId).toBe(MILESTONE_ID);
     expect(data.priority).toBe("high");
-    expect(data.deadline).toBe("2026-12-31");
+    expect(data.scheduledDate).toBe("2026-12-31");
   });
 
   it("タイトル未入力ではバリデーションエラーが出る", async () => {
@@ -133,16 +132,7 @@ describe("TaskFormModal (goals/detail)", () => {
 
     expect(screen.getByLabelText(/タスク名/)).toHaveValue("既存タスク");
     expect(screen.getByLabelText(/説明/)).toHaveValue("説明");
-    expect(screen.getByLabelText(/期限/)).toHaveValue("2026-06-01");
     expect(screen.getByRole("button", { name: "更新" })).toBeInTheDocument();
-  });
-
-  it("編集モードでステータスが表示される", () => {
-    renderModal({ task: EXISTING_TASK });
-
-    expect(screen.getByText("未着手")).toBeInTheDocument();
-    expect(screen.getByText("進行中")).toBeInTheDocument();
-    expect(screen.getByText("完了")).toBeInTheDocument();
   });
 
   it("編集モードで更新できる", async () => {
