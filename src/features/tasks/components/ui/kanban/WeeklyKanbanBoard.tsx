@@ -11,7 +11,6 @@ type Props = {
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
   onTaskClick: (task: KanbanTask) => void;
   onAddTask: (columnId: KanbanColumnId) => void;
-  onToggleTaskStatus: (taskId: string) => void;
 };
 
 export const WeeklyKanbanBoard = (props: Props) => {

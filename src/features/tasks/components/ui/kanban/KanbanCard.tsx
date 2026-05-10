@@ -14,10 +14,9 @@ type Props = {
   compact?: boolean;
   sortable?: boolean;
   onEdit: (task: KanbanTask) => void;
-  onToggleStatus: (taskId: string) => void;
 };
 
-export const KanbanCard = ({ task, compact, sortable = true, onEdit, onToggleStatus }: Props) => {
+export const KanbanCard = ({ task, compact, sortable = true, onEdit }: Props) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: !sortable,
@@ -59,44 +58,12 @@ export const KanbanCard = ({ task, compact, sortable = true, onEdit, onToggleSta
           : "border-border/60 bg-card hover:border-border hover:shadow-sm",
       )}
     >
-      {/* Title row with checkbox */}
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleStatus(task.id);
-          }}
-          className="-ml-1.5 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center p-1.5"
-          aria-label={isDone ? "未完了に戻す" : "完了にする"}
-        >
-          <span
-            className={cn(
-              "flex size-[18px] items-center justify-center rounded border transition-colors",
-              isDone
-                ? "border-emerald-500 bg-emerald-500 text-white"
-                : "border-slate-300 hover:border-slate-400",
-            )}
-          >
-            {isDone && (
-              <svg
-                width="10"
-                height="10"
-                viewBox="0 0 10 10"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M2 5.5L4 7.5L8 3" />
-              </svg>
-            )}
-          </span>
-        </button>
+      {/* Title row */}
+      <div className="flex items-center gap-1.5">
         <p
           className={cn(
-            "min-w-0 flex-1 truncate leading-snug",
+            "min-w-0 flex-1 leading-snug",
+            "line-clamp-2",
             compact ? "text-xs" : "text-sm font-medium",
             isDone ? "text-muted-foreground line-through" : "text-foreground",
           )}

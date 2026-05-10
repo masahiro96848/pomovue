@@ -3,7 +3,6 @@ export const COLUMN_ID = {
   TODAY: "today",
   DONE: "done",
   UNASSIGNED: "unassigned",
-  NEXT_WEEK: "next_week",
   MON: "mon",
   TUE: "tue",
   WED: "wed",
