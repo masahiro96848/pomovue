@@ -42,10 +42,9 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// ── Phase 1: タイマー完了の即時通知 ──
-
-/** @type {number | null} */
-let notificationTimerId = null;
+// ── タイマー完了の即時通知 ──
+// タブがアクティブな場合にフロントエンドから delay=0 で呼ばれる。
+// バックグラウンド・スマホスリープ時の通知は FCM Push が担当する。
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -58,32 +57,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   const { type, payload } = event.data;
 
-  switch (type) {
-    case "SCHEDULE_NOTIFICATION": {
-      if (notificationTimerId !== null) {
-        clearTimeout(notificationTimerId);
-      }
-
-      const delayMs = payload.notifyAt - Date.now();
-      if (delayMs <= 0) {
-        showNotification(payload.title, payload.body);
-        return;
-      }
-
-      notificationTimerId = setTimeout(() => {
-        showNotification(payload.title, payload.body);
-        notificationTimerId = null;
-      }, delayMs);
-      break;
-    }
-
-    case "CANCEL_NOTIFICATION": {
-      if (notificationTimerId !== null) {
-        clearTimeout(notificationTimerId);
-        notificationTimerId = null;
-      }
-      break;
-    }
+  if (type === "SCHEDULE_NOTIFICATION") {
+    showNotification(payload.title, payload.body);
   }
 });
 

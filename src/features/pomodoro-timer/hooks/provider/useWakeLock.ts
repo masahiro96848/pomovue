@@ -59,9 +59,9 @@ export const useWakeLock = ({ state, isPaused }: UseWakeLockParams): UseWakeLock
 
   // タブ復帰時に再取得
   useEffect(() => {
-    const isActive = state.status !== POMODORO_STATUS.IDLE && !isPaused;
+    const isTimerRunning = state.status !== POMODORO_STATUS.IDLE && !isPaused;
 
-    if (!isActive) return;
+    if (!isTimerRunning) return;
 
     const handleVisibilityChange = (): void => {
       if (document.visibilityState === "visible") {

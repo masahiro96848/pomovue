@@ -91,6 +91,19 @@ api-routes/ → external/ & lib/
 - `page.tsx` / `layout.tsx` は `export default function`（Next.js 規約）
 - import 順序: react → 外部 → `@shared/` → 相対パス（空行で区切る）
 
+### 命名の原則
+
+- 変数名・関数名は **名前だけで意図が分かる** ように（`isActive` → `isTimerRunning`）
+- 真偽値は `is/has/can` + **何の状態かを必ず明示**
+- 略語を避け、否定形の二重否定を禁止
+
+### 条件分岐の可読性
+
+- `&&`/`||` が3つ以上 → 述語関数か名前付き変数に切り出す
+- `else if` は原則使わず `if + return` でフラット化
+- JSX の三項演算子ネストは1段まで（超えたら変数かコンポーネントに分離）
+- ガード節は関数の先頭にまとめる
+
 ---
 
 ## 開発コマンド

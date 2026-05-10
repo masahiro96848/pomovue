@@ -71,7 +71,6 @@ const setup = ({ state = workingState }: SetupParams = {}) => {
 
   const { result } = renderHook(() =>
     usePomodoroSession({
-      state,
       setState,
       setTodayPomodoroCount,
       setAutoRecordedEntryId,
@@ -132,7 +131,7 @@ describe("usePomodoroSession", () => {
     const { result, setState, setTodayPomodoroCount, setAutoRecordedEntryId } = setup();
 
     await act(async () => {
-      await result.current.autoRecord();
+      await result.current.autoRecord("task-1", 0);
     });
 
     expect(createTimeEntryMutation).toHaveBeenCalledTimes(1);
@@ -150,15 +149,17 @@ describe("usePomodoroSession", () => {
     expect(setAutoRecordedEntryId).toHaveBeenCalledWith("entry-1");
   });
 
-  it("taskId が null の場合は API を呼ばず state のみ更新する", async () => {
+  it("autoRecord が呼ばれると taskId を使って API を呼び出す", async () => {
     const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
-    const { result, setState, setTodayPomodoroCount } = setup({ state: workingStateNoTask });
+    const { result, setState, setTodayPomodoroCount } = setup();
 
     await act(async () => {
-      await result.current.autoRecord();
+      await result.current.autoRecord("task-1", 0);
     });
 
-    expect(createTimeEntryMutation).not.toHaveBeenCalled();
+    expect(createTimeEntryMutation).toHaveBeenCalledWith(
+      expect.objectContaining({ taskId: "task-1" }),
+    );
     expect(setState).toHaveBeenCalled();
     expect(setTodayPomodoroCount).toHaveBeenCalled();
   });
@@ -169,7 +170,7 @@ describe("usePomodoroSession", () => {
     result.current.sessionStartRef.current = "2026-01-01T00:00:00.000Z";
 
     await act(async () => {
-      await result.current.autoRecord();
+      await result.current.autoRecord("task-1", 0);
     });
 
     expect(result.current.sessionStartRef.current).toBeNull();
@@ -181,7 +182,7 @@ describe("usePomodoroSession", () => {
     listeners.add(listener);
 
     await act(async () => {
-      await result.current.autoRecord();
+      await result.current.autoRecord("task-1", 0);
     });
 
     expect(listener).toHaveBeenCalledTimes(1);
@@ -191,7 +192,7 @@ describe("usePomodoroSession", () => {
     const { result, getCurrentState } = setup({ state: breakState });
 
     await act(async () => {
-      await result.current.autoRecord();
+      await result.current.autoRecord("task-1", 0);
     });
 
     const finalState = getCurrentState();
@@ -205,7 +206,7 @@ describe("usePomodoroSession", () => {
 
     // まず autoRecord で entryId をセット
     await act(async () => {
-      await result.current.autoRecord();
+      await result.current.autoRecord("task-1", 0);
     });
 
     await act(async () => {

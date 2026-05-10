@@ -1,8 +1,8 @@
 // ────────────────────────────────────────
-// Service Worker 通知ヘルパー
+// Service Worker 即時通知ヘルパー
 //
-// SW に通知の予約・キャンセルを指示する。
-// SW 未対応ブラウザでは何もしない。
+// タイマーゼロ到達時に SW 経由で即時通知を表示する。
+// SW 未対応ブラウザでは false を返し、呼び出し側がフォールバックする。
 // ────────────────────────────────────────
 
 const getController = (): ServiceWorker | null => {
@@ -11,32 +11,18 @@ const getController = (): ServiceWorker | null => {
 };
 
 /**
- * SW に通知を予約する。
+ * SW 経由で即時通知を表示する。
  * @param title 通知タイトル
  * @param body 通知本文
- * @param delayMs 通知までの遅延（ミリ秒）
+ * @returns SW が利用可能で通知を送信できた場合 true
  */
-export const scheduleSwNotification = (title: string, body: string, delayMs: number): boolean => {
+export const showSwNotification = (title: string, body: string): boolean => {
   const controller = getController();
   if (!controller) return false;
 
   controller.postMessage({
     type: "SCHEDULE_NOTIFICATION",
-    payload: {
-      title,
-      body,
-      notifyAt: Date.now() + delayMs,
-    },
+    payload: { title, body },
   });
   return true;
-};
-
-/**
- * SW の予約済み通知をキャンセルする。
- */
-export const cancelSwNotification = (): void => {
-  const controller = getController();
-  if (!controller) return;
-
-  controller.postMessage({ type: "CANCEL_NOTIFICATION" });
 };

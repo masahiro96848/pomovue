@@ -3,27 +3,33 @@
 import { useCallback } from "react";
 
 import { NOTIFICATION_CONFIG } from "../../constants/notification";
-import { cancelSwNotification, scheduleSwNotification } from "../../lib/sw-notification";
+import { showSwNotification } from "../../lib/sw-notification";
 import { useNotificationSettings } from "../useNotificationSettings";
 
 import type { NotificationType } from "../../constants/notification";
 
 // ────────────────────────────────────────
-// usePomodoroNotification
+// usePomodoroNotification — タイマー完了時の即時通知を担当する
 //
-// タイマー完了時の通知発火を担当する。
+// タイマーゼロ到達時に fireNotification() で通知を発火する。
+// バックグラウンド・スマホスリープ時の通知は FCM Push（経路B）が担当するため、
+// このフックは タブがアクティブな場合の即時通知のみ を扱う。
 //
-// - Service Worker 対応ブラウザ: SW 経由で showNotification()
-//   → バックグラウンドタブ・フルスクリーンでも通知が届く
-// - SW 未対応ブラウザ: フォールバックで new Notification()
-// - Audio API: 完了サウンド再生（/sounds/complete.wav）
-// - useNotificationSettings の設定に従い、各通知の ON/OFF を制御
+// 通知の優先順位:
+//   1. Service Worker 経由: SW の showNotification()（バックグラウンドタブでも表示可能）
+//   2. フォールバック: new Notification()（SW 未対応ブラウザ用）
+//   3. サウンド: Audio API で完了サウンド再生（/sounds/complete.wav）
 // ────────────────────────────────────────
 
 type UsePomodoroNotificationReturn = {
   fireNotification: (type: NotificationType) => void;
-  scheduleNotification: (type: NotificationType, delayMs: number) => void;
-  cancelScheduledNotification: () => void;
+};
+
+// ── デスクトップ通知が利用可能かを判定 ──
+const isDesktopNotificationPermitted = (notificationEnabled: boolean): boolean => {
+  if (!notificationEnabled) return false;
+  if (typeof Notification === "undefined") return false;
+  return Notification.permission === "granted";
 };
 
 export const usePomodoroNotification = (): UsePomodoroNotificationReturn => {
@@ -34,14 +40,10 @@ export const usePomodoroNotification = (): UsePomodoroNotificationReturn => {
     (type: NotificationType) => {
       const config = NOTIFICATION_CONFIG[type];
 
-      if (
-        notificationEnabled &&
-        typeof Notification !== "undefined" &&
-        Notification.permission === "granted"
-      ) {
+      if (isDesktopNotificationPermitted(notificationEnabled)) {
         // SW 経由で通知を試み、失敗時はフォールバック
-        const swHandled = scheduleSwNotification(config.title, config.body, 0);
-        if (!swHandled) {
+        const isHandledByServiceWorker = showSwNotification(config.title, config.body);
+        if (!isHandledByServiceWorker) {
           const notification = new Notification(config.title, {
             body: config.body,
             icon: "/images/icon.svg",
@@ -63,22 +65,5 @@ export const usePomodoroNotification = (): UsePomodoroNotificationReturn => {
     [notificationEnabled, soundEnabled],
   );
 
-  // 予約通知（タイマー開始時に呼ばれる）
-  const scheduleNotification = useCallback(
-    (type: NotificationType, delayMs: number) => {
-      if (!notificationEnabled) return;
-      if (typeof Notification !== "undefined" && Notification.permission !== "granted") return;
-
-      const config = NOTIFICATION_CONFIG[type];
-      scheduleSwNotification(config.title, config.body, delayMs);
-    },
-    [notificationEnabled],
-  );
-
-  // 予約キャンセル（タイマー停止・一時停止・リセット時に呼ばれる）
-  const cancelScheduledNotification = useCallback(() => {
-    cancelSwNotification();
-  }, []);
-
-  return { fireNotification, scheduleNotification, cancelScheduledNotification };
+  return { fireNotification };
 };

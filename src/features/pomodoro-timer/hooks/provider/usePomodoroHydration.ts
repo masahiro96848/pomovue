@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { POMODORO_STATUS, initialState } from "../../context/PomodoroContext";
+import { deletePomodoroSchedule } from "../../lib/pomodoro-schedule";
 import {
   STORAGE_KEY,
   loadState,
@@ -13,14 +14,22 @@ import {
 import type { PomodoroState } from "../../context/PomodoroContext";
 
 // ────────────────────────────────────────
-// usePomodoroHydration
+// usePomodoroHydration — localStorage を使った状態の永続化・復元・タブ間同期
 //
-// localStorage を使った状態の永続化・復元・同期を担当する。
+// ブラウザをリロードしてもタイマー状態が失われないよう、
+// localStorage へ状態を保存し、復元する仕組みを提供する。
 //
-// 1. 初期復元: ページロード時に localStorage から状態を復元
-// 2. 永続化: state 変更のたびに localStorage へ保存（IDLE 時は削除）
-// 3. タブ復帰: visibilitychange で残り時間を startedAt から再計算
-// 4. タブ間同期: storage イベントで他タブの変更を検知・反映
+// 処理フロー:
+//   1. 初期復元: マウント時に localStorage から状態を読み込み、
+//      startedAt と現在時刻から経過時間を逆算して timeRemaining を再計算する
+//      → 残り時間が0以下かつ WORKING の場合は完了モーダルを表示する
+//   2. 永続化: state が変更されるたびに localStorage へ保存する
+//      （ハイドレーション完了前はスキップして初期値の上書きを防ぐ）
+//   3. タブ復帰: visibilitychange でタブがアクティブに戻ったとき、
+//      経過時間を再計算して timeRemaining を補正する
+//   4. タブ間同期: storage イベントで他タブの変更を検知し、状態を同期する
+//      → ただし、他タブの完了状態（WORKING かつ残り0）は同期しない
+//         （同期するとモーダル＋花吹雪が再トリガーされるため）
 // ────────────────────────────────────────
 
 type UsePomodoroHydrationParams = {
@@ -48,7 +57,9 @@ const restoreState = (
   }
 
   // WORKING が時間切れ → timeRemaining=0 + 完了モーダル表示
+  // DBスケジュールを削除して pg_cron による FCM Push の重複送信を防ぐ
   if (saved.status === POMODORO_STATUS.WORKING) {
+    deletePomodoroSchedule();
     setState({ ...saved, timeRemaining: 0 });
     setShowCompletionModal(true);
   }

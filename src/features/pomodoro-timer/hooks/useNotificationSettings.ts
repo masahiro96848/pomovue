@@ -51,7 +51,9 @@ export const useNotificationSettings = (): NotificationSettings => {
     setNotificationEnabledState(enabled);
     localStorage.setItem(STORAGE_KEY_NOTIFICATION, String(enabled));
 
-    if (enabled && typeof Notification !== "undefined" && Notification.permission === "default") {
+    const needsPermissionRequest =
+      enabled && typeof Notification !== "undefined" && Notification.permission === "default";
+    if (needsPermissionRequest) {
       Notification.requestPermission().then((perm) => {
         setBrowserPermission(perm);
       });
