@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const taskStatusSchema = z.enum(["todo", "in_progress", "done"]);
+export const taskStatusSchema = z.enum(["todo", "done"]);
 export const taskPrioritySchema = z.enum(["high"]);
 
 export const createTaskSchema = z.object({
@@ -21,11 +21,6 @@ export const createTaskSchema = z.object({
     .optional()
     .transform((v) => (v === "" ? undefined : v))
     .pipe(taskPrioritySchema.optional()),
-  deadline: z
-    .string()
-    .optional()
-    .transform((v) => (v === "" ? undefined : v))
-    .pipe(z.string().date().optional()),
   scheduledDate: z
     .string()
     .nullable()
@@ -55,7 +50,6 @@ export const updateTaskSchema = z.object({
     .optional(),
   description: z.string().max(2000).optional(),
   priority: nullableString().pipe(taskPrioritySchema.nullable().optional()),
-  deadline: nullableString().pipe(z.string().date().nullable().optional()),
   scheduledDate: z
     .string()
     .nullable()

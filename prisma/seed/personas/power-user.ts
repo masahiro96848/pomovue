@@ -4,7 +4,7 @@
  * 検証ポイント:
  * - インサイトページの各チャート（ヒートマップ、集中度推移、ゴール別比率）
  * - 週次レビューの一覧・詳細表示
- * - カンバンボードに todo / in_progress / done が混在
+ * - カンバンボードに todo / done が混在
  * - ゴール一覧に複数ゴール（active / completed）
  * - ストリークバッジの表示
  */
@@ -69,7 +69,7 @@ const MILESTONES: MilestoneDef[] = [
 const TASKS: TaskDef[] = [
   // 仕事（完了多め → インサイト表示用）
   { goalName: "仕事", title: "週次レポート作成", status: "done", priority: "high" },
-  { goalName: "仕事", title: "API 設計レビュー", status: "in_progress", priority: "high" },
+  { goalName: "仕事", title: "API 設計レビュー", status: "todo", priority: "high" },
   { goalName: "仕事", title: "ドキュメント更新", status: "todo" },
   { goalName: "仕事", title: "チームミーティング資料準備", status: "done" },
   { goalName: "仕事", title: "コードレビュー対応", status: "done", priority: "high" },
@@ -78,13 +78,13 @@ const TASKS: TaskDef[] = [
   // 個人開発
   { goalName: "個人開発", title: "Prisma スキーマ設計", status: "done", priority: "high" },
   { goalName: "個人開発", title: "認証フロー実装", status: "done", priority: "high" },
-  { goalName: "個人開発", title: "ダッシュボード UI 作成", status: "in_progress" },
+  { goalName: "個人開発", title: "ダッシュボード UI 作成", status: "todo" },
   { goalName: "個人開発", title: "テスト環境構築", status: "done" },
   { goalName: "個人開発", title: "CI/CD パイプライン設定", status: "todo" },
 
   // 学習
   { goalName: "学習", title: "TypeScript 本 読了", status: "done" },
-  { goalName: "学習", title: "React パフォーマンス最適化", status: "in_progress" },
+  { goalName: "学習", title: "React パフォーマンス最適化", status: "todo" },
   { goalName: "学習", title: "Next.js App Router 学習", status: "done", priority: "high" },
 
   // 健康

@@ -48,7 +48,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
       return errorResponse("validation_error", "開始時刻は終了時刻より前である必要があります", 422);
     }
 
-    const dateFields = new Set(["deadline", "scheduledDate"]);
+    const dateFields = new Set(["scheduledDate"]);
     const datetimeFields = new Set(["addedToTodayAt", "scheduledStartTime", "scheduledEndTime"]);
     const updateData: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(parsed.data)) {

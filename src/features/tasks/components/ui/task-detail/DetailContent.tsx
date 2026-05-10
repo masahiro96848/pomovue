@@ -20,7 +20,6 @@ import type { KanbanTask } from "../../../types/kanban";
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string }> = {
   [TASK_STATUS.TODO]: { label: "未完了", bg: "bg-blue-50 text-blue-700" },
-  [TASK_STATUS.IN_PROGRESS]: { label: "進行中", bg: "bg-sky-50 text-sky-700" },
   [TASK_STATUS.DONE]: { label: "完了", bg: "bg-emerald-50 text-emerald-700" },
 };
 
@@ -28,7 +27,6 @@ export const DetailContent = ({ task }: { task: KanbanTask }) => {
   const isDone = task.status === TASK_STATUS.DONE;
   const status = STATUS_CONFIG[task.status] ?? { label: "未完了", bg: "bg-blue-50 text-blue-700" };
   const scheduledDate = task.scheduledDate ? formatDateWithDay(task.scheduledDate) : null;
-  const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
   const completedDate = task.completedAt ? formatDateWithDay(task.completedAt) : null;
   const startTime = task.scheduledStartTime ? formatTimeString(task.scheduledStartTime) : null;
   const endTime = task.scheduledEndTime ? formatTimeString(task.scheduledEndTime) : null;
@@ -86,15 +84,6 @@ export const DetailContent = ({ task }: { task: KanbanTask }) => {
             }
           />
         )}
-        {deadline && (
-          <DetailInfoRow
-            icon={<PiClockBold className="size-4" />}
-            label="締切"
-            value={deadline}
-            iconClassName="text-destructive"
-            valueClassName="text-destructive font-semibold"
-          />
-        )}
         <DetailInfoRow
           icon={<PiTimerBold className="size-4" />}
           label="ポモドーロ"
@@ -120,12 +109,7 @@ export const DetailContent = ({ task }: { task: KanbanTask }) => {
             iconClassName="text-emerald-500"
           />
         )}
-        {!task.goal &&
-          !scheduledDate &&
-          !deadline &&
-          !hasTimeRange &&
-          task.pomodoroCount === 0 &&
-          null}
+        {!task.goal && !scheduledDate && !hasTimeRange && task.pomodoroCount === 0 && null}
       </DetailInfoCard>
 
       <DescriptionField value={task.description} />

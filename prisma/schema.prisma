@@ -29,10 +29,9 @@ enum MilestoneStatus {
   closed // 達成済み
 }
 
-/// タスクのカンバンステータス
+/// タスクのステータス
 enum TaskStatus {
-  todo // 未着手
-  in_progress // 進行中
+  todo // 未完了
   done // 完了
 }
 
@@ -152,7 +151,6 @@ model Task {
   description        String?       @db.Text /// 説明
   status             TaskStatus    @default(todo) /// タスクステータス
   priority           TaskPriority? /// タスク優先度
-  deadline           DateTime?     @db.Date /// 期限日
   scheduledDate      DateTime?     @map("scheduled_date") @db.Date /// 予定日
   scheduledStartTime DateTime?     @map("scheduled_start_time") /// 予定開始時刻
   scheduledEndTime   DateTime?     @map("scheduled_end_time") /// 予定終了時刻

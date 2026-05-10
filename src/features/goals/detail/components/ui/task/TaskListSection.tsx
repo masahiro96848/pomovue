@@ -71,20 +71,13 @@ export const TaskListSection = ({
     );
   }
 
-  const todoTasks = scopeFiltered.filter((t) => t.status === "todo");
-  const inProgressTasks = scopeFiltered.filter((t) => t.status === "in_progress");
+  const todoTasks = scopeFiltered.filter((t) => t.status !== "done");
   const doneTasks = scopeFiltered.filter((t) => t.status === "done");
 
-  const shownTasks =
-    completionTab === "todo"
-      ? todoTasks
-      : completionTab === "in_progress"
-        ? inProgressTasks
-        : doneTasks;
+  const shownTasks = completionTab === "todo" ? todoTasks : doneTasks;
 
   const emptyMessages: Record<CompletionTab, string> = {
     todo: "未完了のタスクはありません",
-    in_progress: "進行中のタスクはありません",
     done: "完了したタスクはありません",
   };
 
@@ -96,7 +89,6 @@ export const TaskListSection = ({
         value={completionTab}
         onChange={setCompletionTab}
         todoCount={todoTasks.length}
-        inProgressCount={inProgressTasks.length}
         doneCount={doneTasks.length}
       />
 

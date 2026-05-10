@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PiCalendarBlankBold, PiCheckCircleBold, PiClockBold, PiFlagBold } from "react-icons/pi";
+import { PiCalendarBlankBold, PiCheckCircleBold, PiFlagBold } from "react-icons/pi";
 
 import { DescriptionField } from "@shared/components/ui/DescriptionField";
 import { DetailInfoCard, DetailInfoRow } from "@shared/components/ui/DetailInfoCard";
@@ -31,7 +31,6 @@ type Props = {
 
 const TASK_STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: "todo", label: "未完了" },
-  { value: "in_progress", label: "進行中" },
   { value: "done", label: "完了" },
 ];
 
@@ -45,7 +44,7 @@ const DetailContent = ({
   onChangeStatus: (task: Task, status: TaskStatus) => void;
 }) => {
   const isDone = task.status === "done";
-  const deadline = task.deadline ? formatDateWithDay(task.deadline) : null;
+  const scheduledDate = task.scheduledDate ? formatDateWithDay(task.scheduledDate) : null;
   const milestone = task.milestoneId
     ? (milestones.find((m) => m.id === task.milestoneId) ?? null)
     : null;
@@ -87,20 +86,11 @@ const DetailContent = ({
             value={milestone.title}
           />
         )}
-        {deadline && (
-          <DetailInfoRow
-            icon={<PiClockBold className="size-4" />}
-            label="締切"
-            value={deadline}
-            iconClassName="text-destructive"
-            valueClassName="text-destructive font-semibold"
-          />
-        )}
-        {task.scheduledDate && (
+        {scheduledDate && (
           <DetailInfoRow
             icon={<PiCalendarBlankBold className="size-4" />}
             label="予定日"
-            value={formatDateWithDay(task.scheduledDate!)}
+            value={scheduledDate}
           />
         )}
         {isDone && task.completedAt && (
@@ -111,7 +101,7 @@ const DetailContent = ({
             iconClassName="text-emerald-500"
           />
         )}
-        {!milestone && !deadline && !task.scheduledDate && !(isDone && task.completedAt) && null}
+        {!milestone && !task.scheduledDate && !(isDone && task.completedAt) && null}
       </DetailInfoCard>
 
       <DescriptionField value={task.description} />
