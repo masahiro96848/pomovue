@@ -29,7 +29,7 @@ export const CASUAL_USER: PersonaDef = {
 
 const TASKS: TaskDef[] = [
   { goalName: "副業", title: "ポートフォリオ更新", status: "done", priority: "high" },
-  { goalName: "副業", title: "案件提案書の作成", status: "in_progress" },
+  { goalName: "副業", title: "案件提案書の作成", status: "todo" },
   { goalName: "副業", title: "ブログ記事を書く", status: "todo" },
   { goalName: "", title: "確定申告の準備", status: "todo" },
   { goalName: "", title: "部屋の掃除", status: "done" },
