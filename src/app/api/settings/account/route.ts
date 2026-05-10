@@ -1,6 +1,5 @@
-import { createClient as createAdminClient } from "@supabase/supabase-js";
-
 import { prisma } from "@external/client/db/prisma";
+import { createAdminClient } from "@external/client/supabase/admin";
 
 import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
@@ -9,18 +8,18 @@ export async function DELETE() {
   try {
     const { user, supabase } = await requireAuth();
 
-    // Prisma のデータを削除（CASCADE で関連データも削除される）
-    await prisma.user.delete({ where: { id: user.id } });
-
-    // Supabase Auth からユーザーを削除（Service Role Key が必要）
-    const adminClient = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    );
-    await adminClient.auth.admin.deleteUser(user.id);
+    // public.users を論理削除（deletedAt をセット）
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { deletedAt: new Date() },
+    });
 
     // セッションをサインアウト
     await supabase.auth.signOut();
+
+    // auth.users を物理削除（同じメールアドレスでの再登録をブロックするため）
+    const adminClient = createAdminClient();
+    await adminClient.auth.admin.deleteUser(user.id);
 
     return successResponse({ message: "アカウントを削除しました" });
   } catch (error) {
