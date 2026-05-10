@@ -1,6 +1,6 @@
 # データベース設計
 
-**更新日**: 2026-05-09
+**更新日**: 2026-05-10
 
 ---
 
@@ -58,6 +58,8 @@
 | `20260501041359_add_rls_policies` | RLS 有効化・GRANT・ポリシー設定 |
 | `20260509032245_add_fcm_tokens_and_pomodoro_schedules` | FCM トークン・ポモドーロスケジュールテーブル追加 |
 | `20260509032424_add_fcm_pomodoro_rls` | fcm_tokens・pomodoro_schedules の RLS ポリシー設定 |
+| `20260510021611_add_user_soft_delete` | User モデルに `deleted_at` カラム追加（論理削除） |
+| `20260510021639_update_users_rls_soft_delete` | users の RLS ポリシーに `deleted_at IS NULL` 条件追加 |
 
 ---
 
@@ -79,7 +81,7 @@
 
 | テーブル | SELECT | INSERT | UPDATE | DELETE | 条件 |
 |---------|--------|--------|--------|--------|------|
-| users | o | — | o | — | `id = auth.uid()` |
+| users | o | — | o | — | `id = auth.uid() AND deleted_at IS NULL` |
 | goals | o | o | o | o | `user_id = auth.uid()` |
 | milestones | o | o | o | o | `user_id = auth.uid()` |
 | tasks | o | o | o | o | `user_id = auth.uid()` |
@@ -89,7 +91,45 @@
 | pomodoro_schedules | o | o | o | o | `user_id = auth.uid()` |
 
 - users の INSERT は Auth トリガー経由のみ（アプリからは不要）
-- users の DELETE は設定画面のアカウント削除で service_role 経由で実行
+- users の DELETE は論理削除（`deleted_at` カラム）で対応。物理削除は行わない
+
+---
+
+## 論理削除（ソフトデリート）
+
+### 概要
+
+User モデルに `deletedAt` カラムを持ち、アカウント削除時は物理削除せず `deletedAt` に日時をセットする。
+
+| 状態 | `deletedAt` |
+|------|-------------|
+| アクティブ | `null` |
+| 論理削除済み | 削除日時 |
+
+### アクセス制御
+
+- 退会時に `auth.users` を物理削除 → Supabase Auth での認証自体が不可能になる
+- `isDeletedEmail()` でサインアップ・ログイン時に退会済みメールをブロック（汎用エラーメッセージで返す）
+- `requireAuth()` で `deletedAt` をチェックし、論理削除済みユーザーのAPIアクセスをブロック（防御的）
+- RLS ポリシーに `deleted_at IS NULL` 条件を追加（防御的）
+
+### 退会フロー
+
+1. `prisma.user.update({ data: { deletedAt: new Date() } })` で `public.users` を論理削除
+2. `supabase.auth.signOut()` でセッション破棄
+3. `adminClient.auth.admin.deleteUser()` で `auth.users` を物理削除
+4. 関連データ（goals, tasks 等）は `public.users` に紐づいたまま保持
+
+### 再登録ブロック
+
+退会済みユーザーは同じメールアドレスでの再登録・ログインをブロックする。
+`public.users` に `deletedAt` がセットされたレコードが残っているため、`isDeletedEmail(email)` でチェック可能。
+セキュリティ上、通常の認証失敗と同じ汎用メッセージを返す（ユーザー列挙攻撃の防止）。
+
+### 将来対応
+
+- 猶予期間経過後の物理削除バッチ（pg_cron / Edge Function）
+- GDPR 対応の即時物理削除
 
 ---
 
