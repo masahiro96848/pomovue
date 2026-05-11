@@ -19,7 +19,6 @@ import { COLUMN_ID } from "../../constants";
 
 import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
-import type { BannerState } from "@features/tasks/hooks/query/useGetReviewReadiness";
 import type { TodayColumn } from "@features/tasks/hooks/useTodayKanban";
 import type { WeekColumn } from "@features/tasks/hooks/useWeekKanban";
 import type { KanbanColumnId, KanbanTask, KanbanViewMode } from "@features/tasks/types/kanban";
@@ -37,10 +36,7 @@ type Props = {
   editingTask: KanbanTask | null;
   defaultScheduledDate: string | undefined;
   detailTask: KanbanTask | null;
-  bannerState: BannerState;
-  remainingPomodoros: number;
-  remainingActiveDays: number;
-  reviewId: string;
+  isBannerVisible: boolean;
   onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
   onToggleTaskStatus: (taskId: string) => void;
   onTaskClick: (task: KanbanTask) => void;
@@ -75,10 +71,7 @@ export const TasksPresenter = ({
   editingTask,
   defaultScheduledDate,
   detailTask,
-  bannerState,
-  remainingPomodoros,
-  remainingActiveDays,
-  reviewId,
+  isBannerVisible,
   onMoveTask,
   onToggleTaskStatus,
   onTaskClick,
@@ -151,13 +144,7 @@ export const TasksPresenter = ({
         }
       />
 
-      <WeeklyReviewBanner
-        bannerState={bannerState}
-        remainingPomodoros={remainingPomodoros}
-        remainingActiveDays={remainingActiveDays}
-        reviewId={reviewId}
-        onDismiss={onDismissBanner}
-      />
+      <WeeklyReviewBanner isVisible={isBannerVisible} onDismiss={onDismissBanner} />
 
       <div className="mb-6 flex items-center justify-between">
         {goals.length > 0 ? (

@@ -1,9 +1,9 @@
-import { ReviewsPageTemplate } from "@features/reviews/list/components/server/ReviewsPageTemplate";
+import { ReviewsPageTemplate } from "@features/reviews/components/server/ReviewsPageTemplate";
 
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "週次レビュー",
+  title: "週次振り返り",
 };
 
 export default function Page() {

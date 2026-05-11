@@ -104,6 +104,15 @@ export const getMondayUTC = (date: Date): Date => {
   return d;
 };
 
+/** 週の日曜日を取得（日曜始まり・UTC） */
+export const getSundayUTC = (date: Date): Date => {
+  const d = new Date(date);
+  const day = d.getUTCDay();
+  d.setUTCDate(d.getUTCDate() - day);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+};
+
 /** Date → "YYYY-MM-DD"（UTC ベース） */
 export const toDateStringUTC = (date: Date): string => {
   const y = date.getUTCFullYear();

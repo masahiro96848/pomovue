@@ -91,31 +91,31 @@ export const InsightsDashboardPresenter = ({ data, isLoading }: Props) => {
             <div className="absolute -top-8 -right-8 size-32 rounded-full bg-white/10 blur-2xl" />
             <div className="absolute -bottom-6 -left-6 size-24 rounded-full bg-white/10 blur-xl" />
             <div className="relative flex flex-col gap-5">
-              <div className="flex flex-col gap-5 sm:grid sm:grid-cols-2 sm:gap-0">
+              <div className="grid grid-cols-2">
                 {/* 日連続 */}
-                <div className="flex items-center gap-4">
-                  <div className="flex size-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
-                    <PiFireBold className="size-7 text-white sm:size-11" />
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-14 md:size-20">
+                    <PiFireBold className="size-6 text-white sm:size-7 md:size-11" />
                   </div>
                   <div>
-                    <p className="text-4xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
+                    <p className="text-3xl leading-none font-extrabold text-white tabular-nums sm:text-4xl md:text-6xl">
                       {data.currentStreak}
                     </p>
-                    <p className="mt-1.5 text-base font-bold text-white sm:mt-2 sm:text-xl">
+                    <p className="mt-1 text-sm font-bold text-white sm:mt-1.5 sm:text-base md:mt-2 md:text-xl">
                       日連続
                     </p>
                   </div>
                 </div>
                 {/* 最長記録 */}
-                <div className="flex items-center gap-4 border-t border-white/20 pt-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-10">
-                  <div className="flex size-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-20">
-                    <PiTrophyBold className="size-7 text-white sm:size-11" />
+                <div className="flex items-center gap-3 border-l border-white/20 pl-5 sm:gap-4 sm:pl-8 md:pl-10">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm sm:size-14 md:size-20">
+                    <PiTrophyBold className="size-6 text-white sm:size-7 md:size-11" />
                   </div>
                   <div>
-                    <p className="text-4xl leading-none font-extrabold text-white tabular-nums sm:text-6xl">
+                    <p className="text-3xl leading-none font-extrabold text-white tabular-nums sm:text-4xl md:text-6xl">
                       {data.longestStreak}
                     </p>
-                    <p className="mt-1.5 text-base font-bold text-white sm:mt-2 sm:text-xl">
+                    <p className="mt-1 text-sm font-bold text-white sm:mt-1.5 sm:text-base md:mt-2 md:text-xl">
                       最長記録
                     </p>
                   </div>

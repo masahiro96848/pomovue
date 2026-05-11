@@ -1,14 +1,4 @@
-export type WeeklyReview = {
-  id: string;
-  weekStartDate: string;
-  weekEndDate: string;
-  pomodoroCount: number;
-  totalMinutes: number;
-  prevPomodoroCount: number;
-  prevTotalMinutes: number;
-  createdAt: string;
-  updatedAt: string;
-};
+import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 
 export type WeeklySummary = {
   pomodoroCount: number;
@@ -18,26 +8,12 @@ export type WeeklySummary = {
   avgMinutesPerDay: number;
 };
 
-export type TaskPomodoroRanking = {
-  taskId: string;
-  taskTitle: string;
-  goalName: string | null;
+export type WeeklyReview = {
+  weekStartDate: string;
+  weekEndDate: string;
   pomodoroCount: number;
   totalMinutes: number;
-  estimatedPomodoros: number | null;
-};
-
-import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
-
-export type FocusLevelStat = {
-  level: FocusLevel;
-  count: number;
-  percentage: number;
-};
-
-export type WeeklyReviewDetail = WeeklyReview & {
   summary: WeeklySummary;
-  taskRanking: TaskPomodoroRanking[];
 };
 
 export type DayOfWeekStat = {
@@ -52,6 +28,12 @@ export type GoalStat = {
   totalMinutes: number;
 };
 
+export type FocusLevelStat = {
+  level: FocusLevel;
+  count: number;
+  percentage: number;
+};
+
 export type InterruptionStats = {
   completedCount: number;
   interruptedCount: number;
@@ -64,4 +46,15 @@ export type WeeklyReviewStats = {
   byGoal: GoalStat[];
   byFocusLevel: FocusLevelStat[];
   interruptionStats: InterruptionStats;
+};
+
+export type WeeklyReviewNavigation = {
+  prevWeekStart: string | null;
+  nextWeekStart: string | null;
+};
+
+export type WeeklyReviewPageData = {
+  review: WeeklyReview | null;
+  stats: WeeklyReviewStats | null;
+  navigation: WeeklyReviewNavigation;
 };

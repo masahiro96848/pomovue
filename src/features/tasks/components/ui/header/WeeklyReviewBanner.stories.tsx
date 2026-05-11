@@ -16,40 +16,14 @@ type Story = StoryObj<typeof meta>;
 
 export const Hidden: Story = {
   args: {
-    bannerState: "hidden",
-    remainingPomodoros: 0,
-    remainingActiveDays: 0,
-    reviewId: "review-1",
+    isVisible: false,
     onDismiss: () => {},
   },
 };
 
-export const Progress: Story = {
+export const Visible: Story = {
   args: {
-    bannerState: "progress",
-    remainingPomodoros: 2,
-    remainingActiveDays: 1,
-    reviewId: "review-1",
-    onDismiss: () => {},
-  },
-};
-
-export const ProgressPomodorosOnly: Story = {
-  args: {
-    bannerState: "progress",
-    remainingPomodoros: 3,
-    remainingActiveDays: 0,
-    reviewId: "review-1",
-    onDismiss: () => {},
-  },
-};
-
-export const Ready: Story = {
-  args: {
-    bannerState: "ready",
-    remainingPomodoros: 0,
-    remainingActiveDays: 0,
-    reviewId: "review-1",
+    isVisible: true,
     onDismiss: () => {},
   },
 };

@@ -19,7 +19,7 @@ export default function NotFound() {
           </p>
         </div>
         <Link
-          href="/"
+          href="/tasks"
           className="bg-primary text-primary-foreground hover:bg-primary/90 mt-2 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
         >
           <PiHouseDuotone className="size-4" />
