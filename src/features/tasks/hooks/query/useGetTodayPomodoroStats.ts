@@ -22,7 +22,7 @@ export type TodayPomodoroStats = {
 
 const INITIAL_STATS: TodayPomodoroStats = { completedCount: 0, totalMinutes: 0 };
 
-const fetchTodayPomodoroStats = async (today: string): Promise<TodayPomodoroStats> => {
+export const fetchTodayPomodoroStats = async (today: string): Promise<TodayPomodoroStats> => {
   const params = new URLSearchParams({
     date: today,
     sessionType: "pomodoro",
