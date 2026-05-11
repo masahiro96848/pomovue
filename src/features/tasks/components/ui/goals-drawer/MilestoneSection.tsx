@@ -29,8 +29,8 @@ export const MilestoneSection = ({ milestone, onAddToWeek }: Props) => {
   return (
     <div className="mb-3">
       <div className="inline-flex items-center gap-1.5 rounded-md bg-orange-500/25 px-2.5 py-1">
-        <PiFlagBold className="size-3.5 text-foreground" />
-        <span className="text-xs font-medium text-foreground">
+        <PiFlagBold className="text-foreground size-3.5" />
+        <span className="text-foreground text-xs font-medium">
           {milestone.title}
           {period && <span className="ml-1">({period})</span>}
         </span>

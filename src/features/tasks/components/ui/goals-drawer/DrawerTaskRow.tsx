@@ -48,7 +48,7 @@ export const DrawerTaskRow = ({ task, onAddToWeek }: Props) => {
 
   return (
     <div className="group flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-white/[0.03]">
-      <span className="flex-1 truncate text-sm text-foreground">
+      <span className="text-foreground flex-1 truncate text-sm">
         {task.priority === "high" && (
           <span className="mr-1 inline-block size-1.5 rounded-full bg-orange-400 align-middle" />
         )}
@@ -65,7 +65,7 @@ export const DrawerTaskRow = ({ task, onAddToWeek }: Props) => {
           type="button"
           onClick={handleOpenPicker}
           className={cn(
-            "text-accent hover:bg-accent/10 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition-all",
+            "text-accent hover:bg-accent/10 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-all",
             "opacity-0 group-hover:opacity-100",
           )}
         >
@@ -74,7 +74,11 @@ export const DrawerTaskRow = ({ task, onAddToWeek }: Props) => {
       )}
 
       {pickerOpen && (
-        <WeekDayPicker anchorRect={anchorRect} onSelect={handleSelect} onClose={handleClosePicker} />
+        <WeekDayPicker
+          anchorRect={anchorRect}
+          onSelect={handleSelect}
+          onClose={handleClosePicker}
+        />
       )}
     </div>
   );
