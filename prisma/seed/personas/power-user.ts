@@ -199,37 +199,49 @@ function pickSlot(
 
 // ---------- WeeklyReview 生成 ----------
 
-const REFLECTIONS = [
-  "今週は集中できた。朝の時間帯が特に効率的だった。",
-  "タスクの見積もりが甘かった。次週は細かく分割する。",
-  "新しい技術のキャッチアップに時間がかかったが、収穫は大きい。",
-  "会議が多くて集中時間が確保しづらかった。ブロック時間を設定しよう。",
+const ACHIEVEMENTS = [
+  "朝の時間帯に集中して3日連続でポモドーロを達成できた。",
+  "新しい技術のキャッチアップが進んだ。収穫が大きい。",
   "コードレビューでよいフィードバックをもらえた。",
   "運動を習慣化できている。体調も良好。",
   "個人開発のモチベーションが高い週だった。",
   null,
+  "チームとの連携がスムーズだった。ドキュメント整備の効果を実感。",
+  "MVP に向けて順調に進捗。",
+];
+
+const IMPROVEMENTS = [
+  "タスクの見積もりが甘かった。次週は細かく分割する。",
+  "会議が多くて集中時間が確保しづらかった。",
   null,
   "学習系のタスクが滞りがち。優先度を見直す。",
-  "チームとの連携がスムーズだった。ドキュメント整備の効果を実感。",
   "疲れが溜まっている。休息日を意識的に作る。",
-  "MVP に向けて順調に進捗。来週はテストを書く。",
+  null,
+];
+
+const NEXT_ACTIONS = [
+  "朝の集中タイムを4日以上確保する。",
+  "タスクを30分単位に分割してから取り組む。",
+  "ブロック時間を設定して集中時間を確保する。",
+  null,
+  "来週はテストを書く。",
+  "休息日を週1回は確保する。",
 ];
 
 function generateWeeklyReviews(): WeeklyReviewDef[] {
   const reviews: WeeklyReviewDef[] = [];
-  const moods = ["great", "good", "normal", "tired", "tough"] as const;
 
   const start = new Date("2026-01-26");
-  const end = new Date("2026-04-20");
+  const end = new Date("2026-05-04");
 
   let weekIndex = 0;
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
-    const reflection = REFLECTIONS[weekIndex % REFLECTIONS.length] ?? null;
     reviews.push({
       weekStartDate: jstDate(d.getFullYear(), d.getMonth() + 1, d.getDate()),
       completedTaskCount: rand(2, 8),
-      mood: pick(moods),
-      reflection,
+      achievement: ACHIEVEMENTS[weekIndex % ACHIEVEMENTS.length] ?? null,
+      improvement: IMPROVEMENTS[weekIndex % IMPROVEMENTS.length] ?? null,
+      nextAction: NEXT_ACTIONS[weekIndex % NEXT_ACTIONS.length] ?? null,
     });
     weekIndex++;
   }

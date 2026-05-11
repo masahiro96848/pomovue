@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const moodSchema = z.enum(["great", "good", "normal", "tired", "tough"]);
-
-export const updateWeeklyReviewSchema = z.object({
-  mood: moodSchema.optional(),
-  reflection: z.string().max(2000, "2000文字以内で入力してください").optional(),
+export const upsertWeeklyReviewSchema = z.object({
+  weekStartDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日付形式が不正です"),
+  achievement: z.string().max(2000, "2000文字以内で入力してください").nullable().optional(),
+  improvement: z.string().max(2000, "2000文字以内で入力してください").nullable().optional(),
+  nextAction: z.string().max(2000, "2000文字以内で入力してください").nullable().optional(),
 });
 
-export type UpdateWeeklyReviewInput = z.infer<typeof updateWeeklyReviewSchema>;
+export type UpsertWeeklyReviewInput = z.infer<typeof upsertWeeklyReviewSchema>;

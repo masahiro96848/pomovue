@@ -117,7 +117,6 @@ export async function seedCasualUser(userId: string): Promise<void> {
       userId,
       weekStartDate: jstDate(2026, 4, 20),
       completedTaskCount: rand(1, 3),
-      mood: pick(["good", "normal"] as const),
     },
   });
   console.warn(`   [${label}] WeeklyReview: 1 件作成`);

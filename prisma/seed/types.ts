@@ -2,7 +2,6 @@ import type {
   FocusLevel,
   GoalStatus,
   InterruptionReason,
-  Mood,
   TaskPriority,
   TaskStatus,
 } from "../../src/generated/prisma/client";
@@ -56,8 +55,9 @@ export type TimeEntryDef = {
 export type WeeklyReviewDef = {
   weekStartDate: Date;
   completedTaskCount: number;
-  mood: Mood;
-  reflection?: string | null;
+  achievement?: string | null;
+  improvement?: string | null;
+  nextAction?: string | null;
 };
 
 // ---------- ペルソナ ----------

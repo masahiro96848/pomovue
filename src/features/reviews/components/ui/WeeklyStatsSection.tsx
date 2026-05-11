@@ -20,7 +20,7 @@ export const WeeklyStatsSection = ({ byDayOfWeek, byGoal }: WeeklyStatsSectionPr
   const maxGoalCount = Math.max(...byGoal.map((g) => g.pomodoroCount), 1);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
       <SectionCard title="曜日別ポモドーロ数">
         {byDayOfWeek.every((d) => d.count === 0) ? (
           <p className="text-muted-foreground py-4 text-center text-sm">データがありません</p>
