@@ -32,7 +32,6 @@ export const API_ROUTES = {
   },
   weeklyReviews: {
     root: `${API_V1}/weekly-reviews`,
-    readiness: `${API_V1}/weekly-reviews/readiness`,
   },
   insights: {
     root: `${API_V1}/insights`,

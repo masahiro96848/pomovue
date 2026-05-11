@@ -13,6 +13,7 @@ import { COLUMN_ID } from "@features/tasks/constants";
 import { useTaskMove } from "@features/tasks/hooks/mutation/useTaskMove";
 import { fetchKanbanTasks } from "@features/tasks/hooks/query/useGetKanbanTasks";
 import { useGetReviewReadiness } from "@features/tasks/hooks/query/useGetReviewReadiness";
+
 import { useTodayKanban } from "@features/tasks/hooks/useTodayKanban";
 import { getWeekDateStrings, useWeekKanban } from "@features/tasks/hooks/useWeekKanban";
 import { toDateString } from "@shared/lib/date";
@@ -41,13 +42,7 @@ export const TasksContainer = () => {
   const weekColumns = useWeekKanban(tasks);
   const todayStr = useMemo(() => toDateString(new Date()), []);
   const { onSessionComplete } = usePomodoro();
-  const {
-    bannerState,
-    data: readinessData,
-    reviewId,
-    dismiss: dismissBanner,
-    silentRefetch: refetchReadiness,
-  } = useGetReviewReadiness();
+  const { isVisible: isBannerVisible, dismiss: dismissBanner } = useGetReviewReadiness();
 
   // カラムID → 日付のマップ（Today / Week 両方で使用）
   const columnDateMap = useMemo((): Record<string, string | undefined> => {
@@ -90,9 +85,8 @@ export const TasksContainer = () => {
   useEffect(() => {
     return onSessionComplete(() => {
       loadTasks();
-      refetchReadiness();
     });
-  }, [onSessionComplete, loadTasks, refetchReadiness]);
+  }, [onSessionComplete, loadTasks]);
 
   const { handleMoveTask, handleToggleTaskStatus } = useTaskMove({
     tasks,
@@ -207,10 +201,7 @@ export const TasksContainer = () => {
       editingTask={editingTask}
       defaultScheduledDate={defaultScheduledDate}
       detailTask={detailTask}
-      bannerState={bannerState}
-      remainingPomodoros={readinessData.remainingPomodoros}
-      remainingActiveDays={readinessData.remainingActiveDays}
-      reviewId={reviewId}
+      isBannerVisible={isBannerVisible}
       onMoveTask={handleMoveTask}
       onToggleTaskStatus={handleToggleTaskStatus}
       onTaskClick={handleTaskClick}
