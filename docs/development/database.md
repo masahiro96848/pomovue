@@ -60,6 +60,7 @@
 | `20260509032424_add_fcm_pomodoro_rls` | fcm_tokens・pomodoro_schedules の RLS ポリシー設定 |
 | `20260510021611_add_user_soft_delete` | User モデルに `deleted_at` カラム追加（論理削除） |
 | `20260510021639_update_users_rls_soft_delete` | users の RLS ポリシーに `deleted_at IS NULL` 条件追加 |
+| `20260511070954_grant_service_role_pomodoro_tables` | service_role に pomodoro_schedules・fcm_tokens へのアクセス権限付与 |
 
 ---
 

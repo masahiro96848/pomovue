@@ -24,6 +24,29 @@
 
 ---
 
+## マイグレーション実行前の確認事項
+
+マイグレーションを実行する前に、以下を必ず確認すること。
+
+| # | 確認項目 | 確認方法 |
+|---|----------|----------|
+| 1 | ローカル DB が起動しているか | `supabase status` で URL が返ること |
+| 2 | 生成された SQL の内容が意図通りか | `migration.sql` を目視確認 |
+| 3 | 破壊的変更（カラム削除・型変更）がないか | SQL に `DROP` / `ALTER COLUMN ... TYPE` がないこと |
+| 4 | 本番適用前にステータスを確認したか | `npm run migrate:status:prod` |
+| 5 | 本番適用は `migrate:deploy:prod` を使っているか | `migrate:dev` を本番で使わないこと（データリセットの可能性あり） |
+
+> **重要**: `--create-only` オプションで SQL ファイルだけ生成し、中身を確認してから適用する運用を推奨。
+>
+> ```bash
+> npm run migrate:dev -- --name {説明} --create-only
+> # → migration.sql を確認・編集
+> npm run migrate:dev
+> # → ローカル DB に適用
+> ```
+
+---
+
 ## 日常の開発フロー
 
 ### 1. テーブル作成・カラム追加
@@ -33,10 +56,14 @@
 # 例: Task モデルに memo カラムを追加
 #   memo String? @db.Text
 
-# 2. マイグレーション生成 + ローカル DB に適用
-npm run migrate:dev -- --name add_memo_to_tasks
+# 2. マイグレーション生成（SQL のみ、適用しない）
+npm run migrate:dev -- --name add_memo_to_tasks --create-only
 
-# → prisma/migrations/20260430XXXXXX_add_memo_to_tasks/migration.sql が生成される
+# 3. 生成された migration.sql を確認
+# → prisma/migrations/20260430XXXXXX_add_memo_to_tasks/migration.sql
+
+# 4. 問題なければローカル DB に適用
+npm run migrate:dev
 ```
 
 ### 2. コミット + PR
@@ -51,7 +78,7 @@ git commit -m "db: tasks テーブルに memo カラムを追加"
 PR マージ後（または事前に）本番 DB にマイグレーションを適用する。
 
 ```bash
-# 状況確認
+# 状況確認（必ず実行）
 npm run migrate:status:prod
 
 # 適用
@@ -68,7 +95,7 @@ Prisma には公式のロールバックコマンドがない。状況に応じ�
 
 ```bash
 # マイグレーションをリセットして再適用（⚠ ローカルデータ全削除）
-npx prisma migrate reset
+npm run migrate:reset
 ```
 
 または、生成されたマイグレーションディレクトリを削除して `schema.prisma` を元に戻す。
@@ -168,7 +195,7 @@ prisma/
 
 ```bash
 # ローカル DB をリセットして全マイグレーションを再適用
-npx prisma migrate reset
+npm run migrate:reset
 ```
 
 ### 本番でマイグレーションが失敗した場合
@@ -179,5 +206,5 @@ npx prisma migrate reset
 
 ```bash
 # 特定のマイグレーションを「適用済み」としてマーク
-dotenv -e .env.prod -- npx prisma migrate resolve --applied "20260430XXXXXX_migration_name"
+dotenv -e .env.prod -- prisma migrate resolve --applied "20260430XXXXXX_migration_name"
 ```

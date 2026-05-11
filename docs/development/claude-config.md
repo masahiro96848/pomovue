@@ -251,8 +251,10 @@ globs:
 ## マイグレーション手順
 
 1. `prisma/schema.prisma` を編集
-2. `npx prisma migrate dev --name {説明}` を実行
-3. `docs/development/database.md` を更新
+2. `npm run migrate:dev -- --name {説明} --create-only` で SQL のみ生成
+3. 生成された `migration.sql` の内容を確認（破壊的変更がないか等）
+4. `npm run migrate:dev` でローカル DB に適用
+5. `docs/development/database.md` を更新
 
 ## 命名規則
 
