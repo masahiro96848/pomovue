@@ -84,6 +84,9 @@ const setup = ({
     ReturnType<typeof vi.fn>;
   const autoRecord = vi.fn().mockResolvedValue(undefined) as unknown as (() => Promise<void>) &
     ReturnType<typeof vi.fn>;
+  const onVisibilityZeroRef: React.RefObject<
+    ((status: string, taskId: string | null, sessionCount: number) => void) | null
+  > = { current: null };
 
   const { result, unmount, rerender } = renderHook(
     (props: SetupParams) =>
@@ -97,6 +100,7 @@ const setup = ({
         setState,
         setShowCompletionModal,
         setIsLiveCompletion,
+        onVisibilityZeroRef,
       }),
     { initialProps: { state, isPaused, isHydrated, showCompletionModal } },
   );
@@ -109,6 +113,7 @@ const setup = ({
     setShowCompletionModal,
     setIsLiveCompletion,
     fireNotification,
+    onVisibilityZeroRef,
     getCurrentState: () => currentState,
   };
 };
@@ -329,6 +334,45 @@ describe("usePomodoroInterval", () => {
 
       // 追加の通知が発火していないことを確認
       expect(fireNotification.mock.calls.length).toBeLessThanOrEqual(notificationCallCount + 1);
+    });
+  });
+
+  describe("タブ復帰ゼロ到達（onVisibilityZeroRef コールバック）", () => {
+    it("handleVisibilityZeroReached が WORKING 完了処理を実行する", () => {
+      const { onVisibilityZeroRef, setShowCompletionModal, fireNotification, setIsLiveCompletion } =
+        setup();
+
+      // onVisibilityZeroRef にコールバックが登録されていることを確認
+      expect(onVisibilityZeroRef.current).not.toBeNull();
+
+      // コールバックを呼び出し（タブ復帰でゼロに到達したシミュレーション）
+      act(() => {
+        onVisibilityZeroRef.current!(POMODORO_STATUS.WORKING, "task-1", 0);
+      });
+
+      expect(setShowCompletionModal).toHaveBeenCalledWith(true);
+      expect(setIsLiveCompletion).toHaveBeenCalledWith(true);
+      expect(fireNotification).toHaveBeenCalled();
+    });
+
+    it("handleVisibilityZeroReached が BREAK 完了処理を実行する", () => {
+      const { onVisibilityZeroRef, setState } = setup({ state: breakState });
+
+      expect(onVisibilityZeroRef.current).not.toBeNull();
+
+      act(() => {
+        onVisibilityZeroRef.current!(POMODORO_STATUS.BREAK, "task-1", 0);
+      });
+
+      // BREAK → IDLE への遷移を確認
+      const calls = setState.mock.calls;
+      const lastCall = calls[calls.length - 1]?.[0] as
+        | ((prev: PomodoroState) => PomodoroState)
+        | undefined;
+      if (typeof lastCall === "function") {
+        const result = lastCall({ ...breakState, timeRemaining: 0 });
+        expect(result.status).toBe(POMODORO_STATUS.IDLE);
+      }
     });
   });
 

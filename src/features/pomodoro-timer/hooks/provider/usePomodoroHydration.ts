@@ -38,6 +38,9 @@ type UsePomodoroHydrationParams = {
   setState: React.Dispatch<React.SetStateAction<PomodoroState>>;
   setIsPaused: React.Dispatch<React.SetStateAction<boolean>>;
   setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>;
+  onVisibilityZeroRef: React.RefObject<
+    ((status: string, taskId: string | null, sessionCount: number) => void) | null
+  >;
 };
 
 // ── 復元ロジック: localStorage から読み込んだ状態を適用 ──
@@ -90,6 +93,7 @@ export const usePomodoroHydration = ({
   setState,
   setIsPaused,
   setShowCompletionModal,
+  onVisibilityZeroRef,
 }: UsePomodoroHydrationParams): { isHydrated: boolean } => {
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
@@ -115,14 +119,24 @@ export const usePomodoroHydration = ({
   }, [state, isHydrated]);
 
   // 3. タブ復帰時に残り時間を再計算
+  // timeRemaining が 0 になった場合は onVisibilityZeroRef コールバックで通知を発火する
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible" || isPaused) return;
-      setState(recalculateOnVisible);
+      setState((prev) => {
+        const next = recalculateOnVisible(prev);
+        // prev > 0 → next === 0: タブ非表示中にゼロに到達した
+        if (prev.timeRemaining > 0 && next.timeRemaining === 0) {
+          queueMicrotask(() => {
+            onVisibilityZeroRef.current?.(prev.status, prev.taskId, prev.sessionCount);
+          });
+        }
+        return next;
+      });
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [isPaused, setState]);
+  }, [isPaused, setState, onVisibilityZeroRef]);
 
   // 4. 複数タブ間での状態同期
   useEffect(() => {

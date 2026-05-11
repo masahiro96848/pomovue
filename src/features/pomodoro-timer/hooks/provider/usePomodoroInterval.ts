@@ -78,6 +78,9 @@ type UsePomodoroIntervalParams = {
   setState: React.Dispatch<React.SetStateAction<PomodoroState>>;
   setShowCompletionModal: React.Dispatch<React.SetStateAction<boolean>>;
   setIsLiveCompletion: React.Dispatch<React.SetStateAction<boolean>>;
+  onVisibilityZeroRef: React.RefObject<
+    ((status: string, taskId: string | null, sessionCount: number) => void) | null
+  >;
 };
 
 // ── 純粋関数: タイマーの状態判定・更新 ──
@@ -108,6 +111,7 @@ export const usePomodoroInterval = ({
   setState,
   setShowCompletionModal,
   setIsLiveCompletion,
+  onVisibilityZeroRef,
 }: UsePomodoroIntervalParams): { clearTimer: () => void } => {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingZeroRef = useRef(false);
@@ -208,6 +212,19 @@ export const usePomodoroInterval = ({
     },
     [setState, setShowCompletionModal, setIsLiveCompletion],
   );
+
+  // ── タブ復帰時のゼロ到達コールバックを登録 ──
+  // usePomodoroHydration の visibilitychange でゼロに到達した場合に呼ばれる
+  useEffect(() => {
+    onVisibilityZeroRef.current = (status: string, taskId: string | null, sessionCount: number) => {
+      notificationFiredRef.current = false;
+      autoRecordFiredRef.current = false;
+      handleTimerZeroReached(status, taskId, sessionCount, false);
+    };
+    return () => {
+      onVisibilityZeroRef.current = null;
+    };
+  }, [onVisibilityZeroRef, handleTimerZeroReached]);
 
   // ── メインのインターバル処理 ──
   // タイマーが動作中のとき、1秒ごとにカウントダウンを実行する
