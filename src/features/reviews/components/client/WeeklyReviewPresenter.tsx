@@ -14,11 +14,12 @@ import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 import { formatDateWithDay } from "@shared/lib/date";
 
+import { DailyPomodoroSection } from "../ui/DailyPomodoroSection";
 import { FocusLevelSection } from "../ui/FocusLevelSection";
+import { GoalBreakdownSection } from "../ui/GoalBreakdownSection";
 import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
 import { ReflectionNoteSection } from "../ui/reflection-note/ReflectionNoteSection";
 import { SummaryCards } from "../ui/SummaryCards";
-import { WeeklyStatsSection } from "../ui/WeeklyStatsSection";
 
 import type {
   ReflectionNote,
@@ -56,14 +57,14 @@ export const WeeklyReviewPresenter = ({
 }: Props) => {
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+      <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
         <PageLoading />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+    <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PageHeader
         englishLabel="Reviews"
         title="週次振り返り"
@@ -79,7 +80,7 @@ export const WeeklyReviewPresenter = ({
       ) : (
         <div className="flex flex-col gap-6">
           {/* 週セレクター */}
-          <div className="border-border bg-card flex items-center justify-between rounded-xl border px-4 py-3">
+          <div className="border-border bg-card flex max-w-md items-center justify-between rounded-xl border px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="bg-primary/10 flex size-9 items-center justify-center rounded-lg">
                 <PiCalendarDuotone className="text-primary size-4.5" />
@@ -110,17 +111,23 @@ export const WeeklyReviewPresenter = ({
             </div>
           </div>
 
-          {/* サマリーカード */}
-          <SummaryCards summary={review.summary} />
+          {/* メインコンテンツ: デスクトップで左右2カラム */}
+          <div className="flex flex-col gap-6 lg:flex-row lg:justify-between">
+            {/* 左カラム: サマリー + 統計データ */}
+            <div className="flex min-w-0 flex-1 flex-col gap-6">
+              {/* サマリーカード */}
+              <SummaryCards summary={review.summary} />
 
-          {/* メインコンテンツ: デスクトップで2カラム */}
-          <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-            {/* 左カラム: 統計データ */}
-            <div className="flex flex-col gap-6">
               {stats && (
                 <>
-                  <WeeklyStatsSection byDayOfWeek={stats.byDayOfWeek} byGoal={stats.byGoal} />
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                  {/* 曜日別 + ゴール別（横並び） */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <DailyPomodoroSection byDayOfWeek={stats.byDayOfWeek} />
+                    <GoalBreakdownSection byGoal={stats.byGoal} />
+                  </div>
+
+                  {/* 集中度 + 中断統計（横並び） */}
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <FocusLevelSection data={stats.byFocusLevel} />
                     <InterruptionStatsSection data={stats.interruptionStats} />
                   </div>
@@ -129,7 +136,7 @@ export const WeeklyReviewPresenter = ({
             </div>
 
             {/* 右カラム: ふりかえりノート */}
-            <div className="lg:sticky lg:top-6 lg:self-start">
+            <div className="w-full lg:sticky lg:top-6 lg:w-[480px] lg:shrink-0 lg:self-start">
               <ReflectionNoteSection
                 note={review.reflectionNote}
                 isEditing={isEditingNote}
