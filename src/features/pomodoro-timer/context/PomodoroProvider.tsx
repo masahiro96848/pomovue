@@ -72,6 +72,12 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     durationMinutes: number;
   } | null>(null);
 
+  // ── タブ復帰時のゼロ到達コールバック ref ──
+  // Hydration → Interval 間でコールバックを橋渡しする
+  const onVisibilityZeroRef = useRef<
+    ((status: string, taskId: string | null, sessionCount: number) => void) | null
+  >(null);
+
   // ── Provider Hook の初期化 ──
   const { sessionStartRef, autoRecord, updateFocusLevel } = usePomodoroSession({
     setState,
@@ -88,6 +94,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setState,
     setIsPaused,
     setShowCompletionModal,
+    onVisibilityZeroRef,
   });
 
   const { requestWakeLock, releaseWakeLock } = useWakeLock({ state, isPaused });
@@ -102,6 +109,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setState,
     setShowCompletionModal,
     setIsLiveCompletion,
+    onVisibilityZeroRef,
   });
 
   const resetTimer = useCallback(() => {

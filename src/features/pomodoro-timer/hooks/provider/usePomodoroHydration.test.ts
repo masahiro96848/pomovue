@@ -60,6 +60,9 @@ const setup = ({
     React.SetStateAction<boolean>
   > &
     ReturnType<typeof vi.fn>;
+  const onVisibilityZeroRef: React.RefObject<
+    ((status: string, taskId: string | null, sessionCount: number) => void) | null
+  > = { current: null };
 
   const { result, unmount } = renderHook(() =>
     usePomodoroHydration({
@@ -68,6 +71,7 @@ const setup = ({
       setState,
       setIsPaused,
       setShowCompletionModal,
+      onVisibilityZeroRef,
     }),
   );
 
@@ -77,6 +81,7 @@ const setup = ({
     setState,
     setIsPaused,
     setShowCompletionModal,
+    onVisibilityZeroRef,
     getCurrentState: () => currentState,
   };
 };
@@ -285,6 +290,111 @@ describe("usePomodoroHydration", () => {
       });
 
       expect(setState.mock.calls.length).toBe(callCountBefore);
+    });
+  });
+
+  describe("タブ復帰ゼロ検知（onVisibilityZeroRef）", () => {
+    it("visibilitychange で timeRemaining が 0 になった場合に onVisibilityZeroRef を呼ぶ", async () => {
+      // 1秒前に開始・残り1秒 → タブ復帰時にゼロになるはず
+      const almostExpired: PomodoroState = {
+        ...workingState,
+        startedAt: new Date(Date.now() - (workingState.totalDuration + 10) * 1000).toISOString(),
+        timeRemaining: 5,
+      };
+
+      const { onVisibilityZeroRef } = setup({ state: almostExpired });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // コールバックを登録（usePomodoroInterval が通常セットするが、テスト用に手動設定）
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      // visibilitychange を発火
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      // queueMicrotask で非同期に呼ばれるので待つ
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(callback).toHaveBeenCalledWith(
+        POMODORO_STATUS.WORKING,
+        almostExpired.taskId,
+        almostExpired.sessionCount,
+      );
+    });
+
+    it("残り時間がある場合は onVisibilityZeroRef を呼ばない", async () => {
+      // まだ残り時間がある状態
+      const runningState: PomodoroState = {
+        ...workingState,
+        startedAt: new Date(Date.now() - 60_000).toISOString(), // 60秒前
+        timeRemaining: 1500,
+        totalDuration: 1500,
+      };
+
+      const { onVisibilityZeroRef } = setup({ state: runningState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("一時停止中は onVisibilityZeroRef を呼ばない", async () => {
+      const almostExpired: PomodoroState = {
+        ...workingState,
+        startedAt: new Date(Date.now() - (workingState.totalDuration + 10) * 1000).toISOString(),
+        timeRemaining: 5,
+      };
+
+      const { onVisibilityZeroRef } = setup({ state: almostExpired, isPaused: true });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(callback).not.toHaveBeenCalled();
     });
   });
 
