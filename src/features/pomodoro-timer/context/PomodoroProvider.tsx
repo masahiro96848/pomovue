@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { SHORT_BREAK_MINUTES, WORK_MINUTES } from "../constants/pomodoro-settings";
@@ -12,6 +12,9 @@ import { usePomodoroSession } from "../hooks/provider/usePomodoroSession";
 import { useWakeLock } from "../hooks/provider/useWakeLock";
 import { createPomodoroSchedule, deletePomodoroSchedule } from "../lib/pomodoro-schedule";
 import { registerPushSubscription } from "../lib/push-subscription";
+
+import { fetchTodayPomodoroStats } from "@features/tasks/hooks/query/useGetTodayPomodoroStats";
+import { toDateString } from "@shared/lib/date";
 
 import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 
@@ -52,6 +55,14 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const [interruptedMinutes, setInterruptedMinutes] = useState<number>(0);
   const [todayPomodoroCount, setTodayPomodoroCount] = useState<number>(0);
   const [autoRecordedEntryId, setAutoRecordedEntryId] = useState<string | null>(null);
+
+  // ── マウント時にAPIから今日のポモドーロ完了数を取得 ──
+  useEffect(() => {
+    const today = toDateString(new Date());
+    fetchTodayPomodoroStats(today).then((stats) => {
+      setTodayPomodoroCount(stats.completedCount);
+    });
+  }, []);
 
   // ── Refs: セッション完了コールバック・中断時の一時データ ──
   const sessionCompleteListenersRef = useRef<Set<() => void>>(new Set());
