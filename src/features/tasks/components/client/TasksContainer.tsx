@@ -35,6 +35,7 @@ export const TasksContainer = () => {
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
   const [modalKey, setModalKey] = useState<number>(0);
   const [detailTask, setDetailTask] = useState<KanbanTask | null>(null);
+  const [goalsDrawerOpen, setGoalsDrawerOpen] = useState<boolean>(false);
 
   const todayColumns = useTodayKanban(tasks);
   const weekColumns = useWeekKanban(tasks);
@@ -179,6 +180,19 @@ export const TasksContainer = () => {
     setDetailTask(null);
   };
 
+  const handleAddTaskToWeek = useCallback(
+    async (taskId: string, scheduledDate: string) => {
+      try {
+        await updateTask(taskId, { scheduledDate });
+        toast.success("Week に追加しました");
+        await loadTasks();
+      } catch (e: unknown) {
+        showErrorToast(e, "タスクの更新に失敗しました");
+      }
+    },
+    [loadTasks],
+  );
+
   return (
     <TasksPresenter
       loading={loading}
@@ -207,6 +221,10 @@ export const TasksContainer = () => {
       onCloseModal={handleCloseModal}
       onCloseDetail={handleCloseDetail}
       onDismissBanner={dismissBanner}
+      goalsDrawerOpen={goalsDrawerOpen}
+      onOpenGoalsDrawer={() => setGoalsDrawerOpen(true)}
+      onCloseGoalsDrawer={() => setGoalsDrawerOpen(false)}
+      onAddTaskToWeek={handleAddTaskToWeek}
     />
   );
 };
