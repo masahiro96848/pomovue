@@ -123,7 +123,7 @@ export const GoalDetailPresenter = ({
   // --- 派生値 ---
   const doneCount = tasks.filter((t) => t.status === TASK_STATUS.DONE).length;
   const totalCount = tasks.length;
-  const pct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
+  const remainingCount = totalCount - doneCount;
 
   // --- ローディング ---
   if (isLoading) {
@@ -197,36 +197,17 @@ export const GoalDetailPresenter = ({
           </button>
         </div>
 
-        {/* 円サークル進捗（バナー右下） */}
+        {/* タスク完了数・残数（バナー右下） */}
         {totalCount > 0 && (
-          <div className="absolute right-4 bottom-4 z-20 flex size-16 items-center justify-center sm:right-5 sm:bottom-5 sm:size-20">
-            <svg viewBox="0 0 100 100" className="-rotate-90" width="100%" height="100%">
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                fill="none"
-                stroke="rgba(255,255,255,0.2)"
-                strokeWidth="8"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                fill="none"
-                stroke="white"
-                strokeWidth="8"
-                strokeLinecap="round"
-                strokeDasharray={2 * Math.PI * 42}
-                strokeDashoffset={2 * Math.PI * 42 * (1 - pct / 100)}
-                className="transition-all duration-500"
-              />
-            </svg>
-            <div className="absolute flex flex-col items-center">
-              <span className="text-sm font-bold text-white sm:text-base">{pct}%</span>
-              <span className="text-[10px] text-white/70 sm:text-xs">
-                {doneCount}/{totalCount}
-              </span>
+          <div className="absolute right-4 bottom-4 z-20 flex items-center gap-3 sm:right-5 sm:bottom-5">
+            <div className="flex flex-col items-center">
+              <span className="text-lg font-bold text-white sm:text-xl">{doneCount}</span>
+              <span className="text-[10px] text-white/70 sm:text-xs">完了</span>
+            </div>
+            <div className="h-6 w-px bg-white/30" />
+            <div className="flex flex-col items-center">
+              <span className="text-lg font-bold text-white sm:text-xl">{remainingCount}</span>
+              <span className="text-[10px] text-white/70 sm:text-xs">残り</span>
             </div>
           </div>
         )}
