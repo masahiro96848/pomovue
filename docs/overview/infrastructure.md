@@ -259,6 +259,17 @@ Sentry でエラー監視・パフォーマンス計測を行う。
 5. スケジュールの `notified` フラグを `true` に更新
 6. 無効トークン（UNREGISTERED）を自動削除
 
+#### 権限設定
+
+Edge Function は `service_role` キーで DB にアクセスするため、以下の GRANT が必要。
+
+```sql
+GRANT ALL ON public.pomodoro_schedules TO service_role;
+GRANT ALL ON public.fcm_tokens TO service_role;
+```
+
+> マイグレーション `20260511070954_grant_service_role_pomodoro_tables` で管理。
+
 #### pg_cron 設定
 
 ```sql
