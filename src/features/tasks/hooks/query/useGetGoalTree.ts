@@ -35,9 +35,9 @@ export const useGetGoalTree = (open: boolean): UseGetGoalTreeReturn => {
     if (!open) return;
 
     let cancelled = false;
-    setIsLoading(true);
 
     const load = async (): Promise<void> => {
+      if (!cancelled) setIsLoading(true);
       try {
         const result = await fetchGoalTree();
         if (!cancelled) setData(result);
