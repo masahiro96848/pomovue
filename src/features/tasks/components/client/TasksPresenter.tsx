@@ -7,6 +7,7 @@ import { PageHeader } from "@shared/components/shared/PageHeader";
 import { Button } from "@shared/components/ui/Button";
 import { SegmentControl } from "@shared/components/ui/SegmentControl";
 import { cn } from "@shared/lib/utils";
+import { GoalsDrawer } from "../ui/goals-drawer/GoalsDrawer";
 import { TodayPomodoroProgress } from "../ui/header/TodayPomodoroProgress";
 import { WeeklyReviewBanner } from "../ui/header/WeeklyReviewBanner";
 import { TodayBoard } from "../ui/kanban/TodayBoard";
@@ -50,6 +51,10 @@ type Props = {
   onCloseModal: () => void;
   onCloseDetail: () => void;
   onDismissBanner: () => void;
+  goalsDrawerOpen: boolean;
+  onOpenGoalsDrawer: () => void;
+  onCloseGoalsDrawer: () => void;
+  onAddTaskToWeek: (taskId: string, dateStr: string) => Promise<void>;
 };
 
 const VIEW_MODE_OPTIONS: { value: KanbanViewMode; label: string }[] = [
@@ -84,6 +89,10 @@ export const TasksPresenter = ({
   onCloseModal,
   onCloseDetail,
   onDismissBanner,
+  goalsDrawerOpen,
+  onOpenGoalsDrawer,
+  onCloseGoalsDrawer,
+  onAddTaskToWeek,
 }: Props) => {
   // 現在のビューのタスクが空かどうか
   const isCurrentViewEmpty =
@@ -150,7 +159,18 @@ export const TasksPresenter = ({
         onDismiss={onDismissBanner}
       />
 
-      <div className="mb-6 flex justify-end">
+      <div className="mb-6 flex items-center justify-between">
+        {goals.length > 0 ? (
+          <button
+            type="button"
+            onClick={onOpenGoalsDrawer}
+            className="border-border bg-card hover:bg-muted/80 text-foreground rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+          >
+            ゴールを見る
+          </button>
+        ) : (
+          <div />
+        )}
         <div className="w-[200px]">
           <SegmentControl
             value={viewMode}
@@ -211,6 +231,12 @@ export const TasksPresenter = ({
         goals={goals}
         task={editingTask}
         defaultScheduledDate={defaultScheduledDate}
+      />
+
+      <GoalsDrawer
+        open={goalsDrawerOpen}
+        onClose={onCloseGoalsDrawer}
+        onAddToWeek={onAddTaskToWeek}
       />
     </div>
   );
