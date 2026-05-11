@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import {
+  PiArrowRightBold,
   PiCalendarDuotone,
   PiCaretLeftBold,
   PiCaretRightBold,
@@ -14,18 +16,29 @@ import { formatDateWithDay } from "@shared/lib/date";
 
 import { FocusLevelSection } from "../ui/FocusLevelSection";
 import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
+import { ReflectionNoteSection } from "../ui/reflection-note/ReflectionNoteSection";
 import { SummaryCards } from "../ui/SummaryCards";
 import { WeeklyStatsSection } from "../ui/WeeklyStatsSection";
 
-import type { WeeklyReview, WeeklyReviewNavigation, WeeklyReviewStats } from "../../types/review";
+import type {
+  ReflectionNote,
+  WeeklyReview,
+  WeeklyReviewNavigation,
+  WeeklyReviewStats,
+} from "../../types/review";
 
 type Props = {
   review: WeeklyReview | null;
   stats: WeeklyReviewStats | null;
   navigation: WeeklyReviewNavigation;
   isLoading: boolean;
+  isEditingNote: boolean;
+  isSavingNote: boolean;
   onPrev: () => void;
   onNext: () => void;
+  onSaveNote: (note: ReflectionNote) => void;
+  onEditNote: () => void;
+  onDirtyChange: (isDirty: boolean) => void;
 };
 
 export const WeeklyReviewPresenter = ({
@@ -33,19 +46,24 @@ export const WeeklyReviewPresenter = ({
   stats,
   navigation,
   isLoading,
+  isEditingNote,
+  isSavingNote,
   onPrev,
   onNext,
+  onSaveNote,
+  onEditNote,
+  onDirtyChange,
 }: Props) => {
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
         <PageLoading />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PageHeader
         englishLabel="Reviews"
         title="週次振り返り"
@@ -95,16 +113,44 @@ export const WeeklyReviewPresenter = ({
           {/* サマリーカード */}
           <SummaryCards summary={review.summary} />
 
-          {/* 曜日別 + ゴール別 */}
-          {stats && (
-            <>
-              <WeeklyStatsSection byDayOfWeek={stats.byDayOfWeek} byGoal={stats.byGoal} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FocusLevelSection data={stats.byFocusLevel} />
-                <InterruptionStatsSection data={stats.interruptionStats} />
-              </div>
-            </>
-          )}
+          {/* メインコンテンツ: デスクトップで2カラム */}
+          <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+            {/* 左カラム: 統計データ */}
+            <div className="flex flex-col gap-6">
+              {stats && (
+                <>
+                  <WeeklyStatsSection byDayOfWeek={stats.byDayOfWeek} byGoal={stats.byGoal} />
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <FocusLevelSection data={stats.byFocusLevel} />
+                    <InterruptionStatsSection data={stats.interruptionStats} />
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 右カラム: ふりかえりノート */}
+            <div className="lg:sticky lg:top-6 lg:self-start">
+              <ReflectionNoteSection
+                note={review.reflectionNote}
+                isEditing={isEditingNote}
+                isSaving={isSavingNote}
+                onSave={onSaveNote}
+                onEdit={onEditNote}
+                onDirtyChange={onDirtyChange}
+              />
+            </div>
+          </div>
+
+          {/* 来週の計画への導線 */}
+          <div className="flex justify-center pb-4">
+            <Link
+              href="/tasks"
+              className="text-muted-foreground hover:text-primary flex items-center gap-1.5 text-sm font-medium transition-colors"
+            >
+              来週の計画を立てましょう
+              <PiArrowRightBold className="size-3.5" />
+            </Link>
+          </div>
         </div>
       )}
     </div>

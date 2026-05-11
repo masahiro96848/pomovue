@@ -40,15 +40,6 @@ enum TaskPriority {
   high // 重要
 }
 
-/// 週次レビューの気分
-enum Mood {
-  great // 最高
-  good // 良い
-  normal // 普通
-  tired // 疲れた
-  tough // つらい
-}
-
 /// ポモドーロセッションの集中度
 enum FocusLevel {
   high // 高集中
@@ -242,10 +233,11 @@ model PomodoroSchedule {
 model WeeklyReview {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId             String   @map("user_id") @db.Uuid /// 所有者
-  weekStartDate      DateTime @map("week_start_date") @db.Date /// 週の開始日（月曜日）
+  weekStartDate      DateTime @map("week_start_date") @db.Date /// 週の開始日（日曜日）
   completedTaskCount Int      @default(0) @map("completed_task_count") /// その週の完了タスク数
-  mood               Mood? /// 気分
-  reflection         String?  @db.VarChar(2000) /// 振り返りコメント
+  achievement        String?  @db.VarChar(2000) /// 今週できたこと
+  improvement        String?  @db.VarChar(2000) /// 気づいたこと・改善したいこと
+  nextAction         String?  @map("next_action") @db.VarChar(2000) /// 来週チャレンジすること
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

@@ -1,4 +1,5 @@
 import { prisma } from "@external/client/db/prisma";
+import { upsertWeeklyReviewSchema } from "@external/dto/weekly-review/weekly-review.dto";
 
 import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
@@ -190,6 +191,14 @@ export async function GET(req: Request) {
     const hasPrev = prevWeekNav.getTime() >= oldestWeekStart.getTime();
     const hasNext = nextWeekNav.getTime() < currentWeekStart.getTime();
 
+    // --- ふりかえりノート ---
+    const weeklyReview = await prisma.weeklyReview.findUnique({
+      where: {
+        userId_weekStartDate: { userId: user.id, weekStartDate: targetWeekStart },
+      },
+      select: { achievement: true, improvement: true, nextAction: true },
+    });
+
     return successResponse({
       review: {
         weekStartDate: toDateStr(targetWeekStart),
@@ -197,6 +206,13 @@ export async function GET(req: Request) {
         pomodoroCount,
         totalMinutes,
         summary,
+        reflectionNote: weeklyReview
+          ? {
+              achievement: weeklyReview.achievement,
+              improvement: weeklyReview.improvement,
+              nextAction: weeklyReview.nextAction,
+            }
+          : null,
       },
       stats: { byDayOfWeek, byGoal, byFocusLevel, interruptionStats },
       navigation: {
@@ -204,6 +220,38 @@ export async function GET(req: Request) {
         nextWeekStart: hasNext ? toDateStr(nextWeekNav) : null,
       },
     });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const { user } = await requireAuth();
+    const body: unknown = await req.json();
+    const parsed = upsertWeeklyReviewSchema.parse(body);
+
+    const weekStart = new Date(`${parsed.weekStartDate}T00:00:00.000Z`);
+    const noteData = {
+      achievement: parsed.achievement ?? null,
+      improvement: parsed.improvement ?? null,
+      nextAction: parsed.nextAction ?? null,
+    };
+
+    const review = await prisma.weeklyReview.upsert({
+      where: {
+        userId_weekStartDate: { userId: user.id, weekStartDate: weekStart },
+      },
+      update: noteData,
+      create: {
+        userId: user.id,
+        weekStartDate: weekStart,
+        ...noteData,
+      },
+      select: { achievement: true, improvement: true, nextAction: true },
+    });
+
+    return successResponse(review);
   } catch (error) {
     return handleApiError(error);
   }

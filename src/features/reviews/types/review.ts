@@ -8,12 +8,19 @@ export type WeeklySummary = {
   avgMinutesPerDay: number;
 };
 
+export type ReflectionNote = {
+  achievement: string | null;
+  improvement: string | null;
+  nextAction: string | null;
+};
+
 export type WeeklyReview = {
   weekStartDate: string;
   weekEndDate: string;
   pomodoroCount: number;
   totalMinutes: number;
   summary: WeeklySummary;
+  reflectionNote: ReflectionNote | null;
 };
 
 export type DayOfWeekStat = {
