@@ -55,7 +55,7 @@ const ReadyBanner = ({
     </div>
     <div className="flex shrink-0 items-center gap-2">
       <Link
-        href={`/review/${reviewId}`}
+        href="/review"
         className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-xs font-semibold shadow-sm transition-colors"
       >
         振り返る

@@ -2,24 +2,24 @@ import { prisma } from "@external/client/db/prisma";
 
 import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
-import { getMondayUTC, toDateStringUTC } from "@shared/lib/date";
+import { getSundayUTC, toDateStringUTC } from "@shared/lib/date";
 
 const MIN_POMODOROS_FOR_READY = 4;
 const MIN_ACTIVE_DAYS_FOR_READY = 2;
 
-function getWeekEndUTC(monday: Date): Date {
-  const sunday = new Date(monday);
-  sunday.setUTCDate(sunday.getUTCDate() + 6);
-  sunday.setUTCHours(23, 59, 59, 999);
-  return sunday;
+function getWeekEndUTC(sunday: Date): Date {
+  const saturday = new Date(sunday);
+  saturday.setUTCDate(saturday.getUTCDate() + 6);
+  saturday.setUTCHours(23, 59, 59, 999);
+  return saturday;
 }
 
 export async function GET() {
   try {
     const { user } = await requireAuth();
 
-    const monday = getMondayUTC(new Date());
-    const sunday = getWeekEndUTC(monday);
+    const sunday = getSundayUTC(new Date());
+    const saturday = getWeekEndUTC(sunday);
 
     // 今週のポモドーロ取得
     const timeEntries = await prisma.timeEntry.findMany({
@@ -27,7 +27,7 @@ export async function GET() {
         userId: user.id,
         sessionType: "pomodoro",
         completed: true,
-        startedAt: { gte: monday, lte: sunday },
+        startedAt: { gte: sunday, lte: saturday },
       },
       select: { startedAt: true },
     });
@@ -44,12 +44,12 @@ export async function GET() {
     // 今週のレビューを取得（なければ作成）
     const review = await prisma.weeklyReview.upsert({
       where: {
-        userId_weekStartDate: { userId: user.id, weekStartDate: monday },
+        userId_weekStartDate: { userId: user.id, weekStartDate: sunday },
       },
       update: {},
       create: {
         userId: user.id,
-        weekStartDate: monday,
+        weekStartDate: sunday,
         completedTaskCount: 0,
       },
     });
@@ -60,7 +60,7 @@ export async function GET() {
     const remainingActiveDays = Math.max(0, MIN_ACTIVE_DAYS_FOR_READY - activeDays);
 
     return successResponse({
-      weekStartDate: monday.toISOString(),
+      weekStartDate: sunday.toISOString(),
       pomodoroCount,
       activeDays,
       reviewId: review.id,

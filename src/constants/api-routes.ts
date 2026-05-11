@@ -31,9 +31,7 @@ export const API_ROUTES = {
     detail: (id: string) => `${API_V1}/time-entries/${id}`,
   },
   weeklyReviews: {
-    list: `${API_V1}/weekly-reviews`,
-    detail: (id: string) => `${API_V1}/weekly-reviews/${id}`,
-    stats: (id: string) => `${API_V1}/weekly-reviews/${id}/stats`,
+    root: `${API_V1}/weekly-reviews`,
     readiness: `${API_V1}/weekly-reviews/readiness`,
   },
   insights: {

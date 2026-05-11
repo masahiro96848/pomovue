@@ -2,95 +2,208 @@ import { prisma } from "@external/client/db/prisma";
 
 import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
-import { getMondayUTC } from "@shared/lib/date";
+import { DAY_LABELS_JA, getSundayUTC } from "@shared/lib/date";
 
-function getWeekEndUTC(monday: Date): Date {
-  const sunday = new Date(monday);
-  sunday.setUTCDate(sunday.getUTCDate() + 6);
-  sunday.setUTCHours(23, 59, 59, 999);
-  return sunday;
+/** 週の開始日（日曜）から終了日（土曜）を計算 */
+function getSaturdayUTC(sunday: Date): Date {
+  const saturday = new Date(sunday);
+  saturday.setUTCDate(saturday.getUTCDate() + 6);
+  saturday.setUTCHours(0, 0, 0, 0);
+  return saturday;
 }
 
-export async function GET() {
+/** 週の終了境界（土曜 23:59:59.999 UTC）— DB クエリ用 */
+function getWeekEndBoundaryUTC(sunday: Date): Date {
+  const end = new Date(sunday);
+  end.setUTCDate(end.getUTCDate() + 6);
+  end.setUTCHours(23, 59, 59, 999);
+  return end;
+}
+
+/** Date → "YYYY-MM-DD"（UTC） */
+function toDateStr(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export async function GET(req: Request) {
   try {
     const { user } = await requireAuth();
 
-    // 今週分のレビューを冪等に自動生成（同時リクエストでも重複しない）
-    const monday = getMondayUTC(new Date());
-    const sunday = getWeekEndUTC(monday);
+    const currentWeekStart = getSundayUTC(new Date());
 
-    const completedTaskCount = await prisma.task.count({
-      where: {
-        userId: user.id,
-        completedAt: { gte: monday, lte: sunday },
-      },
+    // start クエリパラメータで対象週を決定
+    // 省略時は「直前の完結した週」（今週の1つ前）をデフォルトにする
+    const { searchParams } = new URL(req.url);
+    const startParam = searchParams.get("start");
+
+    let targetWeekStart: Date;
+    if (startParam) {
+      targetWeekStart = new Date(`${startParam}T00:00:00.000Z`);
+    } else {
+      const prevWeekStart = new Date(currentWeekStart);
+      prevWeekStart.setUTCDate(prevWeekStart.getUTCDate() - 7);
+      targetWeekStart = prevWeekStart;
+    }
+
+    const targetSaturday = getSaturdayUTC(targetWeekStart);
+    const targetWeekEndBoundary = getWeekEndBoundaryUTC(targetWeekStart);
+
+    // --- ナビゲーション範囲を TimeEntry から算出 ---
+    const oldestEntry = await prisma.timeEntry.findFirst({
+      where: { userId: user.id, sessionType: "pomodoro" },
+      orderBy: { startedAt: "asc" },
+      select: { startedAt: true },
     });
 
-    await prisma.weeklyReview.upsert({
-      where: {
-        userId_weekStartDate: { userId: user.id, weekStartDate: monday },
-      },
-      update: { completedTaskCount },
-      create: {
-        userId: user.id,
-        weekStartDate: monday,
-        completedTaskCount,
-      },
-    });
+    // TimeEntry がなければデータなし
+    if (!oldestEntry) {
+      return successResponse({
+        review: null,
+        stats: null,
+        navigation: { prevWeekStart: null, nextWeekStart: null },
+      });
+    }
 
-    // 全レビュー取得
-    const reviews = await prisma.weeklyReview.findMany({
-      where: { userId: user.id },
-      orderBy: { weekStartDate: "desc" },
-    });
+    const oldestWeekStart = getSundayUTC(new Date(oldestEntry.startedAt));
 
-    // 各週の TimeEntry からポモドーロ統計を集計
-    const allTimeEntries = await prisma.timeEntry.findMany({
+    // --- 完了ポモドーロ ---
+    const timeEntries = await prisma.timeEntry.findMany({
       where: {
         userId: user.id,
         sessionType: "pomodoro",
         completed: true,
+        startedAt: { gte: targetWeekStart, lte: targetWeekEndBoundary },
       },
-      select: { startedAt: true, durationMinutes: true },
-      orderBy: { startedAt: "asc" },
+      include: {
+        task: {
+          select: {
+            goal: { select: { name: true, color: true } },
+          },
+        },
+      },
     });
 
-    // 週ごとに集計用マップを構築
-    const weekStatsMap = new Map<string, { pomodoroCount: number; totalMinutes: number }>();
-    for (const entry of allTimeEntries) {
-      const entryMonday = getMondayUTC(new Date(entry.startedAt));
-      const key = entryMonday.toISOString();
-      const stats = weekStatsMap.get(key) ?? { pomodoroCount: 0, totalMinutes: 0 };
-      stats.pomodoroCount += 1;
-      stats.totalMinutes += entry.durationMinutes;
-      weekStatsMap.set(key, stats);
+    // --- 中断ポモドーロ ---
+    const interruptedEntries = await prisma.timeEntry.findMany({
+      where: {
+        userId: user.id,
+        sessionType: "pomodoro",
+        completed: false,
+        startedAt: { gte: targetWeekStart, lte: targetWeekEndBoundary },
+      },
+    });
+
+    // --- サマリー ---
+    const pomodoroCount = timeEntries.length;
+    const totalMinutes = timeEntries.reduce((sum, e) => sum + e.durationMinutes, 0);
+
+    const activeDaysSet = new Set<number>();
+    for (const entry of timeEntries) {
+      activeDaysSet.add(new Date(entry.startedAt).getUTCDay());
     }
+    const activeDays = activeDaysSet.size;
 
-    const result = reviews.map((review, index) => {
-      const weekEnd = getWeekEndUTC(new Date(review.weekStartDate));
-      const key = new Date(review.weekStartDate).toISOString();
-      const stats = weekStatsMap.get(key) ?? { pomodoroCount: 0, totalMinutes: 0 };
+    const summary = {
+      pomodoroCount,
+      totalMinutes,
+      activeDays,
+      avgPomodorosPerDay: activeDays > 0 ? Math.round((pomodoroCount / activeDays) * 10) / 10 : 0,
+      avgMinutesPerDay: activeDays > 0 ? Math.round(totalMinutes / activeDays) : 0,
+    };
 
-      const prevReview = reviews[index + 1];
-      const prevKey = prevReview ? new Date(prevReview.weekStartDate).toISOString() : null;
-      const prevStats = prevKey
-        ? (weekStatsMap.get(prevKey) ?? { pomodoroCount: 0, totalMinutes: 0 })
-        : { pomodoroCount: 0, totalMinutes: 0 };
+    // --- 曜日別ポモドーロ数（日〜土） ---
+    const dayCountMap = new Map<number, number>();
+    for (const entry of timeEntries) {
+      const day = new Date(entry.startedAt).getUTCDay();
+      dayCountMap.set(day, (dayCountMap.get(day) ?? 0) + 1);
+    }
+    const dayOrder = [0, 1, 2, 3, 4, 5, 6];
+    const byDayOfWeek = dayOrder.map((dayIndex) => ({
+      day: DAY_LABELS_JA[dayIndex],
+      count: dayCountMap.get(dayIndex) ?? 0,
+    }));
 
+    // --- ゴール別 ---
+    const goalMap = new Map<
+      string,
+      { goalName: string; goalColor: string | null; pomodoroCount: number; totalMinutes: number }
+    >();
+    for (const entry of timeEntries) {
+      const goalName = entry.task.goal?.name ?? "未分類";
+      const goalColor = entry.task.goal?.color ?? null;
+      const existing = goalMap.get(goalName);
+      if (existing) {
+        existing.pomodoroCount += 1;
+        existing.totalMinutes += entry.durationMinutes;
+      } else {
+        goalMap.set(goalName, {
+          goalName,
+          goalColor,
+          pomodoroCount: 1,
+          totalMinutes: entry.durationMinutes,
+        });
+      }
+    }
+    const byGoal = Array.from(goalMap.values()).sort((a, b) => b.pomodoroCount - a.pomodoroCount);
+
+    // --- 集中度分布 ---
+    const focusCountMap = new Map<string, number>();
+    for (const entry of timeEntries) {
+      if (entry.focusLevel) {
+        focusCountMap.set(entry.focusLevel, (focusCountMap.get(entry.focusLevel) ?? 0) + 1);
+      }
+    }
+    const focusTotal = Array.from(focusCountMap.values()).reduce((sum, c) => sum + c, 0);
+    const byFocusLevel = (["high", "medium", "low"] as const).map((level) => {
+      const count = focusCountMap.get(level) ?? 0;
       return {
-        id: review.id,
-        weekStartDate: review.weekStartDate,
-        weekEndDate: weekEnd.toISOString(),
-        pomodoroCount: stats.pomodoroCount,
-        totalMinutes: stats.totalMinutes,
-        prevPomodoroCount: prevStats.pomodoroCount,
-        prevTotalMinutes: prevStats.totalMinutes,
-        createdAt: review.createdAt,
-        updatedAt: review.updatedAt,
+        level,
+        count,
+        percentage: focusTotal > 0 ? Math.round((count / focusTotal) * 100) : 0,
       };
     });
 
-    return successResponse(result);
+    // --- 中断統計 ---
+    const completedCount = timeEntries.length;
+    const interruptedCount = interruptedEntries.length;
+    const totalSessions = completedCount + interruptedCount;
+    const interruptionRate =
+      totalSessions > 0 ? Math.round((interruptedCount / totalSessions) * 100) : 0;
+
+    const reasonCountMap = new Map<string, number>();
+    for (const entry of interruptedEntries) {
+      const reason = entry.interruptionReason ?? "other";
+      reasonCountMap.set(reason, (reasonCountMap.get(reason) ?? 0) + 1);
+    }
+    const byReason = Array.from(reasonCountMap.entries())
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const interruptionStats = { completedCount, interruptedCount, interruptionRate, byReason };
+
+    // --- ナビゲーション（最古の週〜前週の範囲で移動可能、今週は未完結なので除外） ---
+    const prevWeekNav = new Date(targetWeekStart);
+    prevWeekNav.setUTCDate(prevWeekNav.getUTCDate() - 7);
+    const nextWeekNav = new Date(targetWeekStart);
+    nextWeekNav.setUTCDate(nextWeekNav.getUTCDate() + 7);
+
+    const hasPrev = prevWeekNav.getTime() >= oldestWeekStart.getTime();
+    const hasNext = nextWeekNav.getTime() < currentWeekStart.getTime();
+
+    return successResponse({
+      review: {
+        weekStartDate: toDateStr(targetWeekStart),
+        weekEndDate: toDateStr(targetSaturday),
+        pomodoroCount,
+        totalMinutes,
+        summary,
+      },
+      stats: { byDayOfWeek, byGoal, byFocusLevel, interruptionStats },
+      navigation: {
+        prevWeekStart: hasPrev ? toDateStr(prevWeekNav) : null,
+        nextWeekStart: hasNext ? toDateStr(nextWeekNav) : null,
+      },
+    });
   } catch (error) {
     return handleApiError(error);
   }
