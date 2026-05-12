@@ -15,7 +15,7 @@ export async function POST(req: Request) {
       return errorResponse("validation_error", "入力内容に誤りがあります", 422);
     }
 
-    const { taskId, notifyAt } = parsed.data;
+    const { taskId, notifyAt, fcmTokenId } = parsed.data;
 
     // タスクの存在確認
     const task = await prisma.task.findUnique({
@@ -33,6 +33,7 @@ export async function POST(req: Request) {
         userId: user.id,
         taskId,
         notifyAt: new Date(notifyAt),
+        fcmTokenId: fcmTokenId ?? null,
       },
     });
 

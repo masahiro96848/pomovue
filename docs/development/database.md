@@ -61,6 +61,8 @@
 | `20260510021611_add_user_soft_delete` | User モデルに `deleted_at` カラム追加（論理削除） |
 | `20260510021639_update_users_rls_soft_delete` | users の RLS ポリシーに `deleted_at IS NULL` 条件追加 |
 | `20260511070954_grant_service_role_pomodoro_tables` | service_role に pomodoro_schedules・fcm_tokens へのアクセス権限付与 |
+| `20260511131159_replace_mood_reflection_with_review_notes` | WeeklyReview の mood を削除し achievement/improvement/nextAction に変更 |
+| `20260512144547_add_fcm_token_id_to_pomodoro_schedules` | PomodoroSchedule に fcm_token_id（FK → fcm_tokens）を追加 |
 
 ---
 
