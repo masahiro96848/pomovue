@@ -58,7 +58,7 @@ export const KanbanCard = ({ task, compact, sortable = true, onEdit }: Props) =>
           : "border-border/60 bg-card hover:border-border hover:shadow-sm",
         !isDone &&
           task.priority === TASK_PRIORITY.HIGH &&
-          "border-l-3 border-l-red-500 hover:border-l-red-500 shadow-sm",
+          "border-l-3 border-l-red-500 shadow-sm hover:border-l-red-500",
       )}
     >
       {/* Title row */}
