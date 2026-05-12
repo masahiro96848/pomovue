@@ -34,7 +34,7 @@ self.addEventListener("message", (event) => {
         icon: "/images/icon.svg",
         badge: "/images/icon.svg",
         tag: "pomovue-timer",
-        renotify: true,
+        renotify: false,
       });
     });
 
@@ -68,7 +68,7 @@ function showNotification(title, body) {
     icon: "/images/icon.svg",
     badge: "/images/icon.svg",
     tag: "pomovue-timer",
-    renotify: true,
+    renotify: false,
   });
 }
 
@@ -93,6 +93,8 @@ self.addEventListener("notificationclick", (event) => {
 // onBackgroundMessage で処理できない場合のフォールバック
 
 self.addEventListener("push", (event) => {
+  // Firebase SDK 初期化済みなら onBackgroundMessage が処理するためスキップ
+  if (firebaseInitialized) return;
   if (!event.data) return;
 
   try {
@@ -106,7 +108,7 @@ self.addEventListener("push", (event) => {
         icon: "/images/icon.svg",
         badge: "/images/icon.svg",
         tag: "pomovue-timer",
-        renotify: true,
+        renotify: false,
       }),
     );
   } catch {

@@ -217,8 +217,8 @@ export const usePomodoroInterval = ({
   // usePomodoroHydration の visibilitychange でゼロに到達した場合に呼ばれる
   useEffect(() => {
     onVisibilityZeroRef.current = (status: string, taskId: string | null, sessionCount: number) => {
-      notificationFiredRef.current = false;
-      autoRecordFiredRef.current = false;
+      // ref をリセットしない: FCM Push で既に発火済みの可能性があるため、
+      // ロック機構（acquireNotificationLock / acquireAutoRecordLock）に判定を委ねる
       handleTimerZeroReached(status, taskId, sessionCount, false);
     };
     return () => {
@@ -235,6 +235,12 @@ export const usePomodoroInterval = ({
     }
 
     if (isTimerInactive(state, isPaused)) return;
+
+    // 新しいセッション開始時（残り時間 > 0）にガード ref をリセット
+    if (state.timeRemaining > 0) {
+      notificationFiredRef.current = false;
+      autoRecordFiredRef.current = false;
+    }
 
     // 復元時のゼロは通知をスキップし、モーダルのみ表示する
     if (state.timeRemaining === 0) {
@@ -269,8 +275,6 @@ export const usePomodoroInterval = ({
       const isRestored = isRestoredZeroRef.current;
       pendingZeroRef.current = false;
       isRestoredZeroRef.current = false;
-      notificationFiredRef.current = false;
-      autoRecordFiredRef.current = false;
 
       handleTimerZeroReached(
         snapshotRef.status,

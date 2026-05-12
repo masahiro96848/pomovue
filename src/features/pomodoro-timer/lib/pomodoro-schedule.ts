@@ -11,16 +11,20 @@ import { API_ROUTES } from "@constants/api-routes";
 
 /**
  * サーバーに通知スケジュールを登録する。
+ * @param taskId
+ * @param notifyAt
+ * @param fcmTokenId 通知先デバイスの FCM トークン ID（null の場合は全デバイスに送信）
  */
 export const createPomodoroSchedule = async (
   taskId: string,
   notifyAt: string,
+  fcmTokenId: string | null = null,
 ): Promise<boolean> => {
   try {
     const response = await fetch(API_ROUTES.pomodoroSchedules.root, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ taskId, notifyAt }),
+      body: JSON.stringify({ taskId, notifyAt, fcmTokenId }),
     });
     return response.ok;
   } catch {

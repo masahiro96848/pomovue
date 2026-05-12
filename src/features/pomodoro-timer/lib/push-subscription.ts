@@ -14,27 +14,27 @@ const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "";
 
 /**
  * FCM トークンを取得してサーバーに保存する。
- * @returns 成功した場合 true
+ * @returns 保存された FCM トークンの DB ID（失敗時は null）
  */
-export const registerPushSubscription = async (): Promise<boolean> => {
-  if (!VAPID_KEY) return false;
+export const registerPushSubscription = async (): Promise<string | null> => {
+  if (!VAPID_KEY) return null;
 
   const isNotificationGranted =
     typeof Notification !== "undefined" && Notification.permission === "granted";
-  if (!isNotificationGranted) return false;
+  if (!isNotificationGranted) return null;
 
   try {
     const messaging = await getFirebaseMessaging();
-    if (!messaging) return false;
+    if (!messaging) return null;
 
     const registration = await navigator.serviceWorker.getRegistration("/sw.js");
-    if (!registration) return false;
+    if (!registration) return null;
 
     const token = await getToken(messaging, {
       vapidKey: VAPID_KEY,
       serviceWorkerRegistration: registration,
     });
-    if (!token) return false;
+    if (!token) return null;
 
     const response = await fetch(API_ROUTES.pushSubscriptions.root, {
       method: "POST",
@@ -45,8 +45,11 @@ export const registerPushSubscription = async (): Promise<boolean> => {
       }),
     });
 
-    return response.ok;
+    if (!response.ok) return null;
+
+    const result: { data?: { id?: string } } = await response.json();
+    return result.data?.id ?? null;
   } catch {
-    return false;
+    return null;
   }
 };

@@ -78,6 +78,10 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     ((status: string, taskId: string | null, sessionCount: number) => void) | null
   >(null);
 
+  // ── 開始デバイスの FCM トークン ID ──
+  // startPomodoro で取得し、resumePomodoro で再利用する
+  const fcmTokenIdRef = useRef<string | null>(null);
+
   // ── Provider Hook の初期化 ──
   const { sessionStartRef, autoRecord, updateFocusLevel } = usePomodoroSession({
     setState,
@@ -121,6 +125,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setShowCompletionModal(false);
     setAutoRecordedEntryId(null);
     sessionStartRef.current = null;
+    fcmTokenIdRef.current = null;
   }, [clearTimer, releaseWakeLock]);
 
   const clearInterruptionState = useCallback(() => {
@@ -158,9 +163,11 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       setShowCompletionModal(false);
       requestWakeLock();
 
-      registerPushSubscription();
       const notifyAt = new Date(now.getTime() + WORK_DURATION * 1000).toISOString();
-      createPomodoroSchedule(task.id, notifyAt);
+      registerPushSubscription().then((fcmTokenId) => {
+        fcmTokenIdRef.current = fcmTokenId;
+        createPomodoroSchedule(task.id, notifyAt, fcmTokenId);
+      });
     },
     [requestWakeLock],
   );
@@ -183,7 +190,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     const isWorkingWithTask = status === POMODORO_STATUS.WORKING && taskId;
     if (isWorkingWithTask) {
       const notifyAt = new Date(now.getTime() + remainingMs).toISOString();
-      createPomodoroSchedule(taskId, notifyAt);
+      createPomodoroSchedule(taskId, notifyAt, fcmTokenIdRef.current);
     }
 
     const elapsed = totalDuration - timeRemaining;
