@@ -1,13 +1,11 @@
 "use client";
 
-import { PiPlusBold } from "react-icons/pi";
-
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 import { PageHeader } from "@shared/components/shared/PageHeader";
-import { Button } from "@shared/components/ui/Button";
 import { SegmentControl } from "@shared/components/ui/SegmentControl";
 import { cn } from "@shared/lib/utils";
 import { GoalsDrawer } from "../ui/goals-drawer/GoalsDrawer";
+import { EmptyTasksBanner } from "../ui/header/EmptyTasksBanner";
 import { TodayPomodoroProgress } from "../ui/header/TodayPomodoroProgress";
 import { WeeklyReviewBanner } from "../ui/header/WeeklyReviewBanner";
 import { TodayBoard } from "../ui/kanban/TodayBoard";
@@ -168,21 +166,10 @@ export const TasksPresenter = ({
       </div>
 
       {isCurrentViewEmpty && (
-        <div className="border-border bg-card mb-6 rounded-xl border p-8 text-center">
-          <span className="mb-3 block text-4xl">🍅</span>
-          <h2 className="text-foreground mb-2 text-lg font-bold">
-            {viewMode === "today" ? "今日のタスクを追加しよう!" : "今週のタスクを追加しよう!"}
-          </h2>
-          <p className="text-muted-foreground mb-5 text-sm leading-relaxed">
-            タスクを追加してポモドーロで
-            <br className="sm:hidden" />
-            集中してみましょう。
-          </p>
-          <Button onClick={() => onAddTask(viewMode === "today" ? COLUMN_ID.TODAY : COLUMN_ID.MON)}>
-            <PiPlusBold className="size-4" />
-            タスクを追加する
-          </Button>
-        </div>
+        <EmptyTasksBanner
+          viewMode={viewMode}
+          onAddTask={() => onAddTask(viewMode === "today" ? COLUMN_ID.TODAY : COLUMN_ID.MON)}
+        />
       )}
 
       {viewMode === "today" ? (
