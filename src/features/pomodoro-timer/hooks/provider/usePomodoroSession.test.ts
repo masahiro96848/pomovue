@@ -216,4 +216,85 @@ describe("usePomodoroSession", () => {
 
     expect(updateTimeEntryMutation).toHaveBeenCalledWith("entry-1", { focusLevel: "high" });
   });
+
+  // ─── エッジケース ───
+
+  it("二重記録防止: autoRecord を2回呼んでも createTimeEntryMutation は1回だけ", async () => {
+    const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.autoRecord("task-1", 0);
+    });
+    await act(async () => {
+      await result.current.autoRecord("task-1", 1);
+    });
+
+    expect(createTimeEntryMutation).toHaveBeenCalledTimes(1);
+  });
+
+  it("sessionStartRef が null の場合フォールバック値で startedAt が計算される", async () => {
+    const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
+    const { result } = setup();
+
+    // sessionStartRef を null のままにする（デフォルトが null）
+    expect(result.current.sessionStartRef.current).toBeNull();
+
+    await act(async () => {
+      await result.current.autoRecord("task-1", 0);
+    });
+
+    const calls = (createTimeEntryMutation as ReturnType<typeof vi.fn>).mock.calls;
+    const callArgs = calls[0]![0] as { startedAt: string };
+    // フォールバック: Date.now() - WORK_DURATION * 1000
+    const startedAt = new Date(callArgs.startedAt).getTime();
+    const expectedApprox = Date.now() - WORK_MINUTES * 60 * 1000;
+    expect(Math.abs(startedAt - expectedApprox)).toBeLessThan(2000);
+  });
+
+  it("createTimeEntryMutation が reject した場合 Promise が reject される", async () => {
+    const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
+    (createTimeEntryMutation as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error("API Error"),
+    );
+    const { result } = setup();
+
+    await expect(
+      act(async () => {
+        await result.current.autoRecord("task-1", 0);
+      }),
+    ).rejects.toThrow("API Error");
+  });
+
+  it("updateFocusLevel は autoRecord 前（entryId=null）では何もしない", async () => {
+    const { updateTimeEntryMutation } = await import("../mutation/updateTimeEntryMutation");
+    const { result } = setup();
+
+    // autoRecord を呼ばずに updateFocusLevel を呼ぶ
+    await act(async () => {
+      await result.current.updateFocusLevel("high");
+    });
+
+    expect(updateTimeEntryMutation).not.toHaveBeenCalled();
+  });
+
+  it("resetAutoRecordRef で二重記録防止フラグがリセットされ再記録できる", async () => {
+    const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.autoRecord("task-1", 0);
+    });
+    expect(createTimeEntryMutation).toHaveBeenCalledTimes(1);
+
+    // リセット
+    act(() => {
+      result.current.resetAutoRecordRef();
+    });
+
+    await act(async () => {
+      await result.current.autoRecord("task-1", 1);
+    });
+    expect(createTimeEntryMutation).toHaveBeenCalledTimes(2);
+  });
 });
