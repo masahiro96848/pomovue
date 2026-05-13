@@ -26,8 +26,8 @@ const mocks = vi.hoisted(() => ({
   fetchTodayPomodoroStats: vi.fn().mockResolvedValue({ completedCount: 3 }),
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
   // Provider 内部の setState / setShowCompletionModal をキャプチャ
-  capturedSetState: null as React.Dispatch<React.SetStateAction<{ [key: string]: unknown }>> | null,
-  capturedSetShowCompletionModal: null as React.Dispatch<React.SetStateAction<boolean>> | null,
+  capturedSetState: null as ((action: unknown) => void) | null,
+  capturedSetShowCompletionModal: null as ((action: unknown) => void) | null,
 }));
 
 // ─── Provider Hook モック ───
@@ -368,7 +368,7 @@ describe("PomodoroProvider", () => {
 
       // timeRemaining を 30 に変更（elapsed = 90秒 → Math.round(90/60)=2）
       act(() => {
-        mocks.capturedSetState((prev: PomodoroState) => ({ ...prev, timeRemaining: 30 }));
+        mocks.capturedSetState!((prev: PomodoroState) => ({ ...prev, timeRemaining: 30 }));
       });
 
       act(() => {
@@ -409,7 +409,7 @@ describe("PomodoroProvider", () => {
 
       // WORKING + taskId=null に設定
       act(() => {
-        mocks.capturedSetState({
+        mocks.capturedSetState!({
           status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
           taskId: null,
           taskTitle: "",
@@ -513,7 +513,7 @@ describe("PomodoroProvider", () => {
       const { result } = await setup();
 
       act(() => {
-        mocks.capturedSetShowCompletionModal(true);
+        mocks.capturedSetShowCompletionModal!(true);
       });
 
       expect(result.current.showCompletionModal).toBe(true);
@@ -530,7 +530,7 @@ describe("PomodoroProvider", () => {
       const { result } = await setup();
 
       act(() => {
-        mocks.capturedSetState({
+        mocks.capturedSetState!({
           status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
           taskId: "task-1",
           taskTitle: "テスト",
@@ -541,7 +541,7 @@ describe("PomodoroProvider", () => {
           sessionCount: 1,
           startedAt: null,
         });
-        mocks.capturedSetShowCompletionModal(true);
+        mocks.capturedSetShowCompletionModal!(true);
       });
 
       act(() => {
@@ -556,7 +556,7 @@ describe("PomodoroProvider", () => {
       const { result } = await setup();
 
       act(() => {
-        mocks.capturedSetState({
+        mocks.capturedSetState!({
           status: POMODORO_STATUS.BREAK as typeof POMODORO_STATUS.BREAK,
           taskId: "task-1",
           taskTitle: "テスト",
