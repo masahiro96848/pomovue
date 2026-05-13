@@ -1,6 +1,6 @@
 # ポモドーロタイマー仕様書
 
-**更新日**: 2026-05-10
+**更新日**: 2026-05-13
 
 ---
 
@@ -45,6 +45,8 @@ src/features/pomodoro-timer/
     │   ├── usePomodoroInterval.test.ts
     │   ├── usePomodoroNotification.ts  # デスクトップ通知・サウンド発火・SW通知予約
     │   ├── usePomodoroNotification.test.ts
+    │   ├── usePomodoroRecovery.ts      # クロスコンテキスト記録（URL パラメータ経由）
+    │   ├── usePomodoroRecovery.test.ts
     │   └── useWakeLock.ts             # Screen Wake Lock API（画面スリープ防止）
     └── mutation/
         ├── createTimeEntryMutation.ts  # タイムエントリー作成 API 呼び出し
@@ -399,6 +401,7 @@ PomodoroProvider
 ├── usePomodoroNotification  → { fireNotification, scheduleNotification, cancelScheduledNotification }
 ├── usePomodoroHydration     → { isHydrated }
 ├── usePomodoroInterval      → { clearTimer }
+├── usePomodoroRecovery      → void（URL パラメータからクロスコンテキスト記録）
 └── useWakeLock              → { requestWakeLock, releaseWakeLock }
 ```
 
@@ -408,6 +411,7 @@ PomodoroProvider
 | `usePomodoroNotification` | SW/Notification API で通知発火・予約・キャンセル + Audio API でサウンド再生 |
 | `usePomodoroHydration` | 初期復元・永続化・タブ復帰再計算・タブ間同期 |
 | `usePomodoroInterval` | 1秒ごとのカウントダウン・ゼロ到達時のステータス遷移 |
+| `usePomodoroRecovery` | FCM 通知タップ経由のクロスコンテキスト記録（URL パラメータ → TimeEntry 作成） |
 | `useWakeLock` | Screen Wake Lock API で画面スリープ防止（作業中・休憩中） |
 
 ### ライフサイクル
@@ -550,6 +554,7 @@ handleZeroReached(snapshotRef.taskId, snapshotRef.sessionCount);
 | `usePomodoroHydration.test.ts` | 12 | 初期復元・永続化・タブ間同期・異常系（不正JSON等） |
 | `usePomodoroNotification.test.ts` | 8 | Notification API・Audio API・権限拒否・Autoplay制限 |
 | `useNotificationSettings.test.ts` | 10 | 設定読み書き・requestPermission・未対応環境 |
+| `usePomodoroRecovery.test.ts` | 7 | URL パラメータ検出・TimeEntry 作成・二重記録防止・sessionStorage |
 | `usePomodoroKeyboard.test.ts` | 12 | Space/Escape キー・フォーム要素ガード・unmount クリーンアップ |
 
 ### テスト実行
@@ -590,9 +595,9 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 
 | アクション | 通知スケジュール |
 |-----------|----------------|
-| 開始 (`startPomodoro`) | `registerPushSubscription()` で FCM トークン取得 → `fcmTokenIdRef` に保存 → `createPomodoroSchedule(taskId, notifyAt, fcmTokenId)` |
+| 開始 (`startPomodoro`) | `registerPushSubscription()` で FCM トークン取得 → `fcmTokenIdRef` に保存 → `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)` |
 | 一時停止 (`pausePomodoro`) | `deletePomodoroSchedule()` でスケジュール削除 |
-| 再開 (`resumePomodoro`) | 残り時間で `createPomodoroSchedule(taskId, notifyAt, fcmTokenIdRef.current)` 再作成 |
+| 再開 (`resumePomodoro`) | 残り時間で `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenIdRef.current)` 再作成 |
 | 中断 / リセット (`resetTimer`) | `deletePomodoroSchedule()` + `fcmTokenIdRef.current = null` |
 
 ### 関連テーブル
@@ -623,3 +628,30 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 | 休憩時間の延長・短縮 | 未実装 | ExpandedPanel に時間調整ボタンを追加予定 |
 | BREAK 中の Escape キー | 未対応 | `stopPomodoro` の WORKING ガードにより無効。UI ボタンで代替 |
 | タスク・ゴール削除時のアクティブセッション保護 | 対応済み | localStorage のポモドーロ状態をチェックし、実行中のタスク・ゴールの削除をブロック |
+
+---
+
+## クロスコンテキスト記録（`usePomodoroRecovery`）
+
+### 課題
+
+iOS では Chrome と PWA が localStorage を共有しない。Chrome でポモドーロを開始 → FCM 通知タップ → PWA が開いた場合、PWA 側に状態がなく TimeEntry が記録されない。
+
+### データの流れ
+
+```
+① startPomodoro → createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)
+② DB: pomodoro_schedules に session_start を保存
+③ pg_cron → Edge Function → FCM data: { title, body, taskId, sessionStart }
+④ SW: showNotification({ data: { taskId, sessionStart } })
+⑤ notificationclick → openWindow("/tasks?pomodoroTaskId=xxx&pomodoroSessionStart=yyy")
+⑥ PWA: usePomodoroRecovery が URL パラメータから TimeEntry を作成
+```
+
+### 二重記録防止（3レイヤー）
+
+| レイヤー | 対策 | シナリオ |
+|---|---|---|
+| `sessionStartRef` 比較 | 同じ sessionStart → スキップ | 同一デバイスで autoRecord 済み |
+| `history.replaceState` + `processedRef` | URL クリア + タブ内フラグ | ブラウザバックや再レンダリング |
+| `sessionStorage` | 処理済み sessionStart を記録 | PWA 再起動後の同通知再タップ |

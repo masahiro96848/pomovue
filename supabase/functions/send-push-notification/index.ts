@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     // 未通知 & 通知予定時刻を過ぎたスケジュールを取得
     const { data: schedules, error: schedulesError } = await supabase
       .from("pomodoro_schedules")
-      .select("id, user_id, task_id, fcm_token_id")
+      .select("id, user_id, task_id, fcm_token_id, session_start")
       .eq("notified", false)
       .lte("notify_at", new Date().toISOString())
       .limit(50);
@@ -111,6 +111,8 @@ Deno.serve(async (req) => {
           token,
           "ポモドーロ完了！",
           "お疲れさまでした。集中度を記録しましょう。",
+          schedule.task_id,
+          schedule.session_start,
         );
 
         if (result.success) {

@@ -8,6 +8,7 @@ import { createTimeEntryMutation } from "../hooks/mutation/createTimeEntryMutati
 import { usePomodoroHydration } from "../hooks/provider/usePomodoroHydration";
 import { usePomodoroInterval } from "../hooks/provider/usePomodoroInterval";
 import { usePomodoroNotification } from "../hooks/provider/usePomodoroNotification";
+import { usePomodoroRecovery } from "../hooks/provider/usePomodoroRecovery";
 import { usePomodoroSession } from "../hooks/provider/usePomodoroSession";
 import { useWakeLock } from "../hooks/provider/useWakeLock";
 import { createPomodoroSchedule, deletePomodoroSchedule } from "../lib/pomodoro-schedule";
@@ -116,6 +117,14 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     onVisibilityZeroRef,
   });
 
+  usePomodoroRecovery({
+    sessionStartRef,
+    setShowCompletionModal,
+    setAutoRecordedEntryId,
+    setTodayPomodoroCount,
+    onSessionCompleteListeners: sessionCompleteListenersRef,
+  });
+
   const resetTimer = useCallback(() => {
     clearTimer();
     deletePomodoroSchedule();
@@ -167,7 +176,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       const notifyAt = new Date(now.getTime() + WORK_DURATION * 1000).toISOString();
       registerPushSubscription().then((fcmTokenId) => {
         fcmTokenIdRef.current = fcmTokenId;
-        createPomodoroSchedule(task.id, notifyAt, fcmTokenId);
+        createPomodoroSchedule(task.id, notifyAt, nowIso, fcmTokenId);
       });
     },
     [requestWakeLock],
@@ -191,7 +200,10 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     const isWorkingWithTask = status === POMODORO_STATUS.WORKING && taskId;
     if (isWorkingWithTask) {
       const notifyAt = new Date(now.getTime() + remainingMs).toISOString();
-      createPomodoroSchedule(taskId, notifyAt, fcmTokenIdRef.current);
+      const elapsed = totalDuration - timeRemaining;
+      const sessionStart =
+        sessionStartRef.current ?? new Date(now.getTime() - elapsed * 1000).toISOString();
+      createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenIdRef.current);
     }
 
     const elapsed = totalDuration - timeRemaining;

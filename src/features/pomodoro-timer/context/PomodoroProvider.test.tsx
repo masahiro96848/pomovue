@@ -243,6 +243,7 @@ describe("PomodoroProvider", () => {
       expect(mocks.createPomodoroSchedule).toHaveBeenCalledWith(
         "task-1",
         expect.any(String),
+        expect.any(String),
         "fcm-token-id",
       );
     });

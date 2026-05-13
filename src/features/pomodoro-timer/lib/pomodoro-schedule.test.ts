@@ -14,7 +14,12 @@ describe("createPomodoroSchedule", () => {
   it("正常な登録で true を返す", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true });
 
-    const result = await createPomodoroSchedule("task-1", "2026-05-13T12:00:00Z", "fcm-token-1");
+    const result = await createPomodoroSchedule(
+      "task-1",
+      "2026-05-13T12:00:00Z",
+      "2026-05-13T11:35:00Z",
+      "fcm-token-1",
+    );
 
     expect(result).toBe(true);
     expect(global.fetch).toHaveBeenCalledWith(
@@ -25,6 +30,7 @@ describe("createPomodoroSchedule", () => {
         body: JSON.stringify({
           taskId: "task-1",
           notifyAt: "2026-05-13T12:00:00Z",
+          sessionStart: "2026-05-13T11:35:00Z",
           fcmTokenId: "fcm-token-1",
         }),
       }),
@@ -34,7 +40,7 @@ describe("createPomodoroSchedule", () => {
   it("fcmTokenId が null の場合もリクエストボディに含まれる", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true });
 
-    await createPomodoroSchedule("task-1", "2026-05-13T12:00:00Z");
+    await createPomodoroSchedule("task-1", "2026-05-13T12:00:00Z", "2026-05-13T11:35:00Z");
 
     expect(global.fetch).toHaveBeenCalledWith(
       expect.any(String),
@@ -42,6 +48,7 @@ describe("createPomodoroSchedule", () => {
         body: JSON.stringify({
           taskId: "task-1",
           notifyAt: "2026-05-13T12:00:00Z",
+          sessionStart: "2026-05-13T11:35:00Z",
           fcmTokenId: null,
         }),
       }),
@@ -51,7 +58,11 @@ describe("createPomodoroSchedule", () => {
   it("API がエラーを返した場合 false を返す", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500 });
 
-    const result = await createPomodoroSchedule("task-1", "2026-05-13T12:00:00Z");
+    const result = await createPomodoroSchedule(
+      "task-1",
+      "2026-05-13T12:00:00Z",
+      "2026-05-13T11:35:00Z",
+    );
 
     expect(result).toBe(false);
   });
@@ -59,7 +70,11 @@ describe("createPomodoroSchedule", () => {
   it("ネットワークエラーの場合 false を返す", async () => {
     global.fetch = vi.fn().mockRejectedValue(new Error("Network error"));
 
-    const result = await createPomodoroSchedule("task-1", "2026-05-13T12:00:00Z");
+    const result = await createPomodoroSchedule(
+      "task-1",
+      "2026-05-13T12:00:00Z",
+      "2026-05-13T11:35:00Z",
+    );
 
     expect(result).toBe(false);
   });
