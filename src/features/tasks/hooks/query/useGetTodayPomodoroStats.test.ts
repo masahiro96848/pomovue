@@ -44,9 +44,9 @@ describe("fetchTodayPomodoroStats", () => {
   });
 
   it("API リクエストに tzOffset が含まれる", async () => {
-    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ data: { items: [] } }), { status: 200 }),
-    );
+    const fetchSpy = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ data: { items: [] } }), { status: 200 }));
 
     await fetchTodayPomodoroStats("2026-05-13");
 
