@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { createRef } from "react";
 
+import { WORK_MINUTES } from "../../constants/pomodoro-settings";
 import { POMODORO_STATUS } from "../../context/PomodoroContext";
 
 import type { PomodoroState } from "../../context/PomodoroContext";
@@ -138,7 +139,7 @@ describe("usePomodoroSession", () => {
     expect(createTimeEntryMutation).toHaveBeenCalledWith(
       expect.objectContaining({
         taskId: "task-1",
-        durationMinutes: 25,
+        durationMinutes: WORK_MINUTES,
         focusLevel: null,
         sessionType: "pomodoro",
         completed: true,

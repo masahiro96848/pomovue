@@ -217,9 +217,9 @@ export const usePomodoroInterval = ({
   // usePomodoroHydration の visibilitychange でゼロに到達した場合に呼ばれる
   useEffect(() => {
     onVisibilityZeroRef.current = (status: string, taskId: string | null, sessionCount: number) => {
-      // ref をリセットしない: FCM Push で既に発火済みの可能性があるため、
-      // ロック機構（acquireNotificationLock / acquireAutoRecordLock）に判定を委ねる
-      handleTimerZeroReached(status, taskId, sessionCount, false);
+      // タブ復帰時は FCM Push で通知済みの可能性が高いため isRestored=true で通知をスキップ
+      // 自動記録は isRestored に依存しないため正常に実行される
+      handleTimerZeroReached(status, taskId, sessionCount, true);
     };
     return () => {
       onVisibilityZeroRef.current = null;

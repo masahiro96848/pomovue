@@ -57,6 +57,7 @@ type UsePomodoroSessionReturn = {
   sessionStartRef: React.RefObject<string | null>;
   autoRecord: (taskId: string, sessionCount: number) => Promise<void>;
   updateFocusLevel: (focusLevel: FocusLevel) => Promise<void>;
+  resetAutoRecordRef: () => void;
 };
 
 export const usePomodoroSession = ({
@@ -67,6 +68,11 @@ export const usePomodoroSession = ({
 }: UsePomodoroSessionParams): UsePomodoroSessionReturn => {
   const sessionStartRef = useRef<string | null>(null);
   const autoRecordedEntryIdRef = useRef<string | null>(null);
+
+  // 新しいセッション開始時に autoRecordedEntryIdRef をリセットする
+  const resetAutoRecordRef = useCallback((): void => {
+    autoRecordedEntryIdRef.current = null;
+  }, []);
 
   // 25分経過時に自動記録（focusLevel: null）
   // taskId と sessionCount は引数で受け取る（stale closure 回避）
@@ -106,5 +112,5 @@ export const usePomodoroSession = ({
     await updateTimeEntryMutation(entryId, { focusLevel });
   }, []);
 
-  return { sessionStartRef, autoRecord, updateFocusLevel };
+  return { sessionStartRef, autoRecord, updateFocusLevel, resetAutoRecordRef };
 };

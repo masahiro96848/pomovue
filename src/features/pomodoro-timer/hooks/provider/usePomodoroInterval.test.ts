@@ -351,8 +351,9 @@ describe("usePomodoroInterval", () => {
       });
 
       expect(setShowCompletionModal).toHaveBeenCalledWith(true);
-      expect(setIsLiveCompletion).toHaveBeenCalledWith(true);
-      expect(fireNotification).toHaveBeenCalled();
+      // タブ復帰時は isRestored=true のため、通知はスキップされ isLiveCompletion=false
+      expect(setIsLiveCompletion).toHaveBeenCalledWith(false);
+      expect(fireNotification).not.toHaveBeenCalled();
     });
 
     it("handleVisibilityZeroReached が BREAK 完了処理を実行する", () => {

@@ -23,13 +23,8 @@ export const resolveTargetTokens = async (supabase, schedule) => {
       console.error("[send-push-notification] Failed to fetch target token:", error);
     }
 
-    // トークンが見つかればそれだけ返す
-    if (data && data.length > 0) {
-      return data;
-    }
-
-    // 削除済みの場合は全デバイスにフォールバック
-    console.log("[send-push-notification] Target token not found, falling back to all devices");
+    // トークンが見つかればそれだけ返す（見つからなければ通知しない）
+    return data && data.length > 0 ? data : [];
   }
 
   // fcm_token_id が null または削除済み → 全デバイスに送信
