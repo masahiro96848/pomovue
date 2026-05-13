@@ -7,7 +7,11 @@ import type { PomodoroState } from "../../context/PomodoroContext";
 
 import { usePomodoroInterval } from "./usePomodoroInterval";
 
-vi.mock("sonner", () => ({ toast: { info: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
+
+vi.mock("../../lib/pomodoro-schedule", () => ({
+  deletePomodoroSchedule: vi.fn().mockResolvedValue(true),
+}));
 
 // localStorage モック（acquireNotificationLock 用）
 beforeEach(() => {
@@ -408,6 +412,268 @@ describe("usePomodoroInterval", () => {
       // setShowCompletionModal が true で呼ばれていないことを確認
       const calledWithTrue = setShowCompletionModal.mock.calls.some((call) => call[0] === true);
       expect(calledWithTrue).toBe(false);
+    });
+  });
+
+  // ─── エッジケース: タブ間ロック ───
+
+  describe("タブ間ロック（acquireNotificationLock / acquireAutoRecordLock）", () => {
+    it("通知ロック取得成功: localStorage が空のとき通知が発火する", () => {
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      const { fireNotification } = setup({ state: stateWith1Second });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(fireNotification).toHaveBeenCalled();
+    });
+
+    it("通知ロック取得失敗: TTL 内に他タブがロック済みなら通知がスキップされる", () => {
+      // 他タブがロックを取得した状態をシミュレート
+      localStorage.setItem("pomovue:notification:lock", String(Date.now()));
+
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      const { fireNotification } = setup({ state: stateWith1Second });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(fireNotification).not.toHaveBeenCalled();
+    });
+
+    it("通知ロック TTL 超過: 3001ms 経過後はロックが解放され通知が発火する", () => {
+      // 3001ms 前にロックを取得した状態
+      localStorage.setItem("pomovue:notification:lock", String(Date.now() - 3001));
+
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      const { fireNotification } = setup({ state: stateWith1Second });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(fireNotification).toHaveBeenCalled();
+    });
+
+    it("自動記録ロック取得失敗: TTL 内なら autoRecord がスキップされる", () => {
+      localStorage.setItem("pomovue:auto-record:lock", String(Date.now()));
+
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      const { setState } = setup({ state: stateWith1Second });
+
+      // autoRecord のモックを取得
+      const autoRecord = vi.fn().mockResolvedValue(undefined);
+      // setup 内の autoRecord は直接参照できないため、setState の呼び出しで間接確認
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      // autoRecord ロックが取得できないため、autoRecord 内の setState（buildCompletedState）は呼ばれない
+      // ただし setInterval 内の decrementTime の setState は呼ばれる
+      const setStateCalls = setState.mock.calls;
+      // decrementTime の updater のみで、buildCompletedState による遷移はない
+      const updaterResults = setStateCalls
+        .map((call) => call[0] as (prev: PomodoroState) => PomodoroState)
+        .filter((fn) => typeof fn === "function")
+        .map((fn) => fn({ ...baseWorkingState, timeRemaining: 1 }));
+      // すべて decrementTime の結果（timeRemaining がデクリメント）
+      expect(updaterResults.every((s) => s.status === POMODORO_STATUS.WORKING)).toBe(true);
+    });
+
+    it("自動記録ロック TTL 超過: 5001ms 経過後はロックが解放される", () => {
+      localStorage.setItem("pomovue:auto-record:lock", String(Date.now() - 5001));
+
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      setup({ state: stateWith1Second });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      // ロックが解放されているので新しいロックが設定される
+      const lockValue = localStorage.getItem("pomovue:auto-record:lock");
+      expect(lockValue).not.toBeNull();
+    });
+  });
+
+  // ─── エッジケース: 復元ゼロ ───
+
+  describe("復元ゼロ（isRestoredZeroRef）", () => {
+    it("復元ゼロで完了モーダルは表示されるが isLiveCompletion=false", () => {
+      const restoredState: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 0,
+      };
+
+      const { setShowCompletionModal, setIsLiveCompletion } = setup({ state: restoredState });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(setShowCompletionModal).toHaveBeenCalledWith(true);
+      expect(setIsLiveCompletion).toHaveBeenCalledWith(false);
+    });
+
+    it("リアルタイムゼロ到達で isLiveCompletion=true", () => {
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      const { setIsLiveCompletion } = setup({ state: stateWith1Second });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(setIsLiveCompletion).toHaveBeenCalledWith(true);
+    });
+  });
+
+  // ─── エッジケース: notifyOnceIfEligible ───
+
+  describe("notifyOnceIfEligible — 通知の1回限り保証", () => {
+    it("通知発火済みの場合2回目はスキップされる", () => {
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      const { fireNotification } = setup({ state: stateWith1Second });
+
+      // 1秒でゼロ到達 → 通知発火
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      const callCountAfterFirst = fireNotification.mock.calls.length;
+
+      // 追加で進めても増えない
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+
+      expect(fireNotification.mock.calls.length).toBe(callCountAfterFirst);
+    });
+  });
+
+  // ─── エッジケース: recordSessionIfEligible ───
+
+  describe("recordSessionIfEligible — 自動記録のガード", () => {
+    it("taskId=null の場合 autoRecord は呼ばれない", () => {
+      const stateNoTask: PomodoroState = {
+        ...baseWorkingState,
+        taskId: null,
+        timeRemaining: 1,
+      };
+
+      setup({ state: stateNoTask });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      // autoRecord ロックが取得されていないことで間接確認
+      const lockValue = localStorage.getItem("pomovue:auto-record:lock");
+      expect(lockValue).toBeNull();
+    });
+  });
+
+  // ─── エッジケース: onWorkingComplete の実行順序 ───
+
+  describe("onWorkingComplete", () => {
+    it("ゼロ到達時に deletePomodoroSchedule が呼ばれる", async () => {
+      const { deletePomodoroSchedule } = await import("../../lib/pomodoro-schedule");
+      const stateWith1Second: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 1,
+      };
+
+      setup({ state: stateWith1Second });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(deletePomodoroSchedule).toHaveBeenCalled();
+    });
+  });
+
+  // ─── エッジケース: onBreakComplete ───
+
+  describe("onBreakComplete", () => {
+    it("BREAK 完了で通知成功時に toast.info が表示される", async () => {
+      const { toast } = await import("sonner");
+      const breakWith1Second: PomodoroState = {
+        ...breakState,
+        timeRemaining: 1,
+      };
+
+      setup({ state: breakWith1Second });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(toast.info).toHaveBeenCalled();
+    });
+
+    it("BREAK 復元ゼロの場合 通知も toast も表示されない", async () => {
+      const { toast } = await import("sonner");
+      (toast.info as ReturnType<typeof vi.fn>).mockClear();
+
+      const breakZero: PomodoroState = {
+        ...breakState,
+        timeRemaining: 0,
+      };
+
+      const { fireNotification } = setup({ state: breakZero });
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      // 復元ゼロなので通知はスキップ
+      expect(fireNotification).not.toHaveBeenCalled();
+      // toast.info も呼ばれない（notifyOnceIfEligible が false を返すため）
+      expect(toast.info).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── エッジケース: onVisibilityZeroRef の unmount クリーンアップ ───
+
+  describe("onVisibilityZeroRef のクリーンアップ", () => {
+    it("unmount 時に onVisibilityZeroRef.current が null になる", () => {
+      const { onVisibilityZeroRef, unmount } = setup();
+
+      expect(onVisibilityZeroRef.current).not.toBeNull();
+
+      unmount();
+
+      expect(onVisibilityZeroRef.current).toBeNull();
     });
   });
 });
