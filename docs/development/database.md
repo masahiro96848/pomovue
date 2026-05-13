@@ -1,6 +1,6 @@
 # データベース設計
 
-**更新日**: 2026-05-10
+**更新日**: 2026-05-13
 
 ---
 
@@ -63,6 +63,7 @@
 | `20260511070954_grant_service_role_pomodoro_tables` | service_role に pomodoro_schedules・fcm_tokens へのアクセス権限付与 |
 | `20260511131159_replace_mood_reflection_with_review_notes` | WeeklyReview の mood を削除し achievement/improvement/nextAction に変更 |
 | `20260512144547_add_fcm_token_id_to_pomodoro_schedules` | PomodoroSchedule に fcm_token_id（FK → fcm_tokens）を追加 |
+| `20260513102517_add_session_start_to_pomodoro_schedules` | PomodoroSchedule に session_start カラム追加（クロスコンテキスト記録用） |
 
 ---
 

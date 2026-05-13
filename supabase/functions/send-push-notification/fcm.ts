@@ -7,7 +7,7 @@
 // 指定トークンに Push 通知を送信する。
 // ────────────────────────────────────────
 
-export const sendFcmNotification = async (projectId, accessToken, fcmToken, title, body) => {
+export const sendFcmNotification = async (projectId, accessToken, fcmToken, title, body, taskId, sessionStart) => {
   const response = await fetch(
     `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
     {
@@ -19,7 +19,7 @@ export const sendFcmNotification = async (projectId, accessToken, fcmToken, titl
       body: JSON.stringify({
         message: {
           token: fcmToken,
-          data: { title, body },
+          data: { title, body, taskId: taskId ?? "", sessionStart: sessionStart ?? "" },
         },
       }),
     },

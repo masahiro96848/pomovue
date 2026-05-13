@@ -66,7 +66,7 @@ describe("通知シナリオテスト: 全デバイスで通知が1回のみで�
       // SW の onBackgroundMessage が data から読み取って showNotification を呼ぶ。
       //
       // ❌ このテストは現在のコードで FAIL する（data フィールドが存在しない）
-      const hasDataPayload = fcmCode.includes("data: { title, body }");
+      const hasDataPayload = fcmCode.includes("data: { title, body, taskId:");
       expect(hasDataPayload).toBe(true);
     });
 

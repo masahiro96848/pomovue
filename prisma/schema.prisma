@@ -217,8 +217,9 @@ model PomodoroSchedule {
   id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId     String   @map("user_id") @db.Uuid /// 所有者
   taskId     String   @map("task_id") @db.Uuid /// 対象タスク
-  notifyAt   DateTime @map("notify_at") /// 通知予定時刻
-  notified   Boolean  @default(false) /// 送信済みフラグ
+  notifyAt     DateTime @map("notify_at") /// 通知予定時刻
+  sessionStart DateTime @map("session_start") /// セッション開始時刻
+  notified     Boolean  @default(false) /// 送信済みフラグ
   fcmTokenId String?  @map("fcm_token_id") @db.Uuid /// 通知先 FCM トークン（null = 全デバイス）
 
   createdAt DateTime @default(now()) @map("created_at")

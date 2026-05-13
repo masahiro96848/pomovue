@@ -28,6 +28,8 @@ self.addEventListener("message", (event) => {
     messaging.onBackgroundMessage((payload) => {
       const title = payload.data?.title || "Pomovue";
       const body = payload.data?.body || "";
+      const taskId = payload.data?.taskId || "";
+      const sessionStart = payload.data?.sessionStart || "";
 
       self.registration.showNotification(title, {
         body,
@@ -35,6 +37,7 @@ self.addEventListener("message", (event) => {
         badge: "/images/icon.svg",
         tag: "pomovue-timer",
         renotify: false,
+        data: { taskId, sessionStart },
       });
     });
 
@@ -77,14 +80,21 @@ function showNotification(title, body) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
+  const { taskId, sessionStart } = event.notification.data || {};
+  const params = new URLSearchParams();
+  if (taskId) params.set("pomodoroTaskId", taskId);
+  if (sessionStart) params.set("pomodoroSessionStart", sessionStart);
+  const query = params.toString();
+  const targetUrl = query ? `/tasks?${query}` : "/tasks";
+
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if (client.url.includes(self.location.origin)) {
-          return client.focus();
+        if (client.url.includes(self.location.origin) && "navigate" in client) {
+          return client.navigate(targetUrl).then((c) => c?.focus());
         }
       }
-      return self.clients.openWindow("/tasks");
+      return self.clients.openWindow(targetUrl);
     }),
   );
 });
@@ -101,6 +111,8 @@ self.addEventListener("push", (event) => {
     const data = event.data.json();
     const title = data.data?.title || "Pomovue";
     const body = data.data?.body || "";
+    const taskId = data.data?.taskId || "";
+    const sessionStart = data.data?.sessionStart || "";
 
     event.waitUntil(
       self.registration.showNotification(title, {
@@ -109,6 +121,7 @@ self.addEventListener("push", (event) => {
         badge: "/images/icon.svg",
         tag: "pomovue-timer",
         renotify: false,
+        data: { taskId, sessionStart },
       }),
     );
   } catch {
