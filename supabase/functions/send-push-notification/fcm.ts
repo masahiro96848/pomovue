@@ -19,7 +19,7 @@ export const sendFcmNotification = async (projectId, accessToken, fcmToken, titl
       body: JSON.stringify({
         message: {
           token: fcmToken,
-          notification: { title, body },
+          data: { title, body },
           webpush: {
             notification: {
               icon: "/images/icon.svg",

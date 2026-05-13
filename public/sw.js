@@ -24,10 +24,10 @@ self.addEventListener("message", (event) => {
     firebase.initializeApp(event.data.config);
     const messaging = firebase.messaging();
 
-    // バックグラウンドメッセージ受信
+    // バックグラウンドメッセージ受信（data-only message のみ対応）
     messaging.onBackgroundMessage((payload) => {
-      const title = payload.notification?.title || payload.data?.title || "Pomovue";
-      const body = payload.notification?.body || payload.data?.body || "";
+      const title = payload.data?.title || "Pomovue";
+      const body = payload.data?.body || "";
 
       self.registration.showNotification(title, {
         body,
@@ -99,8 +99,8 @@ self.addEventListener("push", (event) => {
 
   try {
     const data = event.data.json();
-    const title = data.notification?.title || data.data?.title || "Pomovue";
-    const body = data.notification?.body || data.data?.body || "";
+    const title = data.data?.title || "Pomovue";
+    const body = data.data?.body || "";
 
     event.waitUntil(
       self.registration.showNotification(title, {
