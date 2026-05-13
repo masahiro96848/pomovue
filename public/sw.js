@@ -87,11 +87,23 @@ self.addEventListener("notificationclick", (event) => {
   const query = params.toString();
   const targetUrl = query ? `/tasks?${query}` : "/tasks";
 
+  // iOS PWA では client.navigate() が効かないケースがあるため、
+  // postMessage でもデータを送り、React 側でフォールバック処理する
+  const recoveryMessage = taskId && sessionStart
+    ? { type: "POMODORO_RECOVERY", taskId, sessionStart }
+    : null;
+
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if (client.url.includes(self.location.origin) && "navigate" in client) {
-          return client.navigate(targetUrl).then((c) => c?.focus());
+        if (client.url.includes(self.location.origin)) {
+          if (recoveryMessage) {
+            client.postMessage(recoveryMessage);
+          }
+          if ("navigate" in client) {
+            return client.navigate(targetUrl).then((c) => c?.focus());
+          }
+          return client.focus();
         }
       }
       return self.clients.openWindow(targetUrl);
