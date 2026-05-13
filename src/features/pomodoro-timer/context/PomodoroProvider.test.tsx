@@ -26,8 +26,8 @@ const mocks = vi.hoisted(() => ({
   fetchTodayPomodoroStats: vi.fn().mockResolvedValue({ completedCount: 3 }),
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
   // Provider 内部の setState / setShowCompletionModal をキャプチャ
-  capturedSetState: null as any,
-  capturedSetShowCompletionModal: null as any,
+  capturedSetState: null as React.Dispatch<React.SetStateAction<{ [key: string]: unknown }>> | null,
+  capturedSetShowCompletionModal: null as React.Dispatch<React.SetStateAction<boolean>> | null,
 }));
 
 // ─── Provider Hook モック ───
@@ -48,9 +48,10 @@ vi.mock("../hooks/provider/usePomodoroNotification", () => ({
 }));
 
 vi.mock("../hooks/provider/usePomodoroHydration", () => ({
-  usePomodoroHydration: (params: any) => {
-    mocks.capturedSetState = params.setState;
-    mocks.capturedSetShowCompletionModal = params.setShowCompletionModal;
+  usePomodoroHydration: (params: Record<string, unknown>) => {
+    mocks.capturedSetState = params.setState as typeof mocks.capturedSetState;
+    mocks.capturedSetShowCompletionModal =
+      params.setShowCompletionModal as typeof mocks.capturedSetShowCompletionModal;
     return { isHydrated: true };
   },
 }));

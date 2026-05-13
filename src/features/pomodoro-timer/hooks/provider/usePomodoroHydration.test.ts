@@ -565,8 +565,6 @@ describe("usePomodoroHydration", () => {
       const callback = vi.fn();
       onVisibilityZeroRef.current = callback;
 
-      const callsBefore = setState.mock.calls.length;
-
       act(() => {
         Object.defineProperty(document, "visibilityState", {
           value: "visible",
