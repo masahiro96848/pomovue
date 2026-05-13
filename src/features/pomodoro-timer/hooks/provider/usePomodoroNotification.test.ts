@@ -4,6 +4,12 @@ import { NOTIFICATION_CONFIG, NOTIFICATION_TYPE } from "../../constants/notifica
 
 import { usePomodoroNotification } from "./usePomodoroNotification";
 
+// sw-notification をモック
+const mockShowSwNotification = vi.fn().mockReturnValue(false);
+vi.mock("../../lib/sw-notification", () => ({
+  showSwNotification: (...args: unknown[]) => mockShowSwNotification(...args),
+}));
+
 // useNotificationSettings をモック
 const mockSettings = {
   notificationEnabled: true,
@@ -71,6 +77,7 @@ beforeEach(() => {
   mockSettings.soundEnabled = true;
   MockNotification.permission = "granted";
   mockPlay.mockResolvedValue(undefined);
+  mockShowSwNotification.mockReturnValue(false);
 });
 
 /**
@@ -194,6 +201,118 @@ describe("usePomodoroNotification", () => {
       }).not.toThrow();
 
       globalThis.Notification = original;
+    });
+  });
+
+  describe("SW フォールバック", () => {
+    it("SW 成功時は new Notification が呼ばれない", () => {
+      mockShowSwNotification.mockReturnValue(true);
+
+      const { result } = renderHook(() => usePomodoroNotification());
+
+      act(() => {
+        result.current.fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+      });
+
+      expect(mockShowSwNotification).toHaveBeenCalledWith(
+        NOTIFICATION_CONFIG[NOTIFICATION_TYPE.WORKING_COMPLETE].title,
+        NOTIFICATION_CONFIG[NOTIFICATION_TYPE.WORKING_COMPLETE].body,
+      );
+      expect(notificationInstances).toHaveLength(0);
+    });
+
+    it("SW 失敗時は new Notification にフォールバックする", () => {
+      mockShowSwNotification.mockReturnValue(false);
+
+      const { result } = renderHook(() => usePomodoroNotification());
+
+      act(() => {
+        result.current.fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+      });
+
+      expect(mockShowSwNotification).toHaveBeenCalled();
+      expect(notificationInstances).toHaveLength(1);
+    });
+
+    it("フォールバック時の Notification オプションに icon が含まれる", () => {
+      mockShowSwNotification.mockReturnValue(false);
+
+      const { result } = renderHook(() => usePomodoroNotification());
+
+      act(() => {
+        result.current.fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+      });
+
+      expect(notificationInstances[0]!.options).toMatchObject({
+        body: NOTIFICATION_CONFIG[NOTIFICATION_TYPE.WORKING_COMPLETE].body,
+        icon: "/images/icon.svg",
+      });
+    });
+
+    it("フォールバック通知の onclick で window.focus と close が呼ばれる", () => {
+      mockShowSwNotification.mockReturnValue(false);
+      const mockFocus = vi.spyOn(window, "focus").mockImplementation(() => {});
+
+      const { result } = renderHook(() => usePomodoroNotification());
+
+      act(() => {
+        result.current.fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+      });
+
+      const instance = notificationInstances[0]!;
+      expect(instance.onclick).toBeTypeOf("function");
+
+      // onclick を呼び出す
+      instance.onclick!();
+
+      expect(mockFocus).toHaveBeenCalled();
+      expect(instance.close).toHaveBeenCalled();
+
+      mockFocus.mockRestore();
+    });
+  });
+
+  describe("通知設定の組み合わせ", () => {
+    it("通知OFF + 音ON の場合、通知なし・サウンドのみ", () => {
+      mockSettings.notificationEnabled = false;
+      mockSettings.soundEnabled = true;
+
+      const { result } = renderHook(() => usePomodoroNotification());
+
+      act(() => {
+        result.current.fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+      });
+
+      expect(notificationInstances).toHaveLength(0);
+      expect(mockShowSwNotification).not.toHaveBeenCalled();
+      expect(mockPlay).toHaveBeenCalledOnce();
+    });
+
+    it("通知ON + 音OFF の場合、通知のみ・サウンドなし", () => {
+      mockSettings.notificationEnabled = true;
+      mockSettings.soundEnabled = false;
+
+      const { result } = renderHook(() => usePomodoroNotification());
+
+      act(() => {
+        result.current.fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+      });
+
+      expect(mockShowSwNotification).toHaveBeenCalled();
+      expect(mockPlay).not.toHaveBeenCalled();
+    });
+
+    it("permission が default の場合、通知は発火しない", () => {
+      MockNotification.permission = "default";
+
+      const { result } = renderHook(() => usePomodoroNotification());
+
+      act(() => {
+        result.current.fireNotification(NOTIFICATION_TYPE.WORKING_COMPLETE);
+      });
+
+      expect(notificationInstances).toHaveLength(0);
+      expect(mockShowSwNotification).not.toHaveBeenCalled();
     });
   });
 });
