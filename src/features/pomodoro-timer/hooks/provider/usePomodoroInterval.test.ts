@@ -537,6 +537,37 @@ describe("usePomodoroInterval", () => {
       expect(setIsLiveCompletion).toHaveBeenCalledWith(false);
     });
 
+    it("復元ゼロで autoRecord が即座に実行される（interval 不要）", () => {
+      const restoredState: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 0,
+      };
+
+      setup({ state: restoredState });
+
+      // interval の tick を待たずに即座に autoRecord が呼ばれる
+      const lockValue = localStorage.getItem("pomovue:auto-record:lock");
+      expect(lockValue).not.toBeNull();
+    });
+
+    it("復元ゼロでは setInterval が開始されず追加の setState(decrementTime) が呼ばれない", () => {
+      const restoredState: PomodoroState = {
+        ...baseWorkingState,
+        timeRemaining: 0,
+      };
+
+      const { setState } = setup({ state: restoredState });
+
+      const callCountAfterRender = setState.mock.calls.length;
+
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+
+      // interval が開始されていないので、追加の setState（decrementTime）は呼ばれない
+      expect(setState.mock.calls.length).toBe(callCountAfterRender);
+    });
+
     it("リアルタイムゼロ到達で isLiveCompletion=true", () => {
       const stateWith1Second: PomodoroState = {
         ...baseWorkingState,
