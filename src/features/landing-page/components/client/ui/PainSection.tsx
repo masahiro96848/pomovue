@@ -7,18 +7,36 @@ import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScrol
 const PAINS = [
   {
     icon: <PiClockCountdownDuotone />,
-    title: "何に時間を使ったか分からない",
-    desc: "1日が終わると「何してたんだっけ？」という感覚。タスクの記録が残らず、振り返りようがない。",
+    title: "だらだらとタスクをこなしてしまう",
+    desc: (
+      <>
+        締切はあるのに集中できず、気づけば時間だけが過ぎている。
+        <br />
+        メリハリのない作業が続いてしまう。
+      </>
+    ),
   },
   {
     icon: <PiChartBarDuotone />,
-    title: "見積もりがいつもズレる",
-    desc: "「30分で終わるはず」が2時間に。実績データがないから、見積もり精度が上がらない。",
+    title: "何にどれだけ時間を使ったか分からない",
+    desc: (
+      <>
+        1日が終わっても成果が見えない。
+        <br />
+        作業の記録がないから、自分の時間の使い方を把握できない。
+      </>
+    ),
   },
   {
     icon: <PiSpiralDuotone />,
-    title: "同じ失敗を繰り返す",
-    desc: "先週も同じタスクで詰まった気がする。でも記録がないから、改善のしようがない。",
+    title: "毎週同じような過ごし方をしてしまう",
+    desc: (
+      <>
+        うまくいったこと、つまずいたこと。
+        <br />
+        振り返らないまま次の週に進むから、同じやり方を繰り返してしまう。
+      </>
+    ),
   },
 ];
 
@@ -28,11 +46,7 @@ export const PainSection = () => {
   return (
     <section className="lp-section lp-section--alt">
       <div ref={ref} className="lp-container lp-reveal">
-        <h2 className="lp-section__heading">こんな経験、ありませんか？</h2>
-        <p className="lp-section__subheading">
-          時間管理ツールはたくさんあるけど、使い続けても「なんとなく変わらない」。
-          それは、振り返る仕組みがないから。
-        </p>
+        <h2 className="lp-section__heading pb-6">こんな経験、ありませんか？</h2>
         <div className="lp-pain__grid">
           {PAINS.map((pain) => (
             <div key={pain.title} className="lp-pain__card">

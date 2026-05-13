@@ -12,9 +12,7 @@ export const FinalCtaSection = () => {
     <section className="lp-section--dark">
       <div ref={ref} className="lp-container lp-final-cta lp-reveal">
         <h2 className="lp-final-cta__title">今日から、時間と向き合おう。</h2>
-        <p className="lp-final-cta__subtitle">
-          登録も利用もずっと無料。Googleアカウントがあればすぐ使えます。
-        </p>
+        <p className="lp-final-cta__subtitle">Googleアカウントですぐに始めることができます。</p>
         <div className="lp-final-cta__buttons">
           <Link href="/login" className="lp-final-cta__button-secondary">
             ログイン

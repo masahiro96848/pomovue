@@ -10,12 +10,14 @@ export const PhilosophySection = () => {
       <div ref={ref} className="lp-container lp-reveal">
         <div className="lp-philosophy__text">
           <p className="lp-philosophy__quote">
-            「忙しい」を「充実している」に変える。それは、時間を意識することから始まる。
+            集中して、記録して、振り返る。
+            <br />
+            その積み重ねが、時間の使い方を変えていく。
           </p>
           <p className="lp-philosophy__desc">
-            Pomovue は単なるタイマーアプリではありません。
-            毎週の小さな振り返りを通じて、あなた自身の時間の使い方のクセに気づき、
-            少しずつ理想の働き方に近づいていくためのパートナーです。
+            ただのタイマーではなく、振り返りで気づきを得るアプリ。
+            <br />
+            毎週の小さな改善が、よりよい習慣につながっていきます。
           </p>
         </div>
       </div>

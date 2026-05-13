@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import {
-  PiArrowRightBold,
   PiChartLineUpDuotone,
   PiKanbanDuotone,
   PiNotebookDuotone,
@@ -246,7 +244,13 @@ const FEATURES = [
     icon: <PiKanbanDuotone />,
     label: "Task Board",
     title: "週間かんばんでタスクを一望",
-    desc: "Today\u200B/\u200BWeekを切り替えて今日のタスクだけに集中することも、1週間を俯瞰することもできます。ドラッグ&ドロップでスケジュール変更も簡単。",
+    desc: (
+      <>
+        Today&#8203;/&#8203;Weekを切り替えて今日と1週間のタスクを確認できます。
+        <br />
+        ドラッグ&amp;ドロップでスケジュール変更も簡単。
+      </>
+    ),
     mockup: <KanbanMockup />,
     reverse: false,
     fullWidth: true,
@@ -255,7 +259,13 @@ const FEATURES = [
     icon: <PiTimerDuotone />,
     label: "Pomodoro Timer",
     title: "タスク連動のポモドーロタイマー",
-    desc: "タスクを選んでタイマーを開始すると、25分の集中が終わったあと自動で実績を記録。4セット完了で長い休憩に入ります。",
+    desc: (
+      <>
+        タスクを選んでタイマーを開始すると、25分の集中が終わったあと
+        <br />
+        自動で実績を記録。4セット完了で長い休憩に入ります。
+      </>
+    ),
     mockup: <TimerMockup />,
     reverse: true,
   },
@@ -263,7 +273,13 @@ const FEATURES = [
     icon: <PiChartLineUpDuotone />,
     label: "Insights",
     title: "データで見える集中パターン",
-    desc: "アクティビティカレンダーで継続を可視化。曜日別の集中量、連続記録、累計ポモドーロ数から、自分の集中できる時間帯が一目で分かります。",
+    desc: (
+      <>
+        アクティビティカレンダーで継続を可視化。
+        <br />
+        曜日別の集中量、連続記録、累計ポモドーロ数から、自分の集中できる時間帯が一目で分かります。
+      </>
+    ),
     mockup: <AnalyticsMockup />,
     reverse: false,
   },
@@ -271,10 +287,15 @@ const FEATURES = [
     icon: <PiNotebookDuotone />,
     label: "Weekly Review",
     title: "振り返りで、翌週はもっとうまく",
-    desc: "計画と実績を自動集計し、良かった点や改善点を記録して来週のアクションにつなげます。振り返りの習慣が時間感覚を磨いていきます。",
+    desc: (
+      <>
+        計画と実績を自動集計し、良かった点や改善点を記録して
+        <br />
+        来週のアクションにつなげます。振り返りの習慣が時間感覚を磨いていきます。
+      </>
+    ),
     mockup: <ReviewMockup />,
     reverse: true,
-    link: "/review",
   },
 ];
 
@@ -294,12 +315,6 @@ const FeatureItem = ({ feature }: { feature: (typeof FEATURES)[number] }) => {
         </div>
         <h3 className="lp-feature__title">{feature.title}</h3>
         {"desc" in feature && feature.desc && <p className="lp-feature__desc">{feature.desc}</p>}
-        {"link" in feature && feature.link && (
-          <Link href={feature.link as string} className="lp-feature__link">
-            詳しく見る
-            <PiArrowRightBold />
-          </Link>
-        )}
       </div>
       <div className="lp-feature__visual">{feature.mockup}</div>
     </div>
@@ -310,10 +325,6 @@ export const FeatureSection = () => {
   return (
     <section className="lp-section lp-section--alt">
       <div className="lp-container">
-        <h2 className="lp-section__heading">実際の画面をご覧ください</h2>
-        <p className="lp-section__subheading">
-          タスク管理、集中、分析、振り返り。4つの機能がひとつのアプリで完結します。
-        </p>
         {FEATURES.map((feature) => (
           <FeatureItem key={feature.label} feature={feature} />
         ))}
