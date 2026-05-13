@@ -29,3 +29,17 @@ globs:
 npm run test       # ウォッチモード
 npm run test:ci    # CI 用（1回実行）
 ```
+
+## コミット前の検証（必須）
+
+テストファイルを作成・修正した場合、コミット前に必ず以下を実行すること:
+
+```bash
+npm run lint:check   # CI と同じ lint チェック（prettier --check）
+npm run typecheck    # 型チェック
+npm run test:ci      # テスト
+```
+
+> **`npm run lint` ではなく `npm run lint:check` を使うこと。**
+> `lint` は `prettier --write` で自動修正するため差異が見えない。
+> `lint:check` は `prettier --check` で CI と同じチェックを行う。

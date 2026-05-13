@@ -111,10 +111,25 @@ api-routes/ → external/ & lib/
 ```bash
 npm run dev          # 開発サーバー起動（http://localhost:3000）
 npm run build        # プロダクションビルド
-npm run lint         # ESLint チェック
+npm run lint         # ESLint + Prettier（自動修正あり）
+npm run lint:check   # ESLint + Prettier（CI と同じチェック、修正なし）
 npm run typecheck    # TypeScript 型チェック
 make help            # Makefile コマンド一覧
 ```
+
+### コミット前の検証（必須）
+
+**コミット前に必ず以下を実行すること:**
+
+```bash
+npm run lint:check   # CI と同じ lint チェック（prettier --check）
+npm run typecheck    # 型チェック
+npm run test:ci      # テスト
+```
+
+> **注意**: `npm run lint` は `--fix` / `--write` で自動修正するためエラーが見えない。
+> CI は `npm run lint:check`（`prettier --check`）で差異をエラー扱いする。
+> **必ず `lint:check` を使うこと。**
 
 ---
 
