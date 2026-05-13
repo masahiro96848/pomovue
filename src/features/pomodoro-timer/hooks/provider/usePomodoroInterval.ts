@@ -242,10 +242,15 @@ export const usePomodoroInterval = ({
       autoRecordFiredRef.current = false;
     }
 
-    // 復元時のゼロは通知をスキップし、モーダルのみ表示する
+    // 復元時にすでにタイマーが0の場合は、インターバルを開始せずに即座に完了処理を実行する。
+    // モバイルではインターバルの1秒待ちの間にタブが中断・破棄される可能性があるため、
+    // 復元ゼロは即座に処理して自動記録の確実性を高める。
+    // isHydrated=false の場合はハイドレーション完了を待つ（初回レンダリング時の誤発火防止）
     if (state.timeRemaining === 0) {
-      pendingZeroRef.current = true;
-      isRestoredZeroRef.current = true;
+      if (isHydrated) {
+        handleTimerZeroReached(state.status, state.taskId, state.sessionCount, true);
+      }
+      return;
     }
 
     // setState updater 内からゼロ到達時の値を外に伝えるためのスナップショット
@@ -296,6 +301,7 @@ export const usePomodoroInterval = ({
     state.taskId,
     state.sessionCount,
     isPaused,
+    isHydrated,
     setState,
     handleTimerZeroReached,
   ]);
