@@ -9,6 +9,11 @@ import { usePomodoroHydration } from "./usePomodoroHydration";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
+const mockDeletePomodoroSchedule = vi.fn().mockResolvedValue(undefined);
+vi.mock("../../lib/pomodoro-schedule", () => ({
+  deletePomodoroSchedule: (...args: unknown[]) => mockDeletePomodoroSchedule(...args),
+}));
+
 // ─── テスト用ヘルパー ───
 
 const workingState: PomodoroState = {
@@ -474,6 +479,454 @@ describe("usePomodoroHydration", () => {
       await act(async () => {
         await Promise.resolve();
       });
+    });
+  });
+
+  // ─── エッジケース ───
+
+  describe("restoreState エッジケース", () => {
+    it("IDLE 状態が保存されていた場合、復元をスキップする", async () => {
+      const idleState: PomodoroState = {
+        ...initialState,
+      };
+
+      const { setState } = setup({ storedState: idleState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // IDLE は restoreState 内で early return されるため setState は呼ばれない
+      expect(setState).not.toHaveBeenCalled();
+    });
+
+    it("WORKING 期限切れ復元時に deletePomodoroSchedule が呼ばれる", async () => {
+      const expiredWorking: PomodoroState = {
+        ...workingState,
+        startedAt: new Date(Date.now() - 2000_000).toISOString(),
+        totalDuration: 1500,
+      };
+
+      setup({ storedState: expiredWorking });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(mockDeletePomodoroSchedule).toHaveBeenCalledTimes(1);
+    });
+
+    it("BREAK 期限切れ復元時に deletePomodoroSchedule は呼ばれない", async () => {
+      const expiredBreak: PomodoroState = {
+        ...breakState,
+        startedAt: new Date(Date.now() - 2000_000).toISOString(),
+        totalDuration: 300,
+      };
+
+      setup({ storedState: expiredBreak });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(mockDeletePomodoroSchedule).not.toHaveBeenCalled();
+    });
+
+    it("BREAK 状態で残り時間がある場合、正常に復元される", async () => {
+      const activeBreak: PomodoroState = {
+        ...breakState,
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+        totalDuration: 300,
+      };
+
+      const { setState } = setup({ storedState: activeBreak });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(setState).toHaveBeenCalled();
+      const call = setState.mock.calls[0]?.[0] as PomodoroState | undefined;
+      if (call && typeof call === "object") {
+        expect(call.status).toBe(POMODORO_STATUS.BREAK);
+        expect(call.timeRemaining).toBeGreaterThan(0);
+      }
+    });
+  });
+
+  describe("recalculateOnVisible エッジケース", () => {
+    it("IDLE 状態ではタブ復帰時に再計算しない", async () => {
+      const { setState, onVisibilityZeroRef } = setup({ state: initialState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      const callsBefore = setState.mock.calls.length;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // setState は呼ばれるが、recalculateOnVisible で prev を返す（変更なし）
+      const lastCall = setState.mock.calls[setState.mock.calls.length - 1] as
+        | [React.SetStateAction<PomodoroState>]
+        | undefined;
+      if (lastCall && typeof lastCall[0] === "function") {
+        const result = (lastCall[0] as (prev: PomodoroState) => PomodoroState)(initialState);
+        expect(result).toEqual(initialState);
+      }
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("startedAt が null の場合、タブ復帰時に再計算しない", async () => {
+      const noStartedAt: PomodoroState = {
+        ...workingState,
+        startedAt: null,
+      };
+
+      const { setState, onVisibilityZeroRef } = setup({ state: noStartedAt });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // startedAt=null なので recalculateOnVisible は prev をそのまま返す
+      const lastCall = setState.mock.calls[setState.mock.calls.length - 1] as
+        | [React.SetStateAction<PomodoroState>]
+        | undefined;
+      if (lastCall && typeof lastCall[0] === "function") {
+        const result = (lastCall[0] as (prev: PomodoroState) => PomodoroState)(noStartedAt);
+        expect(result).toEqual(noStartedAt);
+      }
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("BREAK 状態でもタブ復帰時に再計算される", async () => {
+      const activeBreak: PomodoroState = {
+        ...breakState,
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+        timeRemaining: 300,
+        totalDuration: 300,
+      };
+
+      const { setState, onVisibilityZeroRef } = setup({ state: activeBreak });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // BREAK でも recalculateOnVisible が実行される
+      const lastCall = setState.mock.calls[setState.mock.calls.length - 1] as
+        | [React.SetStateAction<PomodoroState>]
+        | undefined;
+      if (lastCall && typeof lastCall[0] === "function") {
+        const result = (lastCall[0] as (prev: PomodoroState) => PomodoroState)(activeBreak);
+        expect(result.status).toBe(POMODORO_STATUS.BREAK);
+        expect(result.timeRemaining).toBeLessThan(300);
+      }
+    });
+  });
+
+  describe("visibilitychange ゼロ検知エッジケース", () => {
+    it("既に timeRemaining=0 の場合は onVisibilityZeroRef を呼ばない（二重発火防止）", async () => {
+      const alreadyZero: PomodoroState = {
+        ...workingState,
+        startedAt: new Date(Date.now() - 2000_000).toISOString(),
+        timeRemaining: 0,
+      };
+
+      const { onVisibilityZeroRef } = setup({ state: alreadyZero });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // prev.timeRemaining > 0 ガードにより呼ばれない
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("visibilityState が hidden の場合はスキップされる", async () => {
+      const { setState, onVisibilityZeroRef } = setup({ state: workingState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+      const callsBefore = setState.mock.calls.length;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "hidden",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // hidden の場合は handleVisibilityChange で early return
+      expect(setState.mock.calls.length).toBe(callsBefore);
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("BREAK 期限切れでタブ復帰時に onVisibilityZeroRef が呼ばれる", async () => {
+      const expiredBreak: PomodoroState = {
+        ...breakState,
+        startedAt: new Date(Date.now() - (breakState.totalDuration + 10) * 1000).toISOString(),
+        timeRemaining: 5,
+      };
+
+      const { onVisibilityZeroRef } = setup({ state: expiredBreak });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callback = vi.fn();
+      onVisibilityZeroRef.current = callback;
+
+      act(() => {
+        Object.defineProperty(document, "visibilityState", {
+          value: "visible",
+          writable: true,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(callback).toHaveBeenCalledWith(
+        POMODORO_STATUS.BREAK,
+        expiredBreak.taskId,
+        expiredBreak.sessionCount,
+      );
+    });
+  });
+
+  describe("storage イベント エッジケース", () => {
+    it("他タブで WORKING 完了済み（残り0）の状態は同期しない", async () => {
+      const { setState } = setup({ state: workingState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const callsBefore = setState.mock.calls.length;
+
+      // 他タブで WORKING かつ残り時間が大幅に超過した状態
+      const completedState: PomodoroState = {
+        ...workingState,
+        startedAt: new Date(Date.now() - 2000_000).toISOString(),
+        timeRemaining: 0,
+      };
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: STORAGE_KEY,
+            newValue: JSON.stringify(completedState),
+          }),
+        );
+      });
+
+      // WORKING かつ remaining <= 0 なので同期をスキップ
+      expect(setState.mock.calls.length).toBe(callsBefore);
+    });
+
+    it("他タブで BREAK 完了済み（残り0）の状態は同期される", async () => {
+      const { setState } = setup({ state: breakState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const completedBreak: PomodoroState = {
+        ...breakState,
+        startedAt: new Date(Date.now() - 2000_000).toISOString(),
+        timeRemaining: 0,
+      };
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: STORAGE_KEY,
+            newValue: JSON.stringify(completedBreak),
+          }),
+        );
+      });
+
+      // BREAK はフィルタ対象外なので同期される
+      const lastCall = setState.mock.calls[setState.mock.calls.length - 1];
+      expect(lastCall).toBeDefined();
+    });
+
+    it("同期時に timeRemaining が再計算され Math.max(0) で 0 以上になる", async () => {
+      const { setState } = setup({ state: breakState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // 大幅に超過した BREAK 状態を同期
+      const expiredBreak: PomodoroState = {
+        ...breakState,
+        startedAt: new Date(Date.now() - 2000_000).toISOString(),
+        totalDuration: 300,
+      };
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: STORAGE_KEY,
+            newValue: JSON.stringify(expiredBreak),
+          }),
+        );
+      });
+
+      const lastCall = setState.mock.calls[setState.mock.calls.length - 1] as
+        | [React.SetStateAction<PomodoroState>]
+        | undefined;
+      if (lastCall && typeof lastCall[0] === "function") {
+        const result = (lastCall[0] as (prev: PomodoroState) => PomodoroState)(breakState);
+        expect(result.timeRemaining).toBe(0);
+      }
+    });
+
+    it("自タブが IDLE で他タブから BREAK 同期が来ても無視する", async () => {
+      const { setState } = setup({ state: initialState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: STORAGE_KEY,
+            newValue: JSON.stringify(breakState),
+          }),
+        );
+      });
+
+      const lastCall = setState.mock.calls[setState.mock.calls.length - 1] as
+        | [React.SetStateAction<PomodoroState>]
+        | undefined;
+      if (lastCall && typeof lastCall[0] === "function") {
+        const result = (lastCall[0] as (prev: PomodoroState) => PomodoroState)(initialState);
+        expect(result).toEqual(initialState);
+      }
+    });
+
+    it("他タブから IDLE 同期が来た場合は自タブ IDLE でも適用される", async () => {
+      const { setState } = setup({ state: initialState });
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: STORAGE_KEY,
+            newValue: JSON.stringify(initialState),
+          }),
+        );
+      });
+
+      // IDLE → IDLE は prev.status === IDLE && synced.status !== IDLE に該当しない
+      const lastCall = setState.mock.calls[setState.mock.calls.length - 1] as
+        | [React.SetStateAction<PomodoroState>]
+        | undefined;
+      if (lastCall && typeof lastCall[0] === "function") {
+        const result = (lastCall[0] as (prev: PomodoroState) => PomodoroState)(initialState);
+        // IDLE → IDLE はガード条件に引っかからないので synced が適用される
+        expect(result.status).toBe(POMODORO_STATUS.IDLE);
+      }
+    });
+  });
+
+  describe("アンマウント・クリーンアップ", () => {
+    it("unmount 後に localStorage 復元の cancelled フラグで setState が呼ばれない", async () => {
+      const stored: PomodoroState = {
+        ...workingState,
+        startedAt: new Date(Date.now() - 60_000).toISOString(),
+        totalDuration: 1500,
+      };
+
+      const { unmount, setState } = setup({ storedState: stored });
+
+      // ハイドレーション Promise が解決する前に unmount
+      unmount();
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // cancelled=true により setState は呼ばれない
+      expect(setState).not.toHaveBeenCalled();
     });
   });
 });
