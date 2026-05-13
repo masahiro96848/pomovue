@@ -20,14 +20,6 @@ export const sendFcmNotification = async (projectId, accessToken, fcmToken, titl
         message: {
           token: fcmToken,
           data: { title, body },
-          webpush: {
-            notification: {
-              icon: "/images/icon.svg",
-              badge: "/images/icon.svg",
-              tag: "pomovue-timer",
-              renotify: false,
-            },
-          },
         },
       }),
     },

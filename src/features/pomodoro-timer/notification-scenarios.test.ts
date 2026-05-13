@@ -70,9 +70,11 @@ describe("通知シナリオテスト: 全デバイスで通知が1回のみで�
       expect(hasDataPayload).toBe(true);
     });
 
-    it("webpush.notification.tag が pomovue-timer に設定されていること", () => {
-      // tag による通知の上書き（同じ tag の通知は1つにまとめられる）
-      expect(fcmCode).toContain('tag: "pomovue-timer"');
+    it("webpush.notification フィールドを含まないこと（SW 側で制御）", () => {
+      // webpush.notification があると title/body 無しでもブラウザが
+      // 「from pomovue」というデフォルト通知を自動表示してしまう。
+      // tag/icon/badge は SW の showNotification で設定するため不要。
+      expect(fcmCode).not.toContain("webpush");
     });
   });
 
