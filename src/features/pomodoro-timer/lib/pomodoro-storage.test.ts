@@ -161,4 +161,138 @@ describe("recalculateTimeRemaining", () => {
     };
     expect(recalculateTimeRemaining(state)).toBe(0);
   });
+
+  it("startedAt が正確に現在の場合 totalDuration をそのまま返す", () => {
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const startedAt = new Date(now).toISOString();
+    const state: PomodoroState = {
+      ...workingState,
+      startedAt,
+      totalDuration: 1500,
+      timeRemaining: 1500,
+    };
+    expect(recalculateTimeRemaining(state)).toBe(1500);
+    vi.restoreAllMocks();
+  });
+
+  it("elapsed が totalDuration と一致する場合 0 を返す", () => {
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const startedAt = new Date(now - 1500 * 1000).toISOString();
+    const state: PomodoroState = {
+      ...workingState,
+      startedAt,
+      totalDuration: 1500,
+      timeRemaining: 1500,
+    };
+    expect(recalculateTimeRemaining(state)).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it("totalDuration が 0 の場合 0 を返す", () => {
+    const now = Date.now();
+    const startedAt = new Date(now - 10_000).toISOString();
+    const state: PomodoroState = {
+      ...workingState,
+      startedAt,
+      totalDuration: 0,
+      timeRemaining: 0,
+    };
+    expect(recalculateTimeRemaining(state)).toBe(0);
+  });
+
+  it("ミリ秒の端数が Math.floor で切り捨てられる", () => {
+    const now = Date.now();
+    // 60.999秒前 → Math.floor で 60 秒 → 1500 - 60 = 1440
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const startedAt = new Date(now - 60_999).toISOString();
+    const state: PomodoroState = {
+      ...workingState,
+      startedAt,
+      totalDuration: 1500,
+      timeRemaining: 1500,
+    };
+    expect(recalculateTimeRemaining(state)).toBe(1440);
+    vi.restoreAllMocks();
+  });
+
+  it("startedAt が未来の日時の場合 totalDuration より大きい値を返す", () => {
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const startedAt = new Date(now + 10_000).toISOString(); // 10秒後
+    const state: PomodoroState = {
+      ...workingState,
+      startedAt,
+      totalDuration: 1500,
+      timeRemaining: 1500,
+    };
+    // elapsed = Math.floor((now - (now + 10000)) / 1000) = -10
+    // totalDuration - elapsed = 1500 - (-10) = 1510
+    expect(recalculateTimeRemaining(state)).toBe(1510);
+    vi.restoreAllMocks();
+  });
+});
+
+describe("loadState — エッジケース", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("localStorage に空文字列が保存されている場合 null を返す", () => {
+    localStorage.setItem(STORAGE_KEY, "");
+    const result = loadState();
+    // 空文字は falsy なので !stored で早期リターン（catch には入らない）
+    expect(result).toBeNull();
+  });
+});
+
+describe("getActivePomodoroTaskId — エッジケース", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("BREAK 状態のとき taskId を返す", () => {
+    const breakState: PomodoroState = {
+      ...workingState,
+      status: POMODORO_STATUS.BREAK,
+      taskId: "task-break",
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(breakState));
+    expect(getActivePomodoroTaskId()).toBe("task-break");
+  });
+
+  it("WORKING 状態で taskId が null の場合 null を返す", () => {
+    const noTaskState: PomodoroState = {
+      ...workingState,
+      taskId: null,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(noTaskState));
+    expect(getActivePomodoroTaskId()).toBeNull();
+  });
+});
+
+describe("getActivePomodoroGoalId — エッジケース", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("BREAK 状態のとき goalId を返す", () => {
+    const breakState: PomodoroState = {
+      ...workingState,
+      status: POMODORO_STATUS.BREAK,
+      goalId: "goal-break",
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(breakState));
+    expect(getActivePomodoroGoalId()).toBe("goal-break");
+  });
+
+  it("WORKING 状態で goalId が null の場合 null を返す", () => {
+    const noGoalState: PomodoroState = {
+      ...workingState,
+      goalId: null,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(noGoalState));
+    expect(getActivePomodoroGoalId()).toBeNull();
+  });
 });
