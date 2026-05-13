@@ -31,6 +31,7 @@ const fetchWeeklyPomodoroStats = async (
     endDate,
     completed: "true",
     sessionType: "pomodoro",
+    tzOffset: String(new Date().getTimezoneOffset()),
   });
   const response = await fetch(`${API_ROUTES.timeEntries.list}?${params}`);
 

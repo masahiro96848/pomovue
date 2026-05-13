@@ -39,19 +39,27 @@ export async function GET(req: Request) {
       return errorResponse("validation_error", "sessionType が不正です", 422);
     }
 
+    // タイムゾーンオフセット（分）: クライアントの getTimezoneOffset() の値
+    // 例: JST = -540（UTC+9 → -9*60）
+    const tzOffset = searchParams.get("tzOffset");
+    const offsetMinutes = tzOffset ? Number(tzOffset) : 0;
+
     const where: Record<string, unknown> = { userId: user.id };
     if (taskId) where.taskId = taskId;
     if (completed !== null) where.completed = completed === "true";
     if (sessionType) where.sessionType = sessionType;
     if (date) {
       const dayStart = new Date(`${date}T00:00:00Z`);
+      dayStart.setMinutes(dayStart.getMinutes() + offsetMinutes);
       const dayEnd = new Date(`${date}T23:59:59.999Z`);
+      dayEnd.setMinutes(dayEnd.getMinutes() + offsetMinutes);
       where.startedAt = { gte: dayStart, lte: dayEnd };
     } else if (startDate && endDate) {
-      where.startedAt = {
-        gte: new Date(`${startDate}T00:00:00Z`),
-        lte: new Date(`${endDate}T23:59:59.999Z`),
-      };
+      const rangeStart = new Date(`${startDate}T00:00:00Z`);
+      rangeStart.setMinutes(rangeStart.getMinutes() + offsetMinutes);
+      const rangeEnd = new Date(`${endDate}T23:59:59.999Z`);
+      rangeEnd.setMinutes(rangeEnd.getMinutes() + offsetMinutes);
+      where.startedAt = { gte: rangeStart, lte: rangeEnd };
     }
 
     // ページネーション

@@ -26,6 +26,7 @@ export const fetchTodayPomodoroStats = async (today: string): Promise<TodayPomod
   const params = new URLSearchParams({
     date: today,
     sessionType: "pomodoro",
+    tzOffset: String(new Date().getTimezoneOffset()),
   });
   const response = await fetch(`${API_ROUTES.timeEntries.list}?${params}`);
 
