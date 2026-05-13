@@ -83,7 +83,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const fcmTokenIdRef = useRef<string | null>(null);
 
   // ── Provider Hook の初期化 ──
-  const { sessionStartRef, autoRecord, updateFocusLevel } = usePomodoroSession({
+  const { sessionStartRef, autoRecord, updateFocusLevel, resetAutoRecordRef } = usePomodoroSession({
     setState,
     setTodayPomodoroCount,
     setAutoRecordedEntryId,
@@ -148,6 +148,7 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       const nowIso = now.toISOString();
       sessionStartRef.current = nowIso;
       setAutoRecordedEntryId(null);
+      resetAutoRecordRef();
       setState({
         status: POMODORO_STATUS.WORKING as typeof POMODORO_STATUS.WORKING,
         taskId: task.id,
