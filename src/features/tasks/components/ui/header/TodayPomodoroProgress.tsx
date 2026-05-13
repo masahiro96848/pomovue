@@ -5,7 +5,10 @@ import { useEffect } from "react";
 import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
 import { formatMinutes } from "@shared/lib/date";
 
-import { useGetTodayPomodoroStats } from "../../../hooks/query/useGetTodayPomodoroStats";
+import {
+  fetchTodayPomodoroStats,
+  useGetTodayPomodoroStats,
+} from "../../../hooks/query/useGetTodayPomodoroStats";
 
 type Props = {
   todayStr: string;
@@ -44,14 +47,14 @@ export const TodayPomodoroProgressView = ({
 };
 
 export const TodayPomodoroProgress = ({ todayStr }: Props) => {
-  const { data: stats, refetch } = useGetTodayPomodoroStats(todayStr);
+  const { data: stats, setData } = useGetTodayPomodoroStats(todayStr);
   const { onSessionComplete } = usePomodoro();
 
   useEffect(() => {
     return onSessionComplete(() => {
-      refetch();
+      fetchTodayPomodoroStats(todayStr).then(setData);
     });
-  }, [onSessionComplete, refetch]);
+  }, [onSessionComplete, todayStr, setData]);
 
   return (
     <TodayPomodoroProgressView

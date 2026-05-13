@@ -1,8 +1,8 @@
 const STORAGE_KEY = "pomovue:pomodoro-settings";
 
 /** 固定値（現時点ではカスタマイズ不可） */
-export const WORK_MINUTES = 25;
-export const SHORT_BREAK_MINUTES = 5;
+export const WORK_MINUTES = 2;
+export const SHORT_BREAK_MINUTES = 1;
 
 export type PomodoroSettings = {
   weeklyGoalPomodoros: number;
