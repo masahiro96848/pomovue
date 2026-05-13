@@ -27,7 +27,7 @@ export const ComparisonSection = () => {
       <div ref={ref} className="lp-container lp-reveal">
         <h2 className="lp-section__heading">他のツールとの違い</h2>
         <p className="lp-section__subheading">
-          Pomovue は「集中」と「振り返り」を一つのアプリで完結できる、唯一のタイムトラッカーです。
+          タスク管理・集中・記録・振り返り。すべてが一つのアプリで完結します。
         </p>
         <div className="lp-comparison__table-wrap">
           <table className="lp-comparison__table">
