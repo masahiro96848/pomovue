@@ -41,9 +41,7 @@ const setup = (params?: { sessionStartRefValue?: string | null }) => {
   > &
     ReturnType<typeof vi.fn>;
 
-  const setTodayPomodoroCount = vi.fn() as unknown as React.Dispatch<
-    React.SetStateAction<number>
-  > &
+  const setTodayPomodoroCount = vi.fn() as unknown as React.Dispatch<React.SetStateAction<number>> &
     ReturnType<typeof vi.fn>;
 
   const listeners = new Set<() => void>();
