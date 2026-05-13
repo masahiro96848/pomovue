@@ -7,89 +7,128 @@ import {
   PiGearDuotone,
   PiKanbanDuotone,
   PiNotePencilDuotone,
+  PiPlusBold,
   PiTargetDuotone,
 } from "react-icons/pi";
 
 import { useRevealOnScroll } from "@features/landing-page/hooks/useRevealOnScroll";
 
-const DashboardPreview = () => {
-  const columns = [
-    {
-      title: "未割当",
-      color: "#78716c",
-      count: 2,
-      cards: [
-        {
-          title: "LP デザイン作成",
-          goal: "Pomovue 開発",
-          goalColor: "#f97316",
-          pomos: "0/2",
-          done: false,
-        },
-        {
-          title: "API 設計レビュー",
-          goal: "Pomovue 開発",
-          goalColor: "#f97316",
-          pomos: "0/1",
-          done: false,
-        },
-      ],
-    },
-    {
-      title: "今日 5/5(月)",
-      color: "#f97316",
-      count: 1,
-      isToday: true,
-      cards: [
-        {
-          title: "認証機能の実装",
-          goal: "Pomovue 開発",
-          goalColor: "#f97316",
-          pomos: "2/3",
-          done: false,
-        },
-      ],
-    },
-    {
-      title: "5/6(火)",
-      color: "#78716c",
-      count: 1,
-      cards: [
-        {
-          title: "テスト作成",
-          goal: "Pomovue 開発",
-          goalColor: "#f97316",
-          pomos: "0/2",
-          done: false,
-        },
-      ],
-    },
-    {
-      title: "完了",
-      color: "#22c55e",
-      count: 2,
-      cards: [
-        {
-          title: "DB スキーマ設計",
-          goal: "Pomovue 開発",
-          goalColor: "#f97316",
-          pomos: "4/4",
-          done: true,
-        },
-        { title: "環境構築", goal: "インフラ", goalColor: "#3b82f6", pomos: "2/2", done: true },
-      ],
-    },
-  ];
+/* ─── Types ───────────────────────────────────────────────────────────── */
 
+type PreviewCard = {
+  title: string;
+  goalName?: string;
+  goalColor?: string;
+  pomos?: string;
+  done?: boolean;
+};
+
+type PreviewColumn = {
+  label: string;
+  count: number;
+  isToday?: boolean;
+  isDone?: boolean;
+  cards: PreviewCard[];
+};
+
+/* ─── Data ────────────────────────────────────────────────────────────── */
+
+const TODAY_COLUMNS: PreviewColumn[] = [
+  {
+    label: "今日 5/13(火)",
+    count: 3,
+    isToday: true,
+    cards: [
+      { title: "英語リスニング", goalName: "英語学習", goalColor: "#3b82f6", pomos: "1/2" },
+      { title: "企画書の作成", goalName: "仕事効率化", goalColor: "#22c55e", pomos: "0/3" },
+      { title: "プレゼン資料作成", goalName: "仕事効率化", goalColor: "#22c55e", pomos: "0/2" },
+    ],
+  },
+  {
+    label: "完了",
+    count: 2,
+    isDone: true,
+    cards: [
+      { title: "資格の過去問", done: true },
+      { title: "読書30分", done: true },
+    ],
+  },
+];
+
+/* ─── Card ────────────────────────────────────────────────────────────── */
+
+const PreviewCardItem = ({ card, compact }: { card: PreviewCard; compact?: boolean }) => {
+  return (
+    <div className="lp-preview__card">
+      <span className={`lp-preview__card-title ${card.done ? "lp-preview__card-title--done" : ""}`}>
+        {card.title}
+      </span>
+      {!compact && !card.done && (
+        <div className="lp-preview__card-meta">
+          {card.goalName && (
+            <span
+              className="lp-preview__card-badge"
+              style={{
+                backgroundColor: `${card.goalColor}18`,
+                color: card.goalColor,
+              }}
+            >
+              {card.goalName}
+            </span>
+          )}
+          {card.pomos && <span className="lp-preview__card-pomos">🍅 {card.pomos}</span>}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ─── Column ──────────────────────────────────────────────────────────── */
+
+const PreviewColumnItem = ({ column }: { column: PreviewColumn }) => {
+  return (
+    <div
+      className={`lp-preview__col ${column.isToday ? "lp-preview__col--today" : ""} ${column.isDone ? "lp-preview__col--done" : ""}`}
+    >
+      <div className="lp-preview__col-header">
+        <div className="lp-preview__col-header-left">
+          <span
+            className={`lp-preview__col-label ${column.isToday ? "lp-preview__col-label--today" : ""} ${column.isDone ? "lp-preview__col-label--done" : ""}`}
+          >
+            {column.label}
+          </span>
+          <span className="lp-preview__col-count">{column.count}</span>
+        </div>
+        {!column.isDone && (
+          <span className="lp-preview__col-add">
+            <PiPlusBold />
+          </span>
+        )}
+      </div>
+      <div className="lp-preview__col-body">
+        {column.cards.map((card) => (
+          <PreviewCardItem key={card.title} card={card} compact={column.isDone ?? false} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ─── Dashboard Preview ───────────────────────────────────────────────── */
+
+const DashboardPreview = () => {
   return (
     <div className="lp-hero__preview">
+      {/* Browser chrome */}
       <div className="lp-preview__header">
         <span className="lp-preview__dot" style={{ backgroundColor: "#ef4444" }} />
         <span className="lp-preview__dot" style={{ backgroundColor: "#eab308" }} />
         <span className="lp-preview__dot" style={{ backgroundColor: "#22c55e" }} />
         <span className="lp-preview__title-bar">Pomovue - タスク</span>
       </div>
+
       <div className="lp-preview__layout">
+        {/* Sidebar */}
         <div className="lp-preview__sidebar">
           <div className="lp-preview__sidebar-brand">P</div>
           <nav className="lp-preview__sidebar-nav">
@@ -110,54 +149,34 @@ const DashboardPreview = () => {
             </span>
           </nav>
         </div>
+
+        {/* Main content */}
         <div className="lp-preview__main">
+          {/* Page header */}
           <div className="lp-preview__page-header">
-            <span className="lp-preview__page-title">タスク</span>
+            <div>
+              <span className="lp-preview__page-label">TASKS</span>
+              <span className="lp-preview__page-title">タスク</span>
+            </div>
             <div className="lp-preview__stats">
               <span className="lp-preview__stat lp-preview__stat--streak">🔥 5日連続</span>
-              <span className="lp-preview__stat">🍅 8 / 12回</span>
+              <span className="lp-preview__stat">🍅 8回 ⏱ 3h20m</span>
             </div>
           </div>
-          <div className="lp-preview__grid lp-preview__grid--4col">
-            {columns.map((col) => (
-              <div
-                key={col.title}
-                className={`lp-preview__column ${col.isToday ? "lp-preview__column--today" : ""}`}
-              >
-                <div
-                  className="lp-preview__column-title"
-                  style={{ borderColor: col.color, color: col.color }}
-                >
-                  {col.title}
-                  <span className="lp-preview__column-count" style={{ background: col.color }}>
-                    {col.count}
-                  </span>
-                </div>
-                {col.cards.map((card) => (
-                  <div key={card.title} className="lp-preview__card">
-                    <div className="lp-preview__card-row">
-                      <span
-                        className={`lp-preview__card-checkbox ${card.done ? "lp-preview__card-checkbox--done" : ""}`}
-                      />
-                      <span
-                        className={`lp-preview__card-title ${card.done ? "lp-preview__card-title--done" : ""}`}
-                      >
-                        {card.title}
-                      </span>
-                    </div>
-                    <div className="lp-preview__card-meta">
-                      <span className="lp-preview__card-goal">
-                        <span
-                          className="lp-preview__card-dot"
-                          style={{ backgroundColor: card.goalColor }}
-                        />
-                        {card.goal}
-                      </span>
-                      <span>🍅 {card.pomos}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+
+          {/* Segment control + goals button */}
+          <div className="lp-preview__toolbar">
+            <span className="lp-preview__goals-btn">ゴールを見る</span>
+            <div className="lp-preview__segment">
+              <span className="lp-preview__segment-btn lp-preview__segment-btn--active">Today</span>
+              <span className="lp-preview__segment-btn">Week</span>
+            </div>
+          </div>
+
+          {/* Today board: 2-column grid */}
+          <div className="lp-preview__board lp-preview__board--today">
+            {TODAY_COLUMNS.map((col) => (
+              <PreviewColumnItem key={col.label} column={col} />
             ))}
           </div>
         </div>
@@ -165,6 +184,8 @@ const DashboardPreview = () => {
     </div>
   );
 };
+
+/* ─── Hero Section ────────────────────────────────────────────────────── */
 
 export const HeroSection = () => {
   const ref = useRevealOnScroll(0.05);
@@ -179,8 +200,9 @@ export const HeroSection = () => {
           <span className="lp-hero__title-accent">時間の使い方がうまくなる。</span>
         </h1>
         <p className="lp-hero__subtitle">
-          ポモドーロで集中し、タスクを記録し、週次で振り返る。
-          「計画→実行→蓄積→振り返り」のサイクルで、あなたの時間感覚を磨くタイムトラッカー。
+          「計画→実行→蓄積→振り返り」のサイクルで
+          <br />
+          あなたの時間の質を高めるタイムトラッキングアプリ
         </p>
         <div className="lp-hero__actions">
           <Link href="/login" className="lp-hero__cta-secondary">

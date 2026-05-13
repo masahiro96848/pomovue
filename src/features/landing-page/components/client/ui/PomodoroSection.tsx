@@ -75,8 +75,8 @@ export const PomodoroSection = () => {
                   🎊
                 </span>
                 <div className="lp-pomodoro__step-text">
-                  <strong>4セット完了で長い休憩</strong>
-                  <span>4ポモドーロ達成で15〜30分の休憩。達成感とともに次のサイクルへ。</span>
+                  <strong>繰り返して、記録を積み上げる</strong>
+                  <span>集中と休憩のサイクルを回すたびに実績が蓄積。週次レビューで振り返れば、自分の成長が見える。</span>
                 </div>
               </div>
             </div>

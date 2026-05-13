@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import {
+  PiArrowRightBold,
   PiChartLineUpDuotone,
   PiKanbanDuotone,
   PiNotebookDuotone,
@@ -144,13 +146,13 @@ const ReviewMockup = () => {
         <div className="lp-mock-review__section">
           <div className="lp-mock-review__section-title">良かったこと</div>
           <div className="lp-mock-review__section-text">
-            朝イチの2ポモドーロが最も集中できた。 タスクの細分化で見積もり精度が向上。
+            朝イチの英語学習で集中できた。タスクの細分化で見積もり精度が向上。
           </div>
         </div>
         <div className="lp-mock-review__section">
           <div className="lp-mock-review__section-title">改善すること</div>
           <div className="lp-mock-review__section-text">
-            午後のミーティング後に集中力が落ちる。 休憩時間を意識的に取る。
+            午後に集中力が落ちがち。休憩を意識的に取り、朝の時間をもっと活用する。
           </div>
         </div>
       </div>
@@ -158,73 +160,79 @@ const ReviewMockup = () => {
   );
 };
 
-/* ─── Kanban Mockup (compact) ─────────────────────────────────────────── */
+/* ─── Kanban Mockup (Week view — 7 columns) ──────────────────────────── */
+
+const WEEK_COLUMNS = [
+  {
+    label: "月 5/12",
+    cards: [{ title: "英語リスニング" }, { title: "企画書の作成" }],
+  },
+  {
+    label: "火 5/13",
+    isToday: true,
+    cards: [{ title: "プレゼン資料作成" }, { title: "資格の過去問" }],
+  },
+  {
+    label: "水 5/14",
+    cards: [{ title: "読書30分" }],
+  },
+  {
+    label: "木 5/15",
+    cards: [{ title: "家計簿の整理" }, { title: "議事録のまとめ" }],
+  },
+  {
+    label: "金 5/16",
+    cards: [{ title: "部屋の掃除" }],
+  },
+  {
+    label: "土 5/17",
+    cards: [],
+  },
+  {
+    label: "日 5/18",
+    cards: [],
+  },
+];
+
 const KanbanMockup = () => {
   return (
-    <div style={{ padding: "1.25rem" }}>
-      <div className="lp-preview__page-header" style={{ marginBottom: "0.75rem" }}>
-        <span className="lp-preview__page-title" style={{ fontSize: "0.625rem" }}>
-          タスク
-        </span>
-        <div className="lp-preview__stats">
-          <span className="lp-preview__stat lp-preview__stat--streak">🔥 5日</span>
-          <span className="lp-preview__stat">🍅 8/12</span>
+    <div style={{ padding: "1rem" }}>
+      {/* Toolbar */}
+      <div className="lp-preview__toolbar" style={{ marginBottom: "0.5rem" }}>
+        <span className="lp-preview__goals-btn">ゴールを見る</span>
+        <div className="lp-preview__segment">
+          <span className="lp-preview__segment-btn">Today</span>
+          <span className="lp-preview__segment-btn lp-preview__segment-btn--active">Week</span>
         </div>
       </div>
-      <div className="lp-preview__grid lp-preview__grid--4col">
-        {[
-          {
-            title: "未割当",
-            color: "#78716c",
-            cards: [
-              { title: "設計レビュー", done: false },
-              { title: "API実装", done: false },
-            ],
-          },
-          {
-            title: "今日 5/5(月)",
-            color: "#f97316",
-            isToday: true,
-            cards: [{ title: "テスト作成", done: false }],
-          },
-          {
-            title: "5/6(火)",
-            color: "#78716c",
-            cards: [{ title: "ドキュメント", done: false }],
-          },
-          {
-            title: "完了",
-            color: "#22c55e",
-            cards: [
-              { title: "DB設計", done: true },
-              { title: "認証実装", done: true },
-            ],
-          },
-        ].map((col) => (
+      {/* Week board */}
+      <div className="lp-preview__board lp-preview__board--week">
+        {WEEK_COLUMNS.map((col) => (
           <div
-            key={col.title}
-            className={`lp-preview__column ${col.isToday ? "lp-preview__column--today" : ""}`}
+            key={col.label}
+            className={`lp-preview__col ${col.isToday ? "lp-preview__col--today" : ""}`}
           >
-            <div
-              className="lp-preview__column-title"
-              style={{ borderColor: col.color, color: col.color }}
-            >
-              {col.title}
-            </div>
-            {col.cards.map((card) => (
-              <div key={card.title} className="lp-preview__card">
-                <div className="lp-preview__card-row">
-                  <span
-                    className={`lp-preview__card-checkbox ${card.done ? "lp-preview__card-checkbox--done" : ""}`}
-                  />
-                  <span
-                    className={`lp-preview__card-title ${card.done ? "lp-preview__card-title--done" : ""}`}
-                  >
-                    {card.title}
-                  </span>
-                </div>
+            <div className="lp-preview__col-header">
+              <div className="lp-preview__col-header-left">
+                <span
+                  className={`lp-preview__col-label ${col.isToday ? "lp-preview__col-label--today" : ""}`}
+                >
+                  {col.label}
+                </span>
+                <span className="lp-preview__col-count">{col.cards.length}</span>
               </div>
-            ))}
+            </div>
+            <div className="lp-preview__col-body">
+              {col.cards.length > 0 ? (
+                col.cards.map((card) => (
+                  <div key={card.title} className="lp-preview__card">
+                    <span className="lp-preview__card-title">{card.title}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="lp-preview__col-empty">タスクなし</div>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -238,8 +246,10 @@ const FEATURES = [
     icon: <PiKanbanDuotone />,
     label: "Task Board",
     title: "週間かんばんでタスクを一望",
+    desc: "Today\u200B/\u200BWeekを切り替えて今日のタスクだけに集中することも、1週間を俯瞰することもできます。ドラッグ&ドロップでスケジュール変更も簡単。",
     mockup: <KanbanMockup />,
     reverse: false,
+    fullWidth: true,
   },
   {
     icon: <PiTimerDuotone />,
@@ -260,20 +270,22 @@ const FEATURES = [
   {
     icon: <PiNotebookDuotone />,
     label: "Weekly Review",
-    title: "週次レビューで翌週はもっとうまく",
+    title: "振り返りで、翌週はもっとうまく",
     desc: "計画と実績を自動集計し、良かった点や改善点を記録して来週のアクションにつなげます。振り返りの習慣が時間感覚を磨いていきます。",
     mockup: <ReviewMockup />,
     reverse: true,
+    link: "/review",
   },
 ];
 
 const FeatureItem = ({ feature }: { feature: (typeof FEATURES)[number] }) => {
   const ref = useRevealOnScroll();
+  const isFullWidth = "fullWidth" in feature && feature.fullWidth;
 
   return (
     <div
       ref={ref}
-      className={`lp-feature__item lp-reveal ${feature.reverse ? "lp-feature__item--reverse" : ""}`}
+      className={`lp-feature__item lp-reveal ${feature.reverse ? "lp-feature__item--reverse" : ""} ${isFullWidth ? "lp-feature__item--full" : ""}`}
     >
       <div>
         <div className="lp-feature__label">
@@ -282,6 +294,12 @@ const FeatureItem = ({ feature }: { feature: (typeof FEATURES)[number] }) => {
         </div>
         <h3 className="lp-feature__title">{feature.title}</h3>
         {"desc" in feature && feature.desc && <p className="lp-feature__desc">{feature.desc}</p>}
+        {"link" in feature && feature.link && (
+          <Link href={feature.link as string} className="lp-feature__link">
+            詳しく見る
+            <PiArrowRightBold />
+          </Link>
+        )}
       </div>
       <div className="lp-feature__visual">{feature.mockup}</div>
     </div>
