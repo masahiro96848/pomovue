@@ -197,6 +197,96 @@ type PomodoroState = {
 
 ## 通知システム
 
+### 通知の2経路アーキテクチャ
+
+通知は2つの独立した経路で配信され、デバイス状態に応じて適切な経路が機能する。
+
+```
+経路A（即時通知）: setInterval でゼロ検知 → usePomodoroNotification → SW showNotification()
+経路B（FCM Push）: pg_cron → Supabase Edge Function → FCM API → SW push イベント
+
+両経路とも通知タグ `pomovue-timer` を使用 → 同一デバイスでは1回だけ表示
+```
+
+### デバイス状態別の通知動作
+
+#### PC（デスクトップブラウザ）
+
+| # | 状態 | 経路A（即時通知） | 経路B（FCM Push） | 結果 |
+|---|------|-----------------|------------------|------|
+| 1 | タブがアクティブ | `setInterval` が正常動作 → SW `showNotification()` | pg_cron で Push 送信 | タグ上書きで **1回表示** |
+| 2 | 別タブを表示中 | `setInterval` はスロットルされるが動作 → SW 通知 | Push 送信 | タグ上書きで **1回表示** |
+| 3 | ブラウザが最小化 | `setInterval` がスロットルされる場合あり | Push 送信 → SW `push` イベント | **1回表示** |
+| 4 | ブラウザ完全終了 | 経路A 不可（JS 実行なし） | Push 送信 → OS が SW を起動 | **FCM のみで1回表示** |
+
+#### Android（Chrome）
+
+| # | 状態 | 経路A（即時通知） | 経路B（FCM Push） | 結果 |
+|---|------|-----------------|------------------|------|
+| 1 | ブラウザタブがフォアグラウンド | `setInterval` 正常動作 → SW 通知 | Push 送信 | タグ上書きで **1回表示** |
+| 2 | 同じブラウザ内の別タブ | `setInterval` がスロットルされるが概ね動作 | Push 送信 | タグ上書きで **1回表示** |
+| 3 | ホーム画面 / 別アプリ使用中 | `setInterval` は OS により凍結される可能性が高い | Push 送信 → OS が SW を起動 | **FCM のみで1回表示** |
+| 4 | 画面オフ / スリープ | 経路A 不可（ブラウザプロセス凍結） | Push 送信 → OS レベルで受信 | **FCM のみで1回表示** |
+| 5 | ブラウザが OS に kill された | 経路A 不可 | Push 送信 → OS が Chrome の SW を起動 | **FCM のみで1回表示** |
+
+**注意**: バッテリー最適化設定で Chrome がバックグラウンドで制限される端末がある。設定 > アプリ > Chrome > バッテリー > 「制限なし」を推奨。
+
+#### iOS（Safari / PWA）
+
+| # | 状態 | 経路A（即時通知） | 経路B（FCM Push） | 結果 |
+|---|------|-----------------|------------------|------|
+| 1 | Safari タブがフォアグラウンド | `setInterval` 正常動作 → SW 通知 | Push 送信 | タグ上書きで **1回表示** |
+| 2 | Safari 内の別タブ | `setInterval` がスロットル → 遅延あり | Push 送信 | **1回表示**（遅延の可能性あり） |
+| 3 | ホーム画面 / 別アプリ使用中（Safari） | 経路A 不可（Safari の SW は即座に凍結） | **Safari では Web Push 非対応** | **通知なし** |
+| 4 | ホーム画面 / 別アプリ使用中（PWA） | 経路A 不可 | Push 送信 → OS が PWA の SW を起動 | **FCM のみで1回表示** |
+| 5 | 画面オフ / スリープ（Safari） | 経路A 不可 | **Safari では Web Push 非対応** | **通知なし** |
+| 6 | 画面オフ / スリープ（PWA） | 経路A 不可 | Push 送信 → OS レベルで受信 | **FCM のみで1回表示** |
+
+**重要**: iOS Safari では Web Push 通知を受信できない（iOS 16.4+ でも PWA としてホーム画面に追加した場合のみ対応）。Safari のみのユーザーはブラウザを離れると通知が届かない。
+
+### 通知の重複防止メカニズム
+
+通知が1デバイスにつき1回だけ届くことを保証するために、3層の防止策を実装している。
+
+#### 1. 通知タグによる上書き（デバイス単位）
+
+```
+sw.js / FCM Push ともに tag: "pomovue-timer" を指定
+→ 同じタグの通知は OS レベルで上書きされる
+→ 経路A と経路B が同時に届いても、ユーザーには1回だけ表示
+```
+
+- `renotify: false` を指定しているため、上書き時にサウンド・振動は再発火しない
+- これにより「経路A で通知済み → 経路B が到着」のケースでも通知が二重に鳴らない
+
+#### 2. タブ間ロック（同一ブラウザの複数タブ間）
+
+```
+localStorage ベースの TTL 付きロック
+→ 最初にロックを取得したタブのみが通知発火・自動記録を実行
+```
+
+| ロック種別 | localStorage キー | TTL | 用途 |
+|-----------|------------------|-----|------|
+| 通知ロック | `pomovue:notification:lock` | 3000ms | `fireNotification()` の実行権 |
+| 自動記録ロック | `pomovue:auto-record:lock` | 5000ms | `autoRecord()` の実行権 |
+
+#### 3. タブ内の重複防止（同一タブ内）
+
+```
+Ref ベースのフラグで1回限りの実行を保証
+→ notificationFiredRef / autoRecordFiredRef が true なら2回目はスキップ
+```
+
+#### 4. クロスデバイス送信の防止（FCM トークン指定）
+
+```
+startPomodoro 時に registerPushSubscription() で取得した FCM トークン ID を
+createPomodoroSchedule() の fcmTokenId 引数に渡す
+→ pg_cron + Edge Function は指定トークンのデバイスにのみ Push を送信
+→ 同じアカウントで複数デバイスにログインしていても、開始デバイスにのみ通知
+```
+
 ### デスクトップ通知 (`usePomodoroNotification`)
 
 Service Worker 対応ブラウザでは SW 経由で `showNotification()` を使用し、
@@ -215,6 +305,7 @@ SW 未対応ブラウザではフォールバックで `new Notification()` を�
 
 - `/sounds/complete.wav` を再生
 - Autoplay 制限でブロックされた場合は無視
+- サウンドは経路A（即時通知）でのみ再生される（FCM Push ではブラウザのデフォルト通知音）
 
 ### 通知設定 (`useNotificationSettings`)
 
@@ -222,15 +313,6 @@ SW 未対応ブラウザではフォールバックで `new Notification()` を�
 |---------|------------------|-----------|
 | デスクトップ通知 | `pomovue:notification:enabled` | true |
 | サウンド通知 | `pomovue:notification:sound` | true |
-
-### タブ間ロック (`usePomodoroInterval`)
-
-複数タブが同時に開かれている場合、通知・自動記録の重複を防ぐ。
-
-- 通知ロック: `pomovue:notification:lock`（TTL: 3000ms）
-- 自動記録ロック: `pomovue:auto-record:lock`（TTL: 5000ms）
-- 最初にロックを取得したタブのみが通知発火・API 記録を実行する
-- タブ内の重複防止は `notificationFiredRef` / `autoRecordFiredRef` で制御
 
 ---
 
@@ -493,19 +575,22 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
                                    Service Worker で通知表示
 ```
 
-### 通知の二重送信防止
+### 通知の重複防止
 
-- Phase 1（SW setTimeout）と Phase 3（FCM Push）の両方が通知タグ `pomovue-timer` を使用
-- 同じタグの通知は上書きされるため、ユーザーには1回だけ表示される
+通知の重複防止メカニズムの詳細は「通知システム > 通知の重複防止メカニズム」セクションを参照。
+
+- 通知タグ `pomovue-timer`（`renotify: false`）で同一デバイスの上書き
+- `fcmTokenId` 指定で開始デバイスのみに Push 送信（クロスデバイス防止）
+- タブ間ロック + Ref フラグで経路A の重複防止
 
 ### ライフサイクルとスケジュール同期
 
 | アクション | 通知スケジュール |
 |-----------|----------------|
-| 開始 (`startPomodoro`) | FCM トークン登録 + スケジュール作成 |
-| 一時停止 (`pausePomodoro`) | スケジュール削除 |
-| 再開 (`resumePomodoro`) | 残り時間でスケジュール再作成 |
-| 中断 / リセット (`resetTimer`) | スケジュール削除 |
+| 開始 (`startPomodoro`) | `registerPushSubscription()` で FCM トークン取得 → `fcmTokenIdRef` に保存 → `createPomodoroSchedule(taskId, notifyAt, fcmTokenId)` |
+| 一時停止 (`pausePomodoro`) | `deletePomodoroSchedule()` でスケジュール削除 |
+| 再開 (`resumePomodoro`) | 残り時間で `createPomodoroSchedule(taskId, notifyAt, fcmTokenIdRef.current)` 再作成 |
+| 中断 / リセット (`resetTimer`) | `deletePomodoroSchedule()` + `fcmTokenIdRef.current = null` |
 
 ### 関連テーブル
 
@@ -527,6 +612,8 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 
 | 項目 | 状態 | 備考 |
 |------|------|------|
+| iOS Safari でバックグラウンド通知が届かない | プラットフォーム制限 | Safari は Web Push 非対応。PWA としてホーム画面に追加すれば iOS 16.4+ で対応 |
+| Android バッテリー最適化による通知遅延 | プラットフォーム制限 | 一部端末で Chrome がバックグラウンド制限される。「バッテリー制限なし」設定が必要 |
 | タスクごとのポモドーロ見積もり数 | 未実装 | 今後実装予定 |
 | 長い休憩（ロングブレイク） | 未実装 | 現在は短い休憩のみ |
 | 作業時間・休憩時間のカスタマイズ | 未実装 | 現在は固定値（25分/5分） |
