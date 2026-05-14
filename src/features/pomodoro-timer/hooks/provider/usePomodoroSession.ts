@@ -106,11 +106,15 @@ export const usePomodoroSession = ({
   );
 
   // 集中度を後から PATCH
-  const updateFocusLevel = useCallback(async (focusLevel: FocusLevel) => {
-    const entryId = autoRecordedEntryIdRef.current;
-    if (!entryId) return;
-    await updateTimeEntryMutation(entryId, { focusLevel });
-  }, []);
+  // autoRecord 経由は Ref、Recovery 経由は State に entryId が入るため両方参照する
+  const updateFocusLevel = useCallback(
+    async (focusLevel: FocusLevel, recoveryEntryId?: string | null) => {
+      const entryId = recoveryEntryId ?? autoRecordedEntryIdRef.current;
+      if (!entryId) return;
+      await updateTimeEntryMutation(entryId, { focusLevel });
+    },
+    [],
+  );
 
   return { sessionStartRef, autoRecord, updateFocusLevel, resetAutoRecordRef };
 };

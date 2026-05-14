@@ -47,7 +47,7 @@ export type PomodoroContextValue = {
   resumePomodoro: () => void;
   stopPomodoro: () => void;
   stopBreak: () => void;
-  updateFocusLevel: (focusLevel: FocusLevel) => void;
+  updateFocusLevel: (focusLevel: FocusLevel, recoveryEntryId?: string | null) => void;
   dismissCompletionModal: () => void;
   confirmInterruption: (
     saveEntry: boolean,
