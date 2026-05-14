@@ -64,7 +64,13 @@ const restoreState = (
   if (saved.status === POMODORO_STATUS.WORKING) {
     deletePomodoroSchedule();
     setState({ ...saved, timeRemaining: 0 });
-    setShowCompletionModal(true);
+
+    // 通知タップ経由（pomodoroEntryId あり）の場合は usePomodoroRecovery がモーダルを表示するため、
+    // ここでのモーダル表示をスキップして二重表示を防ぐ
+    const hasRecoveryParam = new URLSearchParams(window.location.search).has("pomodoroEntryId");
+    if (!hasRecoveryParam) {
+      setShowCompletionModal(true);
+    }
   }
 };
 

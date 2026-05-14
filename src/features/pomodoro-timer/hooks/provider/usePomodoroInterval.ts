@@ -142,7 +142,9 @@ export const usePomodoroInterval = ({
       state.status === POMODORO_STATUS.WORKING && state.timeRemaining === 0;
     const canShowCompletionModal = isWorkingAndTimerExpired && !showCompletionModal && isHydrated;
 
-    if (canShowCompletionModal) {
+    // 通知タップ経由（pomodoroEntryId あり）の場合は usePomodoroRecovery がモーダルを表示する
+    const hasRecoveryParam = new URLSearchParams(window.location.search).has("pomodoroEntryId");
+    if (canShowCompletionModal && !hasRecoveryParam) {
       setShowCompletionModal(true);
     }
   }, [state.status, state.timeRemaining, showCompletionModal, isHydrated, setShowCompletionModal]);
