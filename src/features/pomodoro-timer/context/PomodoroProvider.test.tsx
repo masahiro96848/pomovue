@@ -359,7 +359,7 @@ describe("PomodoroProvider", () => {
       });
 
       expect(result.current.showInterruptionModal).toBe(true);
-      // totalDuration=120, timeRemaining=120, elapsed=0 → Math.max(1, 0)=1
+      // totalDuration=1500, timeRemaining=1500, elapsed=0 → Math.max(1, 0)=1
       expect(result.current.interruptedMinutes).toBe(1);
     });
 
@@ -367,7 +367,7 @@ describe("PomodoroProvider", () => {
       const { result } = await setup();
       await startAndFlush(result);
 
-      // timeRemaining を 30 に変更（elapsed = 90秒 → Math.round(90/60)=2）
+      // timeRemaining を 30 に変更（elapsed = 1470秒 → Math.round(1470/60)=25）
       act(() => {
         mocks.capturedSetState!((prev: PomodoroState) => ({ ...prev, timeRemaining: 30 }));
       });
@@ -376,7 +376,7 @@ describe("PomodoroProvider", () => {
         result.current.stopPomodoro();
       });
 
-      expect(result.current.interruptedMinutes).toBe(2);
+      expect(result.current.interruptedMinutes).toBe(25);
     });
 
     it("resetTimer が呼ばれる（clearTimer + deletePomodoroSchedule + releaseWakeLock）", async () => {
