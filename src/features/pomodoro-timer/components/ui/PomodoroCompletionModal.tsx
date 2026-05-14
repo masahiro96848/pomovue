@@ -26,6 +26,7 @@ const CompletionModalContent = () => {
   const {
     state,
     isLiveCompletion,
+    autoRecordedEntryId,
     updateFocusLevel,
     startBreak,
     dismissCompletionModal,
@@ -46,7 +47,8 @@ const CompletionModalContent = () => {
       timerRef.current = null;
     }
     // 自動記録済みの TimeEntry に集中度を PATCH
-    void updateFocusLevel(focusLevel);
+    // Recovery 経由の場合は Ref が null なので autoRecordedEntryId を渡す
+    updateFocusLevel(focusLevel, autoRecordedEntryId);
     setStep("next");
   };
 

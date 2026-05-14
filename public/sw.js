@@ -82,33 +82,31 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
   const { taskId, sessionStart, entryId } = event.notification.data || {};
+  const recoveryMessage = entryId
+    ? { type: "POMODORO_RECOVERY", entryId, taskId, sessionStart }
+    : null;
+
+  // URL パラメータ付きの URL（既存タブがない場合の openWindow 用）
   const params = new URLSearchParams();
   if (entryId) params.set("pomodoroEntryId", entryId);
   if (taskId) params.set("pomodoroTaskId", taskId);
   if (sessionStart) params.set("pomodoroSessionStart", sessionStart);
   const query = params.toString();
-  const targetUrl = query ? `/tasks?${query}` : "/tasks";
-
-  // iOS PWA では client.navigate() が効かないケースがあるため、
-  // postMessage でもデータを送り、React 側でフォールバック処理する
-  const recoveryMessage = entryId
-    ? { type: "POMODORO_RECOVERY", entryId, taskId, sessionStart }
-    : null;
+  const openUrl = query ? `/tasks?${query}` : "/tasks";
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      // 既存タブがある場合は postMessage のみで通知（navigate による再読み込みを避ける）
       for (const client of clients) {
         if (client.url.includes(self.location.origin)) {
           if (recoveryMessage) {
             client.postMessage(recoveryMessage);
           }
-          if ("navigate" in client) {
-            return client.navigate(targetUrl).then((c) => c?.focus());
-          }
           return client.focus();
         }
       }
-      return self.clients.openWindow(targetUrl);
+      // 既存タブがない場合は URL パラメータ付きで新規タブを開く
+      return self.clients.openWindow(openUrl);
     }),
   );
 });
