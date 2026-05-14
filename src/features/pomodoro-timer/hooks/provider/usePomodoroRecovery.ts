@@ -2,26 +2,21 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-import { WORK_MINUTES } from "../../constants/pomodoro-settings";
-import { createTimeEntryMutation } from "../mutation/createTimeEntryMutation";
-
 // ────────────────────────────────────────
 // usePomodoroRecovery
 //
-// FCM 通知タップ経由でクロスコンテキストのポモドーロを自動記録する。
+// FCM 通知タップ経由でクロスコンテキストのポモドーロ完了モーダルを表示する。
 //
-// iOS では Chrome と PWA が localStorage を共有しないため、
-// 通知タップ時に URL パラメータ or SW postMessage でセッション情報を受け取り、
-// PWA 側で TimeEntry を作成する。
+// TimeEntry の作成はサーバーサイド（Edge Function）が担当するため、
+// このフックは entryId を受け取ってモーダルを表示するだけ。
 //
-// 記録トリガー（2経路）:
-//   経路A: URL パラメータ（pomodoroTaskId, pomodoroSessionStart）— navigate 成功時
+// 受信経路（2経路）:
+//   経路A: URL パラメータ（pomodoroEntryId）— navigate 成功時
 //   経路B: SW からの postMessage（POMODORO_RECOVERY）— iOS PWA で navigate が効かない場合
 //
-// 二重記録防止（3レイヤー）:
-//   1. sessionStartRef 比較 — 同一デバイスで autoRecord 済みならスキップ
-//   2. history.replaceState + processedRef — ブラウザバックや再レンダリング防止
-//   3. sessionStorage — PWA 再起動後の同通知再タップ防止
+// 二重表示防止:
+//   - processedRef で同一 entryId の重複処理を防止
+//   - sessionStorage で PWA 再起動後の同通知再タップを防止
 // ────────────────────────────────────────
 
 const RECOVERY_STORAGE_KEY = "pomovue:recovered-sessions";
@@ -43,39 +38,27 @@ export const usePomodoroRecovery = ({
 }: UsePomodoroRecoveryParams): void => {
   const processedRef = useRef<Set<string>>(new Set());
 
-  const recoverSession = useCallback(
-    (taskId: string, sessionStart: string): void => {
-      // 同一タブ内で同じ sessionStart を2回処理しない
-      if (processedRef.current.has(sessionStart)) return;
+  const showRecoveryModal = useCallback(
+    (entryId: string, sessionStart: string | null): void => {
+      // 同一タブ内で同じ entryId を2回処理しない
+      if (processedRef.current.has(entryId)) return;
 
       // 同一セッションが既に記録済み（同一デバイスの autoRecord）
-      const isSameSession = sessionStartRef.current === sessionStart;
-      if (isSameSession) return;
+      if (sessionStart && sessionStartRef.current === sessionStart) return;
 
       // sessionStorage で PWA 再起動後の同通知再タップを防止
-      const recoveredSessions = sessionStorage.getItem(RECOVERY_STORAGE_KEY) ?? "";
-      const isAlreadyRecovered = recoveredSessions.includes(sessionStart);
+      const recoveredEntries = sessionStorage.getItem(RECOVERY_STORAGE_KEY) ?? "";
+      const isAlreadyRecovered = recoveredEntries.includes(entryId);
       if (isAlreadyRecovered) return;
 
-      processedRef.current.add(sessionStart);
-      sessionStorage.setItem(RECOVERY_STORAGE_KEY, `${recoveredSessions}${sessionStart},`);
+      processedRef.current.add(entryId);
+      sessionStorage.setItem(RECOVERY_STORAGE_KEY, `${recoveredEntries}${entryId},`);
 
-      const endedAt = new Date().toISOString();
-
-      createTimeEntryMutation({
-        taskId,
-        startedAt: sessionStart,
-        endedAt,
-        durationMinutes: WORK_MINUTES,
-        focusLevel: null,
-        sessionType: "pomodoro",
-        completed: true,
-      }).then((entryId) => {
-        setAutoRecordedEntryId(entryId);
-        setShowCompletionModal(true);
-        setTodayPomodoroCount((prev) => prev + 1);
-        onSessionCompleteListeners.current.forEach((cb) => cb());
-      });
+      // サーバーが既に TimeEntry を作成済みなので、モーダル表示のみ
+      setAutoRecordedEntryId(entryId);
+      setShowCompletionModal(true);
+      setTodayPomodoroCount((prev) => prev + 1);
+      onSessionCompleteListeners.current.forEach((cb) => cb());
     },
     [
       sessionStartRef,
@@ -89,34 +72,35 @@ export const usePomodoroRecovery = ({
   // 経路A: URL パラメータから復元（navigate 成功時）
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const taskId = params.get("pomodoroTaskId");
+    const entryId = params.get("pomodoroEntryId");
     const sessionStart = params.get("pomodoroSessionStart");
 
-    if (!taskId || !sessionStart) return;
+    if (!entryId) return;
 
     // URL パラメータを即座にクリア（ブラウザバック対策）
     const url = new URL(window.location.href);
+    url.searchParams.delete("pomodoroEntryId");
     url.searchParams.delete("pomodoroTaskId");
     url.searchParams.delete("pomodoroSessionStart");
     window.history.replaceState({}, "", url.pathname + url.search);
 
-    recoverSession(taskId, sessionStart);
-  }, [recoverSession]);
+    showRecoveryModal(entryId, sessionStart);
+  }, [showRecoveryModal]);
 
   // 経路B: SW からの postMessage で復元（iOS PWA で navigate が効かない場合）
   useEffect(() => {
     const handleMessage = (event: MessageEvent): void => {
       if (event.data?.type !== "POMODORO_RECOVERY") return;
 
-      const { taskId, sessionStart } = event.data;
-      if (!taskId || !sessionStart) return;
+      const { entryId, sessionStart } = event.data;
+      if (!entryId) return;
 
-      recoverSession(taskId, sessionStart);
+      showRecoveryModal(entryId, sessionStart ?? null);
     };
 
     navigator.serviceWorker?.addEventListener("message", handleMessage);
     return () => {
       navigator.serviceWorker?.removeEventListener("message", handleMessage);
     };
-  }, [recoverSession]);
+  }, [showRecoveryModal]);
 };

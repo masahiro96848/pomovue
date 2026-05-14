@@ -168,7 +168,7 @@ model Task {
   @@map("tasks")
 }
 
-/// 時間記録 — ポモドーロ / 手動記録のエントリ
+/// 時間記録 — ポモドーロ 
 model TimeEntry {
   id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId             String              @map("user_id") @db.Uuid /// 所有者
@@ -178,7 +178,7 @@ model TimeEntry {
   durationMinutes    Int                 @map("duration_minutes") /// 作業時間（分）
   focusLevel         FocusLevel?         @map("focus_level") /// 集中度（null = 未回答）
   sessionType        SessionType         @map("session_type") /// 記録種別
-  completed          Boolean             @default(true) /// 完了したか（中断 = false）
+  completed          Boolean             @default(true) /// ポモドーロが完了したか（中断 = false）
   interruptionReason InterruptionReason? @map("interruption_reason") /// 中断理由
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -187,7 +187,7 @@ model TimeEntry {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@unique([userId, taskId, startedAt], name: "uq_time_entry_session")
   @@index([taskId])
   @@index([userId, startedAt])
   @@index([userId, completed])
@@ -214,13 +214,13 @@ model FcmToken {
 
 /// ポモドーロ通知スケジュール — pg_cron がチェックして Push 通知を送信
 model PomodoroSchedule {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId     String   @map("user_id") @db.Uuid /// 所有者
-  taskId     String   @map("task_id") @db.Uuid /// 対象タスク
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid /// 所有者
+  taskId       String   @map("task_id") @db.Uuid /// 対象タスク
   notifyAt     DateTime @map("notify_at") /// 通知予定時刻
   sessionStart DateTime @map("session_start") /// セッション開始時刻
   notified     Boolean  @default(false) /// 送信済みフラグ
-  fcmTokenId String?  @map("fcm_token_id") @db.Uuid /// 通知先 FCM トークン（null = 全デバイス）
+  fcmTokenId   String?  @map("fcm_token_id") @db.Uuid /// 通知先 FCM トークン（null = 全デバイス）
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -237,7 +237,7 @@ model PomodoroSchedule {
 model WeeklyReview {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId             String   @map("user_id") @db.Uuid /// 所有者
-  weekStartDate      DateTime @map("week_start_date") @db.Date /// 週の開始日（日曜日）
+  weekStartDate      DateTime @map("week_start_date") @db.Date /// 週の開始日
   completedTaskCount Int      @default(0) @map("completed_task_count") /// その週の完了タスク数
   achievement        String?  @db.VarChar(2000) /// 今週できたこと
   improvement        String?  @db.VarChar(2000) /// 気づいたこと・改善したいこと

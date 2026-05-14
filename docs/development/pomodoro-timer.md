@@ -1,6 +1,6 @@
 # ポモドーロタイマー仕様書
 
-**更新日**: 2026-05-13
+**更新日**: 2026-05-14
 
 ---
 
@@ -134,8 +134,10 @@ type PomodoroState = {
 
 ### 3. 作業完了（タイマーが 0 に到達）
 
-- **タイムエントリーが自動記録される**（`autoRecord`、focusLevel: null、completed: true）
-  - タブ間の二重記録防止ロック（`acquireAutoRecordLock`）で別タブでは記録しない
+- **タイムエントリーの自動記録**は2経路で保証される（詳細は「タイムエントリー自動記録アーキテクチャ」セクション参照）
+  - 経路1（クライアント）: `autoRecord` で即座に記録（ベストエフォート）
+  - 経路2（サーバー）: Edge Function `ensureTimeEntry` で確実に記録（最終保証）
+  - DB ユニーク制約 `(userId, taskId, startedAt)` で二重記録を防止
 - 完了モーダル（`PomodoroCompletionModal`）が表示される
 - 紙吹雪（confetti）エフェクトで達成感を演出
 - デスクトップ通知 + サウンドで完了を通知
@@ -280,13 +282,14 @@ Ref ベースのフラグで1回限りの実行を保証
 → notificationFiredRef / autoRecordFiredRef が true なら2回目はスキップ
 ```
 
-#### 4. クロスデバイス送信の防止（FCM トークン指定）
+#### 4. FCM 通知の送信先（開始デバイス限定）
 
 ```
 startPomodoro 時に registerPushSubscription() で取得した FCM トークン ID を
 createPomodoroSchedule() の fcmTokenId 引数に渡す
-→ pg_cron + Edge Function は指定トークンのデバイスにのみ Push を送信
-→ 同じアカウントで複数デバイスにログインしていても、開始デバイスにのみ通知
+→ Edge Function は開始デバイスにのみ Push を送信
+→ スマホで開始 → スマホに通知、PC で開始 → PC に通知
+→ fcmTokenId が null または削除済みの場合は通知しない（記録はサーバーが保証）
 ```
 
 ### デスクトップ通知 (`usePomodoroNotification`)
@@ -374,7 +377,7 @@ SW 未対応ブラウザではフォールバックで `new Notification()` を�
 ハイドレーション復元で `timeRemaining=0` の状態が検出された場合:
 - `setInterval` を開始せず、即座に `handleTimerZeroReached` を呼び出す
 - 完了モーダルは表示する
-- 自動記録（TimeEntry 作成）は実行する
+- 自動記録（TimeEntry 作成）は実行する（ユニーク制約により二重記録は防止される）
 - 通知・サウンドはスキップ（復元時はユーザーがアクティブでない可能性があるため）
 - モバイルではインターバルの1秒待ちの間にタブが中断される可能性があるため、即座処理で確実性を高める
 
@@ -445,13 +448,15 @@ setInterval(1s)
          ├─ setShowCompletionModal(true)
          ├─ fireNotification()
          └─ autoRecord(taskId, sessionCount)
-               ├─ createTimeEntryMutation()  ← API 呼び出し
+               ├─ createTimeEntryMutation()  ← API 呼び出し（制約違反はサイレント無視）
                ├─ setAutoRecordedEntryId()
                ├─ onSessionCompleteListeners → 外部の refetch トリガー
                ├─ setTodayPomodoroCount(+1)
                └─ setState(buildCompletedState)
      }
 ```
+
+**重要**: タイマー完了時に `deletePomodoroSchedule()` は呼ばない。スケジュールを残すことで、Edge Function が確実に TimeEntry を作成できる（サーバー保証）。スケジュールの削除は一時停止・中断・リセット時のみ行う。
 
 ### 設計上の注意点
 
@@ -588,8 +593,8 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 通知の重複防止メカニズムの詳細は「通知システム > 通知の重複防止メカニズム」セクションを参照。
 
 - 通知タグ `pomovue-timer`（`renotify: false`）で同一デバイスの上書き
-- `fcmTokenId` 指定で開始デバイスのみに Push 送信（クロスデバイス防止）
 - タブ間ロック + Ref フラグで経路A の重複防止
+- `fcmTokenId` 指定で開始デバイスのみに Push 送信（他デバイスへの不要通知を防止）
 
 ### ライフサイクルとスケジュール同期
 
@@ -598,6 +603,7 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 | 開始 (`startPomodoro`) | `registerPushSubscription()` で FCM トークン取得 → `fcmTokenIdRef` に保存 → `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)` |
 | 一時停止 (`pausePomodoro`) | `deletePomodoroSchedule()` でスケジュール削除 |
 | 再開 (`resumePomodoro`) | 残り時間で `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenIdRef.current)` 再作成 |
+| **作業完了（タイマー0到達）** | **スケジュールを削除しない** — Edge Function が TimeEntry 作成 + FCM 通知を保証 |
 | 中断 / リセット (`resetTimer`) | `deletePomodoroSchedule()` + `fcmTokenIdRef.current = null` |
 
 ### 関連テーブル
@@ -631,27 +637,95 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 
 ---
 
-## クロスコンテキスト記録（`usePomodoroRecovery`）
+## タイムエントリー自動記録アーキテクチャ
 
-### 課題
+### 設計原則
 
-iOS では Chrome と PWA が localStorage を共有しない。Chrome でポモドーロを開始 → FCM 通知タップ → PWA が開いた場合、PWA 側に状態がなく TimeEntry が記録されない。
+**サーバー（Edge Function）が記録の最終保証を担い、クライアントは即時記録で UX を向上させる。**
+二重記録は DB ユニーク制約で物理的に防止し、制約違反はエラーとして扱わない。
 
-### データの流れ
+### 記録の2経路
+
+| 経路 | 実行タイミング | 役割 |
+|------|-------------|------|
+| クライアント `autoRecord` | タイマー0到達（即座） | 即時記録で UX 向上（ベストエフォート） |
+| サーバー `ensureTimeEntry` | pg_cron → Edge Function（最大1分後） | 確実な記録保証（最終防衛線） |
+
+### フロー図
 
 ```
-① startPomodoro → createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)
-② DB: pomodoro_schedules に session_start を保存
-③ pg_cron → Edge Function → FCM data: { title, body, taskId, sessionStart }
-④ SW: showNotification({ data: { taskId, sessionStart } })
-⑤ notificationclick → openWindow("/tasks?pomodoroTaskId=xxx&pomodoroSessionStart=yyy")
-⑥ PWA: usePomodoroRecovery が URL パラメータから TimeEntry を作成
+【ポモドーロ開始】
+  クライアント → createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)
+  DB: pomodoro_schedules に保存
+
+【25分経過】
+
+  ┌─ クライアント（即時・ベストエフォート）──────────────────┐
+  │ タイマー0到達                                            │
+  │   → autoRecord: TimeEntry INSERT を試みる                │
+  │     → 成功: entryId を取得 → モーダルで集中度設定可能    │
+  │     → 制約違反: サーバーが先に記録済み → サイレント無視   │
+  │     → ネットワークエラー: サーバーが後で記録 → サイレント │
+  │   → 完了モーダル表示                                     │
+  │   → スケジュールは削除しない（サーバー保証のため）        │
+  └─────────────────────────────────────────────────────────┘
+
+  ┌─ サーバー（保証・最大1分後）─────────────────────────────┐
+  │ pg_cron → Edge Function                                  │
+  │   → ensureTimeEntry:                                     │
+  │       INSERT ... ON CONFLICT (user_id, task_id, started_at) │
+  │       DO NOTHING → 既存 id を SELECT で取得              │
+  │   → FCM 通知送信（entryId 付き）→ 開始デバイスへ        │
+  │   → pomodoro_schedules.notified = true                   │
+  └─────────────────────────────────────────────────────────┘
+
+  ┌─ 通知タップ（どのデバイスでも）─────────────────────────┐
+  │ SW notificationclick                                     │
+  │   → navigate("/tasks?pomodoroEntryId=xxx")               │
+  │   → postMessage({ type: "POMODORO_RECOVERY", entryId })  │
+  │   → usePomodoroRecovery: entryId でモーダル表示          │
+  │   → 集中度を PATCH で記録                                │
+  └─────────────────────────────────────────────────────────┘
 ```
 
-### 二重記録防止（3レイヤー）
+### 二重記録防止
+
+| レイヤー | 仕組み | 役割 |
+|---|---|---|
+| **DB ユニーク制約** | `@@unique([userId, taskId, startedAt])` | 物理的に2件目の INSERT を防止（最終防衛線） |
+| クライアント Ref | `autoRecordedEntryIdRef` | 同一タブ内の重複呼び出しを防止 |
+| クライアント localStorage | `acquireAutoRecordLock`（TTL: 5秒） | 同一ブラウザの複数タブ間の重複を防止 |
+
+**制約違反時の挙動**: クライアント・サーバーともにエラーを表示せず、サイレントに処理する。
+
+### デバイス別シナリオ
+
+| シナリオ | autoRecord | ensureTimeEntry | 記録 | モーダル |
+|---|---|---|---|---|
+| 同一デバイス（タブアクティブ） | 成功（即座） | 既存を検出 → スキップ | 1件 | 即座に表示 |
+| 同一デバイス（タブバックグラウンド） | 成功 or 失敗 | 成功（フォールバック） | 1件 | タブ復帰で表示 |
+| クロスコンテキスト（Chrome → PWA） | PWA 側では実行されない | 成功 | 1件 | 通知タップで表示 |
+| 開始デバイスで通知タップ | 成功（即座） | 既存を検出 → スキップ | 1件 | 通知タップでもモーダル表示可 |
+| autoRecord 失敗 + サーバー成功 | 失敗（サイレント） | 成功 | 1件 | 通知タップで表示 |
+| autoRecord + サーバーほぼ同時 | 一方が制約違反 | 一方が制約違反 | 1件 | 正常 |
+
+### クロスコンテキスト記録（`usePomodoroRecovery`）
+
+FCM 通知タップ経由で、**どのデバイスでも**完了モーダルを表示し集中度を記録できる。
+
+TimeEntry はサーバー（Edge Function）が作成済みのため、`usePomodoroRecovery` は **記録の作成は行わず、モーダル表示のみ** を担当する。
+
+#### 受信経路（2経路）
+
+| 経路 | トリガー | 用途 |
+|---|---|---|
+| 経路A: URL パラメータ | `client.navigate("/tasks?pomodoroEntryId=xxx")` | navigate 成功時 |
+| 経路B: SW postMessage | `client.postMessage({ type: "POMODORO_RECOVERY", entryId })` | iOS PWA で navigate が効かない場合のフォールバック |
+
+#### モーダル表示の重複防止（3レイヤー）
 
 | レイヤー | 対策 | シナリオ |
 |---|---|---|
 | `sessionStartRef` 比較 | 同じ sessionStart → スキップ | 同一デバイスで autoRecord 済み |
-| `history.replaceState` + `processedRef` | URL クリア + タブ内フラグ | ブラウザバックや再レンダリング |
-| `sessionStorage` | 処理済み sessionStart を記録 | PWA 再起動後の同通知再タップ |
+| `processedRef` | 同一 entryId のタブ内重複を防止 | ブラウザバックや再レンダリング |
+| `sessionStorage` | 処理済み entryId を記録 | PWA 再起動後の同通知再タップ |

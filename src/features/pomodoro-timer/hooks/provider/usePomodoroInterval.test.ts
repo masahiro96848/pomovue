@@ -636,7 +636,7 @@ describe("usePomodoroInterval", () => {
   // ─── エッジケース: onWorkingComplete の実行順序 ───
 
   describe("onWorkingComplete", () => {
-    it("ゼロ到達時に deletePomodoroSchedule が呼ばれる", async () => {
+    it("ゼロ到達時に deletePomodoroSchedule が呼ばれない（サーバー保証のため残す）", async () => {
       const { deletePomodoroSchedule } = await import("../../lib/pomodoro-schedule");
       const stateWith1Second: PomodoroState = {
         ...baseWorkingState,
@@ -649,7 +649,7 @@ describe("usePomodoroInterval", () => {
         vi.advanceTimersByTime(1000);
       });
 
-      expect(deletePomodoroSchedule).toHaveBeenCalled();
+      expect(deletePomodoroSchedule).not.toHaveBeenCalled();
     });
   });
 

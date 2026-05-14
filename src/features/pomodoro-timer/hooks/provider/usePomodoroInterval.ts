@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { NOTIFICATION_CONFIG, NOTIFICATION_TYPE } from "../../constants/notification";
 import { POMODORO_STATUS } from "../../context/PomodoroContext";
-import { deletePomodoroSchedule } from "../../lib/pomodoro-schedule";
 
 import type { NotificationType } from "../../constants/notification";
 import type { PomodoroState } from "../../context/PomodoroContext";
@@ -119,6 +118,13 @@ export const usePomodoroInterval = ({
   const autoRecordFiredRef = useRef<boolean>(false);
   const isRestoredZeroRef = useRef<boolean>(false);
 
+  const clearTimer = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
   // stale closure 回避: setInterval 内から常に最新の関数を参照するため
   const fireNotificationRef = useRef(fireNotification);
   useEffect(() => {
@@ -167,14 +173,13 @@ export const usePomodoroInterval = ({
   };
 
   // ── 作業完了時の処理 ──
-  // DBスケジュール削除 → 完了モーダル表示 → 通知発火 → セッション自動記録 の順で実行
-  // DBスケジュールを最初に削除して、pg_cron による FCM Push の重複送信を防ぐ
+  // 完了モーダル表示 → 通知発火 → セッション自動記録 の順で実行
+  // スケジュールは削除しない — Edge Function が TimeEntry 作成を保証するため残す
   const onWorkingComplete = (
     taskId: string | null,
     sessionCount: number,
     isRestored: boolean,
   ): void => {
-    deletePomodoroSchedule();
     setShowCompletionModal(true);
     setIsLiveCompletion(!isRestored);
     notifyOnceIfEligible(isRestored, NOTIFICATION_TYPE.WORKING_COMPLETE);
@@ -305,13 +310,6 @@ export const usePomodoroInterval = ({
     setState,
     handleTimerZeroReached,
   ]);
-
-  const clearTimer = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
 
   return { clearTimer };
 };

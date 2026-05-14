@@ -1,3 +1,4 @@
+import { PrismaClientKnownRequestError } from "@/generated/prisma/internal/prismaNamespace";
 import { prisma } from "@external/client/db/prisma";
 import { createTimeEntrySchema } from "@external/dto/time-entry/time-entry.dto";
 
@@ -105,18 +106,29 @@ export async function POST(req: Request) {
     });
     if (!task) return errorResponse("not_found", "タスクが見つかりません");
 
-    const entry = await prisma.timeEntry.create({
-      data: {
-        userId: user.id,
-        taskId,
-        startedAt: new Date(startedAt),
-        endedAt: new Date(endedAt),
-        interruptionReason: interruptionReason ?? null,
-        ...rest,
-      },
-    });
+    try {
+      const entry = await prisma.timeEntry.create({
+        data: {
+          userId: user.id,
+          taskId,
+          startedAt: new Date(startedAt),
+          endedAt: new Date(endedAt),
+          interruptionReason: interruptionReason ?? null,
+          ...rest,
+        },
+      });
 
-    return successResponse(entry, 201);
+      return successResponse(entry, 201);
+    } catch (error) {
+      // ユニーク制約違反（二重記録防止）→ 既存レコードを返す
+      if (error instanceof PrismaClientKnownRequestError && error.code === "P2002") {
+        const existing = await prisma.timeEntry.findFirst({
+          where: { userId: user.id, taskId, startedAt: new Date(startedAt) },
+        });
+        if (existing) return successResponse(existing, 200);
+      }
+      throw error;
+    }
   } catch (error) {
     return handleApiError(error);
   }
