@@ -4,7 +4,7 @@
 // Supabase Edge Function: send-push-notification
 //
 // 役割:
-//   サーバーサイド Push 通知の送信を担当する。
+//   サーバーサイド Push 通知の送信 + TimeEntry の自動記録を担当する。
 //   Firebase Cloud Messaging（FCM）API を使用して通知を配信する。
 //
 // 呼び出し元:
@@ -12,10 +12,11 @@
 //
 // 処理フロー:
 //   1. pomodoro_schedules から「通知予定時刻を過ぎた未送信レコード」を取得
-//   2. スケジュールの fcm_token_id から送信先トークンを決定
-//   3. FCM API で Push 通知を送信
-//   4. スケジュールの notified フラグを true に更新
-//   5. 送信失敗（無効トークン）の FCM トークンを自動削除
+//   2. TimeEntry を作成（ユニーク制約で既存があればスキップ）
+//   3. ユーザーの全デバイスの FCM トークンを取得
+//   4. FCM API で Push 通知を送信（entryId を含む）
+//   5. スケジュールの notified フラグを true に更新
+//   6. 送信失敗（無効トークン）の FCM トークンを自動削除
 //
 // 環境変数（Supabase Edge Function Secrets）:
 //   - FIREBASE_SERVICE_ACCOUNT_JSON（Firebase サービスアカウント）
@@ -35,6 +36,50 @@ import { resolveTargetTokens } from "./tokens.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const FIREBASE_SERVICE_ACCOUNT_JSON = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
+
+/**
+ * TimeEntry を作成する（ユニーク制約で既存があればスキップ）。
+ * 作成済み or 既存の entryId を返す。
+ */
+const ensureTimeEntry = async (supabase, schedule) => {
+  const { user_id, task_id, session_start, notify_at } = schedule;
+  const sessionStartDate = new Date(session_start);
+  const notifyAtDate = new Date(notify_at);
+  const durationMinutes = Math.round((notifyAtDate.getTime() - sessionStartDate.getTime()) / 60000);
+
+  // upsert with ignoreDuplicates — ユニーク制約違反時は何もしない
+  const { data: upserted } = await supabase
+    .from("time_entries")
+    .upsert(
+      {
+        user_id,
+        task_id,
+        started_at: session_start,
+        ended_at: notify_at,
+        duration_minutes: durationMinutes,
+        focus_level: null,
+        session_type: "pomodoro",
+        completed: true,
+      },
+      { onConflict: "user_id,task_id,started_at", ignoreDuplicates: true },
+    )
+    .select("id")
+    .single();
+
+  if (upserted) return upserted.id;
+
+  // ignoreDuplicates で既存がある場合 data が null → SELECT で取得
+  const { data: existing } = await supabase
+    .from("time_entries")
+    .select("id")
+    .eq("user_id", user_id)
+    .eq("task_id", task_id)
+    .eq("started_at", session_start)
+    .limit(1)
+    .single();
+
+  return existing?.id ?? null;
+};
 
 Deno.serve(async (req) => {
   const authHeader = req.headers.get("Authorization");
@@ -63,7 +108,7 @@ Deno.serve(async (req) => {
     // 未通知 & 通知予定時刻を過ぎたスケジュールを取得
     const { data: schedules, error: schedulesError } = await supabase
       .from("pomodoro_schedules")
-      .select("id, user_id, task_id, fcm_token_id, session_start")
+      .select("id, user_id, task_id, fcm_token_id, session_start, notify_at")
       .eq("notified", false)
       .lte("notify_at", new Date().toISOString())
       .limit(50);
@@ -94,6 +139,9 @@ Deno.serve(async (req) => {
     const expiredTokens = [];
 
     for (const schedule of schedules) {
+      // TimeEntry をサーバーサイドで作成（既存ならスキップ）
+      const entryId = await ensureTimeEntry(supabase, schedule);
+
       const tokens = await resolveTargetTokens(supabase, schedule);
 
       if (tokens.length === 0) {
@@ -113,6 +161,7 @@ Deno.serve(async (req) => {
           "お疲れさまでした。集中度を記録しましょう。",
           schedule.task_id,
           schedule.session_start,
+          entryId,
         );
 
         if (result.success) {

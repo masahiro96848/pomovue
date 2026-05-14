@@ -64,6 +64,7 @@
 | `20260511131159_replace_mood_reflection_with_review_notes` | WeeklyReview の mood を削除し achievement/improvement/nextAction に変更 |
 | `20260512144547_add_fcm_token_id_to_pomodoro_schedules` | PomodoroSchedule に fcm_token_id（FK → fcm_tokens）を追加 |
 | `20260513102517_add_session_start_to_pomodoro_schedules` | PomodoroSchedule に session_start カラム追加（クロスコンテキスト記録用） |
+| `(未作成)` | TimeEntry にユニーク制約 `(user_id, task_id, started_at)` 追加（二重記録防止） |
 
 ---
 
@@ -147,6 +148,22 @@ User モデルに `deletedAt` カラムを持ち、アカウント削除時は�
 | Prisma フィールド | camelCase | `userId`, `createdAt` |
 
 `@@map()` / `@map()` で DB 側は snake_case、Prisma 側は camelCase を維持する。
+
+---
+
+## ユニーク制約
+
+### time_entries: `uq_time_entry_session`
+
+```
+@@unique([userId, taskId, startedAt], name: "uq_time_entry_session")
+```
+
+**目的**: ポモドーロの二重記録防止。
+
+クライアント（`autoRecord`）とサーバー（Edge Function `ensureTimeEntry`）の2経路で TimeEntry を作成するため、同一セッションの重複 INSERT を DB レベルで防止する。制約違反時はエラーとして扱わず、サイレントに無視する。
+
+詳細は `docs/development/pomodoro-timer.md`「タイムエントリー自動記録アーキテクチャ」を参照。
 
 ---
 

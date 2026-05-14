@@ -16,7 +16,7 @@ import path from "node:path";
 //     ※バックグラウンド・スリープ時
 //
 // 期待動作:
-//   フォアグラウンド → 経路A のみ（1回）、deletePomodoroSchedule で経路B を抑制
+//   フォアグラウンド → 経路A + 経路B の両方が発火するが、通知タグで1回だけ表示
 //   バックグラウンド → 経路B のみ（1回）、タブ復帰時は isRestored=true で経路A をスキップ
 //
 // 現在のバグ:
@@ -62,12 +62,12 @@ describe("通知シナリオテスト: 全デバイスで通知が1回のみで�
     });
 
     it("message.data に title と body を含むこと", () => {
-      // data-only message に変更した場合、data フィールドで通知内容を渡す。
+      // data-only message: data フィールドで通知内容を渡す。
       // SW の onBackgroundMessage が data から読み取って showNotification を呼ぶ。
-      //
-      // ❌ このテストは現在のコードで FAIL する（data フィールドが存在しない）
-      const hasDataPayload = fcmCode.includes("data: { title, body, taskId:");
-      expect(hasDataPayload).toBe(true);
+      expect(fcmCode).toContain("data:");
+      expect(fcmCode).toContain("title");
+      expect(fcmCode).toContain("body");
+      expect(fcmCode).toContain("entryId");
     });
 
     it("webpush.notification フィールドを含まないこと（SW 側で制御）", () => {

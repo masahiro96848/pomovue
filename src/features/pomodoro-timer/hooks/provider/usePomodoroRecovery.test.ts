@@ -3,10 +3,6 @@ import { createRef } from "react";
 
 import { usePomodoroRecovery } from "./usePomodoroRecovery";
 
-vi.mock("../mutation/createTimeEntryMutation", () => ({
-  createTimeEntryMutation: vi.fn().mockResolvedValue("recovered-entry-1"),
-}));
-
 // ─── テスト用ヘルパー ───
 
 const mockReplaceState = vi.fn();
@@ -78,98 +74,90 @@ describe("usePomodoroRecovery", () => {
   });
 
   describe("経路A: URL パラメータ", () => {
-    it("URL パラメータがない場合は何もしない", async () => {
+    it("URL パラメータがない場合は何もしない", () => {
       setupLocationAndHistory("");
-      const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
-      setup();
+      const { setShowCompletionModal } = setup();
 
-      await vi.waitFor(() => {
-        expect(createTimeEntryMutation).not.toHaveBeenCalled();
-      });
+      expect(setShowCompletionModal).not.toHaveBeenCalled();
     });
 
-    it("pomodoroTaskId のみで pomodoroSessionStart がない場合は何もしない", async () => {
-      setupLocationAndHistory("?pomodoroTaskId=task-1");
-      const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
-      setup();
-
-      await vi.waitFor(() => {
-        expect(createTimeEntryMutation).not.toHaveBeenCalled();
-      });
-    });
-
-    it("URL パラメータがある場合に TimeEntry を作成する", async () => {
-      const sessionStart = "2026-05-13T10:00:00.000Z";
-      setupLocationAndHistory(`?pomodoroTaskId=task-1&pomodoroSessionStart=${sessionStart}`);
-      const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
+    it("pomodoroEntryId がある場合にモーダルを表示する", () => {
+      setupLocationAndHistory("?pomodoroEntryId=entry-1&pomodoroSessionStart=2026-05-13T10:00:00Z");
 
       const { setShowCompletionModal, setAutoRecordedEntryId, setTodayPomodoroCount } = setup();
 
-      await vi.waitFor(() => {
-        expect(createTimeEntryMutation).toHaveBeenCalledTimes(1);
-        expect(createTimeEntryMutation).toHaveBeenCalledWith(
-          expect.objectContaining({
-            taskId: "task-1",
-            startedAt: sessionStart,
-            sessionType: "pomodoro",
-            completed: true,
-            focusLevel: null,
-          }),
-        );
-      });
-
-      await vi.waitFor(() => {
-        expect(setAutoRecordedEntryId).toHaveBeenCalledWith("recovered-entry-1");
-        expect(setShowCompletionModal).toHaveBeenCalledWith(true);
-        expect(setTodayPomodoroCount).toHaveBeenCalled();
-      });
+      expect(setAutoRecordedEntryId).toHaveBeenCalledWith("entry-1");
+      expect(setShowCompletionModal).toHaveBeenCalledWith(true);
+      expect(setTodayPomodoroCount).toHaveBeenCalled();
     });
 
-    it("URL パラメータが history.replaceState でクリアされる", async () => {
-      const sessionStart = "2026-05-13T10:00:00.000Z";
-      setupLocationAndHistory(`?pomodoroTaskId=task-1&pomodoroSessionStart=${sessionStart}`);
+    it("URL パラメータが history.replaceState でクリアされる", () => {
+      setupLocationAndHistory("?pomodoroEntryId=entry-1");
 
       setup();
 
       expect(mockReplaceState).toHaveBeenCalledWith({}, "", "/tasks");
     });
 
-    it("同一セッション（sessionStartRef が一致）の場合はスキップする", async () => {
+    it("同一セッション（sessionStartRef が一致）の場合はスキップする", () => {
       const sessionStart = "2026-05-13T10:00:00.000Z";
-      setupLocationAndHistory(`?pomodoroTaskId=task-1&pomodoroSessionStart=${sessionStart}`);
-      const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
+      setupLocationAndHistory(`?pomodoroEntryId=entry-1&pomodoroSessionStart=${sessionStart}`);
 
-      setup({ sessionStartRefValue: sessionStart });
+      const { setShowCompletionModal } = setup({ sessionStartRefValue: sessionStart });
 
-      await vi.waitFor(() => {
-        expect(createTimeEntryMutation).not.toHaveBeenCalled();
-      });
+      expect(setShowCompletionModal).not.toHaveBeenCalled();
     });
 
-    it("sessionStorage に記録済みセッションがある場合はスキップする", async () => {
-      const sessionStart = "2026-05-13T10:00:00.000Z";
-      sessionStorage.setItem("pomovue:recovered-sessions", `${sessionStart},`);
-      setupLocationAndHistory(`?pomodoroTaskId=task-1&pomodoroSessionStart=${sessionStart}`);
-      const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
+    it("sessionStorage に記録済み entryId がある場合はスキップする", () => {
+      sessionStorage.setItem("pomovue:recovered-sessions", "entry-1,");
+      setupLocationAndHistory("?pomodoroEntryId=entry-1");
 
-      setup();
+      const { setShowCompletionModal } = setup();
 
-      await vi.waitFor(() => {
-        expect(createTimeEntryMutation).not.toHaveBeenCalled();
-      });
+      expect(setShowCompletionModal).not.toHaveBeenCalled();
     });
   });
 
   describe("経路B: SW postMessage", () => {
-    it("POMODORO_RECOVERY メッセージで TimeEntry を作成する", async () => {
+    it("POMODORO_RECOVERY メッセージでモーダルを表示する", () => {
       setupLocationAndHistory("");
-      const { createTimeEntryMutation } = await import("../mutation/createTimeEntryMutation");
 
-      const listeners: ((event: MessageEvent) => void)[] = [];
+      const swListeners: ((event: MessageEvent) => void)[] = [];
       Object.defineProperty(navigator, "serviceWorker", {
         value: {
           addEventListener: (_type: string, handler: (event: MessageEvent) => void) => {
-            listeners.push(handler);
+            swListeners.push(handler);
+          },
+          removeEventListener: vi.fn(),
+        },
+        writable: true,
+        configurable: true,
+      });
+
+      const { setShowCompletionModal, setAutoRecordedEntryId } = setup();
+
+      // SW からのメッセージをシミュレート
+      const messageEvent = new MessageEvent("message", {
+        data: {
+          type: "POMODORO_RECOVERY",
+          entryId: "entry-2",
+          sessionStart: "2026-05-13T11:00:00.000Z",
+        },
+      });
+      swListeners.forEach((handler) => handler(messageEvent));
+
+      expect(setAutoRecordedEntryId).toHaveBeenCalledWith("entry-2");
+      expect(setShowCompletionModal).toHaveBeenCalledWith(true);
+    });
+
+    it("entryId がないメッセージは無視する", () => {
+      setupLocationAndHistory("");
+
+      const swListeners: ((event: MessageEvent) => void)[] = [];
+      Object.defineProperty(navigator, "serviceWorker", {
+        value: {
+          addEventListener: (_type: string, handler: (event: MessageEvent) => void) => {
+            swListeners.push(handler);
           },
           removeEventListener: vi.fn(),
         },
@@ -179,26 +167,12 @@ describe("usePomodoroRecovery", () => {
 
       const { setShowCompletionModal } = setup();
 
-      // SW からのメッセージをシミュレート
       const messageEvent = new MessageEvent("message", {
-        data: {
-          type: "POMODORO_RECOVERY",
-          taskId: "task-2",
-          sessionStart: "2026-05-13T11:00:00.000Z",
-        },
+        data: { type: "POMODORO_RECOVERY" },
       });
-      listeners.forEach((handler) => handler(messageEvent));
+      swListeners.forEach((handler) => handler(messageEvent));
 
-      await vi.waitFor(() => {
-        expect(createTimeEntryMutation).toHaveBeenCalledTimes(1);
-        expect(createTimeEntryMutation).toHaveBeenCalledWith(
-          expect.objectContaining({
-            taskId: "task-2",
-            startedAt: "2026-05-13T11:00:00.000Z",
-          }),
-        );
-        expect(setShowCompletionModal).toHaveBeenCalledWith(true);
-      });
+      expect(setShowCompletionModal).not.toHaveBeenCalled();
     });
   });
 });

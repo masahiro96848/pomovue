@@ -30,6 +30,7 @@ self.addEventListener("message", (event) => {
       const body = payload.data?.body || "";
       const taskId = payload.data?.taskId || "";
       const sessionStart = payload.data?.sessionStart || "";
+      const entryId = payload.data?.entryId || "";
 
       self.registration.showNotification(title, {
         body,
@@ -37,7 +38,7 @@ self.addEventListener("message", (event) => {
         badge: "/images/icon.svg",
         tag: "pomovue-timer",
         renotify: false,
-        data: { taskId, sessionStart },
+        data: { taskId, sessionStart, entryId },
       });
     });
 
@@ -80,8 +81,9 @@ function showNotification(title, body) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const { taskId, sessionStart } = event.notification.data || {};
+  const { taskId, sessionStart, entryId } = event.notification.data || {};
   const params = new URLSearchParams();
+  if (entryId) params.set("pomodoroEntryId", entryId);
   if (taskId) params.set("pomodoroTaskId", taskId);
   if (sessionStart) params.set("pomodoroSessionStart", sessionStart);
   const query = params.toString();
@@ -89,8 +91,8 @@ self.addEventListener("notificationclick", (event) => {
 
   // iOS PWA では client.navigate() が効かないケースがあるため、
   // postMessage でもデータを送り、React 側でフォールバック処理する
-  const recoveryMessage = taskId && sessionStart
-    ? { type: "POMODORO_RECOVERY", taskId, sessionStart }
+  const recoveryMessage = entryId
+    ? { type: "POMODORO_RECOVERY", entryId, taskId, sessionStart }
     : null;
 
   event.waitUntil(
@@ -125,6 +127,7 @@ self.addEventListener("push", (event) => {
     const body = data.data?.body || "";
     const taskId = data.data?.taskId || "";
     const sessionStart = data.data?.sessionStart || "";
+    const entryId = data.data?.entryId || "";
 
     event.waitUntil(
       self.registration.showNotification(title, {
@@ -133,7 +136,7 @@ self.addEventListener("push", (event) => {
         badge: "/images/icon.svg",
         tag: "pomovue-timer",
         renotify: false,
-        data: { taskId, sessionStart },
+        data: { taskId, sessionStart, entryId },
       }),
     );
   } catch {
