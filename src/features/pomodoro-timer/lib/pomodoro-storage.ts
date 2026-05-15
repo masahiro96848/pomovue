@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 
-import { POMODORO_STATUS } from "../context/PomodoroContext";
 import { SHORT_BREAK_MINUTES, WORK_MINUTES } from "../constants/pomodoro-settings";
+import { POMODORO_STATUS } from "../context/PomodoroContext";
 
 import type { PomodoroState } from "../context/PomodoroContext";
 
