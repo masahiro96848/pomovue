@@ -82,7 +82,7 @@ export const PomodoroSection = () => {
                 <div className="lp-pomodoro__step-text">
                   <strong>繰り返して、記録を積み上げる</strong>
                   <span>
-                    集中と休憩のサイクルを回すたびに実績が蓄積。
+                    集中と休憩のサイクルを回して成果が積み上がる。
                     <br />
                     週次レビューで振り返れば、自分の成長が見える。
                   </span>
