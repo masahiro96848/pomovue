@@ -196,13 +196,13 @@ export const HeroSection = () => {
         <span className="lp-hero__badge">Pomodoro + Review = Pomovue</span>
         <h1 className="lp-hero__title">
           毎週、少しずつ、
-          <br />
+          <br className="lp-br" />
           <span className="lp-hero__title-accent">時間の使い方がうまくなる。</span>
         </h1>
         <p className="lp-hero__subtitle">
-          「計画→実行→蓄積→振り返り」のサイクルで
-          <br />
-          あなたの時間の質を高めるタイムトラッキングアプリ
+          計画・集中・記録・振り返りのサイクルで
+          <br className="lp-br" />
+          時間の質を高めるタイムトラッキングアプリ
         </p>
         <div className="lp-hero__actions">
           <Link href="/login" className="lp-hero__cta-secondary">
