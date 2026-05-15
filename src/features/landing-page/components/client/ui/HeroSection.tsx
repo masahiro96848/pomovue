@@ -189,6 +189,7 @@ const DashboardPreview = () => {
 
 export const HeroSection = () => {
   const ref = useRevealOnScroll(0.05);
+  const description = "計画->集中->積み上げ->振り返りのサイクルで";
 
   return (
     <section className="lp-hero">
@@ -200,7 +201,7 @@ export const HeroSection = () => {
           <span className="lp-hero__title-accent">時間の使い方がうまくなる。</span>
         </h1>
         <p className="lp-hero__subtitle">
-          計画・集中・記録・振り返りのサイクルで
+          {description}
           <br className="lp-br" />
           時間の質を高めるタイムトラッキングアプリ
         </p>
