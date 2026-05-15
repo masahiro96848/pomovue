@@ -257,6 +257,8 @@ describe("getActivePomodoroTaskId — エッジケース", () => {
       ...workingState,
       status: POMODORO_STATUS.BREAK,
       taskId: "task-break",
+      timeRemaining: 300,
+      totalDuration: 300,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(breakState));
     expect(getActivePomodoroTaskId()).toBe("task-break");
@@ -282,6 +284,8 @@ describe("getActivePomodoroGoalId — エッジケース", () => {
       ...workingState,
       status: POMODORO_STATUS.BREAK,
       goalId: "goal-break",
+      timeRemaining: 300,
+      totalDuration: 300,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(breakState));
     expect(getActivePomodoroGoalId()).toBe("goal-break");

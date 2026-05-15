@@ -1,17 +1,37 @@
 import { toast } from "sonner";
 
+import { SHORT_BREAK_MINUTES, WORK_MINUTES } from "../constants/pomodoro-settings";
 import { POMODORO_STATUS } from "../context/PomodoroContext";
 
 import type { PomodoroState } from "../context/PomodoroContext";
 
 export const STORAGE_KEY = "pomovue:pomodoro";
 
+const WORK_DURATION = WORK_MINUTES * 60;
+const SHORT_BREAK_DURATION = SHORT_BREAK_MINUTES * 60;
+
+/** 保存された totalDuration が現在の設定値と一致するか検証する */
+const isValidDuration = (state: PomodoroState): boolean => {
+  if (state.status === POMODORO_STATUS.WORKING) {
+    return state.totalDuration === WORK_DURATION;
+  }
+  if (state.status === POMODORO_STATUS.BREAK) {
+    return state.totalDuration === SHORT_BREAK_DURATION;
+  }
+  return true;
+};
+
 export const loadState = (): PomodoroState | null => {
   if (typeof window === "undefined") return null;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return null;
-    return JSON.parse(stored) as PomodoroState;
+    const parsed = JSON.parse(stored) as PomodoroState;
+    if (!isValidDuration(parsed)) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     // localStorage 破損時にユーザーへ通知し、破損データを削除
     localStorage.removeItem(STORAGE_KEY);
