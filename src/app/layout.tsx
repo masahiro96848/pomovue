@@ -43,6 +43,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
+    title: "Pomovue",
+    description: "毎週、少しずつ、時間の使い方がうまくなる。",
     images: ["/images/opengraph-image.png"],
   },
 };
