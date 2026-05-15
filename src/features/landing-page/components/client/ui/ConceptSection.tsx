@@ -34,8 +34,8 @@ export const ConceptSection = () => {
         <h2 className="lp-section__heading">Pomovue のコアサイクル</h2>
         <p className="lp-section__subheading">
           4つのステップを毎週回すだけ。
-          <br />
-          このサイクルを繰り返すことで、毎週の過ごし方が少しずつ変わっていきます。
+          <br className="lp-br" />
+          繰り返すことで、毎週の過ごし方が少しずつ変わっていきます。
         </p>
         <div className="lp-concept__grid lp-stagger">
           {STEPS.map((step, i) => (
