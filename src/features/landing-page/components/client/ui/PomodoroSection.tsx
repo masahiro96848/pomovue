@@ -35,7 +35,8 @@ export const PomodoroSection = () => {
       <div ref={ref} className="lp-container lp-reveal">
         <h2 className="lp-section__heading">ポモドーロ・テクニックとは？</h2>
         <p className="lp-section__subheading">
-          1980年代にイタリアで生まれた、世界中で愛される時間管理メソッド。
+          1980年代にイタリアで生まれた世界中で愛される時間管理メソッドです。
+          <br />
           短い集中と休憩を繰り返すだけで、驚くほど生産性が上がります。
         </p>
         <div className="lp-pomodoro">
@@ -52,7 +53,11 @@ export const PomodoroSection = () => {
                 </span>
                 <div className="lp-pomodoro__step-text">
                   <strong>25分間、一つのタスクに集中</strong>
-                  <span>タイマーが鳴るまで、他のことは一切しない。これが深い集中を生む秘訣。</span>
+                  <span>
+                    タイマーが鳴るまで、他のことは一切しない。
+                    <br />
+                    これが深い集中を生む秘訣。
+                  </span>
                 </div>
               </div>
               <div className="lp-pomodoro__step">
@@ -77,7 +82,9 @@ export const PomodoroSection = () => {
                 <div className="lp-pomodoro__step-text">
                   <strong>繰り返して、記録を積み上げる</strong>
                   <span>
-                    集中と休憩のサイクルを回すたびに実績が蓄積。週次レビューで振り返れば、自分の成長が見える。
+                    集中と休憩のサイクルを回すたびに実績が蓄積。
+                    <br />
+                    週次レビューで振り返れば、自分の成長が見える。
                   </span>
                 </div>
               </div>
