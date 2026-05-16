@@ -149,8 +149,9 @@ export const TasksPresenter = ({
           <button
             type="button"
             onClick={onOpenGoalsDrawer}
-            className="border-border bg-card hover:bg-muted/80 text-foreground rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+            className="border-border bg-card hover:bg-muted/80 text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium shadow-sm transition-colors"
           >
+            <span className="text-base">🎯</span>
             ゴールを見る
           </button>
         ) : (

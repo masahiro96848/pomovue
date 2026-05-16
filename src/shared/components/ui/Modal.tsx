@@ -12,6 +12,7 @@ type Props = {
   footer?: React.ReactNode;
   size?: "sm" | "md" | "lg" | "xl" | "2xl";
   autoFocus?: boolean;
+  overflowVisible?: boolean;
 };
 
 export const Modal = ({
@@ -22,6 +23,7 @@ export const Modal = ({
   footer,
   size = "md",
   autoFocus = true,
+  overflowVisible = false,
 }: Props) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -48,7 +50,10 @@ export const Modal = ({
       ref={dialogRef}
       onCancel={onClose}
       onClick={handleBackdropClick}
-      className="open:animate-in open:fade-in-0 open:zoom-in-95 bg-card fixed top-1/2 left-1/2 m-0 max-h-[85dvh] -translate-x-1/2 -translate-y-1/2 rounded-xl border p-0 shadow-lg backdrop:bg-black/40"
+      className={cn(
+        "open:animate-in open:fade-in-0 open:zoom-in-95 bg-card fixed top-1/2 left-1/2 m-0 -translate-x-1/2 -translate-y-1/2 rounded-xl border p-0 shadow-lg backdrop:bg-black/40",
+        overflowVisible ? "overflow-visible" : "max-h-[85dvh]",
+      )}
     >
       <div
         className={cn(
@@ -59,7 +64,9 @@ export const Modal = ({
         <div className="border-border border-b px-6 py-5">
           <h2 className="text-foreground text-base font-bold">{title}</h2>
         </div>
-        <div className="overflow-y-auto px-6 py-6">{children}</div>
+        <div className={cn(overflowVisible ? "overflow-visible" : "overflow-y-auto", "px-6 py-6")}>
+          {children}
+        </div>
         {footer && (
           <div className="border-border flex justify-end gap-3 border-t px-6 py-4">{footer}</div>
         )}

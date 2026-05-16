@@ -11,6 +11,8 @@ type Option = {
   icon?: React.ReactNode;
 };
 
+type DropDirection = "down" | "up";
+
 type Props = {
   value: string;
   onChange: (value: string) => void;
@@ -21,9 +23,18 @@ type Props = {
 
 export const Select = ({ value, onChange, options, placeholder, className }: Props) => {
   const [open, setOpen] = useState<boolean>(false);
+  const [direction, setDirection] = useState<DropDirection>("down");
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selected = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    if (!open || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const dropdownHeight = Math.min(options.length * 44 + 8, 248);
+    setDirection(spaceBelow < dropdownHeight ? "up" : "down");
+  }, [open, options.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +82,14 @@ export const Select = ({ value, onChange, options, placeholder, className }: Pro
 
       {/* Dropdown */}
       {open && (
-        <div className="bg-card border-border animate-in fade-in slide-in-from-top-1 absolute z-50 mt-1.5 w-full overflow-hidden rounded-xl border shadow-lg duration-150">
+        <div
+          className={cn(
+            "bg-card border-border animate-in fade-in absolute z-50 w-full overflow-hidden rounded-xl border shadow-lg duration-150",
+            direction === "down"
+              ? "slide-in-from-top-1 mt-1.5"
+              : "slide-in-from-bottom-1 bottom-full mb-1.5",
+          )}
+        >
           <div className="flex max-h-60 flex-col overflow-y-auto py-1">
             {options.map((option) => {
               const isSelected = option.value === value;
