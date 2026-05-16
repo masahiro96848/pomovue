@@ -1,6 +1,6 @@
 # テスト設計
 
-**更新日**: 2026-04-26
+**更新日**: 2026-05-16
 
 ---
 
@@ -151,6 +151,7 @@ API Route（`route.ts`）から **テスト可能なロジックを切り出す�
 | Presenter のテスト | `{Name}Presenter.test.tsx` | `GoalsListPresenter.test.tsx` |
 | API Route のテスト | `route.test.ts` | `app/api/goals/route.test.ts` |
 | DTO のテスト | `{domain}.dto.test.ts` | `goal.dto.test.ts` |
+| UI コンポーネントのテスト | `{Name}.test.tsx` | `InterruptionModal.test.tsx` |
 
 ---
 

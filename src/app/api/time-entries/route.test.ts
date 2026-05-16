@@ -316,4 +316,20 @@ describe("POST /api/time-entries", () => {
 
     expect(res.status).toBe(401);
   });
+
+  it("他ユーザーのタスクに対する TimeEntry 作成は 404 を返す", async () => {
+    // findUnique は userId でフィルタするため、他ユーザーのタスクは見つからない
+    vi.mocked(prisma.task.findUnique).mockResolvedValue(null);
+
+    const req = createRequest({
+      method: "POST",
+      path: "/api/time-entries",
+      body: validBody,
+    });
+
+    const res = await POST(req);
+
+    expect(res.status).toBe(404);
+    expect(prisma.timeEntry.create).not.toHaveBeenCalled();
+  });
 });
