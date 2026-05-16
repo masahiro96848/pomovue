@@ -32,7 +32,6 @@ export const TaskListRow = ({
         "group border-border bg-card overflow-hidden rounded-xl border shadow-sm transition-all",
         isDone && "opacity-60",
         onTaskClick && "cursor-pointer",
-        !isDone && task.priority === TASK_PRIORITY.HIGH && "border-l-3 border-l-red-500",
       )}
       onClick={() => onTaskClick?.(task)}
       role={onTaskClick ? "button" : undefined}
