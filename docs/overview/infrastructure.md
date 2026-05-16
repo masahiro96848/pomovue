@@ -21,7 +21,8 @@
 | preview | pomovue-dev | Vercel Preview | `.env.dev` |
 | production | pomovue-prod | Vercel Production | `.env.prod` |
 
-詳細: `docs/development/infrastructure/environments.md`
+- 環境詳細: `docs/development/infrastructure/environments.md`
+- リリース動作確認: `docs/development/infrastructure/release-checklist.md`
 
 ---
 
