@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 import { API_ROUTES } from "@constants/api-routes";
 
 // ────────────────────────────────────────
@@ -29,7 +31,8 @@ export const createPomodoroSchedule = async (
       body: JSON.stringify({ taskId, notifyAt, sessionStart, fcmTokenId }),
     });
     return response.ok;
-  } catch {
+  } catch (error) {
+    Sentry.captureException(error);
     return false;
   }
 };
@@ -43,7 +46,8 @@ export const deletePomodoroSchedule = async (): Promise<boolean> => {
       method: "DELETE",
     });
     return response.ok;
-  } catch {
+  } catch (error) {
+    Sentry.captureException(error);
     return false;
   }
 };

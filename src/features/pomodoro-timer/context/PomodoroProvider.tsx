@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -282,18 +283,23 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       }
 
       const { taskId, startedAt, durationMinutes } = interruptionStateRef.current;
-      await createTimeEntryMutation({
-        taskId,
-        startedAt,
-        endedAt: new Date().toISOString(),
-        durationMinutes,
-        focusLevel,
-        sessionType: "pomodoro",
-        completed: false,
-        interruptionReason: reason,
-      });
-      sessionCompleteListenersRef.current.forEach((listener) => listener());
-      toast.success(`作業時間を記録しました（${durationMinutes}分）`);
+      try {
+        await createTimeEntryMutation({
+          taskId,
+          startedAt,
+          endedAt: new Date().toISOString(),
+          durationMinutes,
+          focusLevel,
+          sessionType: "pomodoro",
+          completed: false,
+          interruptionReason: reason,
+        });
+        sessionCompleteListenersRef.current.forEach((listener) => listener());
+        toast.success(`作業時間を記録しました（${durationMinutes}分）`);
+      } catch (error) {
+        Sentry.captureException(error);
+        toast.error("作業時間の記録に失敗しました");
+      }
       clearInterruptionState();
     },
     [clearInterruptionState],

@@ -48,7 +48,7 @@ const ensureTimeEntry = async (supabase, schedule) => {
   const durationMinutes = Math.round((notifyAtDate.getTime() - sessionStartDate.getTime()) / 60000);
 
   // upsert with ignoreDuplicates — ユニーク制約違反時は何もしない
-  const { data: upserted } = await supabase
+  const { data: upserted, error: upsertError } = await supabase
     .from("time_entries")
     .upsert(
       {
@@ -66,10 +66,14 @@ const ensureTimeEntry = async (supabase, schedule) => {
     .select("id")
     .single();
 
+  if (upsertError) {
+    console.error("[ensureTimeEntry] upsert failed:", upsertError);
+  }
+
   if (upserted) return upserted.id;
 
   // ignoreDuplicates で既存がある場合 data が null → SELECT で取得
-  const { data: existing } = await supabase
+  const { data: existing, error: selectError } = await supabase
     .from("time_entries")
     .select("id")
     .eq("user_id", user_id)
@@ -77,6 +81,10 @@ const ensureTimeEntry = async (supabase, schedule) => {
     .eq("started_at", session_start)
     .limit(1)
     .single();
+
+  if (selectError) {
+    console.error("[ensureTimeEntry] select fallback failed:", selectError);
+  }
 
   return existing?.id ?? null;
 };
@@ -141,6 +149,10 @@ Deno.serve(async (req) => {
     for (const schedule of schedules) {
       // TimeEntry をサーバーサイドで作成（既存ならスキップ）
       const entryId = await ensureTimeEntry(supabase, schedule);
+
+      if (!entryId) {
+        console.warn(`[send-push-notification] entryId is null for schedule ${schedule.id}`);
+      }
 
       const tokens = await resolveTargetTokens(supabase, schedule);
 
