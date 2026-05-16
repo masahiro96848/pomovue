@@ -72,10 +72,9 @@ export const KanbanCard = ({ task, compact, sortable = true, onEdit }: Props) =>
         {task.title}
       </p>
 
-      {/* Meta row: priority + goal name + pomodoro */}
+      {/* Meta row: goal name + priority + pomodoro */}
       {showBottom && (
         <div className="mt-1.5 flex items-center gap-2">
-          {isHighPriority && <PriorityBadge variant="icon" />}
           {task.goal && (
             <span
               className="max-w-[120px] truncate rounded px-1.5 py-0.5 text-xs font-medium"
@@ -87,6 +86,7 @@ export const KanbanCard = ({ task, compact, sortable = true, onEdit }: Props) =>
               {task.goal.name}
             </span>
           )}
+          {isHighPriority && <PriorityBadge variant="icon" />}
           {hasPomodoroInfo && (
             <span className="text-muted-foreground/80 ml-auto text-sm tabular-nums">
               🍅{" "}

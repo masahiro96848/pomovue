@@ -95,8 +95,8 @@ export const TasksPresenter = ({
     return (
       <div
         className={cn(
-          "mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10",
-          viewMode === "today" ? "max-w-7xl" : "max-w-[1600px]",
+          "mx-auto w-full py-6 sm:py-8",
+          viewMode === "today" ? "max-w-7xl px-4 sm:px-6 lg:px-10" : "px-3 sm:px-4",
         )}
       >
         <div className="mb-8 flex items-end justify-between gap-4">
