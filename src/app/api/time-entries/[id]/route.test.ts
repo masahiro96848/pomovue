@@ -104,4 +104,27 @@ describe("PATCH /api/time-entries/[id]", () => {
 
     expect(res.status).toBe(401);
   });
+
+  it("他ユーザーのTimeEntryを更新しようとすると404を返す", async () => {
+    // findUnique は userId でフィルタするため、他ユーザーのエントリは見つからない
+    vi.mocked(prisma.timeEntry.findUnique).mockResolvedValue(null);
+
+    const req = createPatchRequest({ focusLevel: "high" });
+    const res = await PATCH(req, createRouteParams());
+
+    expect(res.status).toBe(404);
+    expect(prisma.timeEntry.update).not.toHaveBeenCalled();
+  });
+
+  it("focusLevel を null に更新できる", async () => {
+    const updatedEntry: TimeEntry = { ...mockExistingEntry, focusLevel: null };
+    vi.mocked(prisma.timeEntry.update).mockResolvedValue(updatedEntry);
+
+    const req = createPatchRequest({ focusLevel: null });
+    const res = await PATCH(req, createRouteParams());
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.data.focusLevel).toBeNull();
+  });
 });
