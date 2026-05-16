@@ -27,6 +27,8 @@ src/app/api/
 │       └── route.ts           # GET /api/auth/callback（OAuth コールバック）
 ├── goals/
 │   ├── route.ts               # GET / POST
+│   ├── tree/
+│   │   └── route.ts           # GET（ゴール→マイルストーン→タスクのツリー取得）
 │   └── [id]/
 │       └── route.ts           # GET / PATCH / DELETE
 ├── milestones/
@@ -163,6 +165,7 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 | POST | `/api/goals` | ゴール作成 | 必要 |
 | PATCH | `/api/goals/[id]` | ゴール更新 | 必要 |
 | DELETE | `/api/goals/[id]` | ゴール削除 | 必要 |
+| GET | `/api/goals/tree` | ゴール→マイルストーン→タスクのツリー取得（active のみ） | 必要 |
 
 ### マイルストーン（`/api/milestones`）
 

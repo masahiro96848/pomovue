@@ -56,15 +56,18 @@
 |---------|------|
 | `20260501015228_init` | 全テーブル・enum・インデックスの作成 |
 | `20260501041359_add_rls_policies` | RLS 有効化・GRANT・ポリシー設定 |
+| `20260505023429_make_focus_level_nullable` | TimeEntry の focusLevel を nullable に変更 |
+| `20260505034508_simplify_task_priority` | Task の priority を簡略化 |
 | `20260509032245_add_fcm_tokens_and_pomodoro_schedules` | FCM トークン・ポモドーロスケジュールテーブル追加 |
 | `20260509032424_add_fcm_pomodoro_rls` | fcm_tokens・pomodoro_schedules の RLS ポリシー設定 |
 | `20260510021611_add_user_soft_delete` | User モデルに `deleted_at` カラム追加（論理削除） |
 | `20260510021639_update_users_rls_soft_delete` | users の RLS ポリシーに `deleted_at IS NULL` 条件追加 |
+| `20260510120000_simplify_task_model` | Task モデルの簡略化 |
 | `20260511070954_grant_service_role_pomodoro_tables` | service_role に pomodoro_schedules・fcm_tokens へのアクセス権限付与 |
 | `20260511131159_replace_mood_reflection_with_review_notes` | WeeklyReview の mood を削除し achievement/improvement/nextAction に変更 |
 | `20260512144547_add_fcm_token_id_to_pomodoro_schedules` | PomodoroSchedule に fcm_token_id（FK → fcm_tokens）を追加 |
 | `20260513102517_add_session_start_to_pomodoro_schedules` | PomodoroSchedule に session_start カラム追加（クロスコンテキスト記録用） |
-| `(未作成)` | TimeEntry にユニーク制約 `(user_id, task_id, started_at)` 追加（二重記録防止） |
+| `20260514010000_add_unique_constraint_to_time_entries` | TimeEntry にユニーク制約 `(user_id, task_id, started_at)` 追加（二重記録防止） |
 
 ---
 
