@@ -1,6 +1,6 @@
 # インフラ設計書
 
-**更新日**: 2026-05-09
+**更新日**: 2026-05-16
 
 ---
 
@@ -96,6 +96,9 @@ DB マイグレーション自動化（GitHub Actions）で使用。
 | `DIRECT_URL_DEV` | 同上（直接接続） |
 | `DATABASE_URL_PROD` | main マージ時 → pomovue-prod DB にマイグレーション適用 |
 | `DIRECT_URL_PROD` | 同上（直接接続） |
+| `SUPABASE_ACCESS_TOKEN` | Edge Function デプロイ用アクセストークン |
+| `SUPABASE_PROJECT_REF_DEV` | pomovue-dev プロジェクトの Reference ID |
+| `SUPABASE_PROJECT_REF_PROD` | pomovue-prod プロジェクトの Reference ID |
 
 ### ルール
 
@@ -132,6 +135,27 @@ staging / main へのマージ時に `project/prisma/migrations/` に変更が�
 - 通常は GitHub Actions による自動適用を使い、手動コマンドはトラブル時のみ使用する
 
 詳細: `docs/development/infrastructure/migration-guide.md`
+
+---
+
+## Edge Function デプロイ運用
+
+### 自動デプロイ（GitHub Actions）
+
+staging / main へのマージ時に `supabase/functions/**` に変更があれば、GitHub Actions が対応する Supabase プロジェクトに Edge Function を自動デプロイする。
+
+| トリガー | 対象 | ワークフロー |
+|---------|------|------------|
+| staging に push | pomovue-dev | `.github/workflows/deploy-edge-functions.yml` |
+| main に push | pomovue-prod | `.github/workflows/deploy-edge-functions.yml` |
+
+### 必要な GitHub Secrets
+
+| Secret | 取得方法 |
+|--------|---------|
+| `SUPABASE_ACCESS_TOKEN` | Supabase ダッシュボード → Account → Access Tokens で発行 |
+| `SUPABASE_PROJECT_REF_DEV` | pomovue-dev の Settings → General → Reference ID |
+| `SUPABASE_PROJECT_REF_PROD` | pomovue-prod の Settings → General → Reference ID |
 
 ### 破壊的変更の手順
 

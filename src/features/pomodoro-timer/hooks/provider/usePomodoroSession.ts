@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useCallback, useRef } from "react";
 
 import { WORK_MINUTES } from "../../constants/pomodoro-settings";
@@ -111,7 +112,11 @@ export const usePomodoroSession = ({
     async (focusLevel: FocusLevel, recoveryEntryId?: string | null) => {
       const entryId = recoveryEntryId ?? autoRecordedEntryIdRef.current;
       if (!entryId) return;
-      await updateTimeEntryMutation(entryId, { focusLevel });
+      try {
+        await updateTimeEntryMutation(entryId, { focusLevel });
+      } catch (error) {
+        Sentry.captureException(error);
+      }
     },
     [],
   );
