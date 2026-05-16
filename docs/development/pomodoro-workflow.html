@@ -292,7 +292,7 @@
 <!-- Header -->
 <header class="page-header">
   <h1>Pomodoro Timer Workflow</h1>
-  <p>Pomovue - 状態遷移とワークフローの全体図（2026-05-10 更新）</p>
+  <p>Pomovue - 状態遷移とワークフローの全体図（2026-05-16 更新）</p>
 </header>
 
 <div class="container">
@@ -945,7 +945,7 @@
 
 <!-- Edge Cases -->
 <section class="section">
-  <h2 class="section-title">エッジケース <span class="badge">7 cases</span></h2>
+  <h2 class="section-title">エッジケース <span class="badge">9 cases</span></h2>
   <div class="edge-grid">
     <div class="edge-card">
       <div class="edge-id">EC-01</div>
@@ -956,7 +956,7 @@
     <div class="edge-card">
       <div class="edge-id">EC-02</div>
       <h4>ネットワーク切断中の完了</h4>
-      <p><code>autoRecord()</code> の fetch がエラー。<code>.catch()</code> で toast エラー表示（「作業記録の保存に失敗しました」）。</p>
+      <p><code>autoRecord()</code> の fetch がエラー。<code>Sentry.captureException()</code> + toast エラー表示（「作業記録の保存に失敗しました」）。</p>
       <span class="edge-status handled">対応済み</span>
     </div>
     <div class="edge-card">
@@ -989,6 +989,18 @@
       <p>通知系の処理を全てスキップ。完了モーダルのみで通知。サウンドは独立して制御。</p>
       <span class="edge-status handled">対応済み</span>
     </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-08</div>
+      <h4>中断記録の保存失敗</h4>
+      <p><code>confirmInterruption()</code> で TimeEntry 作成が失敗。<code>Sentry.captureException()</code> + toast エラー表示。<code>clearInterruptionState()</code> は always 実行（finally）でモーダルは閉じる。</p>
+      <span class="edge-status handled">対応済み</span>
+    </div>
+    <div class="edge-card">
+      <div class="edge-id">EC-09</div>
+      <h4>FCM スケジュール作成/削除の失敗</h4>
+      <p><code>pomodoro-schedule.ts</code> の API 呼び出しが失敗。<code>Sentry.captureException()</code> で記録し、タイマー動作には影響しない（非ブロッキング）。</p>
+      <span class="edge-status handled">対応済み</span>
+    </div>
   </div>
 </section>
 
@@ -1016,34 +1028,99 @@
 
 <!-- Related Files -->
 <section class="section">
-  <h2 class="section-title">関連ファイル</h2>
+  <h2 class="section-title">関連ファイル <span class="badge">全ファイル</span></h2>
+
+  <h3 style="font-size:15px; font-weight:700; margin-bottom:12px; margin-top:8px;">Context / Provider</h3>
   <table class="styled-table">
     <thead>
       <tr><th>ファイル</th><th>役割</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>context/PomodoroContext.tsx</code></td><td>型定義・初期値・Context</td></tr>
-      <tr><td><code>context/PomodoroProvider.tsx</code></td><td>Provider 本体（ライフサイクル管理・5つの Hook を統合）</td></tr>
-      <tr><td><code>hooks/provider/usePomodoroInterval.ts</code></td><td>カウントダウン・ゼロ到達遷移・タブ間ロック</td></tr>
-      <tr><td><code>hooks/provider/usePomodoroHydration.ts</code></td><td>localStorage 永続化・復元・タブ同期</td></tr>
-      <tr><td><code>hooks/provider/usePomodoroSession.ts</code></td><td>自動記録・集中度更新・buildCompletedState</td></tr>
-      <tr><td><code>hooks/provider/usePomodoroNotification.ts</code></td><td>通知発火・SW予約・キャンセル</td></tr>
-      <tr><td><code>hooks/provider/useWakeLock.ts</code></td><td>Screen Wake Lock API（タブ復帰時の再取得含む）</td></tr>
-      <tr><td><code>hooks/usePomodoro.ts</code></td><td>Context 消費フック</td></tr>
-      <tr><td><code>hooks/usePomodoroKeyboard.ts</code></td><td>キーボードショートカット（Space / Escape）</td></tr>
-      <tr><td><code>hooks/useNotificationSettings.ts</code></td><td>通知・サウンド設定の読み書き</td></tr>
-      <tr><td><code>lib/pomodoro-storage.ts</code></td><td>localStorage 読み書き・時間再計算</td></tr>
-      <tr><td><code>lib/sw-notification.ts</code></td><td>SW 通知予約・キャンセル（postMessage）</td></tr>
-      <tr><td><code>lib/push-subscription.ts</code></td><td>FCM トークン登録</td></tr>
-      <tr><td><code>lib/pomodoro-schedule.ts</code></td><td>サーバー通知スケジュール管理</td></tr>
-      <tr><td><code>components/client/PomodoroTimer.tsx</code></td><td>タイマー UI（Container）</td></tr>
-      <tr><td><code>components/ui/CompactTimer.tsx</code></td><td>ヘッダー内コンパクトタイマー</td></tr>
-      <tr><td><code>components/ui/ExpandedPanel.tsx</code></td><td>クリック展開パネル（作業中・休憩中の操作）</td></tr>
-      <tr><td><code>components/ui/PomodoroCompletionModal.tsx</code></td><td>完了モーダル（集中度選択 + 休憩提案）</td></tr>
-      <tr><td><code>components/ui/InterruptionModal.tsx</code></td><td>中断モーダル（記録トグル + 理由・集中度選択）</td></tr>
+      <tr><td><code>context/PomodoroContext.tsx</code></td><td>PomodoroState 型定義・POMODORO_STATUS enum・初期値・React Context 作成。Provider と消費フックの型契約を定義</td></tr>
+      <tr><td><code>context/PomodoroProvider.tsx</code></td><td>Provider 本体。6つの Hook（Interval / Hydration / Session / Notification / WakeLock / Recovery）を統合し、startPomodoro / stopPomodoro / pausePomodoro / resumePomodoro / startBreak / stopBreak / confirmInterruption などの操作関数を公開。中断時の Sentry エラー送信も担当</td></tr>
     </tbody>
   </table>
-  <p style="font-size:13px; color:var(--text-muted); margin-top:12px;">
+
+  <h3 style="font-size:15px; font-weight:700; margin-bottom:12px; margin-top:24px;">Provider Hooks（内部実装）</h3>
+  <table class="styled-table">
+    <thead>
+      <tr><th>ファイル</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>hooks/provider/usePomodoroInterval.ts</code></td><td>setInterval(1000ms) でカウントダウン実行。pendingZeroRef によるゼロ到達検知、acquireAutoRecordLock / acquireNotificationLock によるマルチタブ排他制御、visibilitychange による残り時間再計算を担当</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroHydration.ts</code></td><td>localStorage への状態永続化（毎秒保存）とページロード時の状態復元。storage イベントによるマルチタブ同期。破損データの自動クリーンアップ</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroSession.ts</code></td><td>25分経過時の TimeEntry 自動作成（focusLevel: null）、完了モーダルからの集中度 PATCH 更新、buildCompletedState による状態遷移。Sentry で focusLevel 更新エラーを捕捉</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroNotification.ts</code></td><td>デスクトップ通知の発火判定。SW 通知予約（scheduleNotification）・キャンセル（cancelNotification）、通知権限リクエスト、サウンド再生を統合管理</td></tr>
+      <tr><td><code>hooks/provider/usePomodoroRecovery.ts</code></td><td>ページリロード後のクロスコンテキスト復帰処理。復元ゼロ到達時の完了モーダル表示（紙吹雪・通知なし）、autoRecordedEntryId の State 管理で focusLevel 更新を可能にする</td></tr>
+      <tr><td><code>hooks/provider/useWakeLock.ts</code></td><td>Screen Wake Lock API でディスプレイスリープを防止。visibilitychange でタブ復帰時に自動再取得。非対応ブラウザではスキップ</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:15px; font-weight:700; margin-bottom:12px; margin-top:24px;">消費フック（外部公開）</h3>
+  <table class="styled-table">
+    <thead>
+      <tr><th>ファイル</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>hooks/usePomodoro.ts</code></td><td>PomodoroContext を消費する公開フック。各コンポーネントから import して state と操作関数にアクセス</td></tr>
+      <tr><td><code>hooks/usePomodoroKeyboard.ts</code></td><td>キーボードショートカット（Space: 一時停止/再開、Escape: 中断）。INPUT/TEXTAREA/SELECT フォーカス中は無効化</td></tr>
+      <tr><td><code>hooks/useNotificationSettings.ts</code></td><td>localStorage ベースの通知・サウンド設定の読み書き（isNotificationEnabled / isSoundEnabled）</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:15px; font-weight:700; margin-bottom:12px; margin-top:24px;">Mutation（API 呼び出し）</h3>
+  <table class="styled-table">
+    <thead>
+      <tr><th>ファイル</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>hooks/mutation/createTimeEntryMutation.ts</code></td><td>POST /api/time-entries でポモドーロ記録を作成。startedAt / endedAt / durationMinutes / focusLevel / sessionType / completed / interruptionReason を送信し、作成された entryId を返却</td></tr>
+      <tr><td><code>hooks/mutation/updateTimeEntryMutation.ts</code></td><td>PATCH /api/time-entries/[id] で集中度（focusLevel）を後から更新。完了モーダルでの選択後に呼び出し</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:15px; font-weight:700; margin-bottom:12px; margin-top:24px;">Lib（ユーティリティ）</h3>
+  <table class="styled-table">
+    <thead>
+      <tr><th>ファイル</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>lib/pomodoro-storage.ts</code></td><td>localStorage への PomodoroState 読み書き（saveState / loadState / clearState）。startedAt からの残り時間再計算（recalculateTimeRemaining）。autoRecordLock / notificationLock のタブ間排他制御</td></tr>
+      <tr><td><code>lib/sw-notification.ts</code></td><td>Service Worker へ postMessage で通知予約（SCHEDULE_NOTIFICATION）・キャンセル（CANCEL_NOTIFICATION）。タグ pomovue-timer で重複防止</td></tr>
+      <tr><td><code>lib/push-subscription.ts</code></td><td>FCM トークン登録（getToken → POST /api/push-subscriptions）。VAPID キーによる Web Push 証明書設定</td></tr>
+      <tr><td><code>lib/pomodoro-schedule.ts</code></td><td>サーバー側 Push 通知スケジュール管理。POST /api/pomodoro-schedules で作成、DELETE で削除。Sentry でエラー捕捉</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:15px; font-weight:700; margin-bottom:12px; margin-top:24px;">Constants（定数）</h3>
+  <table class="styled-table">
+    <thead>
+      <tr><th>ファイル</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>constants/pomodoro-settings.ts</code></td><td>WORK_MINUTES（25）/ BREAK_MINUTES（5）/ LONG_BREAK_MINUTES（15）/ SESSIONS_BEFORE_LONG_BREAK（4）の定数定義</td></tr>
+      <tr><td><code>constants/break-tips.ts</code></td><td>休憩中に表示するアドバイスメッセージ一覧（ストレッチ、深呼吸、水分補給など）</td></tr>
+      <tr><td><code>constants/notification.ts</code></td><td>通知メッセージのテンプレート定義（作業完了・休憩終了）</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:15px; font-weight:700; margin-bottom:12px; margin-top:24px;">UI コンポーネント</h3>
+  <table class="styled-table">
+    <thead>
+      <tr><th>ファイル</th><th>役割</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>components/client/PomodoroTimer.tsx</code></td><td>タイマー UI の Container コンポーネント。usePomodoro() で state を取得し、CompactTimer / ExpandedPanel / PomodoroCompletionModal / InterruptionModal を組み合わせて表示制御</td></tr>
+      <tr><td><code>components/ui/PomodoroStartButton.tsx</code></td><td>タスク詳細画面の「ポモドーロ開始」ボタン。タスク選択後の起点</td></tr>
+      <tr><td><code>components/ui/CompactTimer.tsx</code></td><td>ヘッダー内コンパクトタイマー。残り時間をリング表示 + 分:秒テキスト。クリックで ExpandedPanel をトグル</td></tr>
+      <tr><td><code>components/ui/CircularProgress.tsx</code></td><td>SVG ベースの円形プログレスバー。CompactTimer / ExpandedPanel で使用</td></tr>
+      <tr><td><code>components/ui/ExpandedPanel.tsx</code></td><td>クリック展開パネル。作業中: 一時停止/再開/やめるボタン + 経過時間表示。休憩中: 休憩チップ + 休憩を終了ボタン</td></tr>
+      <tr><td><code>components/ui/PomodoroCompletionModal.tsx</code></td><td>完了モーダル。Step 1: 紙吹雪 + 集中度選択（高/普通/低）。Step 2: 休憩提案（「休憩する」/「閉じる」）。60秒無操作で自動遷移</td></tr>
+      <tr><td><code>components/ui/InterruptionModal.tsx</code></td><td>中断モーダル。経過時間表示 + 「作業時間を記録する」トグル（5分未満: OFF / 5分以上: ON）。集中度選択 + 中断理由（割り込み/自己中断/会議/その他）</td></tr>
+    </tbody>
+  </table>
+
+  <p style="font-size:13px; color:var(--text-muted); margin-top:16px;">
     全ファイルのベースパス: <code>src/features/pomodoro-timer/</code>
     <br>技術仕様の詳細: <code>docs/development/pomodoro-timer.md</code>
   </p>

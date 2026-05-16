@@ -1,6 +1,6 @@
 # 開発ガイドライン
 
-**更新日**: 2026-05-02
+**更新日**: 2026-05-16
 
 ---
 
@@ -9,18 +9,14 @@
 ### ブランチ構成
 
 ```
-develop → feature/bug ブランチ → PR → staging（= preview 検証）→ PR → main（= production）
-                                                                          │
-develop ←──────────────────── git pull origin main ───────────────────────┘
+main ← feature/bug ブランチ → PR → main（= production）
 ```
 
 | ブランチ | 用途 | Vercel 環境 | 保護 |
 |---------|------|------------|------|
-| `feature/*` / `bugfix/*` | 機能開発・バグ修正 | PR Preview（一時的） | develop から切る |
-| `develop` | ローカル開発の統合ブランチ | — | main の最新を pull して同期 |
-| `hotfix/*` | 緊急修正 | — | main から切る |
-| `staging` | リリース前の検証 | Preview（固定） | force push 許容 |
-| `main` | 本番 | Production | force push 禁止。マージは staging / hotfix からのみ |
+| `feature/*` | 機能開発・バグ修正 | PR Preview（一時的） | main から切る |
+| `hotfix/*` | 緊急修正 | PR Preview | main から切る |
+| `main` | 本番 | Production | force push 禁止 |
 
 ### 命名規則
 
@@ -42,15 +38,7 @@ phase02/issue-77-task-create-modal
 hotfix/issue-210-login-error
 ```
 
-### フェーズ定義
-
-| フェーズ  | 内容                                                         |
-| --------- | ------------------------------------------------------------ |
-| `phase01` | 基盤構築（認証・共通レイアウト・DB セットアップ）            |
-| `phase02` | フルスタック基盤（Supabase Auth・Prisma・API Routes・CI 整備）|
-| `phase03` | 機能実装（ゴール・タスク・タイマー・週次レビュー）          |
-| `phase04` | 本番デプロイ・インフラ（Vercel・Supabase）                  |
-| `phase05` | 発展機能（オンボーディング・ヒートマップ・アニメーション）  |
+> フェーズ番号は連番で継続する。リリース前の `phase01`〜`phase02` の区分は開発初期の計画用であり、リリース後は番号のみ使用する。
 
 ---
 
@@ -60,18 +48,15 @@ hotfix/issue-210-login-error
 
 ```
 1. Issue 作成
-2. develop から feature ブランチを切る
-   $ git checkout develop && git pull origin main
+2. main から feature ブランチを切る
+   $ git checkout main && git pull
    $ git checkout -b phase{nn}/issue-{番号}-{説明}
 3. 実装・コミット
-4. staging 向けに PR 作成（Closes #Issue番号）
+4. main 向けに PR 作成（Closes #Issue番号）
 5. typecheck / lint / test が pass することを確認
-6. staging にマージ → Vercel Preview で動作確認
-7. 問題なければ staging → main の PR を作成
-8. main にマージ → 本番デプロイ
-9. 本番で動作確認
-10. develop に main の最新を反映
-    $ git checkout develop && git pull origin main
+6. Vercel Preview URL で動作確認
+7. main にマージ → 本番デプロイ
+8. 本番で動作確認
 ```
 
 ### DB マイグレーションを含むリリース
@@ -92,57 +77,6 @@ hotfix/issue-210-login-error
    $ git checkout -b hotfix/issue-{番号}-{説明}
 2. 修正・PR 作成（main 向け）
 3. 最短でマージ → 本番デプロイ
-4. main の変更を staging・develop にも反映
-   $ git checkout staging && git merge main && git push
-   $ git checkout develop && git pull origin main
-```
-
----
-
-## 3. staging でバグが発生した場合
-
-### パターン A: feature ブランチの修正で対応できる場合
-
-最も一般的なケース。staging にマージした feature にバグがある場合。
-
-```
-1. 該当の feature ブランチで修正コミットを追加
-2. staging 向けに修正 PR を作成（または既存 PR に push）
-3. staging にマージして再確認
-```
-
-### パターン B: staging を巻き戻す場合
-
-staging にマージした変更が広範囲に影響し、他の検証をブロックする場合。
-
-```
-1. git revert でマージコミットを打ち消す
-   $ git checkout staging
-   $ git revert -m 1 <merge-commit-hash>
-   $ git push
-2. feature ブランチで修正
-3. 修正後に再度 staging に PR → マージ
-```
-
-### パターン C: 複数 feature が staging に入っていて切り分けが必要な場合
-
-```
-1. staging を一度 main にリセット
-   $ git checkout staging
-   $ git reset --hard main
-   $ git push --force-with-lease
-2. 問題のない feature PR から順に再マージ
-3. 問題の feature は修正後に改めてマージ
-```
-
-※ staging は検証用ブランチなので force push は許容する。main には絶対に force push しない。
-
-### パターン D: staging → main のマージ PR でバグに気づいた場合
-
-```
-1. staging → main の PR をマージしない（クローズ）
-2. staging 上で修正
-3. 修正確認後に staging → main の PR を再作成
 ```
 
 ---
