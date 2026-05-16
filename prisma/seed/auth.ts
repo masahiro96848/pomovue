@@ -6,9 +6,7 @@ import type { PersonaDef } from "./types";
 export async function ensureUser(persona: PersonaDef): Promise<string> {
   // Auth ユーザーの検索 or 作成
   const { data: existing } = await supabaseAdmin.auth.admin.listUsers();
-  const found = existing?.users.find(
-    (u: { email?: string }) => u.email === persona.email,
-  );
+  const found = existing?.users.find((u: { email?: string }) => u.email === persona.email);
 
   let authUserId: string;
 
@@ -41,8 +39,10 @@ export async function ensureUser(persona: PersonaDef): Promise<string> {
   return authUserId;
 }
 
-/** 指定ユーザーの全データを削除 */
+/** 指定ユーザーの全データを削除（外部キー依存順: 子 → 親） */
 export async function cleanup(userId: string): Promise<void> {
+  await prisma.pomodoroSchedule.deleteMany({ where: { userId } });
+  await prisma.fcmToken.deleteMany({ where: { userId } });
   await prisma.timeEntry.deleteMany({ where: { userId } });
   await prisma.weeklyReview.deleteMany({ where: { userId } });
   await prisma.task.deleteMany({ where: { userId } });

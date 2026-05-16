@@ -95,9 +95,7 @@ const TASKS: TaskDef[] = [
 // ---------- TimeEntry 生成 ----------
 
 /** 3ヶ月分のポモドーロ記録を生成（傾向付き） */
-function generateTimeEntries(
-  goalTaskMap: Map<string, { id: string }[]>,
-): TimeEntryDef[] {
+function generateTimeEntries(goalTaskMap: Map<string, { id: string }[]>): TimeEntryDef[] {
   const entries: TimeEntryDef[] = [];
   const startDate = new Date("2026-01-26");
   const endDate = new Date("2026-04-25");
@@ -122,7 +120,12 @@ function generateTimeEntries(
 
     for (let i = 0; i < dailyCount; i++) {
       const { hour, goalName, focusLevel } = pickSlot(
-        dow, i, dailyCount, morningHours, afternoonHours, eveningHours,
+        dow,
+        i,
+        dailyCount,
+        morningHours,
+        afternoonHours,
+        eveningHours,
       );
 
       const tasks = goalTaskMap.get(goalName);
@@ -130,7 +133,8 @@ function generateTimeEntries(
       const task = pick(tasks);
 
       const minute = pick([0, 5, 10, 15, 30] as const);
-      const startedAt = jst(year, month, date, hour, minute);
+      // 同一タスク・同一時刻の衝突を回避するためインデックスで秒をずらす
+      const startedAt = new Date(jst(year, month, date, hour, minute).getTime() + i * 1000);
 
       // 約 5% の確率で中断
       const isInterrupted = Math.random() < 0.05;

@@ -3,6 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
 import { cn } from "@shared/lib/utils";
 
 import { TASK_PRIORITY, TASK_STATUS } from "../../../constants";
@@ -39,6 +40,7 @@ export const KanbanCard = ({ task, compact, sortable = true, onEdit }: Props) =>
   const isDone = task.status === TASK_STATUS.DONE;
   const goalColor = task.goal?.color ?? null;
 
+  const isHighPriority = !isDone && task.priority === TASK_PRIORITY.HIGH;
   const hasPomodoroInfo = task.pomodoroCount > 0 || !!task.estimatedPomodoros;
   const showBottom = !compact && !isDone;
 
@@ -56,9 +58,6 @@ export const KanbanCard = ({ task, compact, sortable = true, onEdit }: Props) =>
         isDone
           ? "border-border/40 bg-muted/40 opacity-60"
           : "border-border/60 bg-card hover:border-border hover:shadow-sm",
-        !isDone &&
-          task.priority === TASK_PRIORITY.HIGH &&
-          "border-l-3 border-l-red-500 shadow-sm hover:border-l-red-500",
       )}
     >
       {/* Title row */}
@@ -73,9 +72,10 @@ export const KanbanCard = ({ task, compact, sortable = true, onEdit }: Props) =>
         {task.title}
       </p>
 
-      {/* Meta row: goal name + pomodoro */}
+      {/* Meta row: priority + goal name + pomodoro */}
       {showBottom && (
         <div className="mt-1.5 flex items-center gap-2">
+          {isHighPriority && <PriorityBadge variant="icon" />}
           {task.goal && (
             <span
               className="max-w-[120px] truncate rounded px-1.5 py-0.5 text-xs font-medium"
