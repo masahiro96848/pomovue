@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { createTask } from "@features/goals/detail/hooks/mutation/useCreateTask";
@@ -19,6 +19,10 @@ import { getWeekDateStrings, useWeekKanban } from "@features/tasks/hooks/useWeek
 import { toDateString } from "@shared/lib/date";
 
 import { showErrorToast } from "@lib/api-client";
+import {
+  SIDEBAR_COLLAPSE_EVENT,
+  SIDEBAR_RESTORE_EVENT,
+} from "@shared/components/layouts/sidebar/SidebarContainer";
 
 import { TasksPresenter } from "./TasksPresenter";
 
@@ -31,6 +35,25 @@ export const TasksContainer = () => {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [viewMode, setViewMode] = useState<KanbanViewMode>("today");
+  const viewModeRef = useRef<KanbanViewMode>("today");
+
+  const handleChangeViewMode = useCallback((mode: KanbanViewMode): void => {
+    setViewMode(mode);
+    viewModeRef.current = mode;
+    if (mode === "week") {
+      window.dispatchEvent(new Event(SIDEBAR_COLLAPSE_EVENT));
+    } else {
+      window.dispatchEvent(new Event(SIDEBAR_RESTORE_EVENT));
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (viewModeRef.current === "week") {
+        window.dispatchEvent(new Event(SIDEBAR_RESTORE_EVENT));
+      }
+    };
+  }, []);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<KanbanTask | null>(null);
   const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
@@ -191,7 +214,7 @@ export const TasksContainer = () => {
     <TasksPresenter
       loading={loading}
       viewMode={viewMode}
-      onChangeViewMode={setViewMode}
+      onChangeViewMode={handleChangeViewMode}
       todayColumns={todayColumns}
       weekColumns={weekColumns}
       todayStr={todayStr}

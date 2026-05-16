@@ -88,19 +88,20 @@ const WeekDesktopView = ({ columns, onMoveTask, onTaskClick, onAddTask }: Props)
       onDragEnd={handleDragEnd}
     >
       <div className="overflow-x-auto">
-        <div className="grid min-w-[900px] grid-cols-7 gap-3">
+        <div className="flex gap-3">
           {columns.map((column) => (
-            <KanbanColumn
-              key={column.id}
-              id={column.id}
-              label={column.label}
-              tasks={column.tasks}
-              isToday={column.isToday}
-              isDragging={isDragging}
-              isOverColumn={overColumnId === column.id}
-              onTaskClick={onTaskClick}
-              onAddTask={onAddTask}
-            />
+            <div key={column.id} className="min-w-[260px] flex-1">
+              <KanbanColumn
+                id={column.id}
+                label={column.label}
+                tasks={column.tasks}
+                isToday={column.isToday}
+                isDragging={isDragging}
+                isOverColumn={overColumnId === column.id}
+                onTaskClick={onTaskClick}
+                onAddTask={onAddTask}
+              />
+            </div>
           ))}
         </div>
       </div>
