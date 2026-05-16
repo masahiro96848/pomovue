@@ -24,7 +24,6 @@ import { createRequest } from "@test/utils/create-request";
 import type { CreatePomodoroScheduleInput } from "@external/dto/pomodoro-schedule/pomodoro-schedule.dto";
 
 import type { PomodoroSchedule, Task } from "@/generated/prisma/client";
-import type { Prisma } from "@/generated/prisma/internal/prismaNamespace";
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
@@ -64,12 +63,12 @@ const mockSchedule: PomodoroSchedule = {
   taskId: validBody.taskId,
   notifyAt: new Date(validBody.notifyAt),
   sessionStart: new Date(validBody.sessionStart),
-  fcmTokenId: validBody.fcmTokenId,
+  fcmTokenId: validBody.fcmTokenId ?? null,
   notified: false,
   createdAt: new Date("2026-05-15T00:00:00.000Z"),
 };
 
-const mockBatchPayload: Prisma.BatchPayload = { count: 0 };
+const mockBatchPayload: { count: number } = { count: 0 };
 
 function createPostRequest(body: Record<string, unknown>): Request {
   return createRequest({ method: "POST", path: "/api/pomodoro-schedules", body });
