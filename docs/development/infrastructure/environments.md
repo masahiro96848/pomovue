@@ -1,6 +1,6 @@
 # 環境構成
 
-**更新日**: 2026-04-30
+**更新日**: 2026-05-16
 
 ---
 
@@ -8,9 +8,9 @@
 
 | 環境 | Supabase | Vercel | DB | 用途 |
 |------|----------|--------|----|------|
-| local | Docker（ローカル） | なし | ローカル PostgreSQL | 日常開発 |
-| preview | pomovue-dev | Preview デプロイ | pomovue-dev の DB | PR レビュー・動作確認 |
-| prod | pomovue-prod | Production デプロイ | pomovue-prod の DB | 本番環境 |
+| local | Docker（ローカル） | なし（localhost:3000） | ローカル PostgreSQL | 日常開発 |
+| preview | pomovue-dev | Preview デプロイ（PR ごと） | pomovue-dev の DB | PR レビュー・動作確認 |
+| production | pomovue-prod | Production デプロイ（main マージ） | pomovue-prod の DB | 本番環境 |
 
 ---
 
@@ -18,11 +18,16 @@
 
 | ファイル | 用途 | Git 管理 |
 |----------|------|----------|
-| `.env` | ローカル開発用 | `.gitignore` 対象 |
-| `.env.prod` | 本番環境用（ローカルからのマイグレーション実行に使用） | `.gitignore` 対象 |
+| `.env.local` | ローカル開発用（Docker Supabase 接続） | `.gitignore` 対象 |
+| `.env.dev` | preview DB 操作用（ローカルから `migrate:deploy:dev` 実行時） | `.gitignore` 対象 |
+| `.env.prod` | 本番 DB 操作用（ローカルから `migrate:deploy:prod` 実行時） | `.gitignore` 対象 |
 | `.env.example` | 環境変数のテンプレート | Git 管理 |
 
-### 必要な環境変数
+---
+
+## 必要な環境変数
+
+### Supabase / DB
 
 | 変数名 | 公開範囲 | 説明 |
 |--------|----------|------|
@@ -31,7 +36,40 @@
 | `SUPABASE_SERVICE_ROLE_KEY` | サーバーのみ | Supabase service role キー |
 | `DATABASE_URL` | サーバーのみ | PgBouncer 経由接続（ポート 6543） |
 | `DIRECT_URL` | サーバーのみ | 直接接続（ポート 5432 / マイグレーション用） |
-| `NEXT_PUBLIC_SITE_URL` | クライアント | サイト URL |
+
+### サイト URL
+
+| 変数名 | 公開範囲 | 説明 |
+|--------|----------|------|
+| `NEXT_PUBLIC_SITE_URL` | クライアント | OAuth コールバック URL |
+| `NEXT_PUBLIC_APP_URL` | クライアント | OGP・sitemap・robots 用 URL |
+
+### Firebase（FCM Push 通知）
+
+| 変数名 | 公開範囲 | 説明 |
+|--------|----------|------|
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | クライアント | Firebase API キー |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | クライアント | Firebase Auth ドメイン |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | クライアント | Firebase プロジェクト ID |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | クライアント | Firebase Storage バケット |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | クライアント | Firebase Messaging 送信者 ID |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | クライアント | Firebase アプリ ID |
+| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | クライアント | FCM Web Push 証明書キー |
+
+### Sentry（エラー監視）
+
+| 変数名 | 公開範囲 | 説明 |
+|--------|----------|------|
+| `NEXT_PUBLIC_SENTRY_DSN` | クライアント | Sentry DSN |
+| `SENTRY_ORG` | サーバーのみ | Sentry 組織名 |
+| `SENTRY_PROJECT` | サーバーのみ | Sentry プロジェクト名 |
+| `SENTRY_AUTH_TOKEN` | サーバーのみ | ソースマップアップロード用トークン |
+
+### Google Analytics
+
+| 変数名 | 公開範囲 | 説明 |
+|--------|----------|------|
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | クライアント | Google Analytics 測定 ID |
 
 ---
 
@@ -48,9 +86,6 @@
 # Supabase CLI のインストール（未インストールの場合）
 brew install supabase/tap/supabase
 
-# プロジェクトルートで Supabase を初期化（初回のみ）
-supabase init
-
 # ローカル Supabase を起動
 supabase start
 ```
@@ -64,7 +99,7 @@ service_role key: eyJ...
 DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 ```
 
-### .env の設定（ローカル用）
+### .env.local の設定
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
@@ -73,7 +108,10 @@ SUPABASE_SERVICE_ROLE_KEY=<supabase start で表示された service_role key>
 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
 DIRECT_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
+
+> Firebase・Sentry・GA の変数はローカルでも設定が必要。`.env.example` を参照して `.env.local` にコピーすること。
 
 ### ローカル DB にマイグレーション適用
 
@@ -122,20 +160,20 @@ PR を作成すると Vercel が自動で Preview デプロイを行う。Previe
 
 Vercel ダッシュボード → Settings → Environment Variables で、**Preview** 環境に pomovue-dev の値を設定する。
 
-| 変数 | 値 |
-|------|-----|
-| `NEXT_PUBLIC_SUPABASE_URL` | pomovue-dev の URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | pomovue-dev の anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | pomovue-dev の service role key |
-| `DATABASE_URL` | pomovue-dev の PgBouncer 接続文字列 |
-| `DIRECT_URL` | pomovue-dev の直接接続文字列 |
+### マイグレーション自動適用
 
-### Preview へのマイグレーション適用
+staging ブランチへのマージ時に `prisma/migrations/` に変更があれば、GitHub Actions が pomovue-dev DB にマイグレーションを自動適用する。
 
-Preview 環境（pomovue-dev）のマイグレーションは、ローカルで `npm run migrate:dev` を実行した時点で適用済み。
-現在は `.env` が pomovue-dev を向いているため、ローカル開発と Preview で同じ DB を共有している。
+手動で適用する場合:
 
-> **注意**: ローカルを Docker に切り替えた後は、pomovue-dev へのマイグレーション適用用に別コマンドが必要になる。
+```bash
+npm run migrate:deploy:dev    # preview DB にマイグレーション適用
+npm run migrate:status:dev    # preview DB の適用状況を確認
+```
+
+### Edge Function 自動デプロイ
+
+staging ブランチへのマージ時に `supabase/functions/**` に変更があれば、GitHub Actions が pomovue-dev に Edge Function を自動デプロイする。
 
 ---
 
@@ -151,22 +189,55 @@ Vercel ダッシュボード → Settings → Environment Variables で、**Prod
 main ブランチにマージ → Vercel が自動で Production デプロイ
 ```
 
-### 本番マイグレーション
+### マイグレーション自動適用
+
+main ブランチへのマージ時に `prisma/migrations/` に変更があれば、GitHub Actions が pomovue-prod DB にマイグレーションを自動適用する。
+
+手動で適用する場合:
 
 ```bash
-# 本番 DB のマイグレーション状況を確認
-npm run migrate:status:prod
+npm run migrate:deploy:prod    # 本番 DB にマイグレーション適用
+npm run migrate:status:prod    # 本番 DB の適用状況を確認
+```
 
-# 本番 DB にマイグレーションを適用
-npm run migrate:deploy:prod
+### Edge Function 自動デプロイ
+
+main ブランチへのマージ時に `supabase/functions/**` に変更があれば、GitHub Actions が pomovue-prod に Edge Function を自動デプロイする。
+
+---
+
+## デプロイフロー全体像
+
+```
+feature ブランチで開発
+  ↓
+PR 作成 → CI（lint / typecheck / test / build）
+  ↓
+Vercel Preview URL で動作確認
+  ↓
+staging にマージ
+  → DB マイグレーション自動適用（pomovue-dev）
+  → Edge Function 自動デプロイ（pomovue-dev）
+  ↓
+staging → main の PR 作成
+  ↓
+main にマージ
+  → Vercel Production 自動デプロイ
+  → DB マイグレーション自動適用（pomovue-prod）
+  → Edge Function 自動デプロイ（pomovue-prod）
+  ↓
+動作確認チェックリスト実行
 ```
 
 ---
 
 ## npm スクリプト一覧
 
-| コマンド | 環境 | 用途 |
-|----------|------|------|
-| `npm run migrate:dev` | local（`.env`） | マイグレーション生成 + 適用 |
-| `npm run migrate:deploy:prod` | prod（`.env.prod`） | 本番マイグレーション適用 |
-| `npm run migrate:status:prod` | prod（`.env.prod`） | 本番マイグレーション状況確認 |
+| コマンド | env ファイル | 用途 |
+|----------|-------------|------|
+| `npm run migrate:dev` | `.env.local` | マイグレーション生成 + ローカル DB に適用 |
+| `npm run migrate:deploy:dev` | `.env.dev` | preview DB にマイグレーション適用 |
+| `npm run migrate:status:dev` | `.env.dev` | preview DB の適用状況を確認 |
+| `npm run migrate:deploy:prod` | `.env.prod` | 本番 DB にマイグレーション適用 |
+| `npm run migrate:status:prod` | `.env.prod` | 本番 DB の適用状況を確認 |
+| `npm run seed` | `.env.local` | テストデータ投入（ローカル専用） |
