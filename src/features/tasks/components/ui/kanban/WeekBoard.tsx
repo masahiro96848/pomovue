@@ -8,7 +8,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PiPlusBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
@@ -32,6 +32,20 @@ type Props = {
 const WeekDesktopView = ({ columns, onMoveTask, onTaskClick, onAddTask }: Props) => {
   const [activeTask, setActiveTask] = useState<KanbanTask | null>(null);
   const [overColumnId, setOverColumnId] = useState<KanbanColumnId | null>(null);
+  const [canScrollRight, setCanScrollRight] = useState<boolean>(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const checkScroll = useCallback((): void => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }, []);
+
+  useEffect(() => {
+    checkScroll();
+    window.addEventListener("resize", checkScroll);
+    return () => window.removeEventListener("resize", checkScroll);
+  }, [checkScroll]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -88,13 +102,20 @@ const WeekDesktopView = ({ columns, onMoveTask, onTaskClick, onAddTask }: Props)
       onDragEnd={handleDragEnd}
     >
       <div
+        ref={scrollRef}
         className="overflow-x-auto"
-        style={{
-          maskImage: "linear-gradient(to right, black calc(100% - 32px), transparent 100%)",
-          WebkitMaskImage: "linear-gradient(to right, black calc(100% - 32px), transparent 100%)",
-        }}
+        onScroll={checkScroll}
+        style={
+          canScrollRight
+            ? {
+                maskImage: "linear-gradient(to right, black calc(100% - 32px), transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to right, black calc(100% - 32px), transparent 100%)",
+              }
+            : undefined
+        }
       >
-        <div className="flex gap-3 pr-8">
+        <div className="flex gap-3">
           {columns.map((column) => (
             <div key={column.id} className="min-w-[260px] flex-1">
               <KanbanColumn
