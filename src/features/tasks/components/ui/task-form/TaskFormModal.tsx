@@ -107,7 +107,6 @@ export const TaskFormModal = ({
       title={isEdit ? "タスクを編集" : "タスクを追加"}
       size="2xl"
       autoFocus={false}
-      overflowVisible
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
