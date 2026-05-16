@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@shared/hooks/useAuth";
 
@@ -10,8 +10,6 @@ import { getUserDisplayName, getUserInitial } from "@lib/auth";
 import { SidebarPresenter } from "./SidebarPresenter";
 
 const STORAGE_KEY = "sidebar-collapsed";
-export const SIDEBAR_COLLAPSE_EVENT = "sidebar:collapse";
-export const SIDEBAR_RESTORE_EVENT = "sidebar:restore";
 
 const subscribeSidebarStorage = (callback: () => void): (() => void) => {
   const handleStorage = (e: StorageEvent): void => {
@@ -32,30 +30,13 @@ export const SidebarContainer = () => {
     getSidebarServerSnapshot,
   );
   const [isCollapsed, setIsCollapsed] = useState<boolean>(storedCollapsed);
-  const userPreferenceRef = useRef<boolean>(storedCollapsed);
 
   const toggleCollapsed = useCallback((): void => {
     setIsCollapsed((prev) => {
       const next = !prev;
       localStorage.setItem(STORAGE_KEY, String(next));
-      userPreferenceRef.current = next;
       return next;
     });
-  }, []);
-
-  useEffect(() => {
-    const handleCollapse = (): void => {
-      setIsCollapsed(true);
-    };
-    const handleRestore = (): void => {
-      setIsCollapsed(userPreferenceRef.current);
-    };
-    window.addEventListener(SIDEBAR_COLLAPSE_EVENT, handleCollapse);
-    window.addEventListener(SIDEBAR_RESTORE_EVENT, handleRestore);
-    return () => {
-      window.removeEventListener(SIDEBAR_COLLAPSE_EVENT, handleCollapse);
-      window.removeEventListener(SIDEBAR_RESTORE_EVENT, handleRestore);
-    };
   }, []);
 
   const displayName = getUserDisplayName(user);

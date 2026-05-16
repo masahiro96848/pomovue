@@ -87,8 +87,14 @@ const WeekDesktopView = ({ columns, onMoveTask, onTaskClick, onAddTask }: Props)
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
     >
-      <div className="overflow-x-auto">
-        <div className="flex gap-3">
+      <div
+        className="overflow-x-auto"
+        style={{
+          maskImage: "linear-gradient(to right, black calc(100% - 32px), transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to right, black calc(100% - 32px), transparent 100%)",
+        }}
+      >
+        <div className="flex gap-3 pr-8">
           {columns.map((column) => (
             <div key={column.id} className="min-w-[260px] flex-1">
               <KanbanColumn
