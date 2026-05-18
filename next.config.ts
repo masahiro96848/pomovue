@@ -25,7 +25,7 @@ const securityHeaders = [
       "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
-      `connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com${isDev ? " http://127.0.0.1:*" : ""}`,
+      `connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com${isDev ? " http://127.0.0.1:*" : ""}`,
       "frame-ancestors 'none'",
       "form-action 'self'",
       "object-src 'none'",
