@@ -1,18 +1,19 @@
 /**
- * パワーユーザー — 3ヶ月使い込んだヘビーユーザー
+ * パワーユーザー — 1ヶ月以上使い込んだヘビーユーザー
  *
  * 検証ポイント:
- * - インサイトページの各チャート（ヒートマップ、集中度推移、ゴール別比率）
- * - 週次レビューの一覧・詳細表示
+ * - 週次レビューの全セクション表示（サマリー、曜日別、ゴール別、集中度、中断統計）
+ * - 来週の目標（nextActions JSON）の表示
+ * - ひとことメモ（memo）の表示
+ * - インサイトページの各チャート
  * - カンバンボードに todo / done が混在
  * - ゴール一覧に複数ゴール（active / completed）
- * - ストリークバッジの表示
  */
 
 import { randomUUID } from "crypto";
 
 import { prisma } from "../client";
-import { jst, jstDate, pick, rand } from "../helpers";
+import { jst, jstDate, pick, rand, weeksAgoSunday } from "../helpers";
 
 import type {
   FocusLevel,
@@ -90,56 +91,136 @@ const TASKS: TaskDef[] = [
   // 健康
   { goalName: "健康・運動", title: "ランニング 5km", status: "done" },
   { goalName: "健康・運動", title: "ストレッチ", status: "done" },
+  { goalName: "健康・運動", title: "ジム（筋トレ）", status: "todo" },
 ];
 
 // ---------- TimeEntry 生成 ----------
 
-/** 3ヶ月分のポモドーロ記録を生成（傾向付き） */
+/**
+ * 各曜日のポモドーロ配分テンプレート（日〜土）
+ * 全曜日にデータが入るようにする
+ */
+const DAILY_POMO_RANGE: Record<number, { min: number; max: number }> = {
+  0: { min: 2, max: 4 }, // 日曜: 少なめだが必ず入る
+  1: { min: 4, max: 7 }, // 月曜
+  2: { min: 4, max: 7 }, // 火曜
+  3: { min: 3, max: 6 }, // 水曜: 会議多めで少し少ない
+  4: { min: 4, max: 7 }, // 木曜
+  5: { min: 3, max: 6 }, // 金曜
+  6: { min: 3, max: 5 }, // 土曜
+};
+
+/**
+ * 曜日×時間帯ごとのゴール配分
+ * 全ゴールが各週に含まれるようにする
+ */
+function pickGoalForSlot(dow: number, slotIndex: number, dailyCount: number): string {
+  const isWeekend = dow === 0 || dow === 6;
+
+  if (isWeekend) {
+    // 週末: 個人開発 > 学習 > 健康
+    if (slotIndex === 0) return "健康・運動";
+    if (slotIndex < dailyCount / 2) return "個人開発";
+    return Math.random() < 0.6 ? "学習" : "個人開発";
+  }
+
+  // 平日: 仕事多め + 必ず他ゴールも混ぜる
+  if (slotIndex < 2) return "仕事";
+  if (slotIndex === dailyCount - 1) return pick(["個人開発", "学習", "健康・運動"]);
+  return Math.random() < 0.6 ? "仕事" : pick(["個人開発", "学習"]);
+}
+
+/** 時間帯別の集中度（バランスよく3段階を分布させる） */
+function pickFocusLevel(hour: number): FocusLevel {
+  const r = Math.random();
+  if (hour >= 9 && hour <= 11) {
+    // 午前: high 多め
+    return r < 0.55 ? "high" : r < 0.85 ? "medium" : "low";
+  }
+  if (hour >= 13 && hour <= 16) {
+    // 午後: medium 多め
+    return r < 0.25 ? "high" : r < 0.7 ? "medium" : "low";
+  }
+  // 夜: バランス型
+  return r < 0.4 ? "high" : r < 0.75 ? "medium" : "low";
+}
+
+/**
+ * 動的日付でポモドーロ記録を生成（seed 実行日基準で過去5週分）
+ *
+ * 各セクションに十分なデータが入るよう設計:
+ * - 曜日別: 全7曜日にデータ（日曜も必ず含む）
+ * - ゴール別: 全4ゴールが各週に含まれる
+ * - 集中度: high/medium/low がバランスよく分布
+ * - 中断統計: 週あたり3〜5件の中断（理由も分散）
+ */
 function generateTimeEntries(goalTaskMap: Map<string, { id: string }[]>): TimeEntryDef[] {
   const entries: TimeEntryDef[] = [];
-  const startDate = new Date("2026-01-26");
-  const endDate = new Date("2026-04-25");
+
+  const startDate = weeksAgoSunday(5);
+  const endDate = weeksAgoSunday(0);
 
   const morningHours = [9, 10, 11];
   const afternoonHours = [13, 14, 15, 16];
   const eveningHours = [20, 21, 22];
 
+  // 中断をカウントして週あたりの中断数を制御
+  let weekInterruptCount = 0;
+
   for (let d = new Date(startDate); d < endDate; d.setDate(d.getDate() + 1)) {
     const dow = d.getDay();
+    const year = d.getFullYear();
     const month = d.getMonth() + 1;
     const date = d.getDate();
-    const year = d.getFullYear();
 
-    // 日曜は 70% 休み
-    if (dow === 0 && Math.random() < 0.7) continue;
+    // 週の切り替わり検出（日曜始まり）
+    if (dow === 0) {
+      weekInterruptCount = 0;
+    }
 
-    // 1日のポモドーロ数（月が進むにつれ増加 = 成長傾向）
-    const base = dow === 0 ? rand(1, 3) : dow === 6 ? rand(2, 5) : rand(3, 7);
-    const monthBoost = month >= 4 ? 1 : month >= 3 ? 0 : -1;
-    const dailyCount = Math.max(1, base + monthBoost);
+    // 成長傾向: 古い週ほど少なく、最近の週ほど多い
+    const weekOffset = Math.floor((endDate.getTime() - d.getTime()) / (7 * 24 * 60 * 60 * 1000));
+    const growthBoost = Math.max(0, 4 - weekOffset);
+    const range = DAILY_POMO_RANGE[dow]!;
+    const dailyCount = Math.max(
+      range.min,
+      rand(range.min, range.max) + Math.floor(growthBoost / 2),
+    );
 
     for (let i = 0; i < dailyCount; i++) {
-      const { hour, goalName, focusLevel } = pickSlot(
-        dow,
-        i,
-        dailyCount,
-        morningHours,
-        afternoonHours,
-        eveningHours,
-      );
+      const goalName = pickGoalForSlot(dow, i, dailyCount);
 
       const tasks = goalTaskMap.get(goalName);
       if (!tasks?.length) continue;
       const task = pick(tasks);
 
+      // 時間帯を割り当て
+      let hour: number;
+      if (i < Math.ceil(dailyCount / 3)) {
+        hour = pick(morningHours);
+      } else if (i < Math.ceil((dailyCount * 2) / 3)) {
+        hour = pick(afternoonHours);
+      } else {
+        hour = pick(eveningHours);
+      }
+
+      const focusLevel = pickFocusLevel(hour);
       const minute = pick([0, 5, 10, 15, 30] as const);
-      // 同一タスク・同一時刻の衝突を回避するためインデックスで秒をずらす
       const startedAt = new Date(jst(year, month, date, hour, minute).getTime() + i * 1000);
 
-      // 約 5% の確率で中断
-      const isInterrupted = Math.random() < 0.05;
+      // 中断: 週あたり 3〜5件を目標（15% の確率、上限5件/週）
+      const isInterrupted = weekInterruptCount < 5 && Math.random() < 0.15;
+      if (isInterrupted) weekInterruptCount++;
+
       const duration = isInterrupted ? rand(5, 20) : 25;
       const endedAt = new Date(startedAt.getTime() + duration * 60 * 1000);
+
+      // 中断理由をバランスよく分散
+      let interruptionReason: "external" | "self" | "meeting" | "other" | null = null;
+      if (isInterrupted) {
+        const reasons = ["external", "self", "meeting", "other"] as const;
+        interruptionReason = reasons[weekInterruptCount % reasons.length]!;
+      }
 
       entries.push({
         taskId: task.id,
@@ -149,9 +230,7 @@ function generateTimeEntries(goalTaskMap: Map<string, { id: string }[]>): TimeEn
         focusLevel: isInterrupted ? "low" : focusLevel,
         sessionType: "pomodoro",
         completed: !isInterrupted,
-        interruptionReason: isInterrupted
-          ? pick(["external", "self", "meeting", "other"] as const)
-          : null,
+        interruptionReason,
       });
     }
   }
@@ -159,49 +238,7 @@ function generateTimeEntries(goalTaskMap: Map<string, { id: string }[]>): TimeEn
   return entries;
 }
 
-/** 時間帯・ゴール・集中度を曜日と順番から決定 */
-function pickSlot(
-  dow: number,
-  index: number,
-  dailyCount: number,
-  morningHours: number[],
-  afternoonHours: number[],
-  eveningHours: number[],
-): { hour: number; goalName: string; focusLevel: FocusLevel } {
-  const isWeekend = dow === 0 || dow === 6;
-
-  let hour: number;
-  let goalName: string;
-
-  if (isWeekend) {
-    hour = pick([...morningHours, ...afternoonHours, ...eveningHours]);
-    goalName = Math.random() < 0.6 ? "個人開発" : Math.random() < 0.7 ? "学習" : "健康・運動";
-  } else if (index < 2) {
-    hour = pick(morningHours);
-    goalName = "仕事";
-  } else if (index < dailyCount - 1) {
-    hour = pick(afternoonHours);
-    goalName = Math.random() < 0.7 ? "仕事" : "学習";
-  } else {
-    hour = pick(eveningHours);
-    goalName = Math.random() < 0.8 ? "個人開発" : "学習";
-  }
-
-  const r = Math.random();
-  let focusLevel: FocusLevel;
-  if (morningHours.includes(hour)) {
-    focusLevel = r < 0.7 ? "high" : r < 0.95 ? "medium" : "low";
-  } else if (afternoonHours.includes(hour)) {
-    const penalty = dow === 2 ? 0.15 : 0;
-    focusLevel = r < 0.3 - penalty ? "high" : r < 0.8 ? "medium" : "low";
-  } else {
-    focusLevel = r < 0.5 ? "high" : r < 0.9 ? "medium" : "low";
-  }
-
-  return { hour, goalName, focusLevel };
-}
-
-// ---------- WeeklyReview 生成 ----------
+// ---------- WeeklyReview 生成（動的日付） ----------
 
 const ACHIEVEMENTS = [
   "朝の時間帯に集中して3日連続でポモドーロを達成できた。",
@@ -209,45 +246,199 @@ const ACHIEVEMENTS = [
   "コードレビューでよいフィードバックをもらえた。",
   "運動を習慣化できている。体調も良好。",
   "個人開発のモチベーションが高い週だった。",
-  null,
-  "チームとの連携がスムーズだった。ドキュメント整備の効果を実感。",
-  "MVP に向けて順調に進捗。",
 ];
 
 const IMPROVEMENTS = [
   "タスクの見積もりが甘かった。次週は細かく分割する。",
   "会議が多くて集中時間が確保しづらかった。",
-  null,
   "学習系のタスクが滞りがち。優先度を見直す。",
   "疲れが溜まっている。休息日を意識的に作る。",
+  "午後の集中力が落ちがち。軽いタスクに切り替える工夫が必要。",
+];
+
+const MEMOS = [
+  "体調管理をもっと意識する。睡眠時間を確保したい。",
+  "今週は全体的に集中できた。この調子を維持したい。",
+  "週末の学習時間が効果的だった。継続する。",
+  "朝活が定着してきた。起床時間を固定するのがポイント。",
   null,
 ];
 
-const NEXT_ACTIONS = [
-  "朝の集中タイムを4日以上確保する。",
-  "タスクを30分単位に分割してから取り組む。",
-  "ブロック時間を設定して集中時間を確保する。",
-  null,
-  "来週はテストを書く。",
-  "休息日を週1回は確保する。",
+/**
+ * nextAction に保存する JSON 配列のテンプレート
+ * goalId は後で実際のゴールIDに差し替える
+ */
+type NextActionTemplate = {
+  text: string;
+  goalNameHint: string | null;
+  targetValue: number | null;
+  targetUnit: "pomo" | "hours" | null;
+  direction: "min" | null;
+  adopted: boolean;
+  source: "auto" | "manual";
+};
+
+const NEXT_ACTIONS_TEMPLATES: NextActionTemplate[][] = [
+  // Week 1: 仕事 + 個人開発（採用2件）
+  [
+    {
+      text: "仕事に週8 pomo使う",
+      goalNameHint: "仕事",
+      targetValue: 8,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+    {
+      text: "個人開発に週4 pomo使う",
+      goalNameHint: "個人開発",
+      targetValue: 4,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+    {
+      text: "学習に時間を使う",
+      goalNameHint: "学習",
+      targetValue: 2,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: false,
+      source: "auto",
+    },
+  ],
+  // Week 2: 学習 + 健康（採用1件 + 手動1件）
+  [
+    {
+      text: "学習に週3 pomo使う",
+      goalNameHint: "学習",
+      targetValue: 3,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+    {
+      text: "毎朝ストレッチを5分やる",
+      goalNameHint: null,
+      targetValue: null,
+      targetUnit: null,
+      direction: null,
+      adopted: true,
+      source: "manual",
+    },
+  ],
+  // Week 3: 全ゴール（採用2件 + スキップ1件）
+  [
+    {
+      text: "仕事に週10 pomo使う",
+      goalNameHint: "仕事",
+      targetValue: 10,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+    {
+      text: "健康・運動に週2 pomo使う",
+      goalNameHint: "健康・運動",
+      targetValue: 2,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+    {
+      text: "個人開発のペースを週5に上げる",
+      goalNameHint: "個人開発",
+      targetValue: 5,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: false,
+      source: "auto",
+    },
+  ],
+  // Week 4: 個人開発 + 手動（時間単位も含む）
+  [
+    {
+      text: "個人開発に週3時間使う",
+      goalNameHint: "個人開発",
+      targetValue: 3,
+      targetUnit: "hours",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+    {
+      text: "技術ブログを1本書く",
+      goalNameHint: null,
+      targetValue: null,
+      targetUnit: null,
+      direction: null,
+      adopted: true,
+      source: "manual",
+    },
+    {
+      text: "学習に週2 pomo使う（再チャレンジ）",
+      goalNameHint: "学習",
+      targetValue: 2,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+  ],
+  // Week 5: シンプル（採用1件のみ）
+  [
+    {
+      text: "仕事に週6 pomo使う",
+      goalNameHint: "仕事",
+      targetValue: 6,
+      targetUnit: "pomo",
+      direction: "min",
+      adopted: true,
+      source: "auto",
+    },
+  ],
 ];
 
-function generateWeeklyReviews(): WeeklyReviewDef[] {
+/**
+ * 動的日付で WeeklyReview を生成（seed 実行日基準で過去5週分）
+ * 全週に nextActions JSON + memo が入る
+ */
+function generateWeeklyReviews(goalMap: Map<string, string>): WeeklyReviewDef[] {
   const reviews: WeeklyReviewDef[] = [];
 
-  const start = new Date("2026-01-26");
-  const end = new Date("2026-05-04");
+  for (let w = 5; w >= 1; w--) {
+    const weekStart = weeksAgoSunday(w);
+    const weekIndex = 5 - w;
 
-  let weekIndex = 0;
-  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
+    // テンプレートから nextActions JSON を生成（goalId を実際のIDに差し替え）
+    const template = NEXT_ACTIONS_TEMPLATES[weekIndex % NEXT_ACTIONS_TEMPLATES.length]!;
+    const actions = template.map((a) => ({
+      text: a.text,
+      goalId: a.goalNameHint ? (goalMap.get(a.goalNameHint) ?? null) : null,
+      targetValue: a.targetValue,
+      targetUnit: a.targetUnit,
+      direction: a.direction,
+      adopted: a.adopted,
+      source: a.source,
+    }));
+
     reviews.push({
-      weekStartDate: jstDate(d.getFullYear(), d.getMonth() + 1, d.getDate()),
-      completedTaskCount: rand(2, 8),
-      achievement: ACHIEVEMENTS[weekIndex % ACHIEVEMENTS.length] ?? null,
-      improvement: IMPROVEMENTS[weekIndex % IMPROVEMENTS.length] ?? null,
-      nextAction: NEXT_ACTIONS[weekIndex % NEXT_ACTIONS.length] ?? null,
+      weekStartDate: jstDate(
+        weekStart.getUTCFullYear(),
+        weekStart.getUTCMonth() + 1,
+        weekStart.getUTCDate(),
+      ),
+      completedTaskCount: rand(3, 10),
+      achievement: ACHIEVEMENTS[weekIndex % ACHIEVEMENTS.length]!,
+      improvement: IMPROVEMENTS[weekIndex % IMPROVEMENTS.length]!,
+      nextAction: JSON.stringify(actions),
+      memo: MEMOS[weekIndex % MEMOS.length] ?? null,
     });
-    weekIndex++;
   }
 
   return reviews;
@@ -300,7 +491,7 @@ export async function seedPowerUser(userId: string): Promise<void> {
         title: def.title,
         status: def.status,
         priority: def.priority ?? null,
-        completedAt: def.status === "done" ? new Date("2026-04-15") : null,
+        completedAt: def.status === "done" ? new Date() : null,
       },
     });
 
@@ -320,7 +511,7 @@ export async function seedPowerUser(userId: string): Promise<void> {
   console.warn(`   [${label}] TimeEntry: ${entries.length} 件作成`);
 
   // WeeklyReview
-  const reviews = generateWeeklyReviews();
+  const reviews = generateWeeklyReviews(goalMap);
   for (const review of reviews) {
     await prisma.weeklyReview.create({
       data: { id: randomUUID(), userId, ...review },

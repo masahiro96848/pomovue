@@ -12,6 +12,7 @@ export type ReflectionNote = {
   achievement: string | null;
   improvement: string | null;
   nextAction: string | null;
+  memo: string | null;
 };
 
 export type WeeklyReview = {
