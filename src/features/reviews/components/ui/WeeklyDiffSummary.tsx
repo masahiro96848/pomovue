@@ -1,6 +1,8 @@
-import { PiTrendDownBold, PiTrendUpBold } from "react-icons/pi";
+import { PiArrowDownBold, PiArrowUpBold, PiChartLineUpDuotone } from "react-icons/pi";
 
 import { formatMinutesJa } from "@shared/lib/date";
+
+import { SectionCard } from "./SectionCard";
 
 import type { WeeklySummary } from "../../types/review";
 
@@ -9,34 +11,48 @@ type WeeklyDiffSummaryProps = {
   prevWeekSummary: WeeklySummary | null;
 };
 
-function buildDiffText(current: WeeklySummary, prev: WeeklySummary): string {
-  const parts: string[] = [];
+type DiffLine = {
+  label: string;
+  direction: "up" | "down";
+  text: string;
+};
+
+function buildDiffLines(current: WeeklySummary, prev: WeeklySummary): DiffLine[] {
+  const lines: DiffLine[] = [];
 
   const pomoDiff = current.pomodoroCount - prev.pomodoroCount;
-  if (pomoDiff > 0) {
-    parts.push(`${pomoDiff}回多く集中`);
-  } else if (pomoDiff < 0) {
-    parts.push(`${Math.abs(pomoDiff)}回少なめ`);
+  if (pomoDiff !== 0) {
+    lines.push({
+      label: "ポモドーロ",
+      direction: pomoDiff > 0 ? "up" : "down",
+      text:
+        pomoDiff > 0 ? `${pomoDiff}回多く集中できました` : `${Math.abs(pomoDiff)}回少なめでした`,
+    });
   }
 
   const minutesDiff = current.totalMinutes - prev.totalMinutes;
-  if (minutesDiff > 0) {
-    parts.push(`${formatMinutesJa(minutesDiff)}長く作業`);
-  } else if (minutesDiff < 0) {
-    parts.push(`${formatMinutesJa(Math.abs(minutesDiff))}短め`);
+  if (minutesDiff !== 0) {
+    lines.push({
+      label: "作業時間",
+      direction: minutesDiff > 0 ? "up" : "down",
+      text:
+        minutesDiff > 0
+          ? `${formatMinutesJa(minutesDiff)}長く作業しました`
+          : `${formatMinutesJa(Math.abs(minutesDiff))}短めでした`,
+    });
   }
 
-  if (parts.length === 0) return "先週と同じペース";
-  return `先週より ${parts.join("・")}`;
-}
+  const daysDiff = current.activeDays - prev.activeDays;
+  if (daysDiff !== 0) {
+    lines.push({
+      label: "稼働日数",
+      direction: daysDiff > 0 ? "up" : "down",
+      text:
+        daysDiff > 0 ? `${daysDiff}日多く取り組みました` : `${Math.abs(daysDiff)}日少なめでした`,
+    });
+  }
 
-function getOverallTrend(current: WeeklySummary, prev: WeeklySummary): "up" | "down" | "same" {
-  const pomoDiff = current.pomodoroCount - prev.pomodoroCount;
-  const minutesDiff = current.totalMinutes - prev.totalMinutes;
-
-  if (pomoDiff > 0 || minutesDiff > 0) return "up";
-  if (pomoDiff < 0 || minutesDiff < 0) return "down";
-  return "same";
+  return lines;
 }
 
 export const WeeklyDiffSummary = ({
@@ -45,25 +61,40 @@ export const WeeklyDiffSummary = ({
 }: WeeklyDiffSummaryProps): React.JSX.Element | null => {
   if (!prevWeekSummary) return null;
 
-  const trend = getOverallTrend(summary, prevWeekSummary);
-  const text = buildDiffText(summary, prevWeekSummary);
+  const lines = buildDiffLines(summary, prevWeekSummary);
 
   return (
-    <div
-      className={`flex items-center gap-1.5 text-xs font-medium ${
-        trend === "up"
-          ? "text-primary"
-          : trend === "down"
-            ? "text-destructive"
-            : "text-muted-foreground"
-      }`}
+    <SectionCard
+      title="先週との比較"
+      icon={<PiChartLineUpDuotone className="text-primary size-4.5" />}
     >
-      {trend === "up" ? (
-        <PiTrendUpBold className="size-3.5 shrink-0" />
-      ) : trend === "down" ? (
-        <PiTrendDownBold className="size-3.5 shrink-0" />
-      ) : null}
-      <span>{text}</span>
-    </div>
+      {lines.length === 0 ? (
+        <p className="text-muted-foreground text-sm">先週と同じペースでした。</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {lines.map((line) => (
+            <li key={line.label} className="flex items-start gap-2.5">
+              <span
+                className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
+                  line.direction === "up"
+                    ? "bg-primary/15 text-primary"
+                    : "bg-destructive/15 text-destructive"
+                }`}
+              >
+                {line.direction === "up" ? (
+                  <PiArrowUpBold className="size-2.5" />
+                ) : (
+                  <PiArrowDownBold className="size-2.5" />
+                )}
+              </span>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground text-xs">{line.label}</span>
+                <span className="text-foreground text-sm">{line.text}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
   );
 };
