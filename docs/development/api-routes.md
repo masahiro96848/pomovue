@@ -224,9 +224,16 @@ GET クエリパラメータ（すべて任意）:
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
 | GET | `/api/weekly-reviews` | レビュー一覧（今週分がなければ自動生成） | 必要 |
+| PATCH | `/api/weekly-reviews` | レビュー更新（upsert）。`nextActions`（JSON配列）と `memo` を受付 | 必要 |
 | GET | `/api/weekly-reviews/[id]` | レビュー詳細（サマリー + タスクランキング） | 必要 |
 | GET | `/api/weekly-reviews/[id]/stats` | 週次統計（曜日別・ゴール別・集中度分布） | 必要 |
 | GET | `/api/weekly-reviews/readiness` | 振り返り準備状況（バナー表示用） | 必要 |
+
+PATCH リクエストボディ:
+- `weekStartDate`（必須）: 週の開始日（`YYYY-MM-DD`）
+- `nextActions`（任意）: アクション配列（JSON）。`nextAction` カラムに JSON 文字列として保存
+- `memo`（任意）: 自由記述メモ
+- `achievement` / `improvement` / `nextAction`（任意）: 旧形式（後方互換）
 
 一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
 各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
