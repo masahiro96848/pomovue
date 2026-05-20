@@ -196,7 +196,7 @@ export async function GET(req: Request) {
       where: {
         userId_weekStartDate: { userId: user.id, weekStartDate: targetWeekStart },
       },
-      select: { achievement: true, improvement: true, nextAction: true },
+      select: { achievement: true, improvement: true, nextAction: true, memo: true },
     });
 
     return successResponse({
@@ -211,6 +211,7 @@ export async function GET(req: Request) {
               achievement: weeklyReview.achievement,
               improvement: weeklyReview.improvement,
               nextAction: weeklyReview.nextAction,
+              memo: weeklyReview.memo,
             }
           : null,
       },
@@ -232,11 +233,19 @@ export async function PATCH(req: Request) {
     const parsed = upsertWeeklyReviewSchema.parse(body);
 
     const weekStart = new Date(`${parsed.weekStartDate}T00:00:00.000Z`);
-    const noteData = {
+    const noteData: Record<string, string | null> = {
       achievement: parsed.achievement ?? null,
       improvement: parsed.improvement ?? null,
-      nextAction: parsed.nextAction ?? null,
+      memo: parsed.memo ?? null,
     };
+
+    // nextActions（JSON配列）が渡された場合は JSON 文字列化して nextAction カラムに保存
+    if (parsed.nextActions !== undefined) {
+      noteData.nextAction = parsed.nextActions ? JSON.stringify(parsed.nextActions) : null;
+    } else {
+      // 旧形式（プレーンテキスト）もそのまま受け付ける
+      noteData.nextAction = parsed.nextAction ?? null;
+    }
 
     const review = await prisma.weeklyReview.upsert({
       where: {
@@ -248,7 +257,7 @@ export async function PATCH(req: Request) {
         weekStartDate: weekStart,
         ...noteData,
       },
-      select: { achievement: true, improvement: true, nextAction: true },
+      select: { achievement: true, improvement: true, nextAction: true, memo: true },
     });
 
     return successResponse(review);
