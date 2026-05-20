@@ -242,6 +242,7 @@ model WeeklyReview {
   achievement        String?  @db.VarChar(2000) /// 今週できたこと
   improvement        String?  @db.VarChar(2000) /// 気づいたこと・改善したいこと
   nextAction         String?  @map("next_action") @db.VarChar(2000) /// 来週チャレンジすること
+  memo               String?  @db.VarChar(2000) /// ひとことメモ（自由記述）
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

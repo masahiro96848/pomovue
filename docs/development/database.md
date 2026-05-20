@@ -68,6 +68,7 @@
 | `20260512144547_add_fcm_token_id_to_pomodoro_schedules` | PomodoroSchedule に fcm_token_id（FK → fcm_tokens）を追加 |
 | `20260513102517_add_session_start_to_pomodoro_schedules` | PomodoroSchedule に session_start カラム追加（クロスコンテキスト記録用） |
 | `20260514010000_add_unique_constraint_to_time_entries` | TimeEntry にユニーク制約 `(user_id, task_id, started_at)` 追加（二重記録防止） |
+| `20260520060940_add_memo_to_weekly_review` | WeeklyReview に memo カラム追加（ひとことメモ） |
 
 ---
 
