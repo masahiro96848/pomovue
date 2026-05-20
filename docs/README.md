@@ -25,9 +25,13 @@ docs/
 │   ├── pomodoro-timer.md          #   ポモドーロタイマー仕様
 │   ├── ui-improvement-plan.md     #   UI 改善計画
 │   ├── claude-config.md           #   .claude/ ディレクトリ設計書（完了）
-│   └── infrastructure/            #   環境構築・マイグレーション
-│       ├── environments.md
-│       └── migration-guide.md
+│   ├── infrastructure/            #   環境構築・マイグレーション
+│   │   ├── environments.md
+│   │   ├── migration-guide.md
+│   │   └── release-checklist.md
+│   ├── pomovue-redesign.md     #   Redesign 仕様（コンセプト・強み・設計・課題）
+│   ├── pomovue-redesign.html   #   Redesign 仕様（HTML ビジュアル版）
+│   └── pomovue-usecase-demo.html  #   ユースケースデモ（全画面フロー）
 ├── marketing/                     # マーケティング
 │   ├── strategy.md                #   マーケティング戦略（ターゲット・料金・KPI）
 │   └── channels.md                #   集客チャネル運用計画

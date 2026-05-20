@@ -175,6 +175,9 @@ npm run test:ci      # テスト
 | `docs/development/infrastructure/environments.md` | 環境構成           |
 | `docs/development/infrastructure/migration-guide.md` | マイグレーションガイド |
 | `docs/development/infrastructure/release-checklist.md` | リリース動作確認チェックリスト |
+| `docs/development/pomovue-redesign.md` | Redesign 仕様（コンセプト・強み・設計・課題） |
+| `docs/development/pomovue-redesign.html` | Redesign 仕様（HTML ビジュアル版） |
+| `docs/development/pomovue-usecase-demo.html` | ユースケースデモ（全画面フロー） |
 
 ---
 

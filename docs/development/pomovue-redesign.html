@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pomovue Redesign — 仕様書</title>
+    <style>
+      :root {
+        --primary: #f97316;
+        --primary-light: #fff7ed;
+        --primary-mid: #fed7aa;
+        --bg: #fafaf9;
+        --card: #ffffff;
+        --border: #e7e5e4;
+        --text: #1c1917;
+        --text-muted: #78716c;
+        --text-sub: #a8a29e;
+        --success: #22c55e;
+        --success-light: #f0fdf4;
+        --warning: #eab308;
+        --warning-light: #fefce8;
+        --danger: #ef4444;
+        --danger-light: #fef2f2;
+        --blue: #3b82f6;
+        --blue-light: #eff6ff;
+        --purple: #8b5cf6;
+        --purple-light: #f5f3ff;
+        --teal: #14b8a6;
+        --teal-light: #f0fdfa;
+        --radius: 12px;
+        --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+        --shadow-md: 0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+        background: var(--bg); color: var(--text); line-height: 1.6;
+      }
+
+      /* Hero */
+      .hero {
+        background: linear-gradient(135deg, #0c0a09 0%, #1c1917 50%, #292524 100%);
+        color: white; padding: 56px 24px; text-align: center;
+      }
+      .hero h1 { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+      .hero .sub { color: #a8a29e; font-size: 14px; max-width: 640px; margin: 0 auto 20px; line-height: 1.8; }
+      .hero .version {
+        display: inline-block; padding: 4px 14px; border-radius: 99px;
+        font-size: 11px; font-weight: 700;
+        background: rgba(249,115,22,0.2); color: #fb923c; margin-bottom: 16px;
+      }
+
+      /* Nav */
+      .page-nav {
+        background: var(--card); border-bottom: 1px solid var(--border);
+        padding: 12px 20px; position: sticky; top: 0; z-index: 100;
+      }
+      .page-nav-inner {
+        max-width: 1100px; margin: 0 auto;
+        display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+      }
+      .page-nav a {
+        padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+        color: var(--text-muted); text-decoration: none; background: #f5f5f4;
+        transition: all 0.15s;
+      }
+      .page-nav a:hover { background: var(--primary-light); color: var(--primary); }
+
+      .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+      /* Section */
+      .section { padding: 48px 0; border-bottom: 2px solid var(--border); }
+      .section-label {
+        font-size: 11px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 1.5px; color: var(--primary); margin-bottom: 6px;
+      }
+      .section-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+      .section-desc { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; max-width: 700px; }
+
+      /* Note */
+      .note {
+        padding: 16px; border-radius: var(--radius); font-size: 13px;
+        margin-bottom: 16px; line-height: 1.8;
+      }
+      .note.orange { background: var(--primary-light); border: 1px solid var(--primary-mid); color: #9a3412; }
+      .note.blue { background: var(--blue-light); border: 1px solid #bfdbfe; color: #1e40af; }
+      .note.teal { background: var(--teal-light); border: 1px solid #99f6e4; color: #0f766e; }
+      .note.purple { background: var(--purple-light); border: 1px solid #c4b5fd; color: #5b21b6; }
+      .note.red { background: var(--danger-light); border: 1px solid #fecaca; color: #991b1b; }
+      .note strong { font-weight: 700; }
+
+      /* Card */
+      .card {
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+      }
+      .card-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+
+      /* Table */
+      .spec-table {
+        width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px;
+      }
+      .spec-table th {
+        text-align: left; padding: 8px 12px; font-weight: 700;
+        color: var(--text-muted); border-bottom: 2px solid var(--border); background: #fafaf9;
+      }
+      .spec-table td {
+        padding: 8px 12px; border-bottom: 1px solid #f5f5f4; vertical-align: top;
+      }
+      .spec-table tr:last-child td { border-bottom: none; }
+
+      /* Code */
+      .code-block {
+        background: #1c1917; color: #d6d3d1; border-radius: 8px;
+        padding: 16px; font-size: 12px; font-family: "SF Mono", Monaco, monospace;
+        overflow-x: auto; line-height: 1.7; margin-bottom: 16px; white-space: pre;
+      }
+      code {
+        background: #f5f5f4; padding: 1px 6px; border-radius: 4px;
+        font-size: 12px; font-family: "SF Mono", Monaco, monospace;
+      }
+
+      /* Tags */
+      .tag {
+        display: inline-block; padding: 2px 8px; border-radius: 4px;
+        font-size: 10px; font-weight: 700;
+      }
+      .tag-high { background: var(--danger-light); color: var(--danger); }
+      .tag-mid { background: var(--warning-light); color: #92400e; }
+      .tag-low { background: #f5f5f4; color: var(--text-muted); }
+
+      /* Comparison highlight */
+      .highlight-row { background: var(--primary-light); }
+      .highlight-row td { font-weight: 600; }
+
+      /* Subsection */
+      .subsection { margin-bottom: 24px; }
+      .subsection-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+
+      /* Flow diagram */
+      .flow-diagram {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      .flow-box {
+        padding: 10px 16px; border-radius: var(--radius); font-size: 12px;
+        font-weight: 700; text-align: center; min-width: 100px;
+      }
+      .flow-arrow { font-size: 18px; color: var(--text-sub); }
+    </style>
+  </head>
+  <body>
+
+    <div class="hero">
+      <div class="version">Redesign</div>
+      <h1>Pomovue 仕様書</h1>
+      <p class="sub">
+        「ポモドーロで集中し、振り返りで目標に近づく」<br/>
+        ポモドーロで集中して記録し、振り返りで気づきを得て、改善を繰り返す。目標に向かって少しずつ前進するループが Pomovue の価値。
+      </p>
+    </div>
+
+    <nav class="page-nav">
+      <div class="page-nav-inner">
+        <a href="#concept">1. コンセプト</a>
+        <a href="#strengths">2. 強み</a>
+        <a href="#comparison">3. 競合比較</a>
+        <a href="#core-loop">4. コアループ</a>
+        <a href="#timebox">5. タイムボックスモデル</a>
+        <a href="#review">6. Review 設計</a>
+        <a href="#insights">7. Insights 設計</a>
+        <a href="#implementation">8. 実装計画</a>
+        <a href="#issues">9. 課題</a>
+        <a href="#files">10. 関連ファイル</a>
+      </div>
+    </nav>
+
+    <div class="container">
+
+      <!-- ================================================================
+           1. CONCEPT
+           ================================================================ -->
+      <div class="section" id="concept">
+        <div class="section-label">Section 1</div>
+        <div class="section-title">コンセプト再定義</div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px">
+          <div class="card">
+            <div class="card-title" style="color: var(--danger)">Before（現在）</div>
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px">「ポモドーロで集中して振り返る」</div>
+            <div style="font-size: 13px; color: var(--text-muted)">
+              記録する → グラフで振り返る → <strong>ここで終わり</strong><br/>
+              振り返りが「感想文」で完結する。来週の行動が変わらない。
+            </div>
+          </div>
+          <div class="card" style="border-color: var(--primary)">
+            <div class="card-title" style="color: var(--primary)">After（再定義）</div>
+            <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px">「振り返りから次の行動を作る」</div>
+            <div style="font-size: 13px; color: var(--text-muted)">
+              記録する → 気づきを得る → <strong>来週の行動が変わる</strong><br/>
+              Review の「採用」が来週の Today を変える。ループが閉じる。
+            </div>
+          </div>
+        </div>
+
+        <div class="note orange">
+          <strong>Pomovue の一言定義:</strong><br/>
+          「ポモドーロで集中し、振り返りで目標に近づく」<br/>
+          ポモドーロで集中して記録し、振り返りで気づきを得て、改善を繰り返す。目標に向かって少しずつ前進するループが Pomovue の価値。
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">コンセプトの3層構造</div>
+          <table class="spec-table">
+            <thead><tr><th>Layer</th><th>内容</th><th>差別化</th></tr></thead>
+            <tbody>
+              <tr><td>Layer 1（手段）</td><td>ポモドーロで時間を記録する</td><td>どのアプリでもできる</td></tr>
+              <tr><td>Layer 2（気づき）</td><td>データからサマリーと提案を自動生成する</td><td>Toggl にはない</td></tr>
+              <tr class="highlight-row"><td>Layer 3（行動変化）</td><td>提案を採用 → Today にリマインド → 達成度を自動追跡</td><td><strong>Pomovue にしかない</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           2. STRENGTHS
+           ================================================================ -->
+      <div class="section" id="strengths">
+        <div class="section-label">Section 2</div>
+        <div class="section-title">Pomovue の強み</div>
+
+        <div class="subsection">
+          <div class="subsection-title">競合の理解</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">差別化を語る前に、競合が「できること」と「できないこと」を正確に把握する。</div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px">
+            <div class="card">
+              <div class="card-title" style="color: var(--blue)">Toggl Track — 時間記録のプロ</div>
+              <div style="font-size: 13px; color: var(--text-muted)">
+                時間を記録する、プロジェクト別に集計する、週次レポートを出す → 全部できる。<br/>
+                ただし「レポートを見た後にどうするか」はユーザー任せ。レポート画面とタスク画面が別アプリ。
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="color: var(--success)">Forest — 集中の可視化</div>
+              <div style="font-size: 13px; color: var(--text-muted)">
+                ポモドーロ的な集中タイマー。木が育つゲーミフィケーション。<br/>
+                「どのゴールに使ったか」の概念がない。集中したかどうかだけ。
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="color: var(--danger)">Todoist — タスク管理のプロ</div>
+              <div style="font-size: 13px; color: var(--text-muted)">
+                タスクの作成・完了・プロジェクト整理は最強。<br/>
+                「このタスクに何分使ったか」の時間データがない。振り返りの材料がない。
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="color: var(--text)">Notion — なんでもできる</div>
+              <div style="font-size: 13px; color: var(--text-muted)">
+                手動で全部構築できる。テンプレートで振り返りも目標管理もできる。<br/>
+                ただし <strong>全部手動</strong>。毎週の振り返りでデータ集計・目標判定・提案を自分でやる人はほぼいない。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="border-left: 3px solid var(--primary)">
+          <div class="card-title">差別化 1: 振り返りが「次の行動」に自動で繋がる</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
+            <strong>問題:</strong> どのアプリもレポートは出せる。しかしレポートを見た後「来週どうするか」を決めて、それを来週の画面に反映する仕組みがない。
+          </div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            <strong>Pomovue の解決:</strong><br/>
+            1. Review S3 で「確定申告に週3 pomo」を採用（ワンタップ）<br/>
+            2. 翌週の Today に折りたたみバナーで表示される（自動）<br/>
+            3. バナーを開くと進捗ドット（2/3）が見える + [タスク追加] で即行動できる
+          </div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            <strong>なぜ他のアプリでは無理か:</strong><br/>
+            <span style="color: var(--text-muted)">
+              Toggl: レポート画面はあるが、タスク管理機能がない。「来週これをやる」を Toggl 内で管理できない<br/>
+              Todoist: タスクは作れるが、「先週の時間データに基づいて提案する」ことができない。データがないから<br/>
+              Notion: 手動で構築すれば可能。だが毎週手作業でやる人はいない
+            </span>
+          </div>
+          <div class="note blue" style="margin-bottom: 0">
+            <strong>根拠:</strong> Pomovue は ゴール・タスク・ポモドーロ・レビュー が1つのアプリ内にある。だから Review の出力（adopted な週間目標）を Today の入力（バナー表示）に自動で渡せる。これはアーキテクチャの構造的な強み。
+          </div>
+        </div>
+
+        <div class="card" style="border-left: 3px solid var(--primary)">
+          <div class="card-title">差別化 2: 「目標に対してどれだけやれたか」を自動で判定する</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
+            <strong>問題:</strong> 時間記録アプリは「先週より減った/増えた」は分かる。しかし「自分が設定した目標に対してどうだったか」は分からない。目標の概念がないから。
+          </div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            <strong>Pomovue の解決:</strong><br/>
+            1. Review S3 で「英語学習に週5 pomo」と目標を設定<br/>
+            2. 翌週の Review S2 で「実績: 3/5 pomo (60%) → 惜しい」と自動判定される<br/>
+            3. 3段階（達成 100%+ / 惜しい 50-99% / 未達 50%未満）でフィードバック
+          </div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            <strong>なぜこれが重要か:</strong><br/>
+            <span style="color: var(--text-muted)">
+              「先週より2時間減った」→ だからどうすればいい？が分からない<br/>
+              「目標5 pomoに対して3 pomoだった」→ あと2 pomo 足りない。具体的に改善できる
+            </span>
+          </div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            <strong>Toggl との違い:</strong><br/>
+            <span style="color: var(--text-muted)">Toggl は「先週30時間 → 今週25時間」と教えてくれる。でも「自分は英語に週5時間使うと決めていた」という目標の概念がない。だから「25時間のうち英語は何時間で、それは目標に対して足りているのか」は分からない。</span>
+          </div>
+          <div class="note blue" style="margin-bottom: 0">
+            <strong>根拠:</strong> 目標の自動判定には <code>weeklyReview.nextAction</code> に保存された <code>targetValue</code> + <code>targetUnit</code> と、翌週の <code>byGoal</code> のポモドーロ実績データの両方が必要。同一アプリ内でレビューとポモドーロが連動しているから可能。
+          </div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">目標設定の柔軟性</div>
+          <div style="font-size: 13px; margin-bottom: 8px">ユーザーは目標を <strong>pomo 数</strong> か <strong>時間</strong> で設定できる:</div>
+          <div class="code-block">pomo で設定: 「確定申告に週3 pomo」→ 3 pomo 以上で達成
+時間で設定: 「英語学習に週2時間」→ 2h 以上で達成</div>
+          <div style="font-size: 13px; color: var(--text-muted)">デフォルトは pomo 数。提案時にデフォルト値が入るが、ユーザーが自由に変更できる。</div>
+        </div>
+
+        <div class="card" style="border-left: 3px solid var(--primary)">
+          <div class="card-title">差別化 3: 改善のループが仕組みとして回る</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
+            <strong>問題:</strong> 目標を立てても「立てっぱなし」になる。手帳に書いた目標を翌週見返す人は少ない。
+          </div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            <strong>Pomovue の解決:</strong>
+          </div>
+          <div class="code-block">Today（ポモドーロ実行）
+  → データ蓄積（自動）
+  → Review（サマリー + 達成判定 + 提案）
+  → 目標設定（採用/スキップ）
+  → Today バナー（リマインド + 進捗表示）
+  → Today（ポモドーロ実行）← ループが閉じる</div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            ユーザーが意識的にやるのは:<br/>
+            ・毎日: ポモドーロを実行する（Today）<br/>
+            ・週1回: 提案を採用/スキップする（Review、30秒）<br/>
+            それ以外は全部自動。<strong>改善のループが仕組みとして勝手に回る。</strong>
+          </div>
+          <div style="font-size: 13px; margin-bottom: 12px">
+            <strong>Notion との違い:</strong><br/>
+            <span style="color: var(--text-muted)">
+              Notion でも振り返りテンプレートを作れば似たことはできる。しかし:<br/>
+              ・毎週のポモドーロ数を手動で集計する必要がある<br/>
+              ・ゴール別の内訳を手動で計算する必要がある<br/>
+              ・先週の目標に対する達成判定を手動でやる必要がある<br/>
+              ・来週の提案を自分で考える必要がある<br/>
+              ・来週のページに目標を手動でコピーする必要がある<br/>
+              これを毎週欠かさず続けられる人はほぼいない。Pomovue はこの全てを自動化している。
+            </span>
+          </div>
+        </div>
+
+        <div class="note orange">
+          <strong>構造的な理由:</strong> Pomovue は ゴール・タスク・ポモドーロ・レビュー が1つのアプリに全部ある。<br/><br/>
+          Toggl: 時間記録はあるがタスク管理がない → Review から Today に繋がらない<br/>
+          Todoist: タスク管理はあるが時間データがない → 「何を増やすべきか」が分からない<br/>
+          Notion: 全部あるが全部手動 → 自動で繋がらない<br/><br/>
+          <strong>Pomovue の差別化は「記録」ではなく「ループ」にある。</strong> 記録だけなら Toggl の方が高機能。タスク管理なら Todoist の方が高機能。しかし「記録 → 振り返り → 目標設定 → リマインド → 実行 → 判定」のループが自動で回るアプリは他にない。
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           3. COMPARISON
+           ================================================================ -->
+      <div class="section" id="comparison">
+        <div class="section-label">Section 3</div>
+        <div class="section-title">競合比較</div>
+
+        <table class="spec-table">
+          <thead><tr><th>機能</th><th>Toggl</th><th>Forest</th><th>Todoist</th><th>Notion</th><th>Pomovue</th></tr></thead>
+          <tbody>
+            <tr><td>時間を記録する</td><td>○</td><td>○</td><td>×</td><td>手動</td><td>○</td></tr>
+            <tr><td>ゴール別に集計する</td><td>○</td><td>×</td><td>×</td><td>手動</td><td>○</td></tr>
+            <tr><td>先週と比較する</td><td>○</td><td>×</td><td>×</td><td>手動</td><td>○</td></tr>
+            <tr class="highlight-row"><td><strong>振り返りから次の行動が自動で決まる</strong></td><td>×</td><td>×</td><td>×</td><td>×</td><td><strong>○ Review → Today バナー</strong></td></tr>
+            <tr class="highlight-row"><td><strong>目標に対する達成度を自動判定する</strong></td><td>×</td><td>×</td><td>×</td><td>×</td><td><strong>○ pomo数/時間で判定</strong></td></tr>
+            <tr class="highlight-row"><td><strong>改善ループが仕組みとして回る</strong></td><td>×</td><td>×</td><td>×</td><td>×</td><td><strong>○ 全自動</strong></td></tr>
+          </tbody>
+        </table>
+        <div class="note orange">
+          上3行（記録・集計・比較）はコモディティ。あって当然。<br/>
+          <strong>下3行（自動連携・自動判定・自動ループ）が Pomovue だけの差別化ライン。</strong>
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           4. CORE LOOP
+           ================================================================ -->
+      <div class="section" id="core-loop">
+        <div class="section-label">Section 4</div>
+        <div class="section-title">コアループ</div>
+
+        <div class="flow-diagram">
+          <div class="flow-box" style="background: var(--primary-light); color: #9a3412">Today<br/><span style="font-size: 10px; font-weight: 400">pomo 実行</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box" style="background: #f5f5f4; color: var(--text-muted)">データ蓄積<br/><span style="font-size: 10px; font-weight: 400">自動集計</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box" style="background: var(--blue-light); color: #1e40af">Review<br/><span style="font-size: 10px; font-weight: 400">サマリー + 提案</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box" style="background: var(--success-light); color: var(--success)">採用<br/><span style="font-size: 10px; font-weight: 400">ワンタップ</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box" style="background: var(--teal-light); color: #0f766e">Today バナー<br/><span style="font-size: 10px; font-weight: 400">リマインド</span></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box" style="background: var(--primary-light); color: #9a3412; border: 2px solid var(--primary)">Today<br/><span style="font-size: 10px; font-weight: 400">ループが閉じる</span></div>
+        </div>
+
+        <div class="note teal">
+          ループの中で<strong>ユーザーが操作するのは「採用/スキップ」のワンタップだけ</strong>。残りは全て自動。
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">各ページの役割</div>
+          <table class="spec-table">
+            <thead><tr><th>ページ</th><th>役割</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Today</strong></td><td>ループの入口。ポモドーロでデータを生む + 週間目標をリマインド（折りたたみバナー）</td></tr>
+              <tr><td><strong>Goals</strong></td><td>時間を投資する対象の管理。タスクは必ずゴールに紐づく</td></tr>
+              <tr><td><strong>Calendar</strong></td><td>1週間の時間投資を俯瞰する閲覧専用ビュー</td></tr>
+              <tr><td><strong>Review</strong></td><td>ループの核心。気づき → 提案 → 採用 → 来週の行動が決まる</td></tr>
+              <tr><td><strong>Insights</strong></td><td>累計データの集約。スタットカード + 週間推移 + 月別サマリー</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           5. TIMEBOX MODEL
+           ================================================================ -->
+      <div class="section" id="timebox">
+        <div class="section-label">Section 5</div>
+        <div class="section-title">タイムボックスモデルにおけるタスクの位置づけ</div>
+
+        <div class="subsection">
+          <div class="subsection-title">旧モデル vs 新モデル</div>
+          <table class="spec-table">
+            <thead><tr><th></th><th>旧モデル（タスク完了ベース）</th><th>新モデル（タイムボックスベース）</th></tr></thead>
+            <tbody>
+              <tr><td>タスクの意味</td><td>「完了させるもの」</td><td>「時間を投資する単位」</td></tr>
+              <tr><td>成功の指標</td><td>タスクにチェックが入ったか</td><td>ゴールにどれだけ pomo を使ったか</td></tr>
+              <tr><td>「終わった」の定義</td><td>status が done</td><td><strong>問わない</strong>。pomo 数が全て</td></tr>
+              <tr><td>振り返りの問い</td><td>「何を完了した？」</td><td>「どれだけやった？」</td></tr>
+              <tr><td>未完了タスク</td><td>持ち越し・棚卸しが必要</td><td><strong>概念として薄い</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">Review と Today の役割分担</div>
+          <table class="spec-table">
+            <thead><tr><th>場所</th><th>問い</th><th>粒度</th></tr></thead>
+            <tbody>
+              <tr><td>Review（週単位）</td><td>「どのゴールにどれだけ時間を使う？」</td><td>ゴール × pomo 数</td></tr>
+              <tr><td>Today（日単位）</td><td>「今日は具体的に何をやる？」</td><td>タスク単位</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size: 13px; color: var(--text-muted)">
+            Review は<strong>ゴールレベルの時間投資の目標</strong>を行う場。Today は<strong>タスクレベルの具体的な作業</strong>を実行する場。
+          </div>
+        </div>
+
+        <div class="note blue">
+          <strong>「未完了タスクの棚卸し」は不要。</strong><br/>
+          タイムボックスモデルでは「未完了タスク」という概念がそもそも薄い。Review の4セクション（S1〜S4）は全て「ゴール × pomo 数」の粒度で完結する。
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           6. REVIEW PAGE DESIGN
+           ================================================================ -->
+      <div class="section" id="review">
+        <div class="section-label">Section 6</div>
+        <div class="section-title">Review ページ設計</div>
+
+        <div class="subsection">
+          <div class="subsection-title">6.1 セクション構成</div>
+          <table class="spec-table">
+            <thead><tr><th>Section</th><th>内容</th><th>ユーザー操作</th></tr></thead>
+            <tbody>
+              <tr><td>S1</td><td>サマリー + バーグラフ（pomo 数・時間・ゴール別配分 + 先週差分）</td><td>読むだけ</td></tr>
+              <tr><td>S2</td><td><strong>前回 Review で設定した目標の達成率</strong> + 各目標の進捗率</td><td>読む + 手動目標のワンタップ判定</td></tr>
+              <tr><td>S3</td><td><strong>来週の目標設定（ループの核心）</strong></td><td>採用/スキップ + 目標値カスタマイズ（pomo/時間）</td></tr>
+              <tr><td>S4</td><td>ひとことメモ</td><td>任意（書かなくてもOK）</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size: 13px; color: var(--text-muted)">最短30秒で完了する設計。</div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">6.2 目標達成率と進捗率表示（S2）</div>
+          <div style="font-size: 13px; margin-bottom: 12px">Review の核心指標。設定した週間目標に対する達成度を数値で示す。</div>
+          <table class="spec-table">
+            <thead><tr><th>進捗率</th><th>ラベル</th><th>アイコン</th></tr></thead>
+            <tbody>
+              <tr><td>100%以上</td><td style="color: var(--success); font-weight: 700">達成</td><td>✓</td></tr>
+              <tr><td>50〜99%</td><td style="color: var(--warning); font-weight: 700">惜しい</td><td>△</td></tr>
+              <tr><td>50%未満</td><td style="color: var(--danger); font-weight: 700">未達</td><td>✕</td></tr>
+              <tr><td>goalId なし</td><td>手動判定</td><td>? → [できた] [できなかった]</td></tr>
+            </tbody>
+          </table>
+          <div class="note blue">
+            <strong>達成率</strong> = 達成（✓）の目標数 / 設定した全目標数<br/>
+            「惜しい」は達成率のカウントには含めない（達成のみカウント）。達成率はこの週の Review に保存し、Insights で使う。
+          </div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">6.3 提案生成ルール（S3）</div>
+          <div style="font-size: 13px; margin-bottom: 12px">フロントエンドの純粋関数 <code>generateProposals()</code> で条件分岐。1回のレビューで出る提案は1〜3個。</div>
+          <table class="spec-table">
+            <thead><tr><th>条件</th><th>提案テンプレート</th><th>自動判定</th></tr></thead>
+            <tbody>
+              <tr><td>先週比 30%以上減少</td><td>「{ゴール}に週{N} pomo使う」</td><td>○</td></tr>
+              <tr><td>アクティブゴールに 0 pomo</td><td>「{ゴール}に時間を使う or アーカイブ」</td><td>○</td></tr>
+              <tr><td>先週の採用アクションが未達</td><td>「{アクション}（再チャレンジ）」</td><td>○</td></tr>
+              <tr><td>ゴールの期限が4週以内</td><td>「{ゴール}のペースを週{N}に上げる」</td><td>○</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size: 12px; color: var(--text-sub); margin-bottom: 12px">
+            v1 で削除した条件: 占有率50%超 → 「抑える」提案（意図的集中の可能性）/ 3週安定 → 「維持」提案（S1 で確認可能）
+          </div>
+          <div style="font-size: 13px">v1 の提案は全て「〇〇に週N pomo使う」形式（下限方向のみ）。<code>direction</code> は全て <code>"min"</code> で固定。</div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">6.4 学習ルール（v2 以降）</div>
+          <div class="note purple">
+            <strong>v1 では実装しない。</strong> 学習が機能するには最低6週以上の継続利用が前提。v1 ではデータが溜まってから検討。
+          </div>
+          <table class="spec-table">
+            <thead><tr><th>パターン</th><th>ユーザー動向</th><th>アプリ対応</th></tr></thead>
+            <tbody>
+              <tr><td>3回連続スキップ</td><td>やりたくない</td><td>提案の優先度を下げる or 「アーカイブ？」</td></tr>
+              <tr><td>3回連続 採用→未達</td><td>やる気はあるが実行できない</td><td>目標を50%に下げた提案に変更</td></tr>
+              <tr><td>3回連続 採用→達成</td><td>安定している</td><td>提案を卒業（出さなくなる）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">6.5 nextAction のデータ構造</div>
+          <div style="font-size: 13px; margin-bottom: 8px"><code>WeeklyReview.nextAction</code> カラム（既存の <code>String?</code>）に JSON 文字列を保存。</div>
+          <div class="code-block">[
+  {
+    "text": "確定申告",
+    "goalId": "abc-123",
+    "targetValue": 3,
+    "targetUnit": "pomo",
+    "direction": "min",
+    "adopted": true,
+    "source": "auto"
+  },
+  {
+    "text": "英語学習",
+    "goalId": "ghi-789",
+    "targetValue": 2,
+    "targetUnit": "hours",
+    "direction": "min",
+    "adopted": false,
+    "source": "auto"
+  },
+  {
+    "text": "リスニング教材を追加する",
+    "goalId": null,
+    "targetValue": null,
+    "targetUnit": null,
+    "direction": null,
+    "adopted": true,
+    "source": "manual"
+  }
+]</div>
+          <table class="spec-table">
+            <thead><tr><th>フィールド</th><th>説明</th></tr></thead>
+            <tbody>
+              <tr><td><code>targetValue</code></td><td>ユーザーが設定した数値（pomo 数 or 時間）</td></tr>
+              <tr><td><code>targetUnit</code></td><td><code>"pomo"</code> / <code>"hours"</code> / <code>null</code>（手動判定）</td></tr>
+              <tr><td><code>direction</code></td><td>v1 では全て <code>"min"</code>。<code>null</code> は手動判定</td></tr>
+              <tr><td><code>source</code></td><td><code>"auto"</code>（自動提案）/ <code>"manual"</code>（ユーザー追加）</td></tr>
+              <tr><td><code>adopted</code></td><td><code>true</code> のみ翌週のバナーに表示される</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">6.6 Today バナー（折りたたみ）</div>
+          <div style="font-size: 13px; color: var(--text-muted)">
+            Review で <code>adopted: true</code> のアクションがある場合、翌週の Today ページ上部にバナー表示。<br/>
+            デフォルトは1行サマリー（「週間目標 0/3 達成」+ ミニ進捗）。クリックで展開して詳細 + [タスク追加] ボタン。<br/>
+            週の全日（月〜日）で表示。API 変更不要（既存の weeklyReview データを Today で読むだけ）。
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           7. INSIGHTS PAGE DESIGN
+           ================================================================ -->
+      <div class="section" id="insights">
+        <div class="section-label">Section 7</div>
+        <div class="section-title">Insights ページ設計</div>
+        <div class="section-desc">累計データを集約して長期的な傾向を確認する場所。</div>
+
+        <div class="subsection">
+          <div class="subsection-title">7.1 スタットカード（上部）</div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px">
+            <div class="card" style="text-align: center; padding: 16px">
+              <div style="font-size: 11px; color: var(--text-sub)">ストリーク</div>
+              <div style="font-size: 24px; font-weight: 800; color: var(--primary)">14</div>
+              <div style="font-size: 11px; color: var(--text-muted)">日連続</div>
+            </div>
+            <div class="card" style="text-align: center; padding: 16px">
+              <div style="font-size: 11px; color: var(--text-sub)">累計ポモドーロ</div>
+              <div style="font-size: 24px; font-weight: 800; color: var(--primary)">51</div>
+              <div style="font-size: 11px; color: var(--text-muted)">pomo</div>
+            </div>
+            <div class="card" style="text-align: center; padding: 16px">
+              <div style="font-size: 11px; color: var(--text-sub)">累計作業時間</div>
+              <div style="font-size: 24px; font-weight: 800; color: var(--primary)">21.3</div>
+              <div style="font-size: 11px; color: var(--text-muted)">時間</div>
+            </div>
+            <div class="card" style="text-align: center; padding: 16px">
+              <div style="font-size: 11px; color: var(--text-sub)">週平均ポモドーロ</div>
+              <div style="font-size: 24px; font-weight: 800; color: var(--primary)">12.8</div>
+              <div style="font-size: 11px; color: var(--text-muted)">pomo / 週</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">7.2 週間ポモドーロ推移</div>
+          <div style="font-size: 13px; color: var(--text-muted)">週ごとの総ポモドーロ数を棒グラフで表示。成長やペースの安定を可視化。</div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">7.3 月別サマリー</div>
+          <table class="spec-table">
+            <thead><tr><th>月</th><th>ポモドーロ</th><th>作業時間</th><th>稼働日数</th><th>日平均</th></tr></thead>
+            <tbody>
+              <tr><td>2025年5月</td><td style="color: var(--primary); font-weight: 700">37 pomo</td><td>15.4h</td><td>12日</td><td>3.1 pomo</td></tr>
+              <tr><td>2025年4月</td><td style="color: var(--primary); font-weight: 700">14 pomo</td><td>5.8h</td><td>6日</td><td>2.3 pomo</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           8. IMPLEMENTATION PLAN
+           ================================================================ -->
+      <div class="section" id="implementation">
+        <div class="section-label">Section 8</div>
+        <div class="section-title">実装計画</div>
+
+        <div class="subsection">
+          <div class="subsection-title">8.1 DB 変更</div>
+          <div class="code-block">WeeklyReview に追加:
+  memo  String?  @db.VarChar(2000)  // 任意の自由メモ
+
+既存カラムの転用:
+  nextAction  String?  // JSON 文字列に転用（型変更なし）
+
+既存カラム（そのまま残す）:
+  achievement  String?  // 後方互換のため残す。新UIでは使わない
+  improvement  String?  // 後方互換のため残す。新UIでは使わない</div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">8.2 API 変更</div>
+          <table class="spec-table">
+            <thead><tr><th>エンドポイント</th><th>変更内容</th></tr></thead>
+            <tbody>
+              <tr><td><code>GET /api/weekly-reviews</code></td><td>レスポンスに <code>prevActions</code>（過去4週分の nextAction JSON）を追加</td></tr>
+              <tr><td><code>PATCH /api/weekly-reviews</code></td><td><code>nextActions[]</code>（JSON配列）と <code>memo</code> を受付</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size: 13px; color: var(--text-muted)">新規 API エンドポイントの追加はなし。</div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">8.3 フロントエンド</div>
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px">純粋関数（ロジック）</div>
+          <table class="spec-table">
+            <thead><tr><th>ファイル</th><th>役割</th><th>行数目安</th></tr></thead>
+            <tbody>
+              <tr><td><code>lib/generate-proposals.ts</code></td><td>4条件から提案を生成</td><td>~40行</td></tr>
+              <tr><td><code>lib/evaluate-actions.ts</code></td><td>先週のアクションの達成判定</td><td>~20行</td></tr>
+              <tr><td><code>lib/calculate-achievement-rate.ts</code></td><td>達成率スコアの計算</td><td>~10行</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px">UI コンポーネント</div>
+          <table class="spec-table">
+            <thead><tr><th>ファイル</th><th>役割</th></tr></thead>
+            <tbody>
+              <tr><td><code>ui/AchievementRateCard.tsx</code></td><td>達成率スコア + 各目標の進捗率（S2 Presenter）</td></tr>
+              <tr><td><code>ui/ProposalCard.tsx</code></td><td>提案カード — 採用/スキップ（S3 Presenter）</td></tr>
+              <tr><td><code>ui/ReviewActionBanner.tsx</code></td><td>Today ページの折りたたみバナー（Presenter）</td></tr>
+              <tr><td><code>ReviewContainer.tsx</code></td><td>既存を改修（hooks + 状態管理）</td></tr>
+              <tr><td><code>ReviewPresenter.tsx</code></td><td>既存を改修（新UIに差し替え）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-title">8.4 フェーズ分割</div>
+          <table class="spec-table">
+            <thead><tr><th>Phase</th><th>内容</th><th>差別化寄与</th></tr></thead>
+            <tbody>
+              <tr class="highlight-row"><td><strong>Phase A</strong></td><td>S3（目標設定 + 採用/スキップ + pomo/時間切替）+ nextAction JSON化 + memo 追加</td><td><strong>高</strong></td></tr>
+              <tr class="highlight-row"><td><strong>Phase B</strong></td><td>S2（達成率スコア + 進捗率表示）+ 達成判定ロジック</td><td><strong>高</strong></td></tr>
+              <tr><td>Phase C</td><td>S1 改修（バーグラフに先週差分を追加）</td><td>中</td></tr>
+              <tr><td>Phase D</td><td>Today バナー（折りたたみリマインド）</td><td>中</td></tr>
+              <tr><td>Phase E</td><td>Insights 拡張（スタットカード + 週間推移 + 月別サマリー）</td><td>中</td></tr>
+            </tbody>
+          </table>
+          <div class="note teal">
+            <strong>Phase A → B を最優先。</strong> ループの「目標設定 → 検証」が成立する最小構成。C・D は補助的、E はデータが溜まってから。
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           9. ISSUES
+           ================================================================ -->
+      <div class="section" id="issues">
+        <div class="section-label">Section 9</div>
+        <div class="section-title">課題・懸念点</div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-high">高</span> 9.1 コールドスタート問題</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px">
+            ループの差別化が機能するのは3週目以降。最初の2週間は「普通のポモドーロアプリ」に見えて離脱リスクあり。
+          </div>
+          <div style="font-size: 13px"><strong>対策:</strong> Week 1-2 は Review に「3週目から提案が始まります」と表示 + サマリーだけ見せる。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-high">高</span> 9.2 nextAction の JSON 移行</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px">
+            現在の <code>nextAction</code> には既存ユーザーのプレーンテキストが入っている。JSON.parse でクラッシュする。
+          </div>
+          <div style="font-size: 13px"><strong>対策:</strong> A) try-catch で囲みプレーンテキスト扱い or B) 新カラム <code>actions</code> を追加。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-high">高</span> 9.3 週の開始日の不整合</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px">
+            既存コードは日曜始まり、モックアップは月曜始まり。実装時にバグの原因になる。
+          </div>
+          <div style="font-size: 13px"><strong>対策:</strong> API を月曜始まりに変更（<code>getSundayUTC</code> → <code>getMondayUTC</code>）。既存データとの整合性を確認。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-mid">中</span> 9.4 実装スコープが大きい</div>
+          <div style="font-size: 13px">Phase A〜E に分割済み。Phase A → B を最優先。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-mid">中</span> 9.5 提案が0件の場合</div>
+          <div style="font-size: 13px">空の場合は「今週は提案はありません」と表示。フリーテキスト追加 UI は常に表示。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-low">低</span> 9.6 Today バナーが無視される可能性</div>
+          <div style="font-size: 13px">v1 では折りたたみバナーで様子を見る。効果が薄ければタスク追加への導線を強化。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-low">低</span> 9.7 提案が毎週同じになるリスク</div>
+          <div style="font-size: 13px">変化がないときは提案0件 → 空状態メッセージが表示される。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="tag tag-low">低</span> 9.8 既存 achievement / improvement カラム</div>
+          <div style="font-size: 13px">過去レビューは旧形式のまま表示。新レビューからは <code>memo</code> のみ使用。</div>
+        </div>
+      </div>
+
+
+      <!-- ================================================================
+           10. RELATED FILES
+           ================================================================ -->
+      <div class="section" id="files" style="border-bottom: none">
+        <div class="section-label">Section 10</div>
+        <div class="section-title">関連ファイル</div>
+
+        <table class="spec-table">
+          <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td><code>docs/development/pomovue-redesign.md</code></td><td>この仕様の Markdown 版</td></tr>
+            <tr><td><code>docs/development/pomovue-usecase-demo.html</code></td><td>ユースケースデモ（デモデータ入り）— Today, Review, Calendar, Insights, Goals の全フロー</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <div style="padding: 40px 20px; text-align: center; color: var(--text-sub); font-size: 12px">
+      Pomovue Redesign / 2026-05-20
+    </div>
+
+  </body>
+</html>
