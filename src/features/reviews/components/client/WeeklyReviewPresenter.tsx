@@ -19,12 +19,10 @@ import { FocusLevelSection } from "../ui/FocusLevelSection";
 import { GoalBreakdownSection } from "../ui/GoalBreakdownSection";
 import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
 import { MemoSection } from "../ui/memo/MemoSection";
-import { ReflectionNoteSection } from "../ui/reflection-note/ReflectionNoteSection";
 import { SummaryCards } from "../ui/SummaryCards";
 import { WeeklyDiffSummary } from "../ui/WeeklyDiffSummary";
 
 import type {
-  ReflectionNote,
   WeeklyReview,
   WeeklyReviewNavigation,
   WeeklyReviewStats,
@@ -37,15 +35,10 @@ type Props = {
   stats: WeeklyReviewStats | null;
   navigation: WeeklyReviewNavigation;
   isLoading: boolean;
-  isEditingNote: boolean;
-  isSavingNote: boolean;
   isSavingMemo: boolean;
   memo: string;
   onPrev: () => void;
   onNext: () => void;
-  onSaveNote: (note: ReflectionNote) => void;
-  onEditNote: () => void;
-  onDirtyChange: (isDirty: boolean) => void;
   onMemoChange: (value: string) => void;
   onSaveMemo: () => void;
 };
@@ -56,15 +49,10 @@ export const WeeklyReviewPresenter = ({
   stats,
   navigation,
   isLoading,
-  isEditingNote,
-  isSavingNote,
   isSavingMemo,
   memo,
   onPrev,
   onNext,
-  onSaveNote,
-  onEditNote,
-  onDirtyChange,
   onMemoChange,
   onSaveMemo,
 }: Props) => {
@@ -124,16 +112,16 @@ export const WeeklyReviewPresenter = ({
             </div>
           </div>
 
+          {/* サマリーカード */}
+          <SummaryCards summary={review.summary} />
+
           {/* 先週との比較 */}
           <WeeklyDiffSummary summary={review.summary} prevWeekSummary={prevWeekSummary} />
 
           {/* メインコンテンツ: デスクトップで左右2カラム */}
           <div className="flex flex-col gap-6 lg:flex-row lg:justify-between">
-            {/* 左カラム: サマリー + 統計データ */}
+            {/* 左カラム: 統計データ */}
             <div className="flex min-w-0 flex-1 flex-col gap-6">
-              {/* サマリーカード */}
-              <SummaryCards summary={review.summary} />
-
               {stats && (
                 <>
                   {/* 曜日別 + ゴール別（横並び） */}
@@ -151,18 +139,8 @@ export const WeeklyReviewPresenter = ({
               )}
             </div>
 
-            {/* 右カラム: ふりかえりノート + 目標設定 + メモ */}
-            <div className="flex w-full flex-col gap-6 lg:w-[480px] lg:shrink-0 lg:self-start">
-              <ReflectionNoteSection
-                note={review.reflectionNote}
-                isEditing={isEditingNote}
-                isSaving={isSavingNote}
-                onSave={onSaveNote}
-                onEdit={onEditNote}
-                onDirtyChange={onDirtyChange}
-              />
-
-              {/* S4: ひとことメモ */}
+            {/* 右カラム: ひとことメモ */}
+            <div className="w-full lg:w-[480px] lg:shrink-0 lg:self-start">
               <MemoSection
                 memo={memo}
                 isSaving={isSavingMemo}

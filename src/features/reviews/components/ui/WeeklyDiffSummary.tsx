@@ -1,4 +1,10 @@
-import { PiCaretDownBold, PiCaretUpBold, PiMinusBold } from "react-icons/pi";
+import {
+  PiArrowDownBold,
+  PiArrowUpBold,
+  PiEqualsBold,
+  PiTrendDownDuotone,
+  PiTrendUpDuotone,
+} from "react-icons/pi";
 
 import { formatMinutesJa } from "@shared/lib/date";
 
@@ -9,39 +15,30 @@ type WeeklyDiffSummaryProps = {
   prevWeekSummary: WeeklySummary | null;
 };
 
-function buildDiffMessage(current: WeeklySummary, prev: WeeklySummary): string {
-  const pomoDiff = current.pomodoroCount - prev.pomodoroCount;
-  const minutesDiff = current.totalMinutes - prev.totalMinutes;
-  const daysDiff = current.activeDays - prev.activeDays;
+type DiffItem = {
+  label: string;
+  diff: number;
+  format: (v: number) => string;
+};
 
-  const parts: string[] = [];
-
-  // ポモドーロ数の差分
-  if (pomoDiff > 0) {
-    parts.push(`ポモドーロが ${pomoDiff} 回増えました`);
-  } else if (pomoDiff < 0) {
-    parts.push(`ポモドーロが ${Math.abs(pomoDiff)} 回減りました`);
-  }
-
-  // 作業時間の差分
-  if (minutesDiff > 0) {
-    parts.push(`作業時間は ${formatMinutesJa(minutesDiff)} 増加`);
-  } else if (minutesDiff < 0) {
-    parts.push(`作業時間は ${formatMinutesJa(Math.abs(minutesDiff))} 減少`);
-  }
-
-  // 稼働日数の差分
-  if (daysDiff > 0) {
-    parts.push(`稼働日が ${daysDiff} 日多い週でした`);
-  } else if (daysDiff < 0) {
-    parts.push(`稼働日が ${Math.abs(daysDiff)} 日少ない週でした`);
-  }
-
-  if (parts.length === 0) {
-    return "先週と同じペースでした。";
-  }
-
-  return `先週と比べて、${parts.join("、")}。`;
+function buildDiffItems(current: WeeklySummary, prev: WeeklySummary): DiffItem[] {
+  return [
+    {
+      label: "ポモドーロ",
+      diff: current.pomodoroCount - prev.pomodoroCount,
+      format: (v: number) => `${Math.abs(v)}回`,
+    },
+    {
+      label: "作業時間",
+      diff: current.totalMinutes - prev.totalMinutes,
+      format: (v: number) => formatMinutesJa(Math.abs(v)),
+    },
+    {
+      label: "稼働日数",
+      diff: current.activeDays - prev.activeDays,
+      format: (v: number) => `${Math.abs(v)}日`,
+    },
+  ].filter((item) => item.diff !== 0);
 }
 
 function getOverallTrend(current: WeeklySummary, prev: WeeklySummary): "up" | "down" | "same" {
@@ -53,6 +50,12 @@ function getOverallTrend(current: WeeklySummary, prev: WeeklySummary): "up" | "d
   return "same";
 }
 
+function getTrendMessage(trend: "up" | "down" | "same"): string {
+  if (trend === "up") return "先週よりペースアップしています";
+  if (trend === "down") return "先週より少しペースダウンしました";
+  return "先週と同じペースでした";
+}
+
 export const WeeklyDiffSummary = ({
   summary,
   prevWeekSummary,
@@ -60,39 +63,65 @@ export const WeeklyDiffSummary = ({
   if (!prevWeekSummary) return null;
 
   const trend = getOverallTrend(summary, prevWeekSummary);
-  const message = buildDiffMessage(summary, prevWeekSummary);
+  const diffItems = buildDiffItems(summary, prevWeekSummary);
+  const message = getTrendMessage(trend);
 
   return (
     <div
-      className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${
+      className={`rounded-xl border p-4 ${
         trend === "up"
           ? "border-primary/20 bg-primary/5"
           : trend === "down"
             ? "border-destructive/20 bg-destructive/5"
-            : "border-border bg-muted/50"
+            : "border-border bg-muted/30"
       }`}
     >
-      <div
-        className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${
-          trend === "up"
-            ? "bg-primary/15 text-primary"
-            : trend === "down"
-              ? "bg-destructive/15 text-destructive"
-              : "bg-muted-foreground/15 text-muted-foreground"
-        }`}
-      >
-        {trend === "up" ? (
-          <PiCaretUpBold className="size-3" />
-        ) : trend === "down" ? (
-          <PiCaretDownBold className="size-3" />
-        ) : (
-          <PiMinusBold className="size-3" />
-        )}
+      {/* ヘッダー: トレンドアイコン + メッセージ */}
+      <div className="flex items-center gap-2.5">
+        <div
+          className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+            trend === "up"
+              ? "bg-primary/15 text-primary"
+              : trend === "down"
+                ? "bg-destructive/15 text-destructive"
+                : "bg-muted-foreground/15 text-muted-foreground"
+          }`}
+        >
+          {trend === "up" ? (
+            <PiTrendUpDuotone className="size-4.5" />
+          ) : trend === "down" ? (
+            <PiTrendDownDuotone className="size-4.5" />
+          ) : (
+            <PiEqualsBold className="size-4" />
+          )}
+        </div>
+        <div>
+          <p className="text-foreground text-sm font-semibold">{message}</p>
+          <p className="text-muted-foreground text-xs">先週との比較</p>
+        </div>
       </div>
-      <div className="flex flex-col gap-0.5">
-        <span className="text-muted-foreground text-xs font-medium">先週との比較</span>
-        <p className="text-foreground text-sm leading-relaxed">{message}</p>
-      </div>
+
+      {/* 差分アイテム */}
+      {diffItems.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {diffItems.map((item) => (
+            <div
+              key={item.label}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                item.diff > 0 ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"
+              }`}
+            >
+              {item.diff > 0 ? (
+                <PiArrowUpBold className="size-3" />
+              ) : (
+                <PiArrowDownBold className="size-3" />
+              )}
+              {item.label} {item.diff > 0 ? "+" : "-"}
+              {item.format(item.diff)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
