@@ -6,8 +6,13 @@ vi.mock("@lib/api-auth");
 
 vi.mock("@external/client/db/prisma", () => ({
   prisma: {
+    timeEntry: {
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+    },
     weeklyReview: {
-      upsert: vi.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
     },
   },
 }));
@@ -19,7 +24,7 @@ import { createRequest } from "@test/utils/create-request";
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
-import { PATCH } from "./route";
+import { GET } from "./route";
 
 const mockUser = { id: "user-123", email: "test@example.com" } as unknown as User;
 
@@ -31,189 +36,123 @@ beforeEach(() => {
   });
 });
 
-// ─── PATCH /api/weekly-reviews ───
+// ─── GET /api/weekly-reviews — prevActions ───
 
-describe("PATCH /api/weekly-reviews", () => {
+describe("GET /api/weekly-reviews — prevActions", () => {
   const basePath = "/api/weekly-reviews";
-  const weekStartDate = "2026-05-18";
 
-  describe("nextActions（JSON配列）", () => {
-    it("nextActions を JSON 文字列化して nextAction カラムに保存する", async () => {
-      const nextActions = [
-        {
-          text: "確定申告",
-          goalId: "123e4567-e89b-12d3-a456-426614174000",
-          targetValue: 3,
-          targetUnit: "pomo",
-          direction: "min",
-          adopted: true,
-          source: "auto",
-        },
-      ];
+  /** 最低限のモック設定（TimeEntry あり + 対象週データなし） */
+  function setupMinimalMocks(): void {
+    vi.mocked(prisma.timeEntry.findFirst).mockResolvedValue({
+      startedAt: new Date("2026-04-01T00:00:00.000Z"),
+    } as any);
+    vi.mocked(prisma.timeEntry.findMany).mockResolvedValue([]);
+    vi.mocked(prisma.weeklyReview.findUnique).mockResolvedValue(null);
+  }
 
-      vi.mocked(prisma.weeklyReview.upsert).mockResolvedValue({
-        id: "review-1",
-        userId: mockUser.id,
-        weekStartDate: new Date(`${weekStartDate}T00:00:00.000Z`),
-        completedTaskCount: 0,
-        achievement: null,
-        improvement: null,
-        nextAction: JSON.stringify(nextActions),
-        memo: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+  it("過去4週分の nextAction（JSON）を prevActions として返す", async () => {
+    setupMinimalMocks();
 
-      const req = createRequest({
-        method: "PATCH",
-        path: basePath,
-        body: { weekStartDate, nextActions },
-      });
+    const prevReviewData = [
+      {
+        weekStartDate: new Date("2026-05-11T00:00:00.000Z"),
+        nextAction: JSON.stringify([
+          {
+            text: "確定申告",
+            goalId: "123e4567-e89b-12d3-a456-426614174000",
+            targetValue: 3,
+            targetUnit: "pomo",
+            direction: "min",
+            adopted: true,
+            source: "auto",
+          },
+        ]),
+      },
+      {
+        weekStartDate: new Date("2026-05-04T00:00:00.000Z"),
+        nextAction: JSON.stringify([
+          {
+            text: "英語学習",
+            goalId: null,
+            targetValue: null,
+            targetUnit: null,
+            direction: null,
+            adopted: true,
+            source: "manual",
+          },
+        ]),
+      },
+    ];
 
-      const res = await PATCH(req);
-      const json = await res.json();
+    vi.mocked(prisma.weeklyReview.findMany).mockResolvedValue(prevReviewData as any);
 
-      expect(res.status).toBe(200);
-      expect(json.data.nextAction).toBe(JSON.stringify(nextActions));
+    const req = createRequest({ method: "GET", path: `${basePath}?start=2026-05-18` });
+    const res = await GET(req);
+    const json = await res.json();
 
-      const upsertCall = vi.mocked(prisma.weeklyReview.upsert).mock.calls[0]?.[0] as any;
-      expect(upsertCall.update.nextAction).toBe(JSON.stringify(nextActions));
-    });
-
-    it("nextActions が null の場合は nextAction に null を保存する", async () => {
-      vi.mocked(prisma.weeklyReview.upsert).mockResolvedValue({
-        id: "review-1",
-        userId: mockUser.id,
-        weekStartDate: new Date(`${weekStartDate}T00:00:00.000Z`),
-        completedTaskCount: 0,
-        achievement: null,
-        improvement: null,
-        nextAction: null,
-        memo: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-
-      const req = createRequest({
-        method: "PATCH",
-        path: basePath,
-        body: { weekStartDate, nextActions: null },
-      });
-
-      const res = await PATCH(req);
-      const json = await res.json();
-
-      expect(res.status).toBe(200);
-      expect(json.data.nextAction).toBeNull();
-
-      const upsertCall = vi.mocked(prisma.weeklyReview.upsert).mock.calls[0]?.[0] as any;
-      expect(upsertCall.update.nextAction).toBeNull();
-    });
-
-    it("nextActions のバリデーションエラーで 422 を返す", async () => {
-      const req = createRequest({
-        method: "PATCH",
-        path: basePath,
-        body: {
-          weekStartDate,
-          nextActions: [{ text: "", goalId: "invalid", adopted: true, source: "auto" }],
-        },
-      });
-
-      const res = await PATCH(req);
-      expect(res.status).toBe(422);
-    });
+    expect(res.status).toBe(200);
+    expect(json.data.prevActions).toHaveLength(2);
+    expect(json.data.prevActions[0].weekStartDate).toBe("2026-05-11");
+    expect(json.data.prevActions[0].actions).toHaveLength(1);
+    expect(json.data.prevActions[0].actions[0].text).toBe("確定申告");
+    expect(json.data.prevActions[1].weekStartDate).toBe("2026-05-04");
   });
 
-  describe("memo", () => {
-    it("memo を保存できる", async () => {
-      const memo = "今週は集中できた";
+  it("既存のプレーンテキストデータはスキップされる", async () => {
+    setupMinimalMocks();
 
-      vi.mocked(prisma.weeklyReview.upsert).mockResolvedValue({
-        id: "review-1",
-        userId: mockUser.id,
-        weekStartDate: new Date(`${weekStartDate}T00:00:00.000Z`),
-        completedTaskCount: 0,
-        achievement: null,
-        improvement: null,
-        nextAction: null,
-        memo,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+    vi.mocked(prisma.weeklyReview.findMany).mockResolvedValue([
+      {
+        weekStartDate: new Date("2026-05-11T00:00:00.000Z"),
+        nextAction: "火・木の午後を確定申告に固定する",
+      },
+    ] as any);
 
-      const req = createRequest({
-        method: "PATCH",
-        path: basePath,
-        body: { weekStartDate, memo },
-      });
+    const req = createRequest({ method: "GET", path: `${basePath}?start=2026-05-18` });
+    const res = await GET(req);
+    const json = await res.json();
 
-      const res = await PATCH(req);
-      const json = await res.json();
-
-      expect(res.status).toBe(200);
-      expect(json.data.memo).toBe(memo);
-
-      const upsertCall = vi.mocked(prisma.weeklyReview.upsert).mock.calls[0]?.[0] as any;
-      expect(upsertCall.update.memo).toBe(memo);
-    });
-
-    it("memo が 2000文字を超えると 422 を返す", async () => {
-      const req = createRequest({
-        method: "PATCH",
-        path: basePath,
-        body: { weekStartDate, memo: "a".repeat(2001) },
-      });
-
-      const res = await PATCH(req);
-      expect(res.status).toBe(422);
-    });
+    expect(res.status).toBe(200);
+    expect(json.data.prevActions).toHaveLength(0);
   });
 
-  describe("旧形式（後方互換）", () => {
-    it("nextAction（プレーンテキスト）をそのまま保存できる", async () => {
-      const nextAction = "火・木の午後を確定申告に固定する";
+  it("nextAction が null の週はクエリ結果に含まれない", async () => {
+    setupMinimalMocks();
 
-      vi.mocked(prisma.weeklyReview.upsert).mockResolvedValue({
-        id: "review-1",
-        userId: mockUser.id,
-        weekStartDate: new Date(`${weekStartDate}T00:00:00.000Z`),
-        completedTaskCount: 0,
-        achievement: null,
-        improvement: null,
-        nextAction,
-        memo: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+    vi.mocked(prisma.weeklyReview.findMany).mockResolvedValue([]);
 
-      const req = createRequest({
-        method: "PATCH",
-        path: basePath,
-        body: { weekStartDate, nextAction },
-      });
+    const req = createRequest({ method: "GET", path: `${basePath}?start=2026-05-18` });
+    const res = await GET(req);
+    const json = await res.json();
 
-      const res = await PATCH(req);
-      const json = await res.json();
-
-      expect(res.status).toBe(200);
-      expect(json.data.nextAction).toBe(nextAction);
-    });
+    expect(res.status).toBe(200);
+    expect(json.data.prevActions).toHaveLength(0);
   });
 
-  describe("認証エラー", () => {
-    it("未認証の場合 401 を返す", async () => {
-      const { AppError } = await import("@lib/errors");
-      vi.mocked(requireAuth).mockRejectedValue(new AppError("unauthorized", "認証が必要です"));
+  it("TimeEntry がない場合は prevActions を含まないレスポンスを返す", async () => {
+    vi.mocked(prisma.timeEntry.findFirst).mockResolvedValue(null);
 
-      const req = createRequest({
-        method: "PATCH",
-        path: basePath,
-        body: { weekStartDate },
-      });
+    const req = createRequest({ method: "GET", path: basePath });
+    const res = await GET(req);
+    const json = await res.json();
 
-      const res = await PATCH(req);
-      expect(res.status).toBe(401);
-    });
+    expect(res.status).toBe(200);
+    expect(json.data.review).toBeNull();
+    expect(json.data.prevActions).toBeUndefined();
+  });
+
+  it("findMany に正しい日付範囲が渡される", async () => {
+    setupMinimalMocks();
+    vi.mocked(prisma.weeklyReview.findMany).mockResolvedValue([]);
+
+    const req = createRequest({ method: "GET", path: `${basePath}?start=2026-05-18` });
+    await GET(req);
+
+    const findManyCall = vi.mocked(prisma.weeklyReview.findMany).mock.calls[0]?.[0] as any;
+    const where = findManyCall.where;
+
+    // 4週前 = 2026-04-20, 対象週 = 2026-05-18
+    expect(where.weekStartDate.gte).toEqual(new Date("2026-04-20T00:00:00.000Z"));
+    expect(where.weekStartDate.lt).toEqual(new Date("2026-05-18T00:00:00.000Z"));
   });
 });

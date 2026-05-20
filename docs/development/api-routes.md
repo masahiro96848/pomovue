@@ -238,6 +238,8 @@ PATCH リクエストボディ:
 一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
 各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
 
+GET レスポンスには `prevActions`（過去4週分の nextAction JSON）が含まれる。提案生成と達成判定に使用。既存のプレーンテキストデータは安全にスキップされる。
+
 詳細取得（`/[id]`）の `taskRanking` にはタスクの `estimatedPomodoros` も含まれ、見積もり vs 実績の比較に使用される。
 
 準備状況（`/readiness`）レスポンス:
