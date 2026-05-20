@@ -21,6 +21,7 @@ import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
 import { MemoSection } from "../ui/memo/MemoSection";
 import { ReflectionNoteSection } from "../ui/reflection-note/ReflectionNoteSection";
 import { SummaryCards } from "../ui/SummaryCards";
+import { WeeklyDiffSummary } from "../ui/WeeklyDiffSummary";
 
 import type {
   ReflectionNote,
@@ -123,12 +124,15 @@ export const WeeklyReviewPresenter = ({
             </div>
           </div>
 
+          {/* 先週との比較 */}
+          <WeeklyDiffSummary summary={review.summary} prevWeekSummary={prevWeekSummary} />
+
           {/* メインコンテンツ: デスクトップで左右2カラム */}
           <div className="flex flex-col gap-6 lg:flex-row lg:justify-between">
             {/* 左カラム: サマリー + 統計データ */}
             <div className="flex min-w-0 flex-1 flex-col gap-6">
               {/* サマリーカード */}
-              <SummaryCards summary={review.summary} prevWeekSummary={prevWeekSummary} />
+              <SummaryCards summary={review.summary} />
 
               {stats && (
                 <>
