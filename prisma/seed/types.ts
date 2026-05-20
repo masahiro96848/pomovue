@@ -58,6 +58,7 @@ export type WeeklyReviewDef = {
   achievement?: string | null;
   improvement?: string | null;
   nextAction?: string | null;
+  memo?: string | null;
 };
 
 // ---------- ペルソナ ----------

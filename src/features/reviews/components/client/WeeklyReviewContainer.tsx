@@ -24,12 +24,24 @@ export const WeeklyReviewContainer = () => {
   const [isSavingNote, setIsSavingNote] = useState<boolean>(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
 
-  // 週を移動したら編集モードをリセット
+  // S4: メモの状態
+  const [isSavingMemo, setIsSavingMemo] = useState<boolean>(false);
+  const [memo, setMemo] = useState<string>("");
+
+  // 週を移動したら状態をリセット
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setIsEditingNote(false);
     setHasUnsavedChanges(false);
+    setMemo(data.review?.reflectionNote?.memo ?? "");
   }, [weekStart]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // データ取得後にメモを初期化
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    setMemo(data.review?.reflectionNote?.memo ?? "");
+  }, [data.review?.reflectionNote?.memo]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // beforeunload 警告
@@ -91,6 +103,32 @@ export const WeeklyReviewContainer = () => {
     setHasUnsavedChanges(isDirty);
   }, []);
 
+  // --- S4: メモハンドラ ---
+
+  const handleMemoChange = useCallback((value: string): void => {
+    setMemo(value);
+  }, []);
+
+  const handleSaveMemo = useCallback(async (): Promise<void> => {
+    if (!data.review) return;
+    setIsSavingMemo(true);
+    try {
+      await upsertReview({
+        weekStartDate: data.review.weekStartDate,
+        achievement: data.review.reflectionNote?.achievement ?? null,
+        improvement: data.review.reflectionNote?.improvement ?? null,
+        nextAction: data.review.reflectionNote?.nextAction ?? null,
+        memo: memo || null,
+      });
+      toast.success("メモを保存しました");
+      silentRefetch();
+    } catch (e: unknown) {
+      showErrorToast(e, "メモの保存に失敗しました");
+    } finally {
+      setIsSavingMemo(false);
+    }
+  }, [data.review, memo, upsertReview, silentRefetch]);
+
   return (
     <WeeklyReviewPresenter
       review={data.review}
@@ -99,11 +137,15 @@ export const WeeklyReviewContainer = () => {
       isLoading={isLoading}
       isEditingNote={isEditingNote}
       isSavingNote={isSavingNote}
+      isSavingMemo={isSavingMemo}
+      memo={memo}
       onPrev={handlePrev}
       onNext={handleNext}
       onSaveNote={handleSaveNote}
       onEditNote={handleEditNote}
       onDirtyChange={handleDirtyChange}
+      onMemoChange={handleMemoChange}
+      onSaveMemo={handleSaveMemo}
     />
   );
 };

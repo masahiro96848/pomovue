@@ -87,6 +87,7 @@ export const ReflectionNoteForm = ({
         achievement: achievement.trim() || null,
         improvement: improvement.trim() || null,
         nextAction: nextAction.trim() || null,
+        memo: null,
       });
     },
     [achievement, improvement, nextAction, onSave],

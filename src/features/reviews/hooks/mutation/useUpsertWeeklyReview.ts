@@ -13,6 +13,7 @@ type UpsertInput = {
   achievement: string | null;
   improvement: string | null;
   nextAction: string | null;
+  memo?: string | null;
 };
 
 export const useUpsertWeeklyReview = () => {

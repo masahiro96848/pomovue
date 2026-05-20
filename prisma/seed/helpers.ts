@@ -35,3 +35,32 @@ export function daysAgo(n: number): Date {
   d.setDate(d.getDate() - n);
   return d;
 }
+
+/** 今日の JST 日付を取得 */
+export function todayJST(): Date {
+  const now = new Date();
+  const jstNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  jstNow.setUTCHours(0, 0, 0, 0);
+  return jstNow;
+}
+
+/** 指定日を含む週の日曜日（UTC 00:00）を返す */
+export function getSundayOfWeek(date: Date): Date {
+  const d = new Date(date);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
+
+/** N週前の日曜日を返す */
+export function weeksAgoSunday(n: number): Date {
+  const today = todayJST();
+  const sunday = getSundayOfWeek(today);
+  sunday.setUTCDate(sunday.getUTCDate() - n * 7);
+  return sunday;
+}
+
+/** Date に指定時間を加えた JST の Date を返す */
+export function addHours(date: Date, hours: number, minutes = 0): Date {
+  return new Date(date.getTime() + (hours + 9) * 60 * 60 * 1000 + minutes * 60 * 1000);
+}

@@ -18,6 +18,7 @@ import { DailyPomodoroSection } from "../ui/DailyPomodoroSection";
 import { FocusLevelSection } from "../ui/FocusLevelSection";
 import { GoalBreakdownSection } from "../ui/GoalBreakdownSection";
 import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
+import { MemoSection } from "../ui/memo/MemoSection";
 import { ReflectionNoteSection } from "../ui/reflection-note/ReflectionNoteSection";
 import { SummaryCards } from "../ui/SummaryCards";
 
@@ -35,11 +36,15 @@ type Props = {
   isLoading: boolean;
   isEditingNote: boolean;
   isSavingNote: boolean;
+  isSavingMemo: boolean;
+  memo: string;
   onPrev: () => void;
   onNext: () => void;
   onSaveNote: (note: ReflectionNote) => void;
   onEditNote: () => void;
   onDirtyChange: (isDirty: boolean) => void;
+  onMemoChange: (value: string) => void;
+  onSaveMemo: () => void;
 };
 
 export const WeeklyReviewPresenter = ({
@@ -49,11 +54,15 @@ export const WeeklyReviewPresenter = ({
   isLoading,
   isEditingNote,
   isSavingNote,
+  isSavingMemo,
+  memo,
   onPrev,
   onNext,
   onSaveNote,
   onEditNote,
   onDirtyChange,
+  onMemoChange,
+  onSaveMemo,
 }: Props) => {
   if (isLoading) {
     return (
@@ -135,8 +144,8 @@ export const WeeklyReviewPresenter = ({
               )}
             </div>
 
-            {/* 右カラム: ふりかえりノート */}
-            <div className="w-full lg:sticky lg:top-6 lg:w-[480px] lg:shrink-0 lg:self-start">
+            {/* 右カラム: ふりかえりノート + 目標設定 + メモ */}
+            <div className="flex w-full flex-col gap-6 lg:w-[480px] lg:shrink-0 lg:self-start">
               <ReflectionNoteSection
                 note={review.reflectionNote}
                 isEditing={isEditingNote}
@@ -144,6 +153,14 @@ export const WeeklyReviewPresenter = ({
                 onSave={onSaveNote}
                 onEdit={onEditNote}
                 onDirtyChange={onDirtyChange}
+              />
+
+              {/* S4: ひとことメモ */}
+              <MemoSection
+                memo={memo}
+                isSaving={isSavingMemo}
+                onMemoChange={onMemoChange}
+                onSave={onSaveMemo}
               />
             </div>
           </div>
