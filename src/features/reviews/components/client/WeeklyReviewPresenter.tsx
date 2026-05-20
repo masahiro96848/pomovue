@@ -80,43 +80,46 @@ export const WeeklyReviewPresenter = ({
         />
       ) : (
         <div className="flex flex-col gap-6">
-          {/* 週セレクター */}
-          <div className="border-border bg-card flex max-w-md items-center justify-between rounded-xl border px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary/10 flex size-9 items-center justify-center rounded-lg">
-                <PiCalendarDuotone className="text-primary size-4.5" />
+          {/* 週セレクター + 先週比較 */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="border-border bg-card flex items-center justify-between rounded-xl border px-4 py-3">
+              <div className="flex items-center gap-3">
+                <div className="bg-primary/10 flex size-9 items-center justify-center rounded-lg">
+                  <PiCalendarDuotone className="text-primary size-4.5" />
+                </div>
+                <h2 className="text-foreground text-sm font-semibold sm:text-base">
+                  {formatDateWithDay(review.weekStartDate)} 〜{" "}
+                  {formatDateWithDay(review.weekEndDate)}
+                </h2>
               </div>
-              <h2 className="text-foreground text-sm font-semibold sm:text-base">
-                {formatDateWithDay(review.weekStartDate)} 〜 {formatDateWithDay(review.weekEndDate)}
-              </h2>
+              <div className="ml-3 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={onPrev}
+                  disabled={!navigation.prevWeekStart}
+                  className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-30"
+                  aria-label="前の週"
+                >
+                  <PiCaretLeftBold className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onNext}
+                  disabled={!navigation.nextWeekStart}
+                  className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-30"
+                  aria-label="次の週"
+                >
+                  <PiCaretRightBold className="size-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={onPrev}
-                disabled={!navigation.prevWeekStart}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-30"
-                aria-label="前の週"
-              >
-                <PiCaretLeftBold className="size-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={onNext}
-                disabled={!navigation.nextWeekStart}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-30"
-                aria-label="次の週"
-              >
-                <PiCaretRightBold className="size-3.5" />
-              </button>
-            </div>
+
+            {/* 先週との比較ラベル */}
+            <WeeklyDiffSummary summary={review.summary} prevWeekSummary={prevWeekSummary} />
           </div>
 
           {/* サマリーカード */}
           <SummaryCards summary={review.summary} />
-
-          {/* 先週との比較 */}
-          <WeeklyDiffSummary summary={review.summary} prevWeekSummary={prevWeekSummary} />
 
           {/* メインコンテンツ: デスクトップで左右2カラム */}
           <div className="flex flex-col gap-6 lg:flex-row lg:justify-between">
