@@ -12,6 +12,7 @@ import type { WeeklyReviewPageData } from "../../types/review";
 
 const INITIAL_DATA: WeeklyReviewPageData = {
   review: null,
+  prevWeekSummary: null,
   stats: null,
   navigation: { prevWeekStart: null, nextWeekStart: null },
 };

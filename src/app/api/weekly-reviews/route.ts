@@ -182,13 +182,52 @@ export async function GET(req: Request) {
 
     const interruptionStats = { completedCount, interruptedCount, interruptionRate, byReason };
 
+    // --- 前週サマリー（差分表示用） ---
+    const prevWeekStart = new Date(targetWeekStart);
+    prevWeekStart.setUTCDate(prevWeekStart.getUTCDate() - 7);
+    const prevWeekEndBoundary = getWeekEndBoundaryUTC(prevWeekStart);
+
+    const prevTimeEntries = await prisma.timeEntry.findMany({
+      where: {
+        userId: user.id,
+        sessionType: "pomodoro",
+        completed: true,
+        startedAt: { gte: prevWeekStart, lte: prevWeekEndBoundary },
+      },
+      select: { startedAt: true, durationMinutes: true },
+    });
+
+    let prevWeekSummary: {
+      pomodoroCount: number;
+      totalMinutes: number;
+      activeDays: number;
+      avgPomodorosPerDay: number;
+      avgMinutesPerDay: number;
+    } | null = null;
+
+    if (prevTimeEntries.length > 0) {
+      const prevPomodoroCount = prevTimeEntries.length;
+      const prevTotalMinutes = prevTimeEntries.reduce((sum, e) => sum + e.durationMinutes, 0);
+      const prevActiveDaysSet = new Set<number>();
+      for (const entry of prevTimeEntries) {
+        prevActiveDaysSet.add(new Date(entry.startedAt).getUTCDay());
+      }
+      const prevActiveDays = prevActiveDaysSet.size;
+      prevWeekSummary = {
+        pomodoroCount: prevPomodoroCount,
+        totalMinutes: prevTotalMinutes,
+        activeDays: prevActiveDays,
+        avgPomodorosPerDay:
+          prevActiveDays > 0 ? Math.round((prevPomodoroCount / prevActiveDays) * 10) / 10 : 0,
+        avgMinutesPerDay: prevActiveDays > 0 ? Math.round(prevTotalMinutes / prevActiveDays) : 0,
+      };
+    }
+
     // --- ナビゲーション（最古の週〜前週の範囲で移動可能、今週は未完結なので除外） ---
-    const prevWeekNav = new Date(targetWeekStart);
-    prevWeekNav.setUTCDate(prevWeekNav.getUTCDate() - 7);
     const nextWeekNav = new Date(targetWeekStart);
     nextWeekNav.setUTCDate(nextWeekNav.getUTCDate() + 7);
 
-    const hasPrev = prevWeekNav.getTime() >= oldestWeekStart.getTime();
+    const hasPrev = prevWeekStart.getTime() >= oldestWeekStart.getTime();
     const hasNext = nextWeekNav.getTime() < currentWeekStart.getTime();
 
     // --- ふりかえりノート ---
@@ -215,9 +254,10 @@ export async function GET(req: Request) {
             }
           : null,
       },
+      prevWeekSummary,
       stats: { byDayOfWeek, byGoal, byFocusLevel, interruptionStats },
       navigation: {
-        prevWeekStart: hasPrev ? toDateStr(prevWeekNav) : null,
+        prevWeekStart: hasPrev ? toDateStr(prevWeekStart) : null,
         nextWeekStart: hasNext ? toDateStr(nextWeekNav) : null,
       },
     });

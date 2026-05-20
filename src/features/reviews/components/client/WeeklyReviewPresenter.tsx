@@ -27,10 +27,12 @@ import type {
   WeeklyReview,
   WeeklyReviewNavigation,
   WeeklyReviewStats,
+  WeeklySummary,
 } from "../../types/review";
 
 type Props = {
   review: WeeklyReview | null;
+  prevWeekSummary: WeeklySummary | null;
   stats: WeeklyReviewStats | null;
   navigation: WeeklyReviewNavigation;
   isLoading: boolean;
@@ -49,6 +51,7 @@ type Props = {
 
 export const WeeklyReviewPresenter = ({
   review,
+  prevWeekSummary,
   stats,
   navigation,
   isLoading,
@@ -125,7 +128,7 @@ export const WeeklyReviewPresenter = ({
             {/* 左カラム: サマリー + 統計データ */}
             <div className="flex min-w-0 flex-1 flex-col gap-6">
               {/* サマリーカード */}
-              <SummaryCards summary={review.summary} />
+              <SummaryCards summary={review.summary} prevWeekSummary={prevWeekSummary} />
 
               {stats && (
                 <>

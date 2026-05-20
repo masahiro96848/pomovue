@@ -63,6 +63,7 @@ export type WeeklyReviewNavigation = {
 
 export type WeeklyReviewPageData = {
   review: WeeklyReview | null;
+  prevWeekSummary: WeeklySummary | null;
   stats: WeeklyReviewStats | null;
   navigation: WeeklyReviewNavigation;
 };

@@ -132,6 +132,7 @@ export const WeeklyReviewContainer = () => {
   return (
     <WeeklyReviewPresenter
       review={data.review}
+      prevWeekSummary={data.prevWeekSummary}
       stats={data.stats}
       navigation={data.navigation}
       isLoading={isLoading}
