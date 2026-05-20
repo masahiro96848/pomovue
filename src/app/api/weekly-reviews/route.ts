@@ -5,6 +5,29 @@ import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
 import { DAY_LABELS_JA, getSundayUTC } from "@shared/lib/date";
 
+import type { NextActionItem } from "@external/dto/weekly-review/next-action.dto";
+
+/** 過去の週のアクション */
+type PrevActionWeek = {
+  weekStartDate: string;
+  actions: NextActionItem[];
+};
+
+/**
+ * nextAction カラムの値を安全にパースする。
+ * 既存のプレーンテキストデータではクラッシュせず空配列を返す。
+ */
+function parseNextActionSafe(raw: string | null): NextActionItem[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed as NextActionItem[];
+  } catch {
+    return [];
+  }
+}
+
 /** 週の開始日（日曜）から終了日（土曜）を計算 */
 function getSaturdayUTC(sunday: Date): Date {
   const saturday = new Date(sunday);
@@ -199,6 +222,27 @@ export async function GET(req: Request) {
       select: { achievement: true, improvement: true, nextAction: true, memo: true },
     });
 
+    // --- 過去4週分の nextAction（prevActions） ---
+    const fourWeeksAgo = new Date(targetWeekStart);
+    fourWeeksAgo.setUTCDate(fourWeeksAgo.getUTCDate() - 28);
+
+    const prevReviews = await prisma.weeklyReview.findMany({
+      where: {
+        userId: user.id,
+        weekStartDate: { gte: fourWeeksAgo, lt: targetWeekStart },
+        nextAction: { not: null },
+      },
+      select: { weekStartDate: true, nextAction: true },
+      orderBy: { weekStartDate: "desc" },
+    });
+
+    const prevActions: PrevActionWeek[] = prevReviews
+      .map((r) => ({
+        weekStartDate: toDateStr(new Date(r.weekStartDate)),
+        actions: parseNextActionSafe(r.nextAction),
+      }))
+      .filter((r) => r.actions.length > 0);
+
     return successResponse({
       review: {
         weekStartDate: toDateStr(targetWeekStart),
@@ -215,6 +259,7 @@ export async function GET(req: Request) {
             }
           : null,
       },
+      prevActions,
       stats: { byDayOfWeek, byGoal, byFocusLevel, interruptionStats },
       navigation: {
         prevWeekStart: hasPrev ? toDateStr(prevWeekNav) : null,
