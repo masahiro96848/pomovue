@@ -240,22 +240,6 @@ function generateTimeEntries(goalTaskMap: Map<string, { id: string }[]>): TimeEn
 
 // ---------- WeeklyReview 生成（動的日付） ----------
 
-const ACHIEVEMENTS = [
-  "朝の時間帯に集中して3日連続でポモドーロを達成できた。",
-  "新しい技術のキャッチアップが進んだ。収穫が大きい。",
-  "コードレビューでよいフィードバックをもらえた。",
-  "運動を習慣化できている。体調も良好。",
-  "個人開発のモチベーションが高い週だった。",
-];
-
-const IMPROVEMENTS = [
-  "タスクの見積もりが甘かった。次週は細かく分割する。",
-  "会議が多くて集中時間が確保しづらかった。",
-  "学習系のタスクが滞りがち。優先度を見直す。",
-  "疲れが溜まっている。休息日を意識的に作る。",
-  "午後の集中力が落ちがち。軽いタスクに切り替える工夫が必要。",
-];
-
 const MEMOS = [
   "体調管理をもっと意識する。睡眠時間を確保したい。",
   "今週は全体的に集中できた。この調子を維持したい。",
@@ -434,8 +418,6 @@ function generateWeeklyReviews(goalMap: Map<string, string>): WeeklyReviewDef[] 
         weekStart.getUTCDate(),
       ),
       completedTaskCount: rand(3, 10),
-      achievement: ACHIEVEMENTS[weekIndex % ACHIEVEMENTS.length]!,
-      improvement: IMPROVEMENTS[weekIndex % IMPROVEMENTS.length]!,
       nextAction: JSON.stringify(actions),
       memo: MEMOS[weekIndex % MEMOS.length] ?? null,
     });

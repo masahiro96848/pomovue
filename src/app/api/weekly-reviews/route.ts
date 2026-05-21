@@ -235,7 +235,7 @@ export async function GET(req: Request) {
       where: {
         userId_weekStartDate: { userId: user.id, weekStartDate: targetWeekStart },
       },
-      select: { achievement: true, improvement: true, nextAction: true, memo: true },
+      select: { nextAction: true, memo: true },
     });
 
     return successResponse({
@@ -247,8 +247,6 @@ export async function GET(req: Request) {
         summary,
         reflectionNote: weeklyReview
           ? {
-              achievement: weeklyReview.achievement,
-              improvement: weeklyReview.improvement,
               nextAction: weeklyReview.nextAction,
               memo: weeklyReview.memo,
             }
@@ -274,8 +272,6 @@ export async function PATCH(req: Request) {
 
     const weekStart = new Date(`${parsed.weekStartDate}T00:00:00.000Z`);
     const noteData: Record<string, string | null> = {
-      achievement: parsed.achievement ?? null,
-      improvement: parsed.improvement ?? null,
       nextAction: parsed.nextAction ?? null,
       memo: parsed.memo ?? null,
     };
@@ -290,7 +286,7 @@ export async function PATCH(req: Request) {
         weekStartDate: weekStart,
         ...noteData,
       },
-      select: { achievement: true, improvement: true, nextAction: true, memo: true },
+      select: { nextAction: true, memo: true },
     });
 
     return successResponse(review);

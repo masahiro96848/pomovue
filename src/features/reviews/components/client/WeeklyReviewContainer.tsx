@@ -67,9 +67,6 @@ export const WeeklyReviewContainer = () => {
     try {
       await upsertReview({
         weekStartDate: data.review.weekStartDate,
-        achievement: data.review.reflectionNote?.achievement ?? null,
-        improvement: data.review.reflectionNote?.improvement ?? null,
-        nextAction: data.review.reflectionNote?.nextAction ?? null,
         memo: memo || null,
       });
       toast.success("メモを保存しました");
