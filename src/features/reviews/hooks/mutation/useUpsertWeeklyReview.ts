@@ -10,9 +10,7 @@ import type { ReflectionNote } from "../../types/review";
 
 type UpsertInput = {
   weekStartDate: string;
-  achievement: string | null;
-  improvement: string | null;
-  nextAction: string | null;
+  nextAction?: string | null;
   memo?: string | null;
 };
 

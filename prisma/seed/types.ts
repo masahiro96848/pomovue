@@ -55,8 +55,6 @@ export type TimeEntryDef = {
 export type WeeklyReviewDef = {
   weekStartDate: Date;
   completedTaskCount: number;
-  achievement?: string | null;
-  improvement?: string | null;
   nextAction?: string | null;
   memo?: string | null;
 };
