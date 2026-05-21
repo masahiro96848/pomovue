@@ -15,7 +15,7 @@ import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 import { formatMinutes } from "@shared/lib/date";
 
-import { ActivityCalendar } from "../ui/ActivityCalendar";
+import { MonthlySummaryTable } from "../ui/MonthlySummaryTable";
 
 import type { InsightsData } from "../../types/insights";
 
@@ -194,11 +194,13 @@ export const InsightsDashboardPresenter = ({ data, isLoading }: Props) => {
             </div>
           </div>
 
-          {/* アクティビティカレンダー */}
-          <div className="bg-card rounded-2xl border p-5 sm:p-6">
-            <h3 className="text-foreground mb-5 text-base font-semibold">アクティビティ</h3>
-            <ActivityCalendar data={data.calendar} />
-          </div>
+          {/* 月別サマリー */}
+          {data.monthlySummary.length > 0 && (
+            <div className="bg-card rounded-2xl border p-5 sm:p-6">
+              <h3 className="text-foreground mb-4 text-base font-semibold">月別サマリー</h3>
+              <MonthlySummaryTable data={data.monthlySummary} />
+            </div>
+          )}
         </div>
       )}
     </div>

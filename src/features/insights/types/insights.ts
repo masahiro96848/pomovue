@@ -1,6 +1,9 @@
-export type CalendarDay = {
-  date: string; // "2026-04-25"
-  count: number;
+export type MonthlySummary = {
+  month: string; // "2026-05"
+  pomodoroCount: number;
+  totalMinutes: number;
+  activeDays: number;
+  avgPerDay: number;
 };
 
 export type InsightsData = {
@@ -14,5 +17,5 @@ export type InsightsData = {
   thisMonth: number;
   bestDay: { date: string; count: number } | null;
   avgPerDay: number;
-  calendar: CalendarDay[];
+  monthlySummary: MonthlySummary[];
 };

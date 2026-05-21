@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/insights", () => {
-  it("インサイトデータを返す（totalPomodoros, currentStreak, calendar など）", async () => {
+  it("インサイトデータを返す（totalPomodoros, currentStreak, monthlySummary など）", async () => {
     const completedEntries = [
       { startedAt: new Date("2024-01-01T09:00:00Z"), durationMinutes: 25 },
       { startedAt: new Date("2024-01-02T09:00:00Z"), durationMinutes: 25 },
@@ -55,8 +55,8 @@ describe("GET /api/insights", () => {
     expect(body.data).toHaveProperty("thisMonth");
     expect(body.data).toHaveProperty("bestDay");
     expect(body.data).toHaveProperty("avgPerDay");
-    expect(body.data).toHaveProperty("calendar");
-    expect(Array.isArray(body.data.calendar)).toBe(true);
+    expect(body.data).toHaveProperty("monthlySummary");
+    expect(Array.isArray(body.data.monthlySummary)).toBe(true);
   });
 
   it("データが空の場合はゼロを返す", async () => {
