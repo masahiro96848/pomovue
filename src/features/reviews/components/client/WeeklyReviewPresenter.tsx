@@ -115,6 +115,11 @@ export const WeeklyReviewPresenter = ({
           {/* サマリーカード */}
           <SummaryCards summary={review.summary} />
 
+          {/* 先週との比較 */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <WeeklyDiffSummary summary={review.summary} prevWeekSummary={prevWeekSummary} />
+          </div>
+
           {/* メインコンテンツ: デスクトップで左右2カラム */}
           <div className="flex flex-col gap-6 lg:flex-row lg:justify-between">
             {/* 左カラム: 統計データ */}
@@ -131,11 +136,6 @@ export const WeeklyReviewPresenter = ({
                   <div className="grid gap-4 sm:grid-cols-2">
                     <FocusLevelSection data={stats.byFocusLevel} />
                     <InterruptionStatsSection data={stats.interruptionStats} />
-                  </div>
-
-                  {/* 先週との比較 */}
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <WeeklyDiffSummary summary={review.summary} prevWeekSummary={prevWeekSummary} />
                   </div>
                 </>
               )}

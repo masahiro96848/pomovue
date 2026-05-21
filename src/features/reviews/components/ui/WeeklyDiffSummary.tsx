@@ -14,7 +14,8 @@ type WeeklyDiffSummaryProps = {
 type DiffLine = {
   label: string;
   direction: "up" | "down";
-  text: string;
+  value: string;
+  description: string;
 };
 
 function buildDiffLines(current: WeeklySummary, prev: WeeklySummary): DiffLine[] {
@@ -25,8 +26,8 @@ function buildDiffLines(current: WeeklySummary, prev: WeeklySummary): DiffLine[]
     lines.push({
       label: "ポモドーロ",
       direction: pomoDiff > 0 ? "up" : "down",
-      text:
-        pomoDiff > 0 ? `${pomoDiff}回多く集中できました` : `${Math.abs(pomoDiff)}回少なめでした`,
+      value: pomoDiff > 0 ? `+${pomoDiff}回` : `${pomoDiff}回`,
+      description: pomoDiff > 0 ? "多く集中できました" : "少なめでした",
     });
   }
 
@@ -35,10 +36,11 @@ function buildDiffLines(current: WeeklySummary, prev: WeeklySummary): DiffLine[]
     lines.push({
       label: "作業時間",
       direction: minutesDiff > 0 ? "up" : "down",
-      text:
+      value:
         minutesDiff > 0
-          ? `${formatMinutesJa(minutesDiff)}長く作業しました`
-          : `${formatMinutesJa(Math.abs(minutesDiff))}短めでした`,
+          ? `+${formatMinutesJa(minutesDiff)}`
+          : `-${formatMinutesJa(Math.abs(minutesDiff))}`,
+      description: minutesDiff > 0 ? "長く作業しました" : "短めでした",
     });
   }
 
@@ -47,8 +49,8 @@ function buildDiffLines(current: WeeklySummary, prev: WeeklySummary): DiffLine[]
     lines.push({
       label: "稼働日数",
       direction: daysDiff > 0 ? "up" : "down",
-      text:
-        daysDiff > 0 ? `${daysDiff}日多く取り組みました` : `${Math.abs(daysDiff)}日少なめでした`,
+      value: daysDiff > 0 ? `+${daysDiff}日` : `${daysDiff}日`,
+      description: daysDiff > 0 ? "多く取り組みました" : "少なめでした",
     });
   }
 
@@ -73,24 +75,29 @@ export const WeeklyDiffSummary = ({
       ) : (
         <ul className="flex flex-col gap-3">
           {lines.map((line) => (
-            <li key={line.label} className="flex items-start gap-2.5">
+            <li key={line.label} className="flex items-center gap-3">
               <span
-                className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
+                className={`flex size-6 shrink-0 items-center justify-center rounded-full ${
                   line.direction === "up"
-                    ? "bg-primary/15 text-primary"
-                    : "bg-destructive/15 text-destructive"
+                    ? "bg-emerald-500/15 text-emerald-600"
+                    : "bg-red-500/15 text-red-500"
                 }`}
               >
                 {line.direction === "up" ? (
-                  <PiArrowUpBold className="size-2.5" />
+                  <PiArrowUpBold className="size-3" />
                 ) : (
-                  <PiArrowDownBold className="size-2.5" />
+                  <PiArrowDownBold className="size-3" />
                 )}
               </span>
-              <div className="flex flex-col">
-                <span className="text-muted-foreground text-xs">{line.label}</span>
-                <span className="text-foreground text-sm">{line.text}</span>
-              </div>
+              <span className="text-muted-foreground text-sm">{line.label}</span>
+              <span
+                className={`text-sm font-bold ${
+                  line.direction === "up" ? "text-emerald-600" : "text-red-500"
+                }`}
+              >
+                {line.value}
+              </span>
+              <span className="text-muted-foreground text-xs">{line.description}</span>
             </li>
           ))}
         </ul>
