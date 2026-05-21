@@ -113,16 +113,41 @@ export async function GET() {
     const activeDays = dayCountMap.size;
     const avgPerDay = activeDays > 0 ? Math.round((totalPomodoros / activeDays) * 10) / 10 : 0;
 
-    // カレンダーデータ（過去6ヶ月分・JST ベースの日付文字列で生成）
-    const calStartDate = new Date(todayStr);
-    calStartDate.setUTCMonth(calStartDate.getUTCMonth() - 6);
-    calStartDate.setUTCDate(1);
-    const calendar: { date: string; count: number }[] = [];
-    const todayDate = new Date(todayStr);
-    for (let d = new Date(calStartDate); d <= todayDate; d.setUTCDate(d.getUTCDate() + 1)) {
-      const dateStr = toDateStringJST(d);
-      calendar.push({ date: dateStr, count: dayCountMap.get(dateStr) ?? 0 });
+    // 月別サマリー（新しい順）
+    const monthMap = new Map<
+      string,
+      { pomodoroCount: number; totalMinutes: number; activeDays: Set<string> }
+    >();
+    for (const entry of allEntries) {
+      const dateStr = toDateStringJST(new Date(entry.startedAt));
+      const monthKey = dateStr.slice(0, 7); // "2026-05"
+      const existing = monthMap.get(monthKey);
+      if (existing) {
+        if (timeEntries.includes(entry)) existing.pomodoroCount += 1;
+        existing.totalMinutes += entry.durationMinutes;
+        existing.activeDays.add(dateStr);
+      } else {
+        monthMap.set(monthKey, {
+          pomodoroCount: timeEntries.includes(entry) ? 1 : 0,
+          totalMinutes: entry.durationMinutes,
+          activeDays: new Set([dateStr]),
+        });
+      }
     }
+
+    const monthlySummary = Array.from(monthMap.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .slice(0, 6)
+      .map(([month, data]) => {
+        const days = data.activeDays.size;
+        return {
+          month,
+          pomodoroCount: data.pomodoroCount,
+          totalMinutes: data.totalMinutes,
+          activeDays: days,
+          avgPerDay: days > 0 ? Math.round((data.pomodoroCount / days) * 10) / 10 : 0,
+        };
+      });
 
     return successResponse({
       totalPomodoros,
@@ -135,7 +160,7 @@ export async function GET() {
       thisMonth,
       bestDay,
       avgPerDay,
-      calendar,
+      monthlySummary,
     });
   } catch (error) {
     return handleApiError(error);
