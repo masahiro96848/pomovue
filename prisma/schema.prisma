@@ -72,6 +72,8 @@ model User {
   name     String @default("") @db.VarChar(50) /// 表示名
   timezone String @default("Asia/Tokyo") /// タイムゾーン
 
+  weeklyPomodoroGoal Int? @map("weekly_pomodoro_goal") /// 現在の週間ポモドーロ目標（1..50）。null = 未設定
+
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at") /// 論理削除日時（null = アクティブ）
@@ -241,6 +243,7 @@ model WeeklyReview {
   completedTaskCount Int      @default(0) @map("completed_task_count") /// その週の完了タスク数
   nextAction         String?  @map("next_action") @db.VarChar(2000) /// 来週チャレンジすること
   memo               String?  @db.VarChar(2000) /// ひとことメモ（自由記述）
+  goalSnapshot       Int?     @map("goal_snapshot") /// その週の目標スナップショット。週の最初のポモドーロ完了時に User.weeklyPomodoroGoal から記録
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

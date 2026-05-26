@@ -3,6 +3,9 @@ import { vi } from "vitest";
 
 vi.mock("@external/client/supabase/server");
 vi.mock("@lib/api-auth");
+vi.mock("@lib/weekly-review-snapshot", () => ({
+  ensureWeeklyReviewSnapshot: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("@/generated/prisma/internal/prismaNamespace", () => {
   class PrismaClientKnownRequestError extends Error {

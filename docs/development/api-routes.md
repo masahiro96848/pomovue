@@ -152,10 +152,15 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/settings/profile` | プロフィール取得 | 必要 |
-| PATCH | `/api/settings/profile` | プロフィール更新 | 必要 |
+| GET | `/api/settings/profile` | プロフィール取得（`weeklyPomodoroGoal` を含む） | 必要 |
+| PATCH | `/api/settings/profile` | プロフィール更新（`name`） | 必要 |
 | PATCH | `/api/settings/password` | パスワード変更 | 必要 |
 | DELETE | `/api/settings/account` | アカウント削除 | 必要 |
+| PATCH | `/api/settings/weekly-goal` | 週間ポモドーロ目標更新。body: `{ weeklyPomodoroGoal: 1..50, applyFrom?: "this_week" \| "next_week" }`（既定 `next_week`） | 必要 |
+
+`applyFrom` の挙動:
+- `next_week`（既定）: `User.weeklyPomodoroGoal` のみ更新。今週の `WeeklyReview.goalSnapshot` は変更しない（過去の達成率を保護）
+- `this_week`: `User.weeklyPomodoroGoal` 更新 + 今週の `WeeklyReview.goalSnapshot` を upsert（トランザクション）
 
 #### 計画中の拡張（Issue #434）
 
@@ -242,6 +247,8 @@ GET クエリパラメータ（すべて任意）:
 | GET | `/api/weekly-reviews/[id]` | レビュー詳細（サマリー + タスクランキング） | 必要 |
 | GET | `/api/weekly-reviews/[id]/stats` | 週次統計（曜日別・ゴール別・集中度分布） | 必要 |
 | GET | `/api/weekly-reviews/readiness` | 振り返り準備状況（バナー表示用） | 必要 |
+
+`GET /api/weekly-reviews` のレスポンス `review` には `goalSnapshot: number | null` を含む。これはその週の目標スナップショットで、週の最初のポモドーロ完了時に `User.weeklyPomodoroGoal` から記録される（`src/lib/weekly-review-snapshot.ts`）。Settings で「今週から適用」した場合のみ既存値が上書きされる。
 
 PATCH リクエストボディ:
 - `weekStartDate`（必須）: 週の開始日（`YYYY-MM-DD`）

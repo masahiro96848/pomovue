@@ -17,6 +17,7 @@ export async function GET() {
       email: dbUser.email,
       name: dbUser.name,
       timezone: dbUser.timezone,
+      weeklyPomodoroGoal: dbUser.weeklyPomodoroGoal,
       createdAt: dbUser.createdAt.toISOString(),
     });
   } catch (error) {
