@@ -1,5 +1,6 @@
 import { Button } from "@shared/components/ui/Button";
 
+import { ONBOARDING_STEP, TOTAL_ONBOARDING_STEPS } from "../../../constants/wizard-steps";
 import { WizardCard } from "../shared/WizardCard";
 
 type Props = {
@@ -8,12 +9,10 @@ type Props = {
   isGlobalSkipping: boolean;
 };
 
-const TOTAL_STEPS = 5;
-
 export const Step1Welcome = ({ onStart, onGlobalSkip, isGlobalSkipping }: Props) => (
   <WizardCard
-    currentStep={1}
-    totalSteps={TOTAL_STEPS}
+    currentStep={ONBOARDING_STEP.WELCOME}
+    totalSteps={TOTAL_ONBOARDING_STEPS}
     onGlobalSkip={onGlobalSkip}
     isGlobalSkipping={isGlobalSkipping}
     footer={

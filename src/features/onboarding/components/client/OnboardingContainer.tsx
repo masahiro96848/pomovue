@@ -11,8 +11,12 @@ import { useCompleteOnboarding } from "../../hooks/mutation/useCompleteOnboardin
 import { OnboardingPresenter } from "./OnboardingPresenter";
 
 import type { GoalPreset } from "../../constants/goal-presets";
-
-export type OnboardingStep = 1 | 2 | 3 | 4 | 5 | "complete";
+import {
+  nextStepOf,
+  ONBOARDING_STEP,
+  prevStepOf,
+  type OnboardingStep,
+} from "../../constants/wizard-steps";
 
 export type OnboardingState = {
   step: OnboardingStep;
@@ -24,18 +28,12 @@ export type OnboardingState = {
 };
 
 const initialState: OnboardingState = {
-  step: 1,
+  step: ONBOARDING_STEP.WELCOME,
   usagePurpose: null,
   selectedGoal: null,
   duration: null,
   weeklyPomodoroGoal: null,
   enableNotification: null,
-};
-
-const nextStepOf = (step: OnboardingStep): OnboardingStep => {
-  if (step === "complete") return "complete";
-  if (step === 5) return "complete";
-  return (step + 1) as OnboardingStep;
 };
 
 export const OnboardingContainer = () => {
@@ -45,11 +43,11 @@ export const OnboardingContainer = () => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const handleAdvance = useCallback((updates?: Partial<Omit<OnboardingState, "step">>) => {
-    setState((prev) => ({
-      ...prev,
-      ...updates,
-      step: nextStepOf(prev.step),
-    }));
+    setState((prev) => ({ ...prev, ...updates, step: nextStepOf(prev.step) }));
+  }, []);
+
+  const handleBack = useCallback(() => {
+    setState((prev) => ({ ...prev, step: prevStepOf(prev.step) }));
   }, []);
 
   const handleGlobalSkip = useCallback(async () => {
@@ -96,6 +94,7 @@ export const OnboardingContainer = () => {
       state={state}
       isSubmitting={isSubmitting}
       onAdvance={handleAdvance}
+      onBack={handleBack}
       onGlobalSkip={handleGlobalSkip}
       onComplete={handleComplete}
     />
