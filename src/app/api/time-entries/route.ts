@@ -5,6 +5,7 @@ import { createTimeEntrySchema } from "@external/dto/time-entry/time-entry.dto";
 import { requireAuth } from "@lib/api-auth";
 import { errorResponse, handleApiError, successResponse } from "@lib/api-response";
 import { isValidDateString, parseJsonBody } from "@lib/api-validation";
+import { ensureWeeklyReviewSnapshot } from "@lib/weekly-review-snapshot";
 
 const VALID_SESSION_TYPES = new Set(["pomodoro", "manual"]);
 const DEFAULT_LIMIT = 100;
@@ -117,6 +118,10 @@ export async function POST(req: Request) {
           ...rest,
         },
       });
+
+      if (entry.sessionType === "pomodoro" && entry.completed) {
+        await ensureWeeklyReviewSnapshot(user.id, entry.startedAt);
+      }
 
       return successResponse(entry, 201);
     } catch (error) {
