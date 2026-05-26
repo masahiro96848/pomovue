@@ -14,6 +14,7 @@ import { NotificationsContainer } from "../notifications";
 import { PomodoroContainer } from "../pomodoro";
 import { ProfileContainer } from "../profile";
 import { SecurityContainer } from "../security";
+import { WeeklyGoalContainer } from "../weekly-goal";
 import { SettingsPanelPresenter } from "./SettingsPanelPresenter";
 
 import type { SettingsTab, TabItem } from "./SettingsPanelPresenter";
@@ -29,7 +30,7 @@ const TABS: TabItem[] = [
     value: "pomodoro",
     label: "ポモドーロ",
     icon: PiTimerDuotone,
-    description: "作業時間・休憩時間の設定",
+    description: "作業時間・週間目標の設定",
   },
   {
     value: "security",
@@ -53,7 +54,12 @@ const TABS: TabItem[] = [
 
 const TAB_CONTENT: Record<SettingsTab, React.ReactNode> = {
   profile: <ProfileContainer />,
-  pomodoro: <PomodoroContainer />,
+  pomodoro: (
+    <div className="flex flex-col gap-6">
+      <PomodoroContainer />
+      <WeeklyGoalContainer />
+    </div>
+  ),
   security: <SecurityContainer />,
   notifications: <NotificationsContainer />,
   account: <AccountContainer />,
