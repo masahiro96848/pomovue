@@ -38,7 +38,7 @@ export const StepTransition = ({ direction, children }: Props) => {
   return (
     <div
       className={cn(
-        "transition-all duration-300 ease-out",
+        "transition-all duration-500 ease-out",
         phase === "entering" ? `opacity-0 ${enteringTranslate}` : "translate-x-0 opacity-100",
       )}
     >
