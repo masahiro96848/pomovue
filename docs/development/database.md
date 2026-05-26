@@ -203,3 +203,79 @@ prisma/
         ├── new-user.ts          # 新規ユーザーのデータ
         └── casual-user.ts       # カジュアルユーザーのデータ
 ```
+
+---
+
+## 計画中のスキーマ変更（オンボーディング / 週間目標 / 分析強化）
+
+> Issue #434 / #435 で実装予定。ここでは設計合意済みのカラム追加・新規テーブルをまとめる。実装時に `prisma/schema.prisma` に反映する。
+
+### User テーブルの拡張
+
+| カラム | 型 | デフォルト | 用途 | 関連 Issue |
+|--------|---|-----------|------|-----------|
+| `weeklyPomodoroGoal` | `Int?` | `null` | 現在の週間ポモドーロ目標。null = 未設定 | #434 |
+| `onboardingCompletedAt` | `DateTime?` | `null` | 完了日時。null = 未完了。リダイレクト判定に使用 | #435 |
+| `onboardingMeta` | `Json?` | `"{}"` | dismiss / tooltipsSeen / setupAnswers などを格納 | #435 |
+
+`onboardingMeta` の構造（Stage 1 完了時の初期値）:
+
+```jsonc
+{
+  "dismissed": [],            // バナー dismiss 履歴（Stage 2 で利用）
+  "tooltipsSeen": [],         // ツールチップ表示済み（Stage 2 で利用）
+  "setupAnswers": {
+    "weeklyHours": "5-10",        // Step 1 の回答
+    "recommendedPomodoros": 12,    // 提案された推奨値
+    "customPomodoros": 12          // 実際に保存した値
+  }
+}
+```
+
+### WeeklyReview テーブルの拡張
+
+| カラム | 型 | デフォルト | 用途 | 関連 |
+|--------|---|-----------|------|------|
+| `goalSnapshot` | `Int?` | `null` | その週の目標スナップショット。週の最初のポモドーロ完了時に `User.weeklyPomodoroGoal` から記録 | #434 |
+| `actionResult` | `Enum?` (`done` / `partial` / `not_done`) | `null` | 前週ネクストアクションの自己評価 | Phase 2 |
+
+#### `goalSnapshot` 採用の理由
+
+- 週の途中で目標を変えても、過去の達成率がそのまま残る
+- 「3週連続達成」のストリーク計算が各週の `goalSnapshot` で正確に判定できる
+- Settings の変更時に「今週から適用」「来週から適用」を選択可能（適用タイミング設計）
+
+| タイミング | 処理 |
+|-----------|------|
+| 週の最初のポモドーロ完了時 | WeeklyReview が無ければ作成し `goalSnapshot = User.weeklyPomodoroGoal` を記録 |
+| Settings で「来週から適用」 | `User.weeklyPomodoroGoal` のみ更新。今週の `goalSnapshot` は変更しない |
+| Settings で「今週から適用」 | `User.weeklyPomodoroGoal` を更新 + 今週の `goalSnapshot` も上書き |
+| Review の達成率計算 | `WeeklyReview.goalSnapshot` を基準（User の現在値は使わない） |
+| Today バナーの進捗 | 今週の `goalSnapshot` を優先。無ければ `User.weeklyPomodoroGoal` |
+
+### 新規テーブル: `WeeklyChallenge`（Phase 2）
+
+| カラム | 型 | 説明 |
+|--------|---|------|
+| `id` | `String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid` | |
+| `userId` | `String @db.Uuid` | FK → User |
+| `weekStartDate` | `Date` | チャレンジ対象週の月曜日 |
+| `type` | `Enum` (`fill_day` / `keep_focus` / `reduce_interruption` / `revive_goal` / `improve_estimate`) | |
+| `targetValue` | `Int` | 達成条件の値 |
+| `status` | `Enum` (`pending` / `accepted` / `skipped` / `completed`) | |
+| `createdAt` / `updatedAt` | `DateTime` | |
+
+RLS: `user_id = auth.uid()` で SELECT/INSERT/UPDATE/DELETE。
+
+### マイグレーション順序
+
+1. `add_user_weekly_pomodoro_goal` — User.weeklyPomodoroGoal（#434 で実施）
+2. `add_weekly_review_goal_snapshot` — WeeklyReview.goalSnapshot（#434 で実施）
+3. `add_user_onboarding_columns` — User.onboardingCompletedAt + onboardingMeta（#435 で実施）
+4. `add_weekly_review_action_result` — WeeklyReview.actionResult（Phase 2）
+5. `add_weekly_challenges` — WeeklyChallenge テーブル（Phase 2）
+
+### 設計方針
+
+- インサイト・月次ダイジェスト・成長レポートなどの**分析データは DB に保存せず、API でリクエスト時に都度計算する**
+- カラム追加は必要最小限。集計データはすべてサーバーサイド計算で導出

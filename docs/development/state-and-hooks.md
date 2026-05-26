@@ -514,3 +514,84 @@ useEffect(() => {
 - [ ] ESLint の `react-hooks/*` 警告を `eslint-disable` で抑えていないか？
 
 > **例外**: モーダル/フォームの `useEffect` 内で `open` props に応じた `reset()` / `setState()` を呼ぶパターンでは、`// eslint-disable-next-line react-hooks/set-state-in-effect` を付与してよい。ただしコメントで理由を明記すること。
+
+---
+
+## 6. オンボーディング状態の保存と参照（計画中 / Issue #435）
+
+オンボーディング関連の状態は「DB が真実、localStorage はキャッシュ」のパターンで管理する。デバイス横断で一貫した体験を提供しつつ、API 待ちなしの即時 UI 判定も可能にする。
+
+### 保存先の使い分け
+
+| データ | 保存先 | 理由 |
+|--------|--------|------|
+| セットアップ完了日時 | `DB: User.onboardingCompletedAt` | リダイレクト判定に必要。サーバーサイドで参照 |
+| dismiss / seen 状態 | `DB: User.onboardingMeta (JSON)` | デバイス横断で一貫。後からキー追加で拡張可能 |
+| 上記のキャッシュ | `localStorage: pomovue:onboarding:meta` | API 待ちなしで即時 UI 判定。キャッシュとしてのみ使用 |
+| チェックリスト進捗（Stage 3） | サーバーサイド計算（保存しない） | タスク / ポモドーロの実績から自動判定 |
+
+### `onboardingMeta` の構造
+
+Stage 1 完了時の初期値:
+
+```jsonc
+{
+  "dismissed": [],
+  "tooltipsSeen": [],
+  "setupAnswers": {
+    "weeklyHours": "5-10",
+    "recommendedPomodoros": 12,
+    "customPomodoros": 12
+  }
+}
+```
+
+Stage 2 追加後の例:
+
+```jsonc
+{
+  "dismissed": ["tasks_banner", "goals_banner"],
+  "tooltipsSeen": ["pomodoro_start"],
+  "setupAnswers": { /* ... */ }
+}
+```
+
+### localStorage キャッシュ戦略
+
+| キー | 用途 | Stage |
+|------|------|-------|
+| `pomovue:onboarding:meta` | `onboardingMeta` のキャッシュ（JSON 全体） | 全 Stage |
+
+- 1 つのキーで全状態をキャッシュ。API から取得した `onboardingMeta` をそのまま保存
+- バナーを閉じた時は localStorage を即更新 → `PATCH /api/settings/profile` を非同期送信（楽観的更新）
+- 失敗時のロールバックは行わず、次回起動時にサーバー値で上書きされる（バナー再表示は許容）
+
+### Hook 設計
+
+```
+src/features/onboarding/hooks/
+├── query/
+│   └── useGetOnboardingStatus.ts     # onboardingCompletedAt + onboardingMeta を取得（layout でガード判定に使用）
+└── mutation/
+    └── useCompleteOnboarding.ts      # POST /api/onboarding/complete
+
+src/shared/hooks/
+└── useDismissGuide.ts                # Stage 2: バナー dismiss + onboardingMeta 更新（localStorage 即時 + PATCH 非同期）
+```
+
+`useGetOnboardingStatus` は `localStorage` をフォールバックとして読み、API レスポンスで上書きするパターン。SSR でも使えるよう、初回マウント時のみ `localStorage` を参照する（5.2 (B) で禁じた `useState` 初期化関数での `localStorage` 読みは避け、`useEffect` で読む）。
+
+### サーバーサイドでのガード
+
+リダイレクト判定はサーバーサイドで行う（クライアントでの判定だけだと一瞬旧画面が見える）:
+
+```ts
+// src/app/(authenticated)/layout.tsx
+const user = await getUserOrRedirect()
+if (!user.onboardingCompletedAt && pathname !== '/onboarding') {
+  redirect('/onboarding')
+}
+if (user.onboardingCompletedAt && pathname === '/onboarding') {
+  redirect('/tasks')
+}
+```

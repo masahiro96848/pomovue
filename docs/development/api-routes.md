@@ -157,6 +157,20 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 | PATCH | `/api/settings/password` | パスワード変更 | 必要 |
 | DELETE | `/api/settings/account` | アカウント削除 | 必要 |
 
+#### 計画中の拡張（Issue #434）
+
+`GET /api/settings/profile` のレスポンスに以下を含める:
+
+- `weeklyPomodoroGoal: number | null` — 現在の週間目標
+- `onboardingCompletedAt: string | null` — オンボーディング完了日時（ISO）
+
+`PATCH /api/settings/profile` のリクエストに以下を追加:
+
+- `weeklyPomodoroGoal?: number` — 1..50
+- `applyFrom?: "this_week" | "next_week"` — 目標変更の適用タイミング
+  - `next_week`（デフォルト）: `User.weeklyPomodoroGoal` のみ更新。今週の `WeeklyReview.goalSnapshot` は変更しない
+  - `this_week`: `User.weeklyPomodoroGoal` + 今週の `WeeklyReview.goalSnapshot` を上書き
+
 ### ゴール（`/api/goals`）
 
 | メソッド | パス | 説明 | 認証 |
@@ -282,5 +296,67 @@ GET レスポンスには `prevActions`（過去4週分の nextAction JSON）が
 |---------|------|------|------|
 | POST | `/api/pomodoro-schedules` | 通知スケジュールを作成（既存の未通知分は自動削除）。`sessionStart`（セッション開始時刻）と `fcmTokenId`（送信先デバイス）を指定 | 必要 |
 | DELETE | `/api/pomodoro-schedules` | 未通知のスケジュールを全削除 | 必要 |
+
+### 計画中の API（オンボーディング / 週間目標 / 分析強化）
+
+> Issue #434 / #435、および Pomovue 分析機能の Phase 1-3 で順次追加予定。
+
+#### オンボーディング（`/api/onboarding`） — Issue #435
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| POST | `/api/onboarding/complete` | 初回セットアップ完了。トランザクションで 週間目標保存 + 初期ゴール作成（任意）+ `User.onboardingCompletedAt` / `onboardingMeta` 更新 | 必要 |
+
+リクエストボディ:
+
+```ts
+{
+  weeklyHours: "under5" | "5-10" | "10-20" | "over20",  // Step 1 の回答
+  weeklyPomodoroGoal: number,                            // 1..50（Step 2 で確定した値）
+  goal?: { name: string, color: string }                 // Step 3（スキップ時は省略）
+}
+```
+
+レスポンス:
+
+```ts
+{ completedAt: string }  // ISO datetime
+```
+
+処理フロー（トランザクション内）:
+1. `User.weeklyPomodoroGoal = input.weeklyPomodoroGoal` を更新
+2. `input.goal` があれば `Goal` を作成
+3. `User.onboardingCompletedAt = now()`、`User.onboardingMeta.setupAnswers = { weeklyHours, recommendedPomodoros, customPomodoros }` を更新
+
+#### 週次レビュー拡張（`/api/weekly-reviews`） — Issue #434 / Phase 2
+
+| メソッド | パス | 変更内容 |
+|---------|------|---------|
+| GET | `/api/weekly-reviews` | レスポンスの各レビューに `goalSnapshot: number \| null` を追加（#434） |
+| GET | `/api/weekly-reviews/[id]/stats` | レスポンスに `insights[]` / `memoHints[]` を追加（L1/L2、Phase 1） |
+| PATCH | `/api/weekly-reviews` | リクエストに `actionResult?: "done" \| "partial" \| "not_done"` を追加（Phase 2） |
+
+#### 週次チャレンジ（`/api/weekly-reviews/challenge`） — Phase 2
+
+| メソッド | パス | 説明 |
+|---------|------|------|
+| GET | `/api/weekly-reviews/challenge` | 今週のチャレンジを取得（無ければサーバーが自動生成） |
+| PATCH | `/api/weekly-reviews/challenge` | `status` を `accepted` / `skipped` / `completed` に更新 |
+
+#### インサイト拡張（`/api/insights`） — Phase 2-3
+
+| メソッド | パス | 説明 |
+|---------|------|------|
+| GET | `/api/insights/streaks` | 3 種ストリーク（連続日数 / レビュー連続週数 / アクション実行率）取得（Phase 2） |
+| GET | `/api/insights/correlations` | 相関分析（ポモドーロ vs 集中度、休憩 vs 集中度 など）（Phase 3 / Pro） |
+| GET | `/api/insights/monthly-digest` | 月次ダイジェスト（Phase 3 / Pro） |
+| GET | `/api/insights/growth-report` | 成長レポート（3 ヶ月 / 6 ヶ月 / 年間）（Phase 3 / Pro） |
+| GET | `/api/weekly-reviews/timeline` | 振り返りタイムライン（過去レビューの時系列閲覧）（Phase 3 / Pro） |
+
+### 設計方針（計画中 API）
+
+- インサイト・ダイジェスト・成長レポートは **DB に保存せず、リクエスト時にサーバーサイドで都度計算する**
+- 既存の `byDayOfWeek` / `byGoal` / `byFocusLevel` / `interruptionStats` のデータをそのまま再利用。新しいデータ収集は不要
+- `POST /api/onboarding/complete` は冪等にしない（オンボーディング完了は 1 回のみのため、`onboardingCompletedAt != null` のときは 409 Conflict を返す）
 
 > 他のリソース API は実装に合わせて随時追加する。
