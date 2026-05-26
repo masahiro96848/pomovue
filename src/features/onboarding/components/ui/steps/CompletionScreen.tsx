@@ -4,6 +4,8 @@ import { Button } from "@shared/components/ui/Button";
 
 import { DURATION_OPTIONS } from "../../../constants/durations";
 import { TOTAL_ONBOARDING_STEPS } from "../../../constants/wizard-steps";
+import { HeroEmoji } from "../shared/HeroEmoji";
+import { StepHeading } from "../shared/StepHeading";
 import { WizardCard } from "../shared/WizardCard";
 
 import type { OnboardingState } from "../../client/OnboardingContainer";
@@ -22,12 +24,16 @@ export const CompletionScreen = ({ state, onComplete, onBack, isSubmitting }: Pr
   const hasGoalDetails = state.selectedGoal !== null;
   const hasWeeklyGoal = state.weeklyPomodoroGoal !== null;
   const hasAnyConfig = hasGoalDetails || hasWeeklyGoal;
+  const subtitle = hasAnyConfig
+    ? "設定を保存しました。\nさっそくポモドーロを始めましょう。"
+    : "いつでも設定できます。さっそく始めましょう。";
 
   return (
     <WizardCard
       currentStep={TOTAL_ONBOARDING_STEPS}
       totalSteps={TOTAL_ONBOARDING_STEPS}
-      headerLabel="✓ 完了"
+      headerLabel="✓ 準備完了"
+      hideStepDots
       onBack={onBack}
       isLocked={isSubmitting}
       footer={
@@ -37,36 +43,24 @@ export const CompletionScreen = ({ state, onComplete, onBack, isSubmitting }: Pr
       }
     >
       <div className="text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-3xl">
-          🎉
-        </div>
-        <h2 className="text-base font-bold">準備完了！</h2>
-        <p className="mt-2 text-sm text-stone-500">
-          {hasAnyConfig ? (
-            <>
-              設定を保存しました。
-              <br />
-              さっそくポモドーロを始めましょう。
-            </>
-          ) : (
-            <>いつでも設定できます。さっそく始めましょう。</>
-          )}
-        </p>
+        <HeroEmoji emoji="🎉" />
+        <StepHeading title="準備完了！" subtitle={subtitle} center />
 
         {hasAnyConfig && (
-          <div className="mt-4 rounded-lg bg-stone-50 px-4 py-3 text-left">
+          <div className="bg-muted/40 border-border mt-7 rounded-xl border px-5 py-4 text-left sm:px-6 sm:py-5">
             {state.selectedGoal && (
               <>
-                <div className="text-[10px] font-bold tracking-wider text-stone-500">
+                <div className="text-muted-foreground text-xs font-semibold tracking-[0.18em] uppercase">
                   最初のゴール
                 </div>
-                <div className="mt-1 text-sm font-semibold">
-                  {state.selectedGoal.emoji} {state.selectedGoal.name}
+                <div className="text-foreground mt-2 flex items-center gap-3 text-lg font-semibold">
+                  <span className="text-2xl">{state.selectedGoal.emoji}</span>
+                  <span>{state.selectedGoal.name}</span>
                 </div>
               </>
             )}
             {(durationLabel || hasWeeklyGoal) && (
-              <div className="mt-1 text-xs text-stone-500">
+              <div className="text-muted-foreground mt-2 text-sm">
                 {durationLabel && state.duration !== "none" && <span>{durationLabel}以内</span>}
                 {durationLabel && state.duration !== "none" && hasWeeklyGoal && <span> / </span>}
                 {hasWeeklyGoal && <span>週 {state.weeklyPomodoroGoal} ポモドーロ</span>}

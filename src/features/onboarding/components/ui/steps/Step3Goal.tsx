@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { Button } from "@shared/components/ui/Button";
 import { cn } from "@shared/lib/utils";
 
 import type { DurationKey, UsagePurposeKey } from "@external/dto/onboarding/onboarding.dto";
@@ -10,6 +9,9 @@ import type { DurationKey, UsagePurposeKey } from "@external/dto/onboarding/onbo
 import { DURATION_OPTIONS } from "../../../constants/durations";
 import { GOAL_PRESETS, type GoalPreset } from "../../../constants/goal-presets";
 import { ONBOARDING_STEP, TOTAL_ONBOARDING_STEPS } from "../../../constants/wizard-steps";
+import { OptionCard } from "../shared/OptionCard";
+import { SkipNextActions } from "../shared/SkipNextActions";
+import { StepHeading } from "../shared/StepHeading";
 import { WizardCard } from "../shared/WizardCard";
 
 type Props = {
@@ -42,10 +44,6 @@ export const Step3Goal = ({
     initialDuration ?? DEFAULT_DURATION,
   );
 
-  const handleNext = () => {
-    if (selectedGoal) onNext(selectedGoal, selectedDuration);
-  };
-
   return (
     <WizardCard
       currentStep={ONBOARDING_STEP.GOAL}
@@ -54,51 +52,43 @@ export const Step3Goal = ({
       onGlobalSkip={onGlobalSkip}
       isGlobalSkipping={isGlobalSkipping}
       footer={
-        <>
-          <Button variant="ghost" onClick={onSkip}>
-            スキップ
-          </Button>
-          <Button onClick={handleNext} disabled={!selectedGoal}>
-            次へ
-          </Button>
-        </>
+        <SkipNextActions
+          onSkip={onSkip}
+          onNext={() => selectedGoal && onNext(selectedGoal, selectedDuration)}
+          isNextDisabled={!selectedGoal}
+        />
       }
     >
-      <h2 className="text-base font-bold">最初の目標を選びましょう</h2>
-      <p className="mt-1 text-xs text-stone-500">後から自由に編集・追加できます</p>
+      <StepHeading title="最初の目標を選びましょう" subtitle="後から自由に編集・追加できます" />
 
-      <div className="mt-4 space-y-2">
+      <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {presets.map((preset) => (
-          <button
+          <OptionCard
             key={preset.name}
-            type="button"
+            selected={selectedGoal?.name === preset.name}
+            emoji={preset.emoji}
             onClick={() => setSelectedGoal(preset)}
-            className={cn(
-              "flex w-full items-center gap-3 rounded-lg border p-3 text-sm transition",
-              selectedGoal?.name === preset.name
-                ? "border-primary bg-primary/5 font-semibold"
-                : "hover:border-primary/50 border-stone-200",
-            )}
           >
-            <span className="text-base">{preset.emoji}</span>
-            <span>{preset.name}</span>
-          </button>
+            {preset.name}
+          </OptionCard>
         ))}
       </div>
 
-      <div className="mt-5">
-        <p className="text-xs text-stone-500">いつまでに？</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-7">
+        <p className="text-muted-foreground text-xs font-semibold tracking-[0.18em] uppercase">
+          いつまでに？
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
           {DURATION_OPTIONS.map((opt) => (
             <button
               key={opt.key}
               type="button"
               onClick={() => setSelectedDuration(opt.key)}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs transition",
+                "rounded-full border-2 px-4 py-2 text-sm font-medium transition active:scale-95",
                 selectedDuration === opt.key
-                  ? "border-primary bg-primary/5 text-primary font-semibold"
-                  : "hover:border-primary/50 border-stone-200",
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
               )}
             >
               {opt.label}

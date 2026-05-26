@@ -9,7 +9,7 @@ export const SkipButton = ({ onClick, disabled }: Props) => (
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="text-xs text-stone-400 hover:text-stone-200 disabled:opacity-50"
+    className="text-muted-foreground hover:text-foreground text-sm font-medium transition disabled:opacity-50"
   >
     スキップ →
   </button>

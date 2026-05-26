@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandLogo } from "@shared/components/shared/BrandLogo";
+
 import { ONBOARDING_STEP } from "../../constants/wizard-steps";
 import { CompletionScreen } from "../ui/steps/CompletionScreen";
 import { Step1Welcome } from "../ui/steps/Step1Welcome";
@@ -19,24 +21,17 @@ type Props = {
   onComplete: () => void;
 };
 
-export const OnboardingPresenter = ({
-  state,
-  isSubmitting,
-  onAdvance,
-  onBack,
-  onGlobalSkip,
-  onComplete,
-}: Props) => {
+const renderStep = (
+  state: OnboardingState,
+  isSubmitting: boolean,
+  onAdvance: Props["onAdvance"],
+  onBack: () => void,
+  onGlobalSkip: () => void,
+  onComplete: () => void,
+) => {
   if (state.step === ONBOARDING_STEP.WELCOME) {
-    return (
-      <Step1Welcome
-        onStart={() => onAdvance()}
-        onGlobalSkip={onGlobalSkip}
-        isGlobalSkipping={isSubmitting}
-      />
-    );
+    return <Step1Welcome onStart={() => onAdvance()} />;
   }
-
   if (state.step === ONBOARDING_STEP.PURPOSE) {
     return (
       <Step2Purpose
@@ -49,7 +44,6 @@ export const OnboardingPresenter = ({
       />
     );
   }
-
   if (state.step === ONBOARDING_STEP.GOAL) {
     return (
       <Step3Goal
@@ -64,7 +58,6 @@ export const OnboardingPresenter = ({
       />
     );
   }
-
   if (state.step === ONBOARDING_STEP.WEEKLY_GOAL) {
     return (
       <Step4WeeklyGoal
@@ -77,7 +70,6 @@ export const OnboardingPresenter = ({
       />
     );
   }
-
   if (state.step === ONBOARDING_STEP.NOTIFICATION) {
     return (
       <Step5Notification
@@ -88,7 +80,6 @@ export const OnboardingPresenter = ({
       />
     );
   }
-
   return (
     <CompletionScreen
       state={state}
@@ -98,3 +89,32 @@ export const OnboardingPresenter = ({
     />
   );
 };
+
+export const OnboardingPresenter = ({
+  state,
+  isSubmitting,
+  onAdvance,
+  onBack,
+  onGlobalSkip,
+  onComplete,
+}: Props) => (
+  <div className="bg-background relative flex min-h-dvh flex-col items-center px-4 py-8 sm:py-12">
+    {/* 背景の暖色グラデーション */}
+    <div
+      aria-hidden
+      className="from-primary/10 via-background to-primary/8 pointer-events-none absolute inset-0 bg-gradient-to-br"
+    />
+
+    {/* ブランドロゴ */}
+    <div className="animate-in fade-in slide-in-from-top-2 relative mb-8 duration-500 sm:mb-10">
+      <BrandLogo size="md" />
+    </div>
+
+    {/* カード本体（key で step 切替時にアニメーション再生） */}
+    <div className="relative w-full max-w-md sm:max-w-lg md:max-w-2xl">
+      <div key={String(state.step)}>
+        {renderStep(state, isSubmitting, onAdvance, onBack, onGlobalSkip, onComplete)}
+      </div>
+    </div>
+  </div>
+);
