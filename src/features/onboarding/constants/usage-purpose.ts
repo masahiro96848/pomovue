@@ -1,16 +1,4 @@
-/** オンボーディング Step 2 で選択する利用目的のキー（User.usagePurpose に保存）*/
-export const USAGE_PURPOSE_KEYS = [
-  "study",
-  "work",
-  "side_project",
-  "exam",
-  "creative",
-  "hobby",
-  "health",
-  "other",
-] as const;
-
-export type UsagePurposeKey = (typeof USAGE_PURPOSE_KEYS)[number];
+import type { UsagePurposeKey } from "@external/dto/onboarding/onboarding.dto";
 
 export type UsagePurposeOption = {
   key: UsagePurposeKey;
@@ -18,7 +6,7 @@ export type UsagePurposeOption = {
   emoji: string;
 };
 
-/** Step 2 の選択肢一覧（表示順）*/
+/** オンボーディング Step 2 の選択肢一覧（表示順）*/
 export const USAGE_PURPOSE_OPTIONS: readonly UsagePurposeOption[] = [
   { key: "study", label: "学習・スキルアップ", emoji: "📚" },
   { key: "work", label: "仕事・業務", emoji: "💼" },

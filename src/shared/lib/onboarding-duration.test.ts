@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeEndDate } from "./durations";
+import { computeEndDate } from "./onboarding-duration";
 
 describe("computeEndDate", () => {
   const startDate = new Date("2026-05-26T00:00:00.000Z");

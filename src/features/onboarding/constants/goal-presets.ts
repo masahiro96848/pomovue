@@ -1,4 +1,4 @@
-import type { UsagePurposeKey } from "./usage-purpose";
+import type { UsagePurposeKey } from "@external/dto/onboarding/onboarding.dto";
 
 export type GoalPreset = {
   name: string;
