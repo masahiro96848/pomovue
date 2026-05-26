@@ -11,6 +11,7 @@ export const API_ROUTES = {
     profile: `${API_V1}/settings/profile`,
     password: `${API_V1}/settings/password`,
     account: `${API_V1}/settings/account`,
+    weeklyGoal: `${API_V1}/settings/weekly-goal`,
   },
   goals: {
     list: `${API_V1}/goals`,

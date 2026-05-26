@@ -235,7 +235,7 @@ export async function GET(req: Request) {
       where: {
         userId_weekStartDate: { userId: user.id, weekStartDate: targetWeekStart },
       },
-      select: { nextAction: true, memo: true },
+      select: { nextAction: true, memo: true, goalSnapshot: true },
     });
 
     return successResponse({
@@ -244,6 +244,7 @@ export async function GET(req: Request) {
         weekEndDate: toDateStr(targetSaturday),
         pomodoroCount,
         totalMinutes,
+        goalSnapshot: weeklyReview?.goalSnapshot ?? null,
         summary,
         reflectionNote: weeklyReview
           ? {
