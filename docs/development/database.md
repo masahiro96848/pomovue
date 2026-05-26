@@ -70,6 +70,7 @@
 | `20260514010000_add_unique_constraint_to_time_entries` | TimeEntry にユニーク制約 `(user_id, task_id, started_at)` 追加（二重記録防止） |
 | `20260520060940_add_memo_to_weekly_review` | WeeklyReview に memo カラム追加（ひとことメモ） |
 | `20260521000000_remove_achievement_improvement` | WeeklyReview から achievement・improvement カラムを削除 |
+| `20260526033959_add_weekly_pomodoro_goal` | User.weeklyPomodoroGoal と WeeklyReview.goalSnapshot を追加（いずれも nullable Int、1..50 CHECK 制約付き） |
 
 ---
 
