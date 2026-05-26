@@ -37,6 +37,11 @@ export default async function AppGroupLayout({ children }: { children: React.Rea
     redirect("/tasks");
   }
 
+  // /onboarding はヘッダー/サイドバーなしの全画面表示。PomodoroProvider も不要。
+  if (isOnboardingPage) {
+    return <AuthProvider>{children}</AuthProvider>;
+  }
+
   return (
     <AuthProvider>
       <PomodoroProvider>
