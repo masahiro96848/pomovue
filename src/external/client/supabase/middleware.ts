@@ -9,9 +9,14 @@ const PUBLIC_PATHS = ["/", "/terms", "/privacy"];
 const GUEST_PATHS = ["/login", "/signup"];
 
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
-
   const pathname = request.nextUrl.pathname;
+
+  // Server Component から現在のパスを参照できるようヘッダを注入
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+
+  let supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
+
   const isApiRoute = pathname.startsWith("/api/");
   const isPublicPath = PUBLIC_PATHS.includes(pathname);
 
@@ -30,7 +35,7 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          supabaseResponse = NextResponse.next({ request });
+          supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } });
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, { ...COOKIE_OPTIONS, ...options }),
           );
