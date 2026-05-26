@@ -71,6 +71,7 @@
 | `20260520060940_add_memo_to_weekly_review` | WeeklyReview に memo カラム追加（ひとことメモ） |
 | `20260521000000_remove_achievement_improvement` | WeeklyReview から achievement・improvement カラムを削除 |
 | `20260526033959_add_weekly_pomodoro_goal` | User.weeklyPomodoroGoal と WeeklyReview.goalSnapshot を追加（いずれも nullable Int、1..50 CHECK 制約付き） |
+| `20260526093423_add_onboarding_fields` | User に usagePurpose・onboardedAt を追加（オンボーディング）。既存ユーザーには `onboarded_at = created_at` をバックフィルし、再オンボーディングを表示しない |
 
 ---
 
@@ -207,31 +208,27 @@ prisma/
 
 ---
 
-## 計画中のスキーマ変更（オンボーディング / 週間目標 / 分析強化）
+## スキーマ拡張の履歴と計画（オンボーディング / 週間目標 / 分析強化）
 
-> Issue #434 / #435 で実装予定。ここでは設計合意済みのカラム追加・新規テーブルをまとめる。実装時に `prisma/schema.prisma` に反映する。
+> #434 / #435 は実装済み。Phase 2 以降のテーブルは設計合意済みで未実装。
 
 ### User テーブルの拡張
 
-| カラム | 型 | デフォルト | 用途 | 関連 Issue |
-|--------|---|-----------|------|-----------|
-| `weeklyPomodoroGoal` | `Int?` | `null` | 現在の週間ポモドーロ目標。null = 未設定 | #434 |
-| `onboardingCompletedAt` | `DateTime?` | `null` | 完了日時。null = 未完了。リダイレクト判定に使用 | #435 |
-| `onboardingMeta` | `Json?` | `"{}"` | dismiss / tooltipsSeen / setupAnswers などを格納 | #435 |
+| カラム | 型 | デフォルト | 用途 | 関連 Issue | 状態 |
+|--------|---|-----------|------|-----------|------|
+| `weeklyPomodoroGoal` | `Int?` | `null` | 現在の週間ポモドーロ目標。null = 未設定 | #434 | 実装済み |
+| `usagePurpose` | `String? @db.VarChar(20)` | `null` | オンボーディングで選択した利用目的。値: `"study"` / `"work"` / `"side_project"` / `"exam"` / `"creative"` / `"hobby"` / `"health"` / `"other"` | #435 | 実装済み |
+| `onboardedAt` | `DateTime?` | `null` | オンボーディング完了 or スキップ日時。null = 未完了。リダイレクト判定に使用 | #435 | 実装済み |
 
-`onboardingMeta` の構造（Stage 1 完了時の初期値）:
+#### 既存ユーザーへのバックフィル
 
-```jsonc
-{
-  "dismissed": [],            // バナー dismiss 履歴（Stage 2 で利用）
-  "tooltipsSeen": [],         // ツールチップ表示済み（Stage 2 で利用）
-  "setupAnswers": {
-    "weeklyHours": "5-10",        // Step 1 の回答
-    "recommendedPomodoros": 12,    // 提案された推奨値
-    "customPomodoros": 12          // 実際に保存した値
-  }
-}
+`add_onboarding_fields` マイグレーションで以下を実行し、既存ユーザーには再オンボーディングを表示しない:
+
+```sql
+UPDATE "users" SET "onboarded_at" = "created_at" WHERE "onboarded_at" IS NULL;
 ```
+
+新規ユーザーは `onboardedAt = null` の状態で作成され、`/onboarding` へリダイレクトされる。
 
 ### WeeklyReview テーブルの拡張
 
@@ -270,11 +267,10 @@ RLS: `user_id = auth.uid()` で SELECT/INSERT/UPDATE/DELETE。
 
 ### マイグレーション順序
 
-1. `add_user_weekly_pomodoro_goal` — User.weeklyPomodoroGoal（#434 で実施）
-2. `add_weekly_review_goal_snapshot` — WeeklyReview.goalSnapshot（#434 で実施）
-3. `add_user_onboarding_columns` — User.onboardingCompletedAt + onboardingMeta（#435 で実施）
-4. `add_weekly_review_action_result` — WeeklyReview.actionResult（Phase 2）
-5. `add_weekly_challenges` — WeeklyChallenge テーブル（Phase 2）
+1. `add_weekly_pomodoro_goal` — User.weeklyPomodoroGoal + WeeklyReview.goalSnapshot（#434 で実施済み）
+2. `add_onboarding_fields` — User.purpose + User.onboardedAt（#435 で実施済み）
+3. `add_weekly_review_action_result` — WeeklyReview.actionResult（Phase 2）
+4. `add_weekly_challenges` — WeeklyChallenge テーブル（Phase 2）
 
 ### 設計方針
 
