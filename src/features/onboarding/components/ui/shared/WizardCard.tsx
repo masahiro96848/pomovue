@@ -40,7 +40,7 @@ export const WizardCard = ({
   const hasFooterRow = footer !== undefined || onBack !== undefined;
 
   return (
-    <div className="bg-card border-border animate-in fade-in zoom-in-95 overflow-hidden rounded-2xl border shadow-xl duration-300 ease-out">
+    <div className="bg-card border-border overflow-hidden rounded-2xl border shadow-xl">
       {/* ヘッダー: ドットインジケーター + ラベル + スキップ */}
       <div className="from-primary/15 to-primary/5 border-border/60 flex items-center justify-between border-b bg-gradient-to-r px-6 py-5 sm:px-8">
         <div className="flex items-center gap-4">

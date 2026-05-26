@@ -36,17 +36,23 @@ const initialState: OnboardingState = {
   enableNotification: null,
 };
 
+/** Step 遷移の方向。「次へ」「はじめる」で forward、「戻る」で backward */
+export type StepDirection = "forward" | "backward";
+
 export const OnboardingContainer = () => {
   const router = useRouter();
   const { execute } = useCompleteOnboarding();
   const [state, setState] = useState<OnboardingState>(initialState);
+  const [direction, setDirection] = useState<StepDirection>("forward");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const handleAdvance = useCallback((updates?: Partial<Omit<OnboardingState, "step">>) => {
+    setDirection("forward");
     setState((prev) => ({ ...prev, ...updates, step: nextStepOf(prev.step) }));
   }, []);
 
   const handleBack = useCallback(() => {
+    setDirection("backward");
     setState((prev) => ({ ...prev, step: prevStepOf(prev.step) }));
   }, []);
 
@@ -92,6 +98,7 @@ export const OnboardingContainer = () => {
   return (
     <OnboardingPresenter
       state={state}
+      direction={direction}
       isSubmitting={isSubmitting}
       onAdvance={handleAdvance}
       onBack={handleBack}

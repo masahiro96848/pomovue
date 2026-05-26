@@ -3,6 +3,7 @@
 import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
 import { ONBOARDING_STEP } from "../../constants/wizard-steps";
+import { StepTransition } from "../ui/shared/StepTransition";
 import { CompletionScreen } from "../ui/steps/CompletionScreen";
 import { Step1Welcome } from "../ui/steps/Step1Welcome";
 import { Step2Purpose } from "../ui/steps/Step2Purpose";
@@ -10,10 +11,11 @@ import { Step3Goal } from "../ui/steps/Step3Goal";
 import { Step4WeeklyGoal } from "../ui/steps/Step4WeeklyGoal";
 import { Step5Notification } from "../ui/steps/Step5Notification";
 
-import type { OnboardingState } from "./OnboardingContainer";
+import type { OnboardingState, StepDirection } from "./OnboardingContainer";
 
 type Props = {
   state: OnboardingState;
+  direction: StepDirection;
   isSubmitting: boolean;
   onAdvance: (updates?: Partial<Omit<OnboardingState, "step">>) => void;
   onBack: () => void;
@@ -92,6 +94,7 @@ const renderStep = (
 
 export const OnboardingPresenter = ({
   state,
+  direction,
   isSubmitting,
   onAdvance,
   onBack,
@@ -106,15 +109,15 @@ export const OnboardingPresenter = ({
     />
 
     {/* ブランドロゴ */}
-    <div className="animate-in fade-in slide-in-from-top-2 relative mb-8 duration-500 sm:mb-10">
+    <div className="relative mb-8 sm:mb-10">
       <BrandLogo size="md" />
     </div>
 
-    {/* カード本体（key で step 切替時にアニメーション再生） */}
+    {/* カード本体（key で step 切替時に StepTransition が再マウント → アニメーション再生）*/}
     <div className="relative w-full max-w-md sm:max-w-lg md:max-w-2xl">
-      <div key={String(state.step)}>
+      <StepTransition key={String(state.step)} direction={direction}>
         {renderStep(state, isSubmitting, onAdvance, onBack, onGlobalSkip, onComplete)}
-      </div>
+      </StepTransition>
     </div>
   </div>
 );
