@@ -72,6 +72,7 @@
 | `20260521000000_remove_achievement_improvement` | WeeklyReview から achievement・improvement カラムを削除 |
 | `20260526033959_add_weekly_pomodoro_goal` | User.weeklyPomodoroGoal と WeeklyReview.goalSnapshot を追加（いずれも nullable Int、1..50 CHECK 制約付き） |
 | `20260526093423_add_onboarding_fields` | User に usagePurpose・onboardedAt を追加（オンボーディング）。既存ユーザーには `onboarded_at = created_at` をバックフィルし、再オンボーディングを表示しない |
+| `20260527001051_backfill_user_metadata_pmv_onboarded` | 既存オンボーディング完了ユーザーの auth.users.raw_user_meta_data に `pmv_onboarded: true` をマージ。middleware が DB を叩かずに onboarding 判定できるようにする |
 
 ---
 

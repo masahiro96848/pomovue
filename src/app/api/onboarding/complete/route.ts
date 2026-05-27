@@ -8,7 +8,7 @@ import { computeEndDate } from "@shared/lib/onboarding-duration";
 
 export async function POST(req: Request) {
   try {
-    const { user } = await requireAuth();
+    const { user, supabase } = await requireAuth();
 
     const body = await parseJsonBody(req);
     const parsed = completeOnboardingSchema.safeParse(body);
@@ -44,6 +44,10 @@ export async function POST(req: Request) {
         });
       }
     });
+
+    // middleware からゼロコストで参照するため Supabase Auth の user_metadata にも反映する。
+    // public.users.onboardedAt が正規データ、こちらは高速判定用のキャッシュ。
+    await supabase.auth.updateUser({ data: { pmv_onboarded: true } });
 
     // enableNotification はクライアント側で registerPushSubscription を呼ぶため、ここでは何もしない
     return successResponse({ ok: true });

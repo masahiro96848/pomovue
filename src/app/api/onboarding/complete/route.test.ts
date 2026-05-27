@@ -31,12 +31,16 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { POST } from "./route";
 
 const mockUser = { id: "user-1", email: "test@example.com" } as unknown as User;
+const updateUserMock = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  updateUserMock.mockResolvedValue({ data: { user: mockUser }, error: null });
   vi.mocked(requireAuth).mockResolvedValue({
     user: mockUser,
-    supabase: {} as unknown as SupabaseClient,
+    supabase: {
+      auth: { updateUser: updateUserMock },
+    } as unknown as SupabaseClient,
   });
   vi.mocked(prisma.user.update).mockResolvedValue({} as never);
   vi.mocked(prisma.goal.create).mockResolvedValue({} as never);
@@ -167,5 +171,33 @@ describe("POST /api/onboarding/complete", () => {
 
     const goalArgs = vi.mocked(prisma.goal.create).mock.calls[0]![0]! as any;
     expect(goalArgs.data.endDate).toBeNull();
+  });
+
+  it("完了時に Supabase user_metadata.pmv_onboarded を true に更新する", async () => {
+    const req = createRequest({
+      method: "POST",
+      path: "/api/onboarding/complete",
+      body: { usagePurpose: "study" },
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+
+    expect(updateUserMock).toHaveBeenCalledTimes(1);
+    expect(updateUserMock).toHaveBeenCalledWith({
+      data: { pmv_onboarded: true },
+    });
+  });
+
+  it("バリデーション失敗時は user_metadata を更新しない", async () => {
+    const req = createRequest({
+      method: "POST",
+      path: "/api/onboarding/complete",
+      body: { usagePurpose: "invalid_value" },
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(422);
+    expect(updateUserMock).not.toHaveBeenCalled();
   });
 });
