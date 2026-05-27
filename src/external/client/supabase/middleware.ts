@@ -7,6 +7,7 @@ import type { NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/", "/terms", "/privacy"];
 const GUEST_PATHS = ["/login", "/signup"];
+const ONBOARDING_PATH = "/onboarding";
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -49,6 +50,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isGuestPath = GUEST_PATHS.includes(pathname);
+  const isOnboardingPath = pathname.startsWith(ONBOARDING_PATH);
 
   // 未認証ユーザーが保護ページにアクセス → ログインへ
   if (!user && !isGuestPath) {
@@ -62,6 +64,27 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/tasks";
     return NextResponse.redirect(url);
+  }
+
+  // onboardedAt は user_metadata.pmv_onboarded をキャッシュとして参照する。
+  // 完了 API と auth.users へのバックフィルマイグレーションでセットされる。
+  // 追加の DB クエリは発生しない（getUser のレスポンスに同梱されている）。
+  if (user) {
+    const isOnboarded = user.user_metadata?.pmv_onboarded === true;
+
+    // 未完了 + 通常ページ → /onboarding へ
+    if (!isOnboarded && !isOnboardingPath) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/onboarding";
+      return NextResponse.redirect(url);
+    }
+
+    // 完了済 + /onboarding 訪問 → /tasks へ
+    if (isOnboarded && isOnboardingPath) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/tasks";
+      return NextResponse.redirect(url);
+    }
   }
 
   return supabaseResponse;
