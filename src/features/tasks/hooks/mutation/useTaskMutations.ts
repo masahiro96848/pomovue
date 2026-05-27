@@ -1,0 +1,160 @@
+"use client";
+
+import { useCallback } from "react";
+import { toast } from "sonner";
+
+import { createTask } from "@features/goals/detail/hooks/mutation/useCreateTask";
+import { deleteTask } from "@features/goals/detail/hooks/mutation/useDeleteTask";
+import { updateTask } from "@features/goals/detail/hooks/mutation/useUpdateTask";
+import { getActivePomodoroTaskId } from "@features/pomodoro-timer/lib/pomodoro-storage";
+import { applyPartialToKanbanTask } from "@features/tasks/lib/task-patch";
+
+import { showErrorToast } from "@lib/api-client";
+
+import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.dto";
+import type { Goal } from "@features/goals/list/types/goal";
+import type { KanbanTask } from "@features/tasks/types/kanban";
+
+type Params = {
+  tasks: KanbanTask[];
+  setTasks: React.Dispatch<React.SetStateAction<KanbanTask[]>>;
+  detailTask: KanbanTask | null;
+  setDetailTask: React.Dispatch<React.SetStateAction<KanbanTask | null>>;
+  goals: Goal[];
+  loadTasks: () => Promise<void>;
+};
+
+export type TaskMutations = {
+  updateField: (taskId: string, partial: UpdateTaskInput) => Promise<void>;
+  toggleStatus: (taskId: string) => Promise<void>;
+  remove: (taskId: string) => Promise<void>;
+  move: (taskId: string, newDateStr: string, newStartHourMinute: string) => Promise<void>;
+  createOrUpdate: (
+    editingTask: KanbanTask | null,
+    formData: UpdateTaskInput,
+  ) => Promise<{ ok: boolean }>;
+};
+
+const MOVE_DEFAULT_DURATION_MS = 30 * 60 * 1000;
+
+/**
+ * タスク変更系のロジックを集約したフック。
+ * すべて楽観的更新 → 失敗時ロールバック + エラートーストの流れに統一する。
+ */
+export const useTaskMutations = ({
+  tasks,
+  setTasks,
+  detailTask,
+  setDetailTask,
+  goals,
+  loadTasks,
+}: Params): TaskMutations => {
+  const applyOptimistic = useCallback(
+    (taskId: string, partial: UpdateTaskInput) => {
+      setTasks((prev) =>
+        prev.map((t) => (t.id === taskId ? applyPartialToKanbanTask(t, partial, goals) : t)),
+      );
+      setDetailTask((prev) =>
+        prev && prev.id === taskId ? applyPartialToKanbanTask(prev, partial, goals) : prev,
+      );
+    },
+    [goals, setTasks, setDetailTask],
+  );
+
+  const updateField = useCallback(
+    async (taskId: string, partial: UpdateTaskInput): Promise<void> => {
+      const prevTasks = tasks;
+      const prevDetailTask = detailTask;
+      applyOptimistic(taskId, partial);
+
+      try {
+        await updateTask(taskId, partial);
+      } catch (e: unknown) {
+        setTasks(prevTasks);
+        setDetailTask(prevDetailTask);
+        showErrorToast(e, "タスクの更新に失敗しました");
+      }
+    },
+    [tasks, detailTask, applyOptimistic, setTasks, setDetailTask],
+  );
+
+  const toggleStatus = useCallback(
+    async (taskId: string): Promise<void> => {
+      const target = tasks.find((t) => t.id === taskId);
+      if (!target) return;
+      const nextStatus = target.status === "done" ? "todo" : "done";
+      await updateField(taskId, { status: nextStatus });
+    },
+    [tasks, updateField],
+  );
+
+  const remove = useCallback(
+    async (taskId: string): Promise<void> => {
+      if (getActivePomodoroTaskId() === taskId) {
+        toast.error("ポモドーロ実行中のタスクは削除できません");
+        return;
+      }
+      setDetailTask(null);
+      try {
+        await deleteTask(taskId);
+        toast.success("タスクを削除しました");
+        await loadTasks();
+      } catch (e: unknown) {
+        showErrorToast(e, "タスクの削除に失敗しました");
+      }
+    },
+    [setDetailTask, loadTasks],
+  );
+
+  const move = useCallback(
+    async (taskId: string, newDateStr: string, newStartHourMinute: string): Promise<void> => {
+      const target = tasks.find((t) => t.id === taskId);
+      if (!target) return;
+
+      const oldStart = target.scheduledStartTime ? new Date(target.scheduledStartTime) : null;
+      const oldEnd = target.scheduledEndTime ? new Date(target.scheduledEndTime) : null;
+      const durationMs =
+        oldStart && oldEnd ? oldEnd.getTime() - oldStart.getTime() : MOVE_DEFAULT_DURATION_MS;
+
+      const newStart = new Date(`${newDateStr}T${newStartHourMinute}:00`);
+      const newEnd = new Date(newStart.getTime() + durationMs);
+
+      const sameTime =
+        target.scheduledStartTime === newStart.toISOString() &&
+        target.scheduledEndTime === newEnd.toISOString();
+      if (sameTime) return;
+
+      await updateField(taskId, {
+        scheduledDate: newDateStr,
+        scheduledStartTime: newStart.toISOString(),
+        scheduledEndTime: newEnd.toISOString(),
+      });
+    },
+    [tasks, updateField],
+  );
+
+  const createOrUpdate = useCallback(
+    async (editingTask: KanbanTask | null, formData: UpdateTaskInput): Promise<{ ok: boolean }> => {
+      try {
+        if (editingTask) {
+          await updateTask(editingTask.id, formData);
+          toast.success("タスクを更新しました");
+        } else {
+          await createTask(formData as CreateTaskInput);
+          toast.success("タスクを作成しました");
+        }
+        await loadTasks();
+        return { ok: true };
+      } catch (e: unknown) {
+        showErrorToast(
+          e,
+          editingTask ? "タスクの更新に失敗しました" : "タスクの作成に失敗しました",
+        );
+        return { ok: false };
+      }
+    },
+    [loadTasks],
+  );
+
+  return { updateField, toggleStatus, remove, move, createOrUpdate };
+};

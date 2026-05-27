@@ -14,6 +14,7 @@ import { Select } from "@shared/components/ui/Select";
 import { createTaskSchema, updateTaskSchema } from "@external/dto/task/task.dto";
 
 import { TASK_PRIORITY } from "../../../constants";
+import { TIME_OPTIONS, addMinutesToHourMinute, extractHourMinute } from "../../../lib/time-options";
 
 import type { Goal } from "@features/goals/list/types/goal";
 import type { z } from "zod";
@@ -33,37 +34,7 @@ type Props = {
 };
 
 const DEFAULT_DURATION_MINUTES = 30;
-const SLOT_MINUTES = 30;
-
-const buildTimeOptions = (): { value: string; label: string }[] => {
-  const slotsPerDay = (24 * 60) / SLOT_MINUTES;
-  return Array.from({ length: slotsPerDay }, (_, i) => {
-    const total = i * SLOT_MINUTES;
-    const hh = Math.floor(total / 60)
-      .toString()
-      .padStart(2, "0");
-    const mm = (total % 60).toString().padStart(2, "0");
-    const value = `${hh}:${mm}`;
-    return { value, label: value };
-  });
-};
-
-const TIME_OPTIONS = buildTimeOptions();
-
-const extractHourMinute = (iso: string | null): string => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
-};
-
-const addMinutesToHourMinute = (hm: string, minutes: number): string => {
-  const [h = "0", m = "0"] = hm.split(":");
-  const total = Number(h) * 60 + Number(m) + minutes;
-  const hh = Math.floor(total / 60) % 24;
-  const mm = total % 60;
-  return `${hh.toString().padStart(2, "0")}:${mm.toString().padStart(2, "0")}`;
-};
+const MINUTES_PER_POMODORO = 30;
 
 const computeDurationMinutes = (start: string, end: string): number => {
   if (!start || !end) return 0;
@@ -74,7 +45,7 @@ const computeDurationMinutes = (start: string, end: string): number => {
 
 const computePomodoros = (start: string, end: string): number => {
   const duration = computeDurationMinutes(start, end);
-  return duration > 0 ? Math.ceil(duration / 30) : 0;
+  return duration > 0 ? Math.ceil(duration / MINUTES_PER_POMODORO) : 0;
 };
 
 export const TaskFormModal = ({
