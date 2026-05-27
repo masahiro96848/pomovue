@@ -1,193 +1,152 @@
 "use client";
 
-import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
-import { PageHeader } from "@shared/components/shared/PageHeader";
-import { SegmentControl } from "@shared/components/ui/SegmentControl";
-import { cn } from "@shared/lib/utils";
-import { GoalsDrawer } from "../ui/goals-drawer/GoalsDrawer";
-import { EmptyTasksBanner } from "../ui/header/EmptyTasksBanner";
+import { useEffect, useRef } from "react";
+
+import { CALENDAR_VIEW_MODE, type CalendarViewMode } from "@features/tasks/constants/time-grid";
+import { formatShortDayLabel, getInitialScrollTopPx } from "@features/tasks/lib/time-grid";
+
 import { TodayPomodoroProgress } from "../ui/header/TodayPomodoroProgress";
-import { WeeklyReviewBanner } from "../ui/header/WeeklyReviewBanner";
-import { TodayBoard } from "../ui/kanban/TodayBoard";
-import { WeekBoard } from "../ui/kanban/WeekBoard";
 import { TaskDetailPopover } from "../ui/task-detail/TaskDetailPopover";
 import { TaskFormModal } from "../ui/task-form/TaskFormModal";
+import { CalendarHeader } from "../ui/today-calendar/CalendarHeader";
+import { FewDaysTimeGrid } from "../ui/today-calendar/FewDaysTimeGrid";
+import { SidePanel } from "../ui/today-calendar/SidePanel";
+import { TimeGrid } from "../ui/today-calendar/TimeGrid";
 
-import { COLUMN_ID } from "../../constants";
+import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
 
 import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
-import type { TodayColumn } from "@features/tasks/hooks/useTodayKanban";
-import type { WeekColumn } from "@features/tasks/hooks/useWeekKanban";
-import type { KanbanColumnId, KanbanTask, KanbanViewMode } from "@features/tasks/types/kanban";
+import type { GoalTreeItem } from "@features/tasks/types/goal-tree";
+import type { KanbanTask } from "@features/tasks/types/kanban";
 
 type Props = {
   loading: boolean;
-  viewMode: KanbanViewMode;
-  onChangeViewMode: (mode: KanbanViewMode) => void;
-  todayColumns: TodayColumn[];
-  weekColumns: WeekColumn[];
+  viewMode: CalendarViewMode;
+  onChangeViewMode: (mode: CalendarViewMode) => void;
+  anchorDate: string;
   todayStr: string;
-  goals: Goal[];
+  visibleDateStrings: string[];
+  tasksByDate: Record<string, KanbanTask[]>;
+  inboxTasks: KanbanTask[];
+  goals: GoalTreeItem[];
+  onPrev: () => void;
+  onNext: () => void;
+  onJumpToToday: () => void;
+  onTaskClick: (task: KanbanTask) => void;
+  onClickSlot: (dateStr: string, startHourMinute: string) => void;
+  defaultScheduledDate: string | undefined;
+  defaultStartHourMinute: string | undefined;
+  detailTask: KanbanTask | null;
+  onCloseDetail: () => void;
+  onEditFromDetail: () => void;
+  onToggleTaskStatus: (taskId: string) => void;
+  onDeleteTask: (taskId: string) => void;
+  goalsForForm: Goal[];
   modalOpen: boolean;
   modalKey: number;
   editingTask: KanbanTask | null;
-  defaultScheduledDate: string | undefined;
-  detailTask: KanbanTask | null;
-  isBannerVisible: boolean;
-  onMoveTask: (taskId: string, toColumn: KanbanColumnId) => void;
-  onToggleTaskStatus: (taskId: string) => void;
-  onTaskClick: (task: KanbanTask) => void;
-  onAddTask: (columnId: KanbanColumnId) => void;
-  onEditFromDetail: () => void;
-  onDeleteTask: (taskId: string) => void;
   onSubmitTask: (data: UpdateTaskInput, keepOpen?: boolean) => Promise<void>;
   onCloseModal: () => void;
-  onCloseDetail: () => void;
-  onDismissBanner: () => void;
-  goalsDrawerOpen: boolean;
-  onOpenGoalsDrawer: () => void;
-  onCloseGoalsDrawer: () => void;
-  onAddTaskToWeek: (taskId: string, dateStr: string) => Promise<void>;
 };
 
-const VIEW_MODE_OPTIONS: { value: KanbanViewMode; label: string }[] = [
-  { value: "today", label: "Today" },
-  { value: "week", label: "Week" },
-];
+const buildRangeLabel = (viewMode: CalendarViewMode, visibleDateStrings: string[]): string => {
+  if (viewMode === CALENDAR_VIEW_MODE.TODAY) {
+    return formatShortDayLabel(visibleDateStrings[0] ?? "");
+  }
+  const first = visibleDateStrings[0];
+  const last = visibleDateStrings[visibleDateStrings.length - 1];
+  if (!first || !last) return "";
+  return `${formatShortDayLabel(first)} – ${formatShortDayLabel(last)}`;
+};
 
 export const TasksPresenter = ({
   loading,
   viewMode,
   onChangeViewMode,
-  todayColumns,
-  weekColumns,
+  anchorDate,
   todayStr,
+  visibleDateStrings,
+  tasksByDate,
+  inboxTasks,
   goals,
+  onPrev,
+  onNext,
+  onJumpToToday,
+  onTaskClick,
+  onClickSlot,
+  defaultScheduledDate,
+  defaultStartHourMinute,
+  detailTask,
+  onCloseDetail,
+  onEditFromDetail,
+  onToggleTaskStatus,
+  onDeleteTask,
+  goalsForForm,
   modalOpen,
   modalKey,
   editingTask,
-  defaultScheduledDate,
-  detailTask,
-  isBannerVisible,
-  onMoveTask,
-  onToggleTaskStatus,
-  onTaskClick,
-  onAddTask,
-  onEditFromDetail,
-  onDeleteTask,
   onSubmitTask,
   onCloseModal,
-  onCloseDetail,
-  onDismissBanner,
-  goalsDrawerOpen,
-  onOpenGoalsDrawer,
-  onCloseGoalsDrawer,
-  onAddTaskToWeek,
 }: Props) => {
-  // 現在のビューのタスクが空かどうか
-  const isCurrentViewEmpty =
-    viewMode === "today"
-      ? todayColumns.every((col) => col.tasks.length === 0)
-      : weekColumns.every((col) => col.tasks.length === 0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (loading) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = getInitialScrollTopPx(new Date());
+  }, [loading]);
 
   if (loading) {
     return (
-      <div
-        className={cn(
-          "mx-auto w-full py-6 sm:py-8",
-          viewMode === "today" ? "max-w-7xl px-4 sm:px-6 lg:px-10" : "px-3 sm:px-4",
-        )}
-      >
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <div className="bg-muted h-3.5 w-12 animate-pulse rounded" />
-            <div className="bg-muted h-7 w-24 animate-pulse rounded" />
-            <div className="bg-muted h-4 w-64 animate-pulse rounded" />
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="bg-muted h-8 w-24 animate-pulse rounded-lg" />
-            <div className="bg-muted h-8 w-32 animate-pulse rounded-lg" />
-          </div>
-        </div>
-        <div className="bg-muted mb-6 h-10 w-48 animate-pulse rounded-xl" />
-        <div className="hidden gap-3 sm:grid sm:grid-cols-2">
-          {Array.from({ length: 2 }, (_, i) => (
-            <div key={i} className="bg-muted h-64 animate-pulse rounded-xl" />
-          ))}
-        </div>
-        <div className="sm:hidden">
-          <div className="bg-muted h-64 animate-pulse rounded-xl" />
-        </div>
+      <div className="w-full px-4 py-4 sm:px-6">
+        <div className="bg-muted h-[760px] animate-pulse rounded-xl" />
       </div>
     );
   }
 
+  const rangeLabel = buildRangeLabel(viewMode, visibleDateStrings);
+  const isTodayView = viewMode === CALENDAR_VIEW_MODE.TODAY;
+  const days = visibleDateStrings.map((dateStr) => ({
+    dateStr,
+    tasks: tasksByDate[dateStr] ?? [],
+    isToday: dateStr === todayStr,
+  }));
+  const scheduledTasksForToday = tasksByDate[anchorDate] ?? [];
+
   return (
-    <div
-      className={cn(
-        "mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10",
-        viewMode === "today" ? "max-w-7xl" : "max-w-[1600px]",
-      )}
-    >
-      <PageHeader
-        englishLabel="Tasks"
-        title="タスク"
-        description="週間ボードでタスクを整理し、ポモドーロで集中しよう。"
-        action={
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <StreakBadge />
-            <TodayPomodoroProgress todayStr={todayStr} />
-          </div>
-        }
-      />
-
-      <WeeklyReviewBanner isVisible={isBannerVisible} onDismiss={onDismissBanner} />
-
-      <div className="mb-6 flex items-center justify-between">
-        {goals.length > 0 ? (
-          <button
-            type="button"
-            onClick={onOpenGoalsDrawer}
-            className="border-border bg-card hover:bg-muted/80 text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium shadow-sm transition-colors"
-          >
-            <span className="text-base">🎯</span>
-            ゴールを見る
-          </button>
-        ) : (
-          <div />
-        )}
-        <div className="w-[200px]">
-          <SegmentControl
-            value={viewMode}
-            onChange={onChangeViewMode}
-            options={VIEW_MODE_OPTIONS}
-          />
+    <div className="flex h-[calc(100vh-3.5rem)] w-full flex-col">
+      <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
+        <CalendarHeader
+          viewMode={viewMode}
+          onChangeViewMode={onChangeViewMode}
+          rangeLabel={rangeLabel}
+          onPrev={onPrev}
+          onNext={onNext}
+          onJumpToToday={onJumpToToday}
+        />
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <StreakBadge />
+          <TodayPomodoroProgress todayStr={todayStr} />
         </div>
       </div>
 
-      {isCurrentViewEmpty && (
-        <EmptyTasksBanner
-          viewMode={viewMode}
-          onAddTask={() => onAddTask(viewMode === "today" ? COLUMN_ID.TODAY : COLUMN_ID.MON)}
-        />
-      )}
-
-      {viewMode === "today" ? (
-        <TodayBoard
-          columns={todayColumns}
-          onMoveTask={onMoveTask}
-          onTaskClick={onTaskClick}
-          onAddTask={onAddTask}
-        />
-      ) : (
-        <WeekBoard
-          columns={weekColumns}
-          onMoveTask={onMoveTask}
-          onTaskClick={onTaskClick}
-          onAddTask={onAddTask}
-        />
-      )}
+      <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: "minmax(0, 1fr) 380px" }}>
+        <div ref={scrollRef} className="overflow-y-auto">
+          {isTodayView ? (
+            <TimeGrid
+              dateStr={anchorDate}
+              scheduledTasks={scheduledTasksForToday}
+              onTaskClick={onTaskClick}
+              onClickSlot={onClickSlot}
+            />
+          ) : (
+            <FewDaysTimeGrid days={days} onTaskClick={onTaskClick} onClickSlot={onClickSlot} />
+          )}
+        </div>
+        <SidePanel inboxTasks={inboxTasks} goals={goals} onTaskClick={onTaskClick} />
+      </div>
 
       <TaskDetailPopover
         task={detailTask}
@@ -203,15 +162,10 @@ export const TasksPresenter = ({
         open={modalOpen}
         onClose={onCloseModal}
         onSubmit={onSubmitTask}
-        goals={goals}
+        goals={goalsForForm}
         task={editingTask}
         defaultScheduledDate={defaultScheduledDate}
-      />
-
-      <GoalsDrawer
-        open={goalsDrawerOpen}
-        onClose={onCloseGoalsDrawer}
-        onAddToWeek={onAddTaskToWeek}
+        defaultStartHourMinute={defaultStartHourMinute}
       />
     </div>
   );
