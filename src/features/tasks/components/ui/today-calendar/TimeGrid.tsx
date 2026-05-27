@@ -19,7 +19,7 @@ export const TimeGrid = ({ dateStr, scheduledTasks, onTaskClick, onClickSlot }: 
 
   return (
     <div className="bg-card relative">
-      <div className="grid" style={{ gridTemplateColumns: "56px 1fr" }}>
+      <div className="grid grid-cols-[56px_1fr]">
         <TimeColumn />
         <DayEventsColumn
           dateStr={dateStr}

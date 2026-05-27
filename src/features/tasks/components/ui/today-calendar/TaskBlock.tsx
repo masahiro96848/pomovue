@@ -142,7 +142,7 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
       <span
         ref={setResizeRef}
         {...resizeListeners}
-        className="absolute inset-x-0 bottom-0 z-10 h-1.5 cursor-ns-resize"
+        className="absolute inset-x-0 bottom-0 z-10 h-2.5 cursor-ns-resize sm:h-1.5"
         aria-label="長さを変更"
         role="separator"
         onClick={(e) => e.stopPropagation()}

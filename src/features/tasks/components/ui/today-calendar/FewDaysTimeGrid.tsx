@@ -37,12 +37,14 @@ export const FewDaysTimeGrid = ({ days, onTaskClick, onClickSlot }: Props) => {
           <div
             key={day.dateStr}
             className={cn(
-              "border-border border-l py-2 text-center text-xs font-bold",
+              "border-border border-l py-2 text-center text-[11px] font-bold sm:text-xs",
               day.isToday ? "text-primary" : "text-muted-foreground",
             )}
           >
             {formatShortDayLabel(day.dateStr)}
-            {day.isToday && <span className="ml-1 text-[10px] font-extrabold">TODAY</span>}
+            {day.isToday && (
+              <span className="ml-1 hidden text-[10px] font-extrabold sm:inline">TODAY</span>
+            )}
           </div>
         ))}
       </div>

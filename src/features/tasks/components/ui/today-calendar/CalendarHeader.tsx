@@ -29,8 +29,8 @@ export const CalendarHeader = ({
   onJumpToToday,
 }: Props) => {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5 sm:gap-3">
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={onPrev}
@@ -42,7 +42,7 @@ export const CalendarHeader = ({
         <button
           type="button"
           onClick={onJumpToToday}
-          className="hover:bg-muted rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+          className="hover:bg-muted rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors sm:px-3"
         >
           今日
         </button>
@@ -56,9 +56,9 @@ export const CalendarHeader = ({
         </button>
       </div>
 
-      <span className="text-foreground text-sm font-bold">{rangeLabel}</span>
+      <span className="text-foreground hidden text-sm font-bold sm:inline">{rangeLabel}</span>
 
-      <div className="w-[160px]">
+      <div className="w-[130px] sm:w-[160px]">
         <SegmentControl value={viewMode} onChange={onChangeViewMode} options={VIEW_MODE_OPTIONS} />
       </div>
     </div>

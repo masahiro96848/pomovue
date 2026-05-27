@@ -164,7 +164,7 @@ export const TasksPresenter = ({
 
   return (
     <div className="mx-auto flex h-[calc(100vh-3.5rem)] w-full max-w-7xl flex-col">
-      <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
+      <div className="border-border flex items-center justify-between gap-3 border-b px-3 py-2 sm:px-6 sm:py-3">
         <CalendarHeader
           viewMode={viewMode}
           onChangeViewMode={onChangeViewMode}
@@ -174,19 +174,18 @@ export const TasksPresenter = ({
           onJumpToToday={onJumpToToday}
         />
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <StreakBadge />
+          <div className="hidden sm:block">
+            <StreakBadge />
+          </div>
           <TodayPomodoroProgress todayStr={todayStr} />
         </div>
       </div>
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-        <div
-          className="grid min-h-0 flex-1"
-          style={{ gridTemplateColumns: "minmax(0, 1fr) 380px" }}
-        >
+        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_380px]">
           <div ref={scrollRef} className="overflow-y-auto">
             {isTodayView ? (
-              <div className="mx-auto w-full max-w-3xl">
+              <div className="mx-auto w-full md:max-w-3xl">
                 <TimeGrid
                   dateStr={anchorDate}
                   scheduledTasks={scheduledTasksForToday}
@@ -198,7 +197,9 @@ export const TasksPresenter = ({
               <FewDaysTimeGrid days={days} onTaskClick={onTaskClick} onClickSlot={onClickSlot} />
             )}
           </div>
-          <SidePanel inboxTasks={inboxTasks} goals={goals} onTaskClick={onTaskClick} />
+          <div className="hidden md:block">
+            <SidePanel inboxTasks={inboxTasks} goals={goals} onTaskClick={onTaskClick} />
+          </div>
         </div>
       </DndContext>
 
