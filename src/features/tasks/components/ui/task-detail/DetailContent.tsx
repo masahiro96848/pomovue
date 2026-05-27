@@ -1,11 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { PiCheckCircleBold, PiClockBold, PiTimerBold } from "react-icons/pi";
+import {
+  PiCalendarBlankBold,
+  PiCheckCircleBold,
+  PiClockBold,
+  PiFlagBold,
+  PiTargetBold,
+  PiTimerBold,
+} from "react-icons/pi";
 
-import { Input } from "@shared/components/ui/Input";
-import { Label } from "@shared/components/ui/Label";
-import { PriorityToggle } from "@shared/components/ui/PriorityToggle";
 import { Select } from "@shared/components/ui/Select";
 import { useSyncedState } from "@shared/hooks/useSyncedState";
 import { formatDateWithDay, formatMinutes } from "@shared/lib/date";
@@ -20,6 +24,7 @@ import {
 } from "../../../lib/time-options";
 
 import { HistorySection } from "./HistorySection";
+import { PropertyRow } from "./PropertyRow";
 
 import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
@@ -30,6 +35,11 @@ type Props = {
   goals: Goal[];
   onUpdateField: (partial: UpdateTaskInput) => Promise<void>;
 };
+
+const PRIORITY_OPTIONS = [
+  { value: "", label: "なし" },
+  { value: "high", label: "高" },
+];
 
 export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
   const isDone = task.status === TASK_STATUS.DONE;
@@ -77,8 +87,8 @@ export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
     void onUpdateField({ goalId: goalId === "" ? null : goalId });
   };
 
-  const handlePriorityChange = (checked: boolean): void => {
-    void onUpdateField({ priority: checked ? TASK_PRIORITY.HIGH : null });
+  const handlePriorityChange = (value: string): void => {
+    void onUpdateField({ priority: value === "high" ? TASK_PRIORITY.HIGH : null });
   };
 
   const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
@@ -100,104 +110,97 @@ export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="detail-title">タスク名</Label>
-        <Input
-          id="detail-title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={handleTitleBlur}
-          className={cn(isDone && "text-muted-foreground line-through")}
-        />
-      </div>
+      {/* タイトル — 見出し風 */}
+      <input
+        type="text"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={handleTitleBlur}
+        placeholder="タスク名"
+        className={cn(
+          "placeholder:text-muted-foreground/40 w-full border-none bg-transparent text-2xl font-bold outline-none",
+          isDone && "text-muted-foreground line-through",
+        )}
+      />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="detail-date">日付</Label>
-          <Input
-            id="detail-date"
-            type="date"
-            value={scheduledDateStr}
-            onChange={handleDateChange}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label>開始時刻</Label>
-          <Select
-            value={startTimeHM}
-            onChange={handleStartTimeChange}
-            options={TIME_OPTIONS}
-            placeholder="--:--"
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label>終了時刻</Label>
-          <Select
-            value={endTimeHM}
-            onChange={handleEndTimeChange}
-            options={TIME_OPTIONS}
-            placeholder="--:--"
-          />
-        </div>
-      </div>
-
-      {goals.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <Label>ゴール</Label>
+      {/* プロパティ一覧 */}
+      <div className="border-border flex flex-col gap-0.5 border-y py-2">
+        <PropertyRow icon={<PiTargetBold className="size-3.5" />} label="ゴール">
           <Select
             value={task.goalId ?? ""}
             onChange={handleGoalChange}
             options={goalOptions}
             placeholder="なし"
           />
-        </div>
-      )}
+        </PropertyRow>
 
-      <PriorityToggle
-        checked={task.priority === TASK_PRIORITY.HIGH}
-        onChange={handlePriorityChange}
-      />
+        <PropertyRow icon={<PiCalendarBlankBold className="size-3.5" />} label="日付">
+          <input
+            type="date"
+            value={scheduledDateStr}
+            onChange={handleDateChange}
+            className="bg-card hover:bg-muted focus-visible:ring-ring/50 w-full rounded-md border-none px-2 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2"
+          />
+        </PropertyRow>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="detail-description">説明（任意）</Label>
-        <textarea
-          id="detail-description"
-          rows={3}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          onBlur={handleDescriptionBlur}
-          placeholder="タスクの詳細を入力"
-          className="border-input bg-muted/40 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
-        />
-      </div>
+        <PropertyRow icon={<PiClockBold className="size-3.5" />} label="開始時刻">
+          <Select
+            value={startTimeHM}
+            onChange={handleStartTimeChange}
+            options={TIME_OPTIONS}
+            placeholder="--:--"
+          />
+        </PropertyRow>
 
-      <div className="border-border bg-muted/30 flex flex-col gap-3 rounded-2xl border p-4">
-        <div className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-          実績
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          <PiTimerBold className="text-muted-foreground size-4" />
-          <span className="text-muted-foreground">ポモドーロ</span>
-          <span className="tabular-nums">
-            {task.pomodoroCount}
-            {task.estimatedPomodoros ? ` / ${task.estimatedPomodoros}` : ""} 回
-          </span>
-        </div>
-        {task.totalMinutes > 0 && (
-          <div className="flex items-center gap-3 text-sm">
-            <PiClockBold className="text-muted-foreground size-4" />
-            <span className="text-muted-foreground">作業時間</span>
-            <span className="tabular-nums">{formatMinutes(task.totalMinutes)}</span>
+        <PropertyRow icon={<PiClockBold className="size-3.5" />} label="終了時刻">
+          <Select
+            value={endTimeHM}
+            onChange={handleEndTimeChange}
+            options={TIME_OPTIONS}
+            placeholder="--:--"
+          />
+        </PropertyRow>
+
+        <PropertyRow icon={<PiTimerBold className="size-3.5" />} label="ポモドーロ">
+          <div className="px-2 py-1.5 text-sm tabular-nums">
+            <span className="font-semibold">{task.pomodoroCount}</span>
+            {task.estimatedPomodoros ? (
+              <span className="text-muted-foreground"> / {task.estimatedPomodoros}</span>
+            ) : null}
+            <span className="text-muted-foreground"> 回</span>
+            {task.totalMinutes > 0 && (
+              <span className="text-muted-foreground ml-2">
+                ({formatMinutes(task.totalMinutes)})
+              </span>
+            )}
           </div>
-        )}
+        </PropertyRow>
+
+        <PropertyRow icon={<PiFlagBold className="size-3.5" />} label="優先度">
+          <Select
+            value={task.priority === TASK_PRIORITY.HIGH ? "high" : ""}
+            onChange={handlePriorityChange}
+            options={PRIORITY_OPTIONS}
+            placeholder="なし"
+          />
+        </PropertyRow>
+
         {isDone && completedDate && (
-          <div className="flex items-center gap-3 text-sm">
-            <PiCheckCircleBold className="size-4 text-emerald-500" />
-            <span className="text-muted-foreground">完了日</span>
-            <span>{completedDate}</span>
-          </div>
+          <PropertyRow icon={<PiCheckCircleBold className="size-3.5" />} label="完了日">
+            <div className="px-2 py-1.5 text-sm">{completedDate}</div>
+          </PropertyRow>
         )}
       </div>
+
+      {/* 説明 */}
+      <textarea
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        onBlur={handleDescriptionBlur}
+        rows={3}
+        placeholder="説明を追加..."
+        className="placeholder:text-muted-foreground/40 hover:bg-muted/30 focus-visible:ring-ring/50 -mx-2 w-[calc(100%+1rem)] resize-y rounded-md border-none bg-transparent px-2 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2"
+      />
 
       <HistorySection entries={history} isLoading={isHistoryLoading} />
     </div>

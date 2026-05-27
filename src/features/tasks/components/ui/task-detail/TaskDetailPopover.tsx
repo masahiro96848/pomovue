@@ -40,7 +40,7 @@ export const TaskDetailPopover = ({
   if (!displayTask) return null;
 
   return (
-    <Drawer open={open} onClose={onClose} title="タスク詳細">
+    <Drawer open={open} onClose={onClose} title="タスク詳細" hideHeader>
       <DetailContent
         task={displayTask}
         goals={goals}

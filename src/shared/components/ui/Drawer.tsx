@@ -10,6 +10,7 @@ type Props = {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  hideHeader?: boolean;
 };
 
 const LG_BREAKPOINT = 1024;
@@ -28,7 +29,7 @@ const getServerSnapshotMobile = (): boolean => false;
 const useIsMobile = (): boolean =>
   useSyncExternalStore(subscribeMobile, getSnapshotMobile, getServerSnapshotMobile);
 
-export const Drawer = ({ open, onClose, title, children }: Props) => {
+export const Drawer = ({ open, onClose, title, children, hideHeader = false }: Props) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
 
@@ -109,16 +110,18 @@ export const Drawer = ({ open, onClose, title, children }: Props) => {
         )}
 
         {/* Header */}
-        <div className="border-border flex items-center justify-between border-b px-5 py-4">
-          <h2 className="text-foreground text-base font-bold">{title}</h2>
-          <button
-            onClick={onClose}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-10 items-center justify-center rounded-lg transition-colors"
-            aria-label="閉じる"
-          >
-            <PiXBold className="size-4" />
-          </button>
-        </div>
+        {!hideHeader && (
+          <div className="border-border flex items-center justify-between border-b px-5 py-4">
+            <h2 className="text-foreground text-base font-bold">{title}</h2>
+            <button
+              onClick={onClose}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-10 items-center justify-center rounded-lg transition-colors"
+              aria-label="閉じる"
+            >
+              <PiXBold className="size-4" />
+            </button>
+          </div>
+        )}
 
         {/* Content */}
         <div
