@@ -49,9 +49,7 @@ const renderStep = (
     return (
       <Step3Goal
         usagePurpose={state.usagePurpose}
-        initialGoal={state.selectedGoal}
-        initialDuration={state.duration}
-        onNext={(selectedGoal, duration) => onAdvance({ selectedGoal, duration })}
+        onSelect={(selectedGoal) => onAdvance({ selectedGoal })}
         onSkip={() => onAdvance()}
         onBack={onBack}
         onGlobalSkip={onGlobalSkip}
