@@ -6,11 +6,10 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { fetchGoals } from "@features/goals/list/hooks/query/useGetGoals";
 import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
-import { COLUMN_ID } from "@features/tasks/constants";
 import { useTaskMutations } from "@features/tasks/hooks/mutation/useTaskMutations";
 import { fetchKanbanTasks } from "@features/tasks/hooks/query/useGetKanbanTasks";
 import { useCalendarNavigation } from "@features/tasks/hooks/useCalendarNavigation";
-import { getWeekDateStrings } from "@features/tasks/hooks/useWeekKanban";
+import { getWeekRange } from "@features/tasks/lib/time-grid";
 
 import { throwApiError } from "@lib/api-client";
 
@@ -47,11 +46,7 @@ export const TasksContainer = () => {
   const { onSessionComplete } = usePomodoro();
 
   const loadTasks = useCallback(async (): Promise<void> => {
-    const today = new Date();
-    const dateStrings = getWeekDateStrings(today);
-    const weekStart = dateStrings[COLUMN_ID.MON] ?? "";
-    const weekEnd = dateStrings[COLUMN_ID.SUN] ?? "";
-
+    const { weekStart, weekEnd } = getWeekRange(new Date());
     const fetchedTasks = await fetchKanbanTasks(weekStart, weekEnd, calendar.todayStr);
     setTasks(fetchedTasks);
   }, [calendar.todayStr]);
