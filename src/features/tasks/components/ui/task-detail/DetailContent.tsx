@@ -70,7 +70,7 @@ export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
     const next = description;
     const current = task.description ?? "";
     if (next === current) return;
-    void onUpdateField({ description: next });
+    void onUpdateField({ description: next === "" ? null : next });
   };
 
   const handleGoalChange = (goalId: string): void => {
