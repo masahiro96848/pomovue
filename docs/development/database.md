@@ -73,6 +73,7 @@
 | `20260526033959_add_weekly_pomodoro_goal` | User.weeklyPomodoroGoal と WeeklyReview.goalSnapshot を追加（いずれも nullable Int、1..50 CHECK 制約付き） |
 | `20260526093423_add_onboarding_fields` | User に usagePurpose・onboardedAt を追加（オンボーディング）。既存ユーザーには `onboarded_at = created_at` をバックフィルし、再オンボーディングを表示しない |
 | `20260527001051_backfill_user_metadata_pmv_onboarded` | 既存オンボーディング完了ユーザーの auth.users.raw_user_meta_data に `pmv_onboarded: true` をマージ。middleware が DB を叩かずに onboarding 判定できるようにする |
+| `20260527122956_remove_milestones` | Milestone テーブル / MilestoneStatus enum / Task.milestoneId を削除（タイムボックスモデルへの移行）。既存マイルストーン + タスクの milestoneId は破棄され、タスクは goalId で保持される |
 
 ---
 
@@ -96,7 +97,6 @@
 |---------|--------|--------|--------|--------|------|
 | users | o | — | o | — | `id = auth.uid() AND deleted_at IS NULL` |
 | goals | o | o | o | o | `user_id = auth.uid()` |
-| milestones | o | o | o | o | `user_id = auth.uid()` |
 | tasks | o | o | o | o | `user_id = auth.uid()` |
 | time_entries | o | o | o | o | `user_id = auth.uid()` |
 | weekly_reviews | o | o | o | o | `user_id = auth.uid()` |

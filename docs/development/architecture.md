@@ -215,7 +215,6 @@ features/goals/
         │   └── GoalDetailPresenter.tsx
         └── ui/
             ├── goal/           # GoalDetailDrawer, GoalFormModal
-            ├── milestone/      # MilestoneDrawer, MilestoneFormModal, MilestoneToolbar
             └── task/           # TaskDetailDrawer, TaskFormModal, TaskList*
 ```
 
