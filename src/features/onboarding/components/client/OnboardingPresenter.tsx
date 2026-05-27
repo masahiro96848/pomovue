@@ -19,7 +19,6 @@ type Props = {
   isSubmitting: boolean;
   onAdvance: (updates?: Partial<Omit<OnboardingState, "step">>) => void;
   onBack: () => void;
-  onGlobalSkip: () => void;
   onComplete: () => void;
 };
 
@@ -28,7 +27,6 @@ const renderStep = (
   isSubmitting: boolean,
   onAdvance: Props["onAdvance"],
   onBack: () => void,
-  onGlobalSkip: () => void,
   onComplete: () => void,
 ) => {
   if (state.step === ONBOARDING_STEP.WELCOME) {
@@ -36,13 +34,7 @@ const renderStep = (
   }
   if (state.step === ONBOARDING_STEP.PURPOSE) {
     return (
-      <Step2Purpose
-        onSelect={(usagePurpose) => onAdvance({ usagePurpose })}
-        onSkip={() => onAdvance()}
-        onBack={onBack}
-        onGlobalSkip={onGlobalSkip}
-        isGlobalSkipping={isSubmitting}
-      />
+      <Step2Purpose onSelect={(usagePurpose) => onAdvance({ usagePurpose })} onBack={onBack} />
     );
   }
   if (state.step === ONBOARDING_STEP.GOAL) {
@@ -50,10 +42,7 @@ const renderStep = (
       <Step3Goal
         usagePurpose={state.usagePurpose}
         onSelect={(selectedGoal) => onAdvance({ selectedGoal })}
-        onSkip={() => onAdvance()}
         onBack={onBack}
-        onGlobalSkip={onGlobalSkip}
-        isGlobalSkipping={isSubmitting}
       />
     );
   }
@@ -61,10 +50,7 @@ const renderStep = (
     return (
       <Step4WeeklyGoal
         onSelect={(weeklyPomodoroGoal) => onAdvance({ weeklyPomodoroGoal })}
-        onSkip={() => onAdvance()}
         onBack={onBack}
-        onGlobalSkip={onGlobalSkip}
-        isGlobalSkipping={isSubmitting}
       />
     );
   }
@@ -73,8 +59,6 @@ const renderStep = (
       <Step5Notification
         onNext={(enableNotification) => onAdvance({ enableNotification })}
         onBack={onBack}
-        onGlobalSkip={onGlobalSkip}
-        isGlobalSkipping={isSubmitting}
       />
     );
   }
@@ -94,7 +78,6 @@ export const OnboardingPresenter = ({
   isSubmitting,
   onAdvance,
   onBack,
-  onGlobalSkip,
   onComplete,
 }: Props) => (
   <div className="bg-background relative flex min-h-dvh flex-col items-center px-4 py-8 sm:py-12">
@@ -112,7 +95,7 @@ export const OnboardingPresenter = ({
     {/* カード本体（key で step 切替時に StepTransition が再マウント → アニメーション再生）*/}
     <div className="relative w-full max-w-md sm:max-w-lg md:max-w-2xl">
       <StepTransition key={String(state.step)} direction={direction}>
-        {renderStep(state, isSubmitting, onAdvance, onBack, onGlobalSkip, onComplete)}
+        {renderStep(state, isSubmitting, onAdvance, onBack, onComplete)}
       </StepTransition>
     </div>
   </div>

@@ -34,7 +34,7 @@ const initialState: OnboardingState = {
   enableNotification: null,
 };
 
-/** Step 遷移の方向。「次へ」「はじめる」で forward、「戻る」で backward */
+/** Step 遷移の方向。「はじめる」「タップで選択」で forward、「戻る」で backward */
 export type StepDirection = "forward" | "backward";
 
 export const OnboardingContainer = () => {
@@ -53,18 +53,6 @@ export const OnboardingContainer = () => {
     setDirection("backward");
     setState((prev) => ({ ...prev, step: prevStepOf(prev.step) }));
   }, []);
-
-  const handleGlobalSkip = useCallback(async () => {
-    setIsSubmitting(true);
-    try {
-      await execute({});
-      router.push("/tasks");
-      router.refresh();
-    } catch (e) {
-      setIsSubmitting(false);
-      showErrorToast(e, "オンボーディングのスキップに失敗しました");
-    }
-  }, [execute, router]);
 
   const handleComplete = useCallback(async () => {
     setIsSubmitting(true);
@@ -99,7 +87,6 @@ export const OnboardingContainer = () => {
       isSubmitting={isSubmitting}
       onAdvance={handleAdvance}
       onBack={handleBack}
-      onGlobalSkip={handleGlobalSkip}
       onComplete={handleComplete}
     />
   );

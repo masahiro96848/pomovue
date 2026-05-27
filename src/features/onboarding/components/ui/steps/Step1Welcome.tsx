@@ -10,8 +10,6 @@ type Props = {
   onStart: () => void;
 };
 
-// Step 1 は「ようこそ」画面なので全体スキップは表示しない。
-// 「はじめる」を押した後の各 Step に右上のスキップを置く。
 export const Step1Welcome = ({ onStart }: Props) => (
   <WizardCard
     currentStep={ONBOARDING_STEP.WELCOME}
@@ -26,11 +24,11 @@ export const Step1Welcome = ({ onStart }: Props) => (
       <HeroEmoji emoji="🍅" />
       <StepHeading
         title="Pomovue へようこそ"
-        subtitle={"集中と振り返りで継続するアプリです"}
+        subtitle="集中と振り返りで継続するアプリです"
         center
       />
       <div className="mt-8">
-        <HintBadge emoji="⏱️">3 分で初期設定が完了します</HintBadge>
+        <HintBadge emoji="⏱️">30 秒で初期設定が完了します</HintBadge>
       </div>
     </div>
   </WizardCard>

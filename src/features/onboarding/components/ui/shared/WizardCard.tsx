@@ -1,28 +1,20 @@
-import { SkipButton } from "./SkipButton";
-import { StepDotIndicator } from "./StepDotIndicator";
-
 type Props = {
   currentStep: number;
   totalSteps: number;
-  /** ヘッダ左のラベル。デフォルトは "STEP X / Y"。完了画面では "✓ 完了" 等を渡す */
+  /** ヘッダ左のラベル。デフォルトは "STEP X / Y"。完了画面では "✓ 準備完了" 等を渡す */
   headerLabel?: string | undefined;
   /** 前ステップに戻る。渡されない場合は「戻る」ボタンを非表示にする */
   onBack?: (() => void) | undefined;
-  /** 渡されない場合は右上のスキップボタンを非表示にする */
-  onGlobalSkip?: (() => void) | undefined;
-  isGlobalSkipping?: boolean | undefined;
-  /** 戻る・スキップ・次へなどフッターのボタン操作を一時的に無効化する */
+  /** 戻る・次へなどフッターのボタン操作を一時的に無効化する */
   isLocked?: boolean | undefined;
-  /** 完了画面など、ドットインジケーターを隠して headerLabel だけにしたい場合 true */
-  hideStepDots?: boolean | undefined;
   children: React.ReactNode;
-  /** フッター右側に配置する操作ボタン群（スキップ・次へなど） */
+  /** フッター右側に配置する操作ボタン群（次へ・有効にする 等）*/
   footer?: React.ReactNode | undefined;
 };
 
 /**
  * オンボーディングウィザードのカード本体。
- * ヘッダー（ステップインジケーター + ラベル）/ ボディ / フッターで構成。
+ * ヘッダー（"STEP X / Y" ラベル）/ ボディ / フッターで構成。
  * 外側のレイアウト（背景・ブランドロゴ）は OnboardingPresenter 側で提供する。
  */
 export const WizardCard = ({
@@ -30,28 +22,18 @@ export const WizardCard = ({
   totalSteps,
   headerLabel,
   onBack,
-  onGlobalSkip,
-  isGlobalSkipping,
   isLocked,
-  hideStepDots,
   children,
   footer,
 }: Props) => {
+  const label = headerLabel ?? `STEP ${currentStep} / ${totalSteps}`;
   const hasFooterRow = footer !== undefined || onBack !== undefined;
 
   return (
     <div className="bg-card border-border overflow-hidden rounded-2xl border shadow-xl">
-      {/* ヘッダー: ドットインジケーター + ラベル + スキップ */}
-      <div className="from-primary/15 to-primary/5 border-border/60 flex items-center justify-between border-b bg-gradient-to-r px-6 py-5 sm:px-8">
-        <div className="flex items-center gap-4">
-          {!hideStepDots && <StepDotIndicator currentStep={currentStep} totalSteps={totalSteps} />}
-          {headerLabel && (
-            <span className="text-primary text-sm font-bold tracking-[0.16em] uppercase">
-              {headerLabel}
-            </span>
-          )}
-        </div>
-        {onGlobalSkip && <SkipButton onClick={onGlobalSkip} disabled={isGlobalSkipping} />}
+      {/* ヘッダー */}
+      <div className="from-primary/15 to-primary/5 border-border/60 flex items-center border-b bg-gradient-to-r px-6 py-5 sm:px-8">
+        <span className="text-primary text-sm font-bold tracking-[0.16em] uppercase">{label}</span>
       </div>
 
       {/* ボディ */}

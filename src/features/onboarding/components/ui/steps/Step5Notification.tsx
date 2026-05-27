@@ -14,11 +14,9 @@ import { WizardCard } from "../shared/WizardCard";
 type Props = {
   onNext: (enableNotification: boolean) => void;
   onBack: () => void;
-  onGlobalSkip: () => void;
-  isGlobalSkipping: boolean;
 };
 
-export const Step5Notification = ({ onNext, onBack, onGlobalSkip, isGlobalSkipping }: Props) => {
+export const Step5Notification = ({ onNext, onBack }: Props) => {
   const [isRequesting, setIsRequesting] = useState<boolean>(false);
 
   const handleEnable = async () => {
@@ -45,8 +43,6 @@ export const Step5Notification = ({ onNext, onBack, onGlobalSkip, isGlobalSkippi
       currentStep={ONBOARDING_STEP.NOTIFICATION}
       totalSteps={TOTAL_ONBOARDING_STEPS}
       onBack={onBack}
-      onGlobalSkip={onGlobalSkip}
-      isGlobalSkipping={isGlobalSkipping}
       isLocked={isRequesting}
       footer={
         <>

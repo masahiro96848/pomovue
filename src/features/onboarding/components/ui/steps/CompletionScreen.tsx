@@ -29,7 +29,6 @@ export const CompletionScreen = ({ state, onComplete, onBack, isSubmitting }: Pr
       currentStep={TOTAL_ONBOARDING_STEPS}
       totalSteps={TOTAL_ONBOARDING_STEPS}
       headerLabel="✓ 準備完了"
-      hideStepDots
       onBack={onBack}
       isLocked={isSubmitting}
       footer={
