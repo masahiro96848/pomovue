@@ -35,23 +35,8 @@ export async function GET() {
         color: true,
         startDate: true,
         endDate: true,
-        milestones: {
-          where: { status: "open" },
-          orderBy: { createdAt: "asc" },
-          select: {
-            id: true,
-            title: true,
-            startDate: true,
-            endDate: true,
-            tasks: {
-              where: { userId: user.id, status: "todo" },
-              orderBy: { createdAt: "asc" },
-              select: TASK_SELECT,
-            },
-          },
-        },
         tasks: {
-          where: { userId: user.id, status: "todo", milestoneId: null },
+          where: { userId: user.id, status: "todo" },
           orderBy: { createdAt: "asc" },
           select: TASK_SELECT,
         },
@@ -64,14 +49,7 @@ export async function GET() {
       color: goal.color,
       startDate: toDateStr(goal.startDate),
       endDate: toDateStr(goal.endDate),
-      milestones: goal.milestones.map((ms) => ({
-        id: ms.id,
-        title: ms.title,
-        startDate: toDateStr(ms.startDate),
-        endDate: toDateStr(ms.endDate),
-        tasks: ms.tasks.map(formatTask),
-      })),
-      unassignedTasks: goal.tasks.map(formatTask),
+      tasks: goal.tasks.map(formatTask),
     }));
 
     return successResponse(tree);

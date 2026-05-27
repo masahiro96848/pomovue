@@ -28,7 +28,7 @@ const formatDateRange = (startDate: string | null, endDate: string | null): stri
 
 export const GoalAccordionItem = ({ goal, onAddToWeek }: Props) => {
   const [expanded, setExpanded] = useState<boolean>(false);
-  const totalTasks = goal.unassignedTasks.length;
+  const totalTasks = goal.tasks.length;
 
   const handleToggle = useCallback(() => {
     setExpanded((prev) => !prev);
@@ -68,9 +68,9 @@ export const GoalAccordionItem = ({ goal, onAddToWeek }: Props) => {
 
       {expanded && (
         <div className="mt-1 pl-7">
-          {goal.unassignedTasks.length > 0 ? (
+          {goal.tasks.length > 0 ? (
             <div className="border-border/50 ml-2 border-l pl-3">
-              {goal.unassignedTasks.map((task) => (
+              {goal.tasks.map((task) => (
                 <DrawerTaskRow key={task.id} task={task} onAddToWeek={onAddToWeek} />
               ))}
             </div>
