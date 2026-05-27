@@ -2,7 +2,6 @@
 
 import { cn } from "@shared/lib/utils";
 
-import { TIME_GRID } from "../../../constants/time-grid";
 import {
   formatHourMinute,
   getHeightPxFromRange,
@@ -18,24 +17,22 @@ type Props = {
   onClick?: (task: KanbanTask) => void;
 };
 
-const HORIZONTAL_GAP_PX = 4;
-
-const PADDING_BOTTOM_PX = 4;
-const COMPACT_HEIGHT_THRESHOLD_PX = TIME_GRID.SLOT_HEIGHT_PX * 2;
+const HORIZONTAL_GAP_PX = 2;
+const PADDING_BOTTOM_PX = 1;
 
 const buildGoalStyle = (color: string | null): React.CSSProperties => {
   if (!color) return {};
   return {
-    backgroundColor: `${color}1F`,
-    color,
-    borderColor: `${color}55`,
+    backgroundColor: color,
+    color: "#ffffff",
+    borderColor: color,
   };
 };
 
-const formatPomoLabel = (done: number, estimated: number | null): string => {
-  if (estimated !== null && estimated > 0) return `${done} / ${estimated} pomo`;
-  if (done > 0) return `${done} pomo`;
-  return "";
+const formatPomoBadge = (done: number, estimated: number | null): string | null => {
+  if (done === 0) return null;
+  if (estimated !== null && estimated > 0) return `${done}/${estimated}`;
+  return `${done}`;
 };
 
 export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
@@ -44,7 +41,6 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
   const top = getTopPxFromStartTime(task.scheduledStartTime);
   const height =
     getHeightPxFromRange(task.scheduledStartTime, task.scheduledEndTime) - PADDING_BOTTOM_PX;
-  const isCompact = height < COMPACT_HEIGHT_THRESHOLD_PX;
 
   const widthPercent = 100 / cols;
   const leftPercent = (col / cols) * 100;
@@ -55,7 +51,8 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
   const startLabel = formatHourMinute(task.scheduledStartTime);
   const endLabel = task.scheduledEndTime ? formatHourMinute(task.scheduledEndTime) : null;
   const timeRange = endLabel ? `${startLabel} – ${endLabel}` : startLabel;
-  const pomoLabel = formatPomoLabel(task.pomodoroCount, task.estimatedPomodoros);
+  const pomoBadge = formatPomoBadge(task.pomodoroCount, task.estimatedPomodoros);
+  const isDone = task.status === "done";
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>): void => {
     event.stopPropagation();
@@ -75,8 +72,9 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
       onClick={handleClick}
       onDragStart={handleDragStart}
       className={cn(
-        "absolute cursor-grab overflow-hidden border border-transparent px-2.5 py-1.5 text-left text-xs shadow-sm transition-all hover:z-10 hover:-translate-y-px hover:shadow-md active:cursor-grabbing",
+        "absolute cursor-grab overflow-hidden rounded-sm border border-transparent px-2 py-0.5 text-left leading-tight shadow-sm transition-all hover:z-10 hover:-translate-y-px hover:shadow-md active:cursor-grabbing",
         isNoGoal && "border-border bg-card text-foreground",
+        isDone && "opacity-50",
       )}
       style={{
         top: `${top}px`,
@@ -86,28 +84,27 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
         ...(isNoGoal ? {} : buildGoalStyle(task.goal?.color ?? null)),
       }}
     >
-      <div className="flex items-start gap-1.5">
-        <span className="min-w-0 flex-1 truncate leading-tight font-bold">{task.title}</span>
-        {isHighPriority && (
-          <span className="bg-primary mt-0.5 flex-shrink-0 rounded px-1 py-px text-[9px] font-extrabold text-white">
-            高
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+          {isHighPriority && (
+            <span className="flex-shrink-0 rounded bg-red-600 px-1 py-px text-[9px] font-extrabold text-white">
+              高
+            </span>
+          )}
+          <span className={cn("min-w-0 truncate text-[12px] font-bold", isDone && "line-through")}>
+            {task.title}
+          </span>
+          <span className="flex-shrink-0 text-[10px] font-medium tabular-nums opacity-85">
+            {timeRange}
+          </span>
+        </div>
+
+        {pomoBadge && (
+          <span className="bg-primary inline-flex flex-shrink-0 items-center gap-0.5 rounded px-1 py-px text-[10px] font-bold text-white tabular-nums">
+            🍅<span>{pomoBadge}</span>
           </span>
         )}
       </div>
-
-      <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-medium tabular-nums opacity-80">
-        <span>{timeRange}</span>
-        {pomoLabel && (
-          <>
-            <span aria-hidden>·</span>
-            <span>{pomoLabel}</span>
-          </>
-        )}
-      </div>
-
-      {!isCompact && task.goal !== null && (
-        <div className="mt-0.5 truncate text-[10px] font-medium opacity-70">{task.goal.name}</div>
-      )}
     </button>
   );
 };
