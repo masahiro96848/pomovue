@@ -40,7 +40,7 @@ type Props = {
   defaultStartHourMinute: string | undefined;
   detailTask: KanbanTask | null;
   onCloseDetail: () => void;
-  onEditFromDetail: () => void;
+  onUpdateTaskField: (taskId: string, partial: UpdateTaskInput) => Promise<void>;
   onToggleTaskStatus: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
   goalsForForm: Goal[];
@@ -81,7 +81,7 @@ export const TasksPresenter = ({
   defaultStartHourMinute,
   detailTask,
   onCloseDetail,
-  onEditFromDetail,
+  onUpdateTaskField,
   onToggleTaskStatus,
   onDeleteTask,
   goalsForForm,
@@ -162,7 +162,8 @@ export const TasksPresenter = ({
         task={detailTask}
         open={detailTask !== null}
         onClose={onCloseDetail}
-        onEdit={onEditFromDetail}
+        goals={goalsForForm}
+        onUpdateField={onUpdateTaskField}
         onToggleStatus={onToggleTaskStatus}
         onDelete={onDeleteTask}
       />

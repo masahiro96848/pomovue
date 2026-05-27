@@ -15,12 +15,11 @@ import type { KanbanTask } from "../../../types/kanban";
 type Props = {
   task: KanbanTask;
   onClose: () => void;
-  onEdit: () => void;
   onToggleStatus: (taskId: string) => void;
   onDelete: (taskId: string) => void;
 };
 
-export const DetailFooter = ({ task, onClose, onEdit, onToggleStatus, onDelete }: Props) => {
+export const DetailFooter = ({ task, onClose, onToggleStatus, onDelete }: Props) => {
   const isDone = task.status === TASK_STATUS.DONE;
   const { state, isPaused, startPomodoro, stopPomodoro } = usePomodoro();
   const isRunning =
@@ -85,7 +84,6 @@ export const DetailFooter = ({ task, onClose, onEdit, onToggleStatus, onDelete }
         {isDone ? "未完了に戻す" : "完了にする"}
       </button>
 
-      <DrawerActionButton variant="edit" onClick={onEdit} />
       <DrawerActionButton
         variant="delete"
         label="タスクを削除"
