@@ -12,11 +12,14 @@ import { formatDateWithDay, formatMinutes } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
 
 import { TASK_PRIORITY, TASK_STATUS } from "../../../constants";
+import { useGetTaskHistory } from "../../../hooks/query/useGetTaskHistory";
 import {
   TIME_OPTIONS,
   buildIsoFromDateAndTime,
   extractHourMinute,
 } from "../../../lib/time-options";
+
+import { HistorySection } from "./HistorySection";
 
 import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
@@ -31,6 +34,7 @@ type Props = {
 export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
   const isDone = task.status === TASK_STATUS.DONE;
   const completedDate = task.completedAt ? formatDateWithDay(task.completedAt) : null;
+  const { data: history, isLoading: isHistoryLoading } = useGetTaskHistory(task.id);
 
   const scheduledDateStr = task.scheduledDate?.slice(0, 10) ?? "";
   const startTimeHM = extractHourMinute(task.scheduledStartTime);
@@ -194,6 +198,8 @@ export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
           </div>
         )}
       </div>
+
+      <HistorySection entries={history} isLoading={isHistoryLoading} />
     </div>
   );
 };
