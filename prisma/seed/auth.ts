@@ -46,6 +46,5 @@ export async function cleanup(userId: string): Promise<void> {
   await prisma.timeEntry.deleteMany({ where: { userId } });
   await prisma.weeklyReview.deleteMany({ where: { userId } });
   await prisma.task.deleteMany({ where: { userId } });
-  await prisma.milestone.deleteMany({ where: { userId } });
   await prisma.goal.deleteMany({ where: { userId } });
 }

@@ -42,7 +42,6 @@ const mockTask: Task = {
   id: validBody.taskId,
   userId: mockUser.id,
   goalId: null,
-  milestoneId: null,
   title: "テストタスク",
   description: null,
   status: "todo",

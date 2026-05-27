@@ -17,15 +17,6 @@ export type GoalDef = {
   status: GoalStatus;
 };
 
-// ---------- マイルストーン ----------
-
-export type MilestoneDef = {
-  goalName: string;
-  title: string;
-  startDate: Date;
-  endDate: Date;
-};
-
 // ---------- タスク ----------
 
 export type TaskDef = {

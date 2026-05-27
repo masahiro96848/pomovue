@@ -18,7 +18,6 @@ import { jst, jstDate, pick, rand, weeksAgoSunday } from "../helpers";
 import type {
   FocusLevel,
   GoalDef,
-  MilestoneDef,
   PersonaDef,
   TaskDef,
   TimeEntryDef,
@@ -45,23 +44,6 @@ const GOALS: GoalDef[] = [
     description: "健康維持のための活動",
     color: "#F59E0B",
     status: "active",
-  },
-];
-
-// ---------- マイルストーン ----------
-
-const MILESTONES: MilestoneDef[] = [
-  {
-    goalName: "仕事",
-    title: "Q2 目標達成",
-    startDate: new Date("2026-04-01"),
-    endDate: new Date("2026-06-30"),
-  },
-  {
-    goalName: "個人開発",
-    title: "MVP リリース",
-    startDate: new Date("2026-03-01"),
-    endDate: new Date("2026-05-31"),
   },
 ];
 
@@ -441,25 +423,6 @@ export async function seedPowerUser(userId: string): Promise<void> {
   }
   console.warn(`   [${label}] Goal: ${GOALS.length} 件作成`);
 
-  // マイルストーン
-  const milestoneMap = new Map<string, string>();
-  for (const def of MILESTONES) {
-    const goalId = goalMap.get(def.goalName)!;
-    const ms = await prisma.milestone.create({
-      data: {
-        id: randomUUID(),
-        userId,
-        goalId,
-        title: def.title,
-        status: "open",
-        startDate: def.startDate,
-        endDate: def.endDate,
-      },
-    });
-    milestoneMap.set(def.goalName, ms.id);
-  }
-  console.warn(`   [${label}] Milestone: ${MILESTONES.length} 件作成`);
-
   // タスク
   const goalTaskMap = new Map<string, { id: string }[]>();
   for (const def of TASKS) {
@@ -469,7 +432,6 @@ export async function seedPowerUser(userId: string): Promise<void> {
         id: randomUUID(),
         userId,
         goalId,
-        milestoneId: milestoneMap.get(def.goalName) ?? null,
         title: def.title,
         status: def.status,
         priority: def.priority ?? null,
