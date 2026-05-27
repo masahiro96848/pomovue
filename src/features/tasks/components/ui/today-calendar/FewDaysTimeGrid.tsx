@@ -20,9 +20,10 @@ type Props = {
   days: DayColumnData[];
   onTaskClick: (task: KanbanTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
+  onMoveTask: (taskId: string, dateStr: string, startHourMinute: string) => void;
 };
 
-export const FewDaysTimeGrid = ({ days, onTaskClick, onClickSlot }: Props) => {
+export const FewDaysTimeGrid = ({ days, onTaskClick, onClickSlot, onMoveTask }: Props) => {
   const now = useNowMinute();
   const gridTemplate = `56px repeat(${days.length}, minmax(0, 1fr))`;
 
@@ -58,6 +59,7 @@ export const FewDaysTimeGrid = ({ days, onTaskClick, onClickSlot }: Props) => {
             showNowLine={day.isToday}
             onTaskClick={onTaskClick}
             onClickSlot={onClickSlot}
+            onMoveTask={onMoveTask}
           />
         ))}
       </div>

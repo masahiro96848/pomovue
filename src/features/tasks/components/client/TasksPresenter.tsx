@@ -35,6 +35,7 @@ type Props = {
   onJumpToToday: () => void;
   onTaskClick: (task: KanbanTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
+  onMoveTask: (taskId: string, dateStr: string, startHourMinute: string) => void;
   defaultScheduledDate: string | undefined;
   defaultStartHourMinute: string | undefined;
   detailTask: KanbanTask | null;
@@ -75,6 +76,7 @@ export const TasksPresenter = ({
   onJumpToToday,
   onTaskClick,
   onClickSlot,
+  onMoveTask,
   defaultScheduledDate,
   defaultStartHourMinute,
   detailTask,
@@ -140,9 +142,15 @@ export const TasksPresenter = ({
               scheduledTasks={scheduledTasksForToday}
               onTaskClick={onTaskClick}
               onClickSlot={onClickSlot}
+              onMoveTask={onMoveTask}
             />
           ) : (
-            <FewDaysTimeGrid days={days} onTaskClick={onTaskClick} onClickSlot={onClickSlot} />
+            <FewDaysTimeGrid
+              days={days}
+              onTaskClick={onTaskClick}
+              onClickSlot={onClickSlot}
+              onMoveTask={onMoveTask}
+            />
           )}
         </div>
         <SidePanel inboxTasks={inboxTasks} goals={goals} onTaskClick={onTaskClick} />

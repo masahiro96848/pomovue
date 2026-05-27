@@ -226,6 +226,53 @@ export const TasksContainer = () => {
     setPendingSlotStart(null);
   }, []);
 
+  const handleMoveTask = useCallback(
+    async (taskId: string, newDateStr: string, newStartHourMinute: string): Promise<void> => {
+      const target = tasks.find((t) => t.id === taskId);
+      if (!target) return;
+
+      const oldStart = target.scheduledStartTime ? new Date(target.scheduledStartTime) : null;
+      const oldEnd = target.scheduledEndTime ? new Date(target.scheduledEndTime) : null;
+      const durationMs =
+        oldStart && oldEnd ? oldEnd.getTime() - oldStart.getTime() : 30 * 60 * 1000;
+
+      const newStart = new Date(`${newDateStr}T${newStartHourMinute}:00`);
+      const newEnd = new Date(newStart.getTime() + durationMs);
+      const newScheduledDateIso = `${newDateStr}T00:00:00.000Z`;
+
+      const sameTime =
+        target.scheduledStartTime === newStart.toISOString() &&
+        target.scheduledEndTime === newEnd.toISOString();
+      if (sameTime) return;
+
+      const prevTasks = tasks;
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                scheduledDate: newScheduledDateIso,
+                scheduledStartTime: newStart.toISOString(),
+                scheduledEndTime: newEnd.toISOString(),
+              }
+            : t,
+        ),
+      );
+
+      try {
+        await updateTask(taskId, {
+          scheduledDate: newDateStr,
+          scheduledStartTime: newStart.toISOString(),
+          scheduledEndTime: newEnd.toISOString(),
+        });
+      } catch (e: unknown) {
+        setTasks(prevTasks);
+        showErrorToast(e, "タスクの移動に失敗しました");
+      }
+    },
+    [tasks],
+  );
+
   const handleClickSlot = useCallback(
     (dateStr: string, startHourMinute: string): void => {
       setEditingTask(null);
@@ -254,6 +301,7 @@ export const TasksContainer = () => {
       onJumpToToday={handleJumpToToday}
       onTaskClick={handleTaskClick}
       onClickSlot={handleClickSlot}
+      onMoveTask={handleMoveTask}
       defaultScheduledDate={defaultScheduledDate}
       defaultStartHourMinute={pendingSlotStart?.startHourMinute}
       detailTask={detailTask}
