@@ -9,11 +9,6 @@ export const createTaskSchema = z.object({
     .optional()
     .transform((v) => (v === "" ? undefined : v))
     .pipe(z.string().uuid("ゴールを選択してください").optional()),
-  milestoneId: z
-    .string()
-    .optional()
-    .transform((v) => (v === "" ? undefined : v))
-    .pipe(z.string().uuid().optional()),
   title: z.string().min(1, "タスク名を入力してください").max(200, "200文字以内で入力してください"),
   description: z.string().max(2000).optional(),
   priority: z
@@ -42,7 +37,6 @@ const nullableString = () =>
 
 export const updateTaskSchema = z.object({
   goalId: nullableString().pipe(z.string().uuid().nullable().optional()),
-  milestoneId: nullableString().pipe(z.string().uuid().nullable().optional()),
   title: z
     .string()
     .min(1, "タスク名を入力してください")

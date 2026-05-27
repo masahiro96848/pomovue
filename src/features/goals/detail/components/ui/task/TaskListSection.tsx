@@ -4,19 +4,13 @@ import { useState } from "react";
 import { PiTrayDuotone } from "react-icons/pi";
 
 import { TaskListCompletionTabs } from "./TaskListCompletionTabs";
-import { TaskListGroupHeader } from "./TaskListGroupHeader";
 import { TaskListRow } from "./TaskListRow";
 
-import type { Milestone } from "../../../types/milestone";
 import type { Task } from "../../../types/task";
 import type { CompletionTab } from "./TaskListCompletionTabs";
 
-export type MilestoneFilter = string | null;
-
 type Props = {
   tasks: Task[];
-  milestones: Milestone[];
-  milestoneFilter: MilestoneFilter;
   goalColor: string | null;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
@@ -26,8 +20,6 @@ type Props = {
 
 export const TaskListSection = ({
   tasks,
-  milestones,
-  milestoneFilter,
   goalColor,
   onEdit,
   onDelete,
@@ -36,44 +28,23 @@ export const TaskListSection = ({
 }: Props) => {
   const [completionTab, setCompletionTab] = useState<CompletionTab>("todo");
 
-  // milestoneFilter: null = マイルストーンなし, string = 指定マイルストーン
-  const scopeFiltered =
-    milestoneFilter === null
-      ? tasks.filter((t) => t.milestoneId == null)
-      : tasks.filter((t) => t.milestoneId === milestoneFilter);
-
-  const selectedMilestone =
-    milestoneFilter !== null ? (milestones.find((m) => m.id === milestoneFilter) ?? null) : null;
-
-  const groupHeader = (
-    <TaskListGroupHeader milestone={selectedMilestone} count={scopeFiltered.length} />
-  );
-
-  if (scopeFiltered.length === 0) {
-    const emptyMessage =
-      selectedMilestone !== null
-        ? "このマイルストーンにタスクがありません"
-        : "マイルストーン未設定のタスクがありません";
+  if (tasks.length === 0) {
     return (
-      <div className="flex flex-col gap-3">
-        {groupHeader}
-        <div className="text-muted-foreground/60 bg-muted/20 flex flex-col items-center gap-3 rounded-xl px-4 py-8 text-center text-sm">
-          <PiTrayDuotone className="size-8 opacity-40" />
-          <p>{emptyMessage}</p>
-          <button
-            onClick={onCreateTask}
-            className="text-primary hover:text-primary/80 text-sm font-medium transition-colors"
-          >
-            タスクを追加する
-          </button>
-        </div>
+      <div className="text-muted-foreground/60 bg-muted/20 flex flex-col items-center gap-3 rounded-xl px-4 py-8 text-center text-sm">
+        <PiTrayDuotone className="size-8 opacity-40" />
+        <p>このゴールにタスクがありません</p>
+        <button
+          onClick={onCreateTask}
+          className="text-primary hover:text-primary/80 text-sm font-medium transition-colors"
+        >
+          タスクを追加する
+        </button>
       </div>
     );
   }
 
-  const todoTasks = scopeFiltered.filter((t) => t.status !== "done");
-  const doneTasks = scopeFiltered.filter((t) => t.status === "done");
-
+  const todoTasks = tasks.filter((t) => t.status !== "done");
+  const doneTasks = tasks.filter((t) => t.status === "done");
   const shownTasks = completionTab === "todo" ? todoTasks : doneTasks;
 
   const emptyMessages: Record<CompletionTab, string> = {
@@ -83,8 +54,6 @@ export const TaskListSection = ({
 
   return (
     <div className="flex flex-col gap-4">
-      {groupHeader}
-
       <TaskListCompletionTabs
         value={completionTab}
         onChange={setCompletionTab}

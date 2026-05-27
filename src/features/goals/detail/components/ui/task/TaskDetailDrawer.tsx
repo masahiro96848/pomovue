@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PiCalendarBlankBold, PiCheckCircleBold, PiFlagBold } from "react-icons/pi";
+import { PiCalendarBlankBold, PiCheckCircleBold } from "react-icons/pi";
 
 import { DescriptionField } from "@shared/components/ui/DescriptionField";
 import { DetailInfoCard, DetailInfoRow } from "@shared/components/ui/DetailInfoCard";
@@ -14,14 +14,12 @@ import { cn } from "@shared/lib/utils";
 
 import { TASK_PRIORITY } from "../../../../constants";
 
-import type { Milestone } from "../../../types/milestone";
 import type { Task, TaskStatus } from "../../../types/task";
 
 type Props = {
   task: Task | null;
   open: boolean;
   onClose: () => void;
-  milestones: Milestone[];
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
   onChangeStatus: (task: Task, status: TaskStatus) => void;
@@ -36,18 +34,13 @@ const TASK_STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
 
 const DetailContent = ({
   task,
-  milestones,
   onChangeStatus,
 }: {
   task: Task;
-  milestones: Milestone[];
   onChangeStatus: (task: Task, status: TaskStatus) => void;
 }) => {
   const isDone = task.status === "done";
   const scheduledDate = task.scheduledDate ? formatDateWithDay(task.scheduledDate) : null;
-  const milestone = task.milestoneId
-    ? (milestones.find((m) => m.id === task.milestoneId) ?? null)
-    : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -78,31 +71,25 @@ const DetailContent = ({
         </div>
       )}
 
-      <DetailInfoCard>
-        {milestone && (
-          <DetailInfoRow
-            icon={<PiFlagBold className="size-4" />}
-            label="マイルストーン"
-            value={milestone.title}
-          />
-        )}
-        {scheduledDate && (
-          <DetailInfoRow
-            icon={<PiCalendarBlankBold className="size-4" />}
-            label="予定日"
-            value={scheduledDate}
-          />
-        )}
-        {isDone && task.completedAt && (
-          <DetailInfoRow
-            icon={<PiCheckCircleBold className="size-4" />}
-            label="完了日"
-            value={formatDateWithDay(task.completedAt!)}
-            iconClassName="text-emerald-500"
-          />
-        )}
-        {!milestone && !task.scheduledDate && !(isDone && task.completedAt) && null}
-      </DetailInfoCard>
+      {(scheduledDate || (isDone && task.completedAt)) && (
+        <DetailInfoCard>
+          {scheduledDate && (
+            <DetailInfoRow
+              icon={<PiCalendarBlankBold className="size-4" />}
+              label="予定日"
+              value={scheduledDate}
+            />
+          )}
+          {isDone && task.completedAt && (
+            <DetailInfoRow
+              icon={<PiCheckCircleBold className="size-4" />}
+              label="完了日"
+              value={formatDateWithDay(task.completedAt!)}
+              iconClassName="text-emerald-500"
+            />
+          )}
+        </DetailInfoCard>
+      )}
 
       <DescriptionField value={task.description} />
     </div>
@@ -126,7 +113,6 @@ export const TaskDetailDrawer = ({
   task,
   open,
   onClose,
-  milestones,
   onEdit,
   onDelete,
   onChangeStatus,
@@ -154,11 +140,7 @@ export const TaskDetailDrawer = ({
 
   return (
     <Drawer open={open} onClose={onClose} title="タスク詳細">
-      <DetailContent
-        task={displayTask}
-        milestones={milestones}
-        onChangeStatus={handleChangeStatus}
-      />
+      <DetailContent task={displayTask} onChangeStatus={handleChangeStatus} />
       <DetailFooter
         onEdit={() => {
           onClose();

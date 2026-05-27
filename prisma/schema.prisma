@@ -23,12 +23,6 @@ enum GoalStatus {
   archived // アーカイブ（非表示）
 }
 
-/// マイルストーンの状態
-enum MilestoneStatus {
-  open // 未達成
-  closed // 達成済み
-}
-
 /// タスクのステータス
 enum TaskStatus {
   todo // 未完了
@@ -82,7 +76,6 @@ model User {
   deletedAt DateTime? @map("deleted_at") /// 論理削除日時（null = アクティブ）
 
   goals             Goal[]
-  milestones        Milestone[]
   tasks             Task[]
   weeklyReviews     WeeklyReview[]
   timeEntries       TimeEntry[]
@@ -106,35 +99,11 @@ model Goal {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  milestones Milestone[]
-  tasks      Task[]
-
-  @@index([userId])
-  @@map("goals")
-}
-
-/// マイルストーン — ゴールの中間目標
-model Milestone {
-  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId      String          @map("user_id") @db.Uuid /// 所有者（RLS 用）
-  goalId      String          @map("goal_id") @db.Uuid /// 所属ゴール
-  title       String          @db.VarChar(100) /// マイルストーン名
-  description String?         @db.Text /// 説明
-  status      MilestoneStatus @default(open) /// 達成状態
-  startDate   DateTime?       @map("start_date") @db.Date /// 開始日
-  endDate     DateTime?       @map("end_date") @db.Date /// 終了日
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal  Goal   @relation(fields: [goalId], references: [id], onDelete: Cascade)
   tasks Task[]
 
   @@index([userId])
-  @@index([goalId])
-  @@map("milestones")
+  @@map("goals")
 }
 
 /// タスク — 実行可能な作業単位
@@ -142,7 +111,6 @@ model Task {
   id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId             String        @map("user_id") @db.Uuid /// 所有者
   goalId             String?       @map("goal_id") @db.Uuid /// 所属ゴール（任意）
-  milestoneId        String?       @map("milestone_id") @db.Uuid /// 所属マイルストーン（任意）
   title              String        @db.VarChar(200) /// タスク名
   description        String?       @db.Text /// 説明
   status             TaskStatus    @default(todo) /// タスクステータス
@@ -159,13 +127,11 @@ model Task {
 
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   goal              Goal?              @relation(fields: [goalId], references: [id], onDelete: Cascade)
-  milestone         Milestone?         @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   timeEntries       TimeEntry[]
   pomodoroSchedules PomodoroSchedule[]
 
   @@index([userId])
   @@index([goalId])
-  @@index([milestoneId])
   @@index([userId, addedToTodayAt])
   @@index([userId, completedAt])
   @@index([userId, scheduledDate])

@@ -3,7 +3,6 @@ import type { KanbanTask } from "@features/tasks/types/kanban";
 export const mockTask: KanbanTask = {
   id: "task-1",
   goalId: "goal-1",
-  milestoneId: null,
   title: "デザインシステムを整える",
   description: "コンポーネントのスタイルを統一する",
   status: "todo",
@@ -24,7 +23,6 @@ export const mockTask: KanbanTask = {
 export const mockTaskDone: KanbanTask = {
   id: "task-2",
   goalId: null,
-  milestoneId: null,
   title: "要件定義を完了する",
   description: null,
   status: "done",
@@ -45,7 +43,6 @@ export const mockTaskDone: KanbanTask = {
 export const mockTaskNoGoal: KanbanTask = {
   id: "task-3",
   goalId: null,
-  milestoneId: null,
   title: "ドキュメントを更新する",
   description: null,
   status: "todo",

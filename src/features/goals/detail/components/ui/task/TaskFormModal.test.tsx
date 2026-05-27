@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TaskFormModal } from "./TaskFormModal";
 
-import type { Milestone } from "../../../types/milestone";
 import type { Task } from "../../../types/task";
 
 vi.mock("@shared/components/ui/Modal", () => ({
@@ -25,26 +24,10 @@ vi.mock("@shared/components/ui/Modal", () => ({
 }));
 
 const GOAL_ID = "00000000-0000-4000-8000-000000000001";
-const MILESTONE_ID = "00000000-0000-4000-8000-000000000010";
-
-const MILESTONES: Milestone[] = [
-  {
-    id: MILESTONE_ID,
-    goalId: GOAL_ID,
-    title: "MVP リリース",
-    description: null,
-    status: "open",
-    startDate: null,
-    endDate: null,
-    createdAt: "2026-01-01",
-    updatedAt: "2026-01-01",
-  },
-];
 
 const EXISTING_TASK: Task = {
   id: "00000000-0000-4000-8000-000000000099",
   goalId: GOAL_ID,
-  milestoneId: MILESTONE_ID,
   title: "既存タスク",
   description: "説明",
   status: "todo",
@@ -63,14 +46,7 @@ function renderModal(props: Partial<React.ComponentProps<typeof TaskFormModal>> 
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   const onClose = vi.fn();
   const result = render(
-    <TaskFormModal
-      open
-      onClose={onClose}
-      onSubmit={onSubmit}
-      goalId={GOAL_ID}
-      milestones={MILESTONES}
-      {...props}
-    />,
+    <TaskFormModal open onClose={onClose} onSubmit={onSubmit} goalId={GOAL_ID} {...props} />,
   );
   return { onSubmit, onClose, ...result };
 }
@@ -96,9 +72,6 @@ describe("TaskFormModal (goals/detail)", () => {
     const { onSubmit } = renderModal();
 
     await user.type(screen.getByLabelText(/タスク名/), "重要タスク");
-    // Select コンポーネント: トリガーをクリックしてオプションを選択
-    await user.click(screen.getByRole("button", { name: /なし/ }));
-    await user.click(screen.getByRole("button", { name: /MVP リリース/ }));
     await user.type(screen.getByLabelText(/説明/), "タスクの詳細");
     await user.type(screen.getByLabelText(/予定日/), "2026-12-31");
     await user.click(screen.getByText("重要なタスクにする"));
@@ -110,7 +83,6 @@ describe("TaskFormModal (goals/detail)", () => {
     });
     const data = onSubmit.mock.calls[0]![0];
     expect(data.title).toBe("重要タスク");
-    expect(data.milestoneId).toBe(MILESTONE_ID);
     expect(data.priority).toBe("high");
     expect(data.scheduledDate).toBe("2026-12-31");
   });
@@ -169,13 +141,5 @@ describe("TaskFormModal (goals/detail)", () => {
       const knob = toggle.nextElementSibling!.querySelector("span")!;
       expect(knob.className).toContain("translate-x-1");
     });
-  });
-
-  it("milestoneFilter が設定されていると読み取り専用で表示される", () => {
-    renderModal({ initialMilestoneId: MILESTONE_ID });
-
-    // initialMilestoneId 指定時は Select ではなくテキスト表示
-    expect(screen.getByText("MVP リリース")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /MVP リリース/ })).not.toBeInTheDocument();
   });
 });

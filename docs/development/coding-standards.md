@@ -1001,7 +1001,6 @@ external/dto/
 ├── auth/auth.dto.ts
 ├── goal/goal.dto.ts
 ├── task/task.dto.ts
-├── milestone/milestone.dto.ts
 ├── time-entry/time-entry.dto.ts
 ├── settings/settings.dto.ts
 └── weekly-review/weekly-review.dto.ts

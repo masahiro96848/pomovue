@@ -6,7 +6,6 @@ import { PiCaretRightBold } from "react-icons/pi";
 import { cn } from "@shared/lib/utils";
 
 import { DrawerTaskRow } from "./DrawerTaskRow";
-import { MilestoneSection } from "./MilestoneSection";
 
 import type { GoalTreeItem } from "../../../types/goal-tree";
 
@@ -27,14 +26,9 @@ const formatDateRange = (startDate: string | null, endDate: string | null): stri
   return "";
 };
 
-const getTotalTaskCount = (goal: GoalTreeItem): number => {
-  const milestoneTasks = goal.milestones.reduce((sum, ms) => sum + ms.tasks.length, 0);
-  return milestoneTasks + goal.unassignedTasks.length;
-};
-
 export const GoalAccordionItem = ({ goal, onAddToWeek }: Props) => {
   const [expanded, setExpanded] = useState<boolean>(false);
-  const totalTasks = getTotalTaskCount(goal);
+  const totalTasks = goal.tasks.length;
 
   const handleToggle = useCallback(() => {
     setExpanded((prev) => !prev);
@@ -74,28 +68,13 @@ export const GoalAccordionItem = ({ goal, onAddToWeek }: Props) => {
 
       {expanded && (
         <div className="mt-1 pl-7">
-          {goal.milestones.map((ms) => (
-            <MilestoneSection key={ms.id} milestone={ms} onAddToWeek={onAddToWeek} />
-          ))}
-
-          {goal.unassignedTasks.length > 0 && (
-            <div className="mb-3">
-              {goal.milestones.length > 0 && (
-                <div className="flex items-center gap-2 px-3 py-1.5">
-                  <span className="text-muted-foreground text-xs font-medium">
-                    マイルストーン未設定
-                  </span>
-                </div>
-              )}
-              <div className="border-border/50 ml-2 border-l pl-3">
-                {goal.unassignedTasks.map((task) => (
-                  <DrawerTaskRow key={task.id} task={task} onAddToWeek={onAddToWeek} />
-                ))}
-              </div>
+          {goal.tasks.length > 0 ? (
+            <div className="border-border/50 ml-2 border-l pl-3">
+              {goal.tasks.map((task) => (
+                <DrawerTaskRow key={task.id} task={task} onAddToWeek={onAddToWeek} />
+              ))}
             </div>
-          )}
-
-          {totalTasks === 0 && (
+          ) : (
             <div className="text-muted-foreground px-3 py-2 text-xs">未完了タスクなし</div>
           )}
         </div>

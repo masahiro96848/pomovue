@@ -18,10 +18,6 @@ export const API_ROUTES = {
     detail: (id: string) => `${API_V1}/goals/${id}`,
     tree: `${API_V1}/goals/tree`,
   },
-  milestones: {
-    list: `${API_V1}/milestones`,
-    detail: (id: string) => `${API_V1}/milestones/${id}`,
-  },
   tasks: {
     list: `${API_V1}/tasks`,
     detail: (id: string) => `${API_V1}/tasks/${id}`,

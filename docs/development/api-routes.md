@@ -28,11 +28,7 @@ src/app/api/
 ├── goals/
 │   ├── route.ts               # GET / POST
 │   ├── tree/
-│   │   └── route.ts           # GET（ゴール→マイルストーン→タスクのツリー取得）
-│   └── [id]/
-│       └── route.ts           # GET / PATCH / DELETE
-├── milestones/
-│   ├── route.ts               # GET / POST
+│   │   └── route.ts           # GET（ゴール → タスクのツリー取得）
 │   └── [id]/
 │       └── route.ts           # GET / PATCH / DELETE
 ├── settings/
@@ -97,7 +93,6 @@ src/app/api/
 ### 認可（userId フィルタ）
 
 全ての CRUD 操作で `where` 句に `userId` を含め、他ユーザーのリソースへのアクセスを防止する。
-マイルストーンは `userId` を直接持ち、認可チェックに使用する。
 
 ### CSRF 保護
 
@@ -184,19 +179,7 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 | POST | `/api/goals` | ゴール作成 | 必要 |
 | PATCH | `/api/goals/[id]` | ゴール更新 | 必要 |
 | DELETE | `/api/goals/[id]` | ゴール削除 | 必要 |
-| GET | `/api/goals/tree` | ゴール→マイルストーン→タスクのツリー取得（active のみ） | 必要 |
-
-### マイルストーン（`/api/milestones`）
-
-フラットルート。一覧・作成時は `goalId` をクエリ / body で指定。認可は `userId` で確認する。
-
-| メソッド | パス | 説明 | 認証 |
-|---------|------|------|------|
-| GET | `/api/milestones?goalId=xxx` | マイルストーン一覧 | 必要 |
-| POST | `/api/milestones` | マイルストーン作成（body に `goalId`） | 必要 |
-| GET | `/api/milestones/[id]` | マイルストーン詳細 | 必要 |
-| PATCH | `/api/milestones/[id]` | マイルストーン更新（ステータス変更含む） | 必要 |
-| DELETE | `/api/milestones/[id]` | マイルストーン削除 | 必要 |
+| GET | `/api/goals/tree` | ゴール → タスクのツリー取得（active のみ） | 必要 |
 
 ### タスク（`/api/tasks`）
 

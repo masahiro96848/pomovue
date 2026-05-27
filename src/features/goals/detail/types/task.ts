@@ -4,7 +4,6 @@ export type TaskPriority = "high";
 export type Task = {
   id: string;
   goalId: string | null;
-  milestoneId: string | null;
   title: string;
   description: string | null;
   status: TaskStatus;
