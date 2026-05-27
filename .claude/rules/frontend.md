@@ -35,7 +35,6 @@ src/features/{feature}/
         ├── client/
         └── ui/           # ドメインごとにサブディレクトリ分割
             ├── goal/
-            ├── milestone/
             └── task/
 
 src/shared/components/
