@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
-import type { DurationKey, UsagePurposeKey } from "@external/dto/onboarding/onboarding.dto";
+import type { UsagePurposeKey } from "@external/dto/onboarding/onboarding.dto";
 
 import { showErrorToast } from "@lib/api-client";
 
@@ -22,7 +22,6 @@ export type OnboardingState = {
   step: OnboardingStep;
   usagePurpose: UsagePurposeKey | null;
   selectedGoal: GoalPreset | null;
-  duration: DurationKey | null;
   weeklyPomodoroGoal: number | null;
   enableNotification: boolean | null;
 };
@@ -31,7 +30,6 @@ const initialState: OnboardingState = {
   step: ONBOARDING_STEP.WELCOME,
   usagePurpose: null,
   selectedGoal: null,
-  duration: null,
   weeklyPomodoroGoal: null,
   enableNotification: null,
 };
@@ -80,7 +78,6 @@ export const OnboardingContainer = () => {
           goal: {
             name: state.selectedGoal.name,
             color: state.selectedGoal.color,
-            ...(state.duration !== null && { duration: state.duration }),
           },
         }),
         ...(state.enableNotification !== null && {

@@ -2,7 +2,6 @@
 
 import { Button } from "@shared/components/ui/Button";
 
-import { DURATION_OPTIONS } from "../../../constants/durations";
 import { TOTAL_ONBOARDING_STEPS } from "../../../constants/wizard-steps";
 import { HeroEmoji } from "../shared/HeroEmoji";
 import { StepHeading } from "../shared/StepHeading";
@@ -18,9 +17,6 @@ type Props = {
 };
 
 export const CompletionScreen = ({ state, onComplete, onBack, isSubmitting }: Props) => {
-  const durationLabel = state.duration
-    ? DURATION_OPTIONS.find((o) => o.key === state.duration)?.label
-    : null;
   const hasGoalDetails = state.selectedGoal !== null;
   const hasWeeklyGoal = state.weeklyPomodoroGoal !== null;
   const hasAnyConfig = hasGoalDetails || hasWeeklyGoal;
@@ -59,11 +55,9 @@ export const CompletionScreen = ({ state, onComplete, onBack, isSubmitting }: Pr
                 </div>
               </>
             )}
-            {(durationLabel || hasWeeklyGoal) && (
+            {hasWeeklyGoal && (
               <div className="text-muted-foreground mt-2 text-sm">
-                {durationLabel && state.duration !== "none" && <span>{durationLabel}以内</span>}
-                {durationLabel && state.duration !== "none" && hasWeeklyGoal && <span> / </span>}
-                {hasWeeklyGoal && <span>週 {state.weeklyPomodoroGoal} ポモドーロ</span>}
+                週 {state.weeklyPomodoroGoal} ポモドーロ
               </div>
             )}
           </div>
