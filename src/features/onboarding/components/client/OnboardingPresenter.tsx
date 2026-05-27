@@ -1,7 +1,5 @@
 "use client";
 
-import { BrandLogo } from "@shared/components/shared/BrandLogo";
-
 import { ONBOARDING_STEP } from "../../constants/wizard-steps";
 import { StepTransition } from "../ui/shared/StepTransition";
 import { CompletionScreen } from "../ui/steps/CompletionScreen";
@@ -41,6 +39,7 @@ const renderStep = (
     return (
       <Step3Goal
         usagePurpose={state.usagePurpose}
+        initialGoal={state.selectedGoal}
         onSelect={(selectedGoal) => onAdvance({ selectedGoal })}
         onBack={onBack}
       />
@@ -49,6 +48,8 @@ const renderStep = (
   if (state.step === ONBOARDING_STEP.WEEKLY_GOAL) {
     return (
       <Step4WeeklyGoal
+        usagePurpose={state.usagePurpose}
+        selectedGoal={state.selectedGoal}
         onSelect={(weeklyPomodoroGoal) => onAdvance({ weeklyPomodoroGoal })}
         onBack={onBack}
       />
@@ -86,11 +87,6 @@ export const OnboardingPresenter = ({
       aria-hidden
       className="from-primary/10 via-background to-primary/8 pointer-events-none absolute inset-0 bg-gradient-to-br"
     />
-
-    {/* ブランドロゴ */}
-    <div className="relative mb-8 sm:mb-10">
-      <BrandLogo size="md" />
-    </div>
 
     {/* カード本体（key で step 切替時に StepTransition が再マウント → アニメーション再生）*/}
     <div className="relative w-full max-w-md sm:max-w-lg md:max-w-2xl">

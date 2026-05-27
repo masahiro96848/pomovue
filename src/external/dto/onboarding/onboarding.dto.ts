@@ -10,8 +10,6 @@ export const USAGE_PURPOSE_KEYS = [
   "exam",
   "creative",
   "hobby",
-  "health",
-  "other",
 ] as const;
 
 export type UsagePurposeKey = (typeof USAGE_PURPOSE_KEYS)[number];

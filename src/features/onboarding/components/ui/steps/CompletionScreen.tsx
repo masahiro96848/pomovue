@@ -39,7 +39,7 @@ export const CompletionScreen = ({ state, onComplete, onBack, isSubmitting }: Pr
     >
       <div className="text-center">
         <HeroEmoji emoji="🎉" />
-        <StepHeading title="準備完了！" subtitle={subtitle} center />
+        <StepHeading title="セットアップ完了！" subtitle={subtitle} center />
 
         {hasAnyConfig && (
           <div className="bg-muted/40 border-border mt-7 rounded-xl border px-5 py-4 text-left sm:px-6 sm:py-5">

@@ -1,22 +1,29 @@
 "use client";
 
+import type { UsagePurposeKey } from "@external/dto/onboarding/onboarding.dto";
+
+import type { GoalPreset } from "../../../constants/goal-presets";
 import { WEEKLY_GOAL_PRESETS } from "../../../constants/weekly-goals";
 import { ONBOARDING_STEP, TOTAL_ONBOARDING_STEPS } from "../../../constants/wizard-steps";
 import { OptionCard } from "../shared/OptionCard";
+import { SelectionBadges } from "../shared/SelectionBadges";
 import { StepHeading } from "../shared/StepHeading";
 import { WizardCard } from "../shared/WizardCard";
 
 type Props = {
+  usagePurpose: UsagePurposeKey | null;
+  selectedGoal: GoalPreset | null;
   onSelect: (weeklyPomodoroGoal: number) => void;
   onBack: () => void;
 };
 
-export const Step4WeeklyGoal = ({ onSelect, onBack }: Props) => (
+export const Step4WeeklyGoal = ({ usagePurpose, selectedGoal, onSelect, onBack }: Props) => (
   <WizardCard
     currentStep={ONBOARDING_STEP.WEEKLY_GOAL}
     totalSteps={TOTAL_ONBOARDING_STEPS}
     onBack={onBack}
   >
+    <SelectionBadges usagePurpose={usagePurpose} goal={selectedGoal} />
     <StepHeading title="1 週間の集中時間目標は？" subtitle="後から変更できます" />
 
     <div className="mt-7 space-y-3">
