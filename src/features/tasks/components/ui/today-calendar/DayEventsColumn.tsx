@@ -73,15 +73,9 @@ export const DayEventsColumn = ({
       {hourBlocks.map((_, index) => (
         <div
           key={index}
-          className="border-border hover:bg-primary/5 relative border-b transition-colors"
+          className="border-border/50 hover:bg-primary/5 border-b transition-colors"
           style={{ height: `${HOUR_HEIGHT_PX}px` }}
-        >
-          <div
-            className="border-border absolute inset-x-0 border-t border-dashed"
-            style={{ top: `${TIME_GRID.SLOT_HEIGHT_PX}px` }}
-            aria-hidden
-          />
-        </div>
+        />
       ))}
 
       {placedTasks.map(({ task, col, cols }) => (

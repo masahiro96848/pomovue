@@ -2,7 +2,7 @@ export const TIME_GRID = {
   START_HOUR: 4,
   END_HOUR: 24,
   SLOT_MINUTES: 30,
-  SLOT_HEIGHT_PX: 48,
+  SLOT_HEIGHT_PX: 24,
 } as const;
 
 export const TOTAL_HOURS = TIME_GRID.END_HOUR - TIME_GRID.START_HOUR;
