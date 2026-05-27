@@ -118,7 +118,7 @@ export const TasksPresenter = ({
   const scheduledTasksForToday = tasksByDate[anchorDate] ?? [];
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] w-full flex-col">
+    <div className="mx-auto flex h-[calc(100vh-3.5rem)] w-full max-w-7xl flex-col">
       <div className="border-border flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
         <CalendarHeader
           viewMode={viewMode}
@@ -137,13 +137,15 @@ export const TasksPresenter = ({
       <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: "minmax(0, 1fr) 380px" }}>
         <div ref={scrollRef} className="overflow-y-auto">
           {isTodayView ? (
-            <TimeGrid
-              dateStr={anchorDate}
-              scheduledTasks={scheduledTasksForToday}
-              onTaskClick={onTaskClick}
-              onClickSlot={onClickSlot}
-              onMoveTask={onMoveTask}
-            />
+            <div className="mx-auto w-full max-w-3xl">
+              <TimeGrid
+                dateStr={anchorDate}
+                scheduledTasks={scheduledTasksForToday}
+                onTaskClick={onTaskClick}
+                onClickSlot={onClickSlot}
+                onMoveTask={onMoveTask}
+              />
+            </div>
           ) : (
             <FewDaysTimeGrid
               days={days}

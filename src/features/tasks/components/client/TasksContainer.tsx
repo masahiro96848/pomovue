@@ -102,7 +102,6 @@ export const TasksContainer = () => {
     for (const dateStr of visibleDateStrings) map[dateStr] = [];
 
     for (const task of tasks) {
-      if (task.status === "done") continue;
       if (task.scheduledStartTime === null) continue;
 
       const taskDate = task.scheduledDate?.slice(0, 10);
