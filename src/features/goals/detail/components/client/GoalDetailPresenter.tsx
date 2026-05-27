@@ -8,63 +8,42 @@ import { formatDate } from "@shared/lib/date";
 
 import { GoalDetailDrawer } from "../ui/goal/GoalDetailDrawer";
 import { GoalFormModal } from "../ui/goal/GoalFormModal";
-import { MilestoneDrawer } from "../ui/milestone/MilestoneDrawer";
-import { MilestoneFormModal } from "../ui/milestone/MilestoneFormModal";
-import { MilestoneToolbar } from "../ui/milestone/MilestoneToolbar";
 import { TaskDetailDrawer } from "../ui/task/TaskDetailDrawer";
 import { TaskFormModal } from "../ui/task/TaskFormModal";
 import { TaskListSection } from "../ui/task/TaskListSection";
 
 import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
-import type { CreateMilestoneInput } from "@external/dto/milestone/milestone.dto";
 import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal, GoalStatus } from "../../types/goal";
-import type { Milestone, MilestoneStatus } from "../../types/milestone";
 import type { Task, TaskStatus } from "../../types/task";
-import type { MilestoneFilter } from "../ui/task/TaskListSection";
 
 type Props = {
   goalId: string;
   goal: Goal | null;
   tasks: Task[];
-  milestones: Milestone[];
   isLoading: boolean;
 
   // UI 状態
   isGoalDrawerOpen: boolean;
   isGoalModalOpen: boolean;
-  isMilestoneModalOpen: boolean;
-  editingMilestone: Milestone | null;
   isTaskModalOpen: boolean;
   editingTask: Task | null;
   selectedTask: Task | null;
-  isMilestoneDrawerOpen: boolean;
-  milestoneFilter: MilestoneFilter;
 
   // UI コールバック
   onOpenGoalDrawer: () => void;
   onCloseGoalDrawer: () => void;
   onOpenGoalModal: () => void;
   onCloseGoalModal: () => void;
-  onOpenMilestoneModal: () => void;
-  onCloseMilestoneModal: () => void;
-  onSetEditingMilestone: (m: Milestone | null) => void;
   onOpenTaskModal: () => void;
   onCloseTaskModal: () => void;
   onSetEditingTask: (t: Task | null) => void;
   onSetSelectedTask: (t: Task | null) => void;
-  onOpenMilestoneDrawer: () => void;
-  onCloseMilestoneDrawer: () => void;
-  onSetMilestoneFilter: (f: MilestoneFilter) => void;
 
   // ドメイン操作
   onDeleteGoal: () => void;
   onUpdateGoal: (data: UpdateGoalInput) => Promise<void>;
   onChangeGoalStatus: (goal: Goal, status: GoalStatus) => void;
-  onCreateMilestone: (data: CreateMilestoneInput) => Promise<void>;
-  onUpdateMilestone: (data: CreateMilestoneInput) => Promise<void>;
-  onDeleteMilestone: (milestone: Milestone) => void;
-  onChangeMilestoneStatus: (milestone: Milestone, status: MilestoneStatus) => void;
   onCreateTask: (data: UpdateTaskInput) => Promise<void>;
   onUpdateTask: (data: UpdateTaskInput) => Promise<void>;
   onDeleteTask: (task: Task) => void;
@@ -83,38 +62,23 @@ export const GoalDetailPresenter = ({
   goalId,
   goal,
   tasks,
-  milestones,
   isLoading,
   isGoalDrawerOpen,
   isGoalModalOpen,
-  isMilestoneModalOpen,
-  editingMilestone,
   isTaskModalOpen,
   editingTask,
   selectedTask,
-  isMilestoneDrawerOpen,
-  milestoneFilter,
   onOpenGoalDrawer,
   onCloseGoalDrawer,
   onOpenGoalModal,
   onCloseGoalModal,
-  onOpenMilestoneModal,
-  onCloseMilestoneModal,
-  onSetEditingMilestone,
   onOpenTaskModal,
   onCloseTaskModal,
   onSetEditingTask,
   onSetSelectedTask,
-  onOpenMilestoneDrawer,
-  onCloseMilestoneDrawer,
-  onSetMilestoneFilter,
   onDeleteGoal,
   onUpdateGoal,
   onChangeGoalStatus,
-  onCreateMilestone,
-  onUpdateMilestone,
-  onDeleteMilestone,
-  onChangeMilestoneStatus,
   onCreateTask,
   onUpdateTask,
   onDeleteTask,
@@ -237,25 +201,14 @@ export const GoalDetailPresenter = ({
       </section>
 
       {/* メイン：タスク */}
-      <div className="flex flex-col gap-4">
-        <MilestoneToolbar
-          milestoneCount={milestones.length}
-          onAddTask={onOpenTaskModal}
-          onAddMilestone={onOpenMilestoneModal}
-          onOpenMilestoneDrawer={onOpenMilestoneDrawer}
-        />
-
-        <TaskListSection
-          tasks={tasks}
-          milestones={milestones}
-          milestoneFilter={milestoneFilter}
-          goalColor={goal.color}
-          onEdit={onSetEditingTask}
-          onDelete={onDeleteTask}
-          onCreateTask={onOpenTaskModal}
-          onTaskClick={onSetSelectedTask}
-        />
-      </div>
+      <TaskListSection
+        tasks={tasks}
+        goalColor={goal.color}
+        onEdit={onSetEditingTask}
+        onDelete={onDeleteTask}
+        onCreateTask={onOpenTaskModal}
+        onTaskClick={onSetSelectedTask}
+      />
 
       {/* Drawer・モーダル群 */}
       <GoalDetailDrawer
@@ -280,26 +233,11 @@ export const GoalDetailPresenter = ({
         goal={goal}
       />
 
-      <MilestoneFormModal
-        open={isMilestoneModalOpen}
-        onClose={onCloseMilestoneModal}
-        onSubmit={onCreateMilestone}
-      />
-
-      <MilestoneFormModal
-        open={!!editingMilestone}
-        onClose={() => onSetEditingMilestone(null)}
-        onSubmit={onUpdateMilestone}
-        milestone={editingMilestone}
-      />
-
       <TaskFormModal
         open={isTaskModalOpen}
         onClose={onCloseTaskModal}
         onSubmit={onCreateTask}
         goalId={goalId}
-        milestones={milestones}
-        initialMilestoneId={milestoneFilter ?? undefined}
       />
 
       <TaskFormModal
@@ -307,7 +245,6 @@ export const GoalDetailPresenter = ({
         onClose={() => onSetEditingTask(null)}
         onSubmit={onUpdateTask}
         goalId={goalId}
-        milestones={milestones}
         task={editingTask}
       />
 
@@ -315,7 +252,6 @@ export const GoalDetailPresenter = ({
         open={!!selectedTask}
         onClose={() => onSetSelectedTask(null)}
         task={selectedTask}
-        milestones={milestones}
         onEdit={(t) => {
           onSetSelectedTask(null);
           onSetEditingTask(t);
@@ -325,20 +261,6 @@ export const GoalDetailPresenter = ({
           onDeleteTask(t);
         }}
         onChangeStatus={onChangeTaskStatus}
-      />
-
-      <MilestoneDrawer
-        open={isMilestoneDrawerOpen}
-        onClose={onCloseMilestoneDrawer}
-        milestones={milestones}
-        tasks={tasks}
-        onSelectMilestone={onSetMilestoneFilter}
-        onEdit={(m) => {
-          onCloseMilestoneDrawer();
-          onSetEditingMilestone(m);
-        }}
-        onDelete={onDeleteMilestone}
-        onChangeStatus={onChangeMilestoneStatus}
       />
     </div>
   );
