@@ -29,13 +29,15 @@ export type TaskMutations = {
   toggleStatus: (taskId: string) => Promise<void>;
   remove: (taskId: string) => Promise<void>;
   move: (taskId: string, newDateStr: string, newStartHourMinute: string) => Promise<void>;
+  resize: (taskId: string, newEndHourMinute: string) => Promise<void>;
   createOrUpdate: (
     editingTask: KanbanTask | null,
     formData: UpdateTaskInput,
   ) => Promise<{ ok: boolean }>;
 };
 
-const MOVE_DEFAULT_DURATION_MS = 30 * 60 * 1000;
+const MINUTES_PER_POMODORO = 30;
+const MOVE_DEFAULT_DURATION_MS = MINUTES_PER_POMODORO * 60 * 1000;
 
 /**
  * タスク変更系のロジックを集約したフック。
@@ -133,6 +135,25 @@ export const useTaskMutations = ({
     [tasks, updateField],
   );
 
+  const resize = useCallback(
+    async (taskId: string, newEndHourMinute: string): Promise<void> => {
+      const target = tasks.find((t) => t.id === taskId);
+      if (!target || !target.scheduledStartTime || !target.scheduledDate) return;
+
+      const dateStr = target.scheduledDate.slice(0, 10);
+      const newEnd = new Date(`${dateStr}T${newEndHourMinute}:00`);
+      const start = new Date(target.scheduledStartTime);
+      // 最小 30 分（1 ポモドーロ）を確保
+      const minEnd = new Date(start.getTime() + MOVE_DEFAULT_DURATION_MS);
+      const effectiveEnd = newEnd < minEnd ? minEnd : newEnd;
+
+      if (target.scheduledEndTime === effectiveEnd.toISOString()) return;
+
+      await updateField(taskId, { scheduledEndTime: effectiveEnd.toISOString() });
+    },
+    [tasks, updateField],
+  );
+
   const createOrUpdate = useCallback(
     async (editingTask: KanbanTask | null, formData: UpdateTaskInput): Promise<{ ok: boolean }> => {
       try {
@@ -156,5 +177,5 @@ export const useTaskMutations = ({
     [loadTasks],
   );
 
-  return { updateField, toggleStatus, remove, move, createOrUpdate };
+  return { updateField, toggleStatus, remove, move, resize, createOrUpdate };
 };

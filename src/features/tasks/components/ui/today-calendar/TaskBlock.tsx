@@ -1,5 +1,7 @@
 "use client";
 
+import { useDraggable } from "@dnd-kit/core";
+
 import { cn } from "@shared/lib/utils";
 
 import {
@@ -19,6 +21,7 @@ type Props = {
 
 const HORIZONTAL_GAP_PX = 2;
 const PADDING_BOTTOM_PX = 1;
+const MIN_RESIZE_HEIGHT_PX = 12;
 
 const buildGoalStyle = (color: string | null): React.CSSProperties => {
   if (!color) return {};
@@ -35,46 +38,75 @@ const formatPomoBadge = (done: number, estimated: number | null): string | null 
   return `${done}`;
 };
 
+export type TaskBlockDragData = {
+  kind: "move" | "resize";
+  task: KanbanTask;
+};
+
 export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
+  const moveData: TaskBlockDragData = { kind: "move", task };
+  const resizeData: TaskBlockDragData = { kind: "resize", task };
+
+  const {
+    setNodeRef: setMoveRef,
+    attributes: moveAttributes,
+    listeners: moveListeners,
+    transform: moveTransform,
+    isDragging: isMoving,
+  } = useDraggable({ id: `task-move-${task.id}`, data: moveData });
+
+  const {
+    setNodeRef: setResizeRef,
+    listeners: resizeListeners,
+    transform: resizeTransform,
+    isDragging: isResizing,
+  } = useDraggable({ id: `task-resize-${task.id}`, data: resizeData });
+
   if (!task.scheduledStartTime) return null;
 
   const top = getTopPxFromStartTime(task.scheduledStartTime);
-  const height =
+  const baseHeight =
     getHeightPxFromRange(task.scheduledStartTime, task.scheduledEndTime) - PADDING_BOTTOM_PX;
+  const liveHeight = isResizing ? baseHeight + (resizeTransform?.y ?? 0) : baseHeight;
+  const height = Math.max(liveHeight, MIN_RESIZE_HEIGHT_PX);
 
   const widthPercent = 100 / cols;
   const leftPercent = (col / cols) * 100;
 
   const isNoGoal = task.goal === null;
   const isHighPriority = task.priority === "high";
+  const isDone = task.status === "done";
 
   const startLabel = formatHourMinute(task.scheduledStartTime);
   const endLabel = task.scheduledEndTime ? formatHourMinute(task.scheduledEndTime) : null;
   const timeRange = endLabel ? `${startLabel} – ${endLabel}` : startLabel;
   const pomoBadge = formatPomoBadge(task.pomodoroCount, task.estimatedPomodoros);
-  const isDone = task.status === "done";
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>): void => {
     event.stopPropagation();
+    if (isMoving || isResizing) return;
     onClick?.(task);
   };
 
-  const handleDragStart = (event: React.DragEvent<HTMLButtonElement>): void => {
-    event.stopPropagation();
-    event.dataTransfer.setData("text/plain", task.id);
-    event.dataTransfer.effectAllowed = "move";
-  };
+  const dragOverlayStyle: React.CSSProperties = isMoving
+    ? {
+        transform: `translate3d(${moveTransform?.x ?? 0}px, ${moveTransform?.y ?? 0}px, 0)`,
+        zIndex: 30,
+      }
+    : {};
 
   return (
     <button
+      ref={setMoveRef}
       type="button"
-      draggable
       onClick={handleClick}
-      onDragStart={handleDragStart}
+      {...moveAttributes}
+      {...moveListeners}
       className={cn(
-        "absolute cursor-grab overflow-hidden rounded-sm border border-transparent px-2 py-0.5 text-left leading-tight shadow-sm transition-all hover:z-10 hover:-translate-y-px hover:shadow-md active:cursor-grabbing",
+        "absolute cursor-grab overflow-hidden rounded-sm border border-transparent px-2 py-0.5 text-left leading-tight shadow-sm transition-shadow hover:z-10 hover:shadow-md active:cursor-grabbing",
         isNoGoal && "border-border bg-card text-foreground",
         isDone && "opacity-50",
+        (isMoving || isResizing) && "shadow-lg",
       )}
       style={{
         top: `${top}px`,
@@ -82,6 +114,7 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
         left: `calc(${leftPercent}% + ${HORIZONTAL_GAP_PX}px)`,
         width: `calc(${widthPercent}% - ${HORIZONTAL_GAP_PX * 2}px)`,
         ...(isNoGoal ? {} : buildGoalStyle(task.goal?.color ?? null)),
+        ...dragOverlayStyle,
       }}
     >
       <div className="flex items-center gap-2">
@@ -105,6 +138,15 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
           </span>
         )}
       </div>
+
+      <span
+        ref={setResizeRef}
+        {...resizeListeners}
+        className="absolute inset-x-0 bottom-0 z-10 h-1.5 cursor-ns-resize"
+        aria-label="長さを変更"
+        role="separator"
+        onClick={(e) => e.stopPropagation()}
+      />
     </button>
   );
 };

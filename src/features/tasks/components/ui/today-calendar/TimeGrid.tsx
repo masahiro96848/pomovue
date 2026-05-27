@@ -12,16 +12,9 @@ type Props = {
   scheduledTasks: KanbanTask[];
   onTaskClick: (task: KanbanTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
-  onMoveTask: (taskId: string, dateStr: string, startHourMinute: string) => void;
 };
 
-export const TimeGrid = ({
-  dateStr,
-  scheduledTasks,
-  onTaskClick,
-  onClickSlot,
-  onMoveTask,
-}: Props) => {
+export const TimeGrid = ({ dateStr, scheduledTasks, onTaskClick, onClickSlot }: Props) => {
   const now = useNowMinute();
 
   return (
@@ -35,7 +28,6 @@ export const TimeGrid = ({
           showNowLine
           onTaskClick={onTaskClick}
           onClickSlot={onClickSlot}
-          onMoveTask={onMoveTask}
         />
       </div>
     </div>

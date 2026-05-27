@@ -1,16 +1,31 @@
 "use client";
 
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
 import { useEffect, useRef } from "react";
 
 import { CALENDAR_VIEW_MODE, type CalendarViewMode } from "@features/tasks/constants/time-grid";
-import { formatShortDayLabel, getInitialScrollTopPx } from "@features/tasks/lib/time-grid";
+import { snapPxToHourMinute } from "@features/tasks/lib/snap-time";
+import {
+  formatShortDayLabel,
+  getInitialScrollTopPx,
+  getTopPxFromStartTime,
+} from "@features/tasks/lib/time-grid";
 
 import { TodayPomodoroProgress } from "../ui/header/TodayPomodoroProgress";
 import { TaskDetailPopover } from "../ui/task-detail/TaskDetailPopover";
 import { TaskFormModal } from "../ui/task-form/TaskFormModal";
 import { CalendarHeader } from "../ui/today-calendar/CalendarHeader";
+import type { DayDroppableData } from "../ui/today-calendar/DayEventsColumn";
 import { FewDaysTimeGrid } from "../ui/today-calendar/FewDaysTimeGrid";
 import { SidePanel } from "../ui/today-calendar/SidePanel";
+import type { TaskBlockDragData } from "../ui/today-calendar/TaskBlock";
 import { TimeGrid } from "../ui/today-calendar/TimeGrid";
 
 import { StreakBadge } from "@features/insights/components/ui/StreakBadge";
@@ -36,6 +51,7 @@ type Props = {
   onTaskClick: (task: KanbanTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
   onMoveTask: (taskId: string, dateStr: string, startHourMinute: string) => void;
+  onResizeTask: (taskId: string, endHourMinute: string) => void;
   defaultScheduledDate: string | undefined;
   defaultStartHourMinute: string | undefined;
   detailTask: KanbanTask | null;
@@ -77,6 +93,7 @@ export const TasksPresenter = ({
   onTaskClick,
   onClickSlot,
   onMoveTask,
+  onResizeTask,
   defaultScheduledDate,
   defaultStartHourMinute,
   detailTask,
@@ -99,6 +116,34 @@ export const TasksPresenter = ({
     if (!el) return;
     el.scrollTop = getInitialScrollTopPx(new Date());
   }, [loading]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+  );
+
+  const handleDragEnd = (event: DragEndEvent): void => {
+    const { active, over, delta } = event;
+    const data = active.data.current as TaskBlockDragData | undefined;
+    if (!data?.task.scheduledStartTime) return;
+
+    if (data.kind === "move") {
+      const overData = over?.data.current as DayDroppableData | undefined;
+      const targetDateStr = overData?.dateStr ?? data.task.scheduledDate?.slice(0, 10);
+      if (!targetDateStr) return;
+
+      const oldTop = getTopPxFromStartTime(data.task.scheduledStartTime);
+      const newStartHM = snapPxToHourMinute(oldTop + delta.y);
+      onMoveTask(data.task.id, targetDateStr, newStartHM);
+      return;
+    }
+
+    if (data.kind === "resize" && data.task.scheduledEndTime) {
+      const oldEndTop = getTopPxFromStartTime(data.task.scheduledEndTime);
+      const newEndHM = snapPxToHourMinute(oldEndTop + delta.y);
+      onResizeTask(data.task.id, newEndHM);
+    }
+  };
 
   if (loading) {
     return (
@@ -134,29 +179,28 @@ export const TasksPresenter = ({
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: "minmax(0, 1fr) 380px" }}>
-        <div ref={scrollRef} className="overflow-y-auto">
-          {isTodayView ? (
-            <div className="mx-auto w-full max-w-3xl">
-              <TimeGrid
-                dateStr={anchorDate}
-                scheduledTasks={scheduledTasksForToday}
-                onTaskClick={onTaskClick}
-                onClickSlot={onClickSlot}
-                onMoveTask={onMoveTask}
-              />
-            </div>
-          ) : (
-            <FewDaysTimeGrid
-              days={days}
-              onTaskClick={onTaskClick}
-              onClickSlot={onClickSlot}
-              onMoveTask={onMoveTask}
-            />
-          )}
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <div
+          className="grid min-h-0 flex-1"
+          style={{ gridTemplateColumns: "minmax(0, 1fr) 380px" }}
+        >
+          <div ref={scrollRef} className="overflow-y-auto">
+            {isTodayView ? (
+              <div className="mx-auto w-full max-w-3xl">
+                <TimeGrid
+                  dateStr={anchorDate}
+                  scheduledTasks={scheduledTasksForToday}
+                  onTaskClick={onTaskClick}
+                  onClickSlot={onClickSlot}
+                />
+              </div>
+            ) : (
+              <FewDaysTimeGrid days={days} onTaskClick={onTaskClick} onClickSlot={onClickSlot} />
+            )}
+          </div>
+          <SidePanel inboxTasks={inboxTasks} goals={goals} onTaskClick={onTaskClick} />
         </div>
-        <SidePanel inboxTasks={inboxTasks} goals={goals} onTaskClick={onTaskClick} />
-      </div>
+      </DndContext>
 
       <TaskDetailPopover
         task={detailTask}

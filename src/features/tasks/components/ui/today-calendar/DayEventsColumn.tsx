@@ -1,9 +1,13 @@
 "use client";
 
+import { useDroppable } from "@dnd-kit/core";
 import { useMemo } from "react";
 
-import { HOUR_HEIGHT_PX, TIME_GRID, TOTAL_HOURS } from "../../../constants/time-grid";
+import { cn } from "@shared/lib/utils";
+
+import { HOUR_HEIGHT_PX, TOTAL_HOURS } from "../../../constants/time-grid";
 import { assignTaskColumns } from "../../../lib/overlap-layout";
+import { snapPxToHourMinute } from "../../../lib/snap-time";
 
 import { NowLine } from "./NowLine";
 import { TaskBlock } from "./TaskBlock";
@@ -17,17 +21,11 @@ type Props = {
   showNowLine: boolean;
   onTaskClick: (task: KanbanTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
-  onMoveTask: (taskId: string, dateStr: string, startHourMinute: string) => void;
 };
 
-const computeStartHourMinuteFromClick = (offsetY: number): string => {
-  const slotIndex = Math.max(0, Math.floor(offsetY / TIME_GRID.SLOT_HEIGHT_PX));
-  const totalMinutes = slotIndex * TIME_GRID.SLOT_MINUTES + TIME_GRID.START_HOUR * 60;
-  const hh = Math.floor(totalMinutes / 60)
-    .toString()
-    .padStart(2, "0");
-  const mm = (totalMinutes % 60).toString().padStart(2, "0");
-  return `${hh}:${mm}`;
+export type DayDroppableData = {
+  kind: "day-column";
+  dateStr: string;
 };
 
 export const DayEventsColumn = ({
@@ -37,37 +35,30 @@ export const DayEventsColumn = ({
   showNowLine,
   onTaskClick,
   onClickSlot,
-  onMoveTask,
 }: Props) => {
   const hourBlocks = useMemo(() => Array.from({ length: TOTAL_HOURS }), []);
   const placedTasks = useMemo(() => assignTaskColumns(scheduledTasks), [scheduledTasks]);
 
+  const droppableData: DayDroppableData = { kind: "day-column", dateStr };
+  const { setNodeRef, isOver } = useDroppable({
+    id: `day-${dateStr}`,
+    data: droppableData,
+  });
+
   const handleClick = (event: React.MouseEvent<HTMLDivElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect();
     const y = event.clientY - rect.top;
-    onClickSlot(dateStr, computeStartHourMinuteFromClick(y));
-  };
-
-  const handleDragOver = (event: React.DragEvent<HTMLDivElement>): void => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-  };
-
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>): void => {
-    event.preventDefault();
-    const taskId = event.dataTransfer.getData("text/plain");
-    if (!taskId) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const y = event.clientY - rect.top;
-    onMoveTask(taskId, dateStr, computeStartHourMinuteFromClick(y));
+    onClickSlot(dateStr, snapPxToHourMinute(y));
   };
 
   return (
     <div
-      className="border-border relative cursor-pointer border-l"
+      ref={setNodeRef}
+      className={cn(
+        "border-border relative cursor-pointer border-l transition-colors",
+        isOver && "bg-primary/5",
+      )}
       onClick={handleClick}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
       role="presentation"
     >
       {hourBlocks.map((_, index) => (

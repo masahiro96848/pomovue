@@ -161,6 +161,7 @@ export const TasksContainer = () => {
       onTaskClick={handleTaskClick}
       onClickSlot={handleClickSlot}
       onMoveTask={mutations.move}
+      onResizeTask={mutations.resize}
       defaultScheduledDate={defaultScheduledDate}
       defaultStartHourMinute={pendingSlotStart?.startHourMinute}
       detailTask={detailTask}
