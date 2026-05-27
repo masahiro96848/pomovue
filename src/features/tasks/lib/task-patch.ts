@@ -3,6 +3,37 @@ import type { Goal } from "@features/goals/list/types/goal";
 import type { KanbanTask } from "../types/kanban";
 
 /**
+ * 失敗時のロールバック用に「変更されたフィールドの元値」を `partial` 形式で返す。
+ * 全体ロールバックではなく、フィールド単位で復元することで他の楽観的更新を巻き込まない。
+ */
+export const computeRevertPartial = (
+  original: KanbanTask,
+  partial: UpdateTaskInput,
+): UpdateTaskInput => {
+  const revert: UpdateTaskInput = {};
+  if ("title" in partial) revert.title = original.title;
+  if ("description" in partial) revert.description = original.description ?? "";
+  if ("priority" in partial) {
+    revert.priority = original.priority === "high" ? "high" : null;
+  }
+  if ("scheduledDate" in partial) {
+    revert.scheduledDate = original.scheduledDate?.slice(0, 10) ?? null;
+  }
+  if ("scheduledStartTime" in partial) {
+    revert.scheduledStartTime = original.scheduledStartTime;
+  }
+  if ("scheduledEndTime" in partial) {
+    revert.scheduledEndTime = original.scheduledEndTime;
+  }
+  if ("estimatedPomodoros" in partial) {
+    revert.estimatedPomodoros = original.estimatedPomodoros;
+  }
+  if ("status" in partial) revert.status = original.status;
+  if ("goalId" in partial) revert.goalId = original.goalId;
+  return revert;
+};
+
+/**
  * 楽観的 UI 用に KanbanTask へ部分更新をマージする。
  * API レスポンスを待たずにローカル state を即時反映するために使用する。
  */

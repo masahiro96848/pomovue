@@ -7,7 +7,7 @@ import { createTask } from "@features/goals/detail/hooks/mutation/useCreateTask"
 import { deleteTask } from "@features/goals/detail/hooks/mutation/useDeleteTask";
 import { updateTask } from "@features/goals/detail/hooks/mutation/useUpdateTask";
 import { getActivePomodoroTaskId } from "@features/pomodoro-timer/lib/pomodoro-storage";
-import { applyPartialToKanbanTask } from "@features/tasks/lib/task-patch";
+import { applyPartialToKanbanTask, computeRevertPartial } from "@features/tasks/lib/task-patch";
 
 import { showErrorToast } from "@lib/api-client";
 
@@ -65,19 +65,21 @@ export const useTaskMutations = ({
 
   const updateField = useCallback(
     async (taskId: string, partial: UpdateTaskInput): Promise<void> => {
-      const prevTasks = tasks;
-      const prevDetailTask = detailTask;
+      const original = tasks.find((t) => t.id === taskId);
+      if (!original) return;
+
       applyOptimistic(taskId, partial);
 
       try {
         await updateTask(taskId, partial);
       } catch (e: unknown) {
-        setTasks(prevTasks);
-        setDetailTask(prevDetailTask);
+        // フィールド単位でロールバック（他の楽観的更新を巻き込まない）
+        const revert = computeRevertPartial(original, partial);
+        applyOptimistic(taskId, revert);
         showErrorToast(e, "タスクの更新に失敗しました");
       }
     },
-    [tasks, detailTask, applyOptimistic, setTasks, setDetailTask],
+    [tasks, applyOptimistic],
   );
 
   const toggleStatus = useCallback(
