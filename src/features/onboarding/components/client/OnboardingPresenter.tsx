@@ -37,8 +37,7 @@ const renderStep = (
   if (state.step === ONBOARDING_STEP.PURPOSE) {
     return (
       <Step2Purpose
-        initialUsagePurpose={state.usagePurpose}
-        onNext={(usagePurpose) => onAdvance({ usagePurpose })}
+        onSelect={(usagePurpose) => onAdvance({ usagePurpose })}
         onSkip={() => onAdvance()}
         onBack={onBack}
         onGlobalSkip={onGlobalSkip}
@@ -63,8 +62,7 @@ const renderStep = (
   if (state.step === ONBOARDING_STEP.WEEKLY_GOAL) {
     return (
       <Step4WeeklyGoal
-        initialWeeklyGoal={state.weeklyPomodoroGoal}
-        onNext={(weeklyPomodoroGoal) => onAdvance({ weeklyPomodoroGoal })}
+        onSelect={(weeklyPomodoroGoal) => onAdvance({ weeklyPomodoroGoal })}
         onSkip={() => onAdvance()}
         onBack={onBack}
         onGlobalSkip={onGlobalSkip}
