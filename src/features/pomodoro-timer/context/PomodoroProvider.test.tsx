@@ -76,7 +76,7 @@ vi.mock("../lib/pomodoro-schedule", () => ({
   deletePomodoroSchedule: (...args: unknown[]) => mocks.deletePomodoroSchedule(...args),
 }));
 
-vi.mock("../lib/push-subscription", () => ({
+vi.mock("@shared/lib/push-subscription", () => ({
   registerPushSubscription: (...args: unknown[]) => mocks.registerPushSubscription(...args),
 }));
 

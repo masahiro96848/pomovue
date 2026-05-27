@@ -44,4 +44,7 @@ export const API_ROUTES = {
   pomodoroSchedules: {
     root: `${API_V1}/pomodoro-schedules`,
   },
+  onboarding: {
+    complete: `${API_V1}/onboarding/complete`,
+  },
 } as const;

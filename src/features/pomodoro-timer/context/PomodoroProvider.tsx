@@ -13,10 +13,10 @@ import { usePomodoroRecovery } from "../hooks/provider/usePomodoroRecovery";
 import { usePomodoroSession } from "../hooks/provider/usePomodoroSession";
 import { useWakeLock } from "../hooks/provider/useWakeLock";
 import { createPomodoroSchedule, deletePomodoroSchedule } from "../lib/pomodoro-schedule";
-import { registerPushSubscription } from "../lib/push-subscription";
 
 import { fetchTodayPomodoroStats } from "@features/tasks/hooks/query/useGetTodayPomodoroStats";
 import { toDateString } from "@shared/lib/date";
+import { registerPushSubscription } from "@shared/lib/push-subscription";
 
 import type { FocusLevel } from "@external/dto/time-entry/time-entry.dto";
 
