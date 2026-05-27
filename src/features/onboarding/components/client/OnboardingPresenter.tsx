@@ -3,11 +3,11 @@
 import { ONBOARDING_STEP } from "../../constants/wizard-steps";
 import { StepTransition } from "../ui/shared/StepTransition";
 import { CompletionScreen } from "../ui/steps/CompletionScreen";
-import { Step1Welcome } from "../ui/steps/Step1Welcome";
-import { Step2Purpose } from "../ui/steps/Step2Purpose";
-import { Step3Goal } from "../ui/steps/Step3Goal";
-import { Step4WeeklyGoal } from "../ui/steps/Step4WeeklyGoal";
-import { Step5Notification } from "../ui/steps/Step5Notification";
+import { Step1Purpose } from "../ui/steps/Step1Purpose";
+import { Step2Goal } from "../ui/steps/Step2Goal";
+import { Step3WeeklyGoal } from "../ui/steps/Step3WeeklyGoal";
+import { Step4Notification } from "../ui/steps/Step4Notification";
+import { WelcomeStep } from "../ui/steps/WelcomeStep";
 
 import type { OnboardingState, StepDirection } from "./OnboardingContainer";
 
@@ -28,16 +28,16 @@ const renderStep = (
   onComplete: () => void,
 ) => {
   if (state.step === ONBOARDING_STEP.WELCOME) {
-    return <Step1Welcome onStart={() => onAdvance()} />;
+    return <WelcomeStep onStart={() => onAdvance()} />;
   }
   if (state.step === ONBOARDING_STEP.PURPOSE) {
     return (
-      <Step2Purpose onSelect={(usagePurpose) => onAdvance({ usagePurpose })} onBack={onBack} />
+      <Step1Purpose onSelect={(usagePurpose) => onAdvance({ usagePurpose })} onBack={onBack} />
     );
   }
   if (state.step === ONBOARDING_STEP.GOAL) {
     return (
-      <Step3Goal
+      <Step2Goal
         usagePurpose={state.usagePurpose}
         initialGoal={state.selectedGoal}
         onSelect={(selectedGoal) => onAdvance({ selectedGoal })}
@@ -47,7 +47,7 @@ const renderStep = (
   }
   if (state.step === ONBOARDING_STEP.WEEKLY_GOAL) {
     return (
-      <Step4WeeklyGoal
+      <Step3WeeklyGoal
         usagePurpose={state.usagePurpose}
         selectedGoal={state.selectedGoal}
         onSelect={(weeklyPomodoroGoal) => onAdvance({ weeklyPomodoroGoal })}
@@ -57,7 +57,7 @@ const renderStep = (
   }
   if (state.step === ONBOARDING_STEP.NOTIFICATION) {
     return (
-      <Step5Notification
+      <Step4Notification
         onNext={(enableNotification) => onAdvance({ enableNotification })}
         onBack={onBack}
       />
@@ -81,7 +81,7 @@ export const OnboardingPresenter = ({
   onBack,
   onComplete,
 }: Props) => (
-  <div className="bg-background relative flex min-h-dvh flex-col items-center px-4 py-8 sm:py-12">
+  <div className="bg-background relative flex min-h-dvh flex-col items-center justify-center px-4 py-8 sm:py-12">
     {/* 背景の暖色グラデーション */}
     <div
       aria-hidden

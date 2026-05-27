@@ -33,7 +33,9 @@ export const WizardCard = ({
     <div className="bg-card border-border overflow-hidden rounded-2xl border shadow-xl">
       {/* ヘッダー */}
       <div className="from-primary/15 to-primary/5 border-border/60 flex items-center border-b bg-gradient-to-r px-6 py-5 sm:px-8">
-        <span className="text-primary text-sm font-bold tracking-[0.16em] uppercase">{label}</span>
+        <span className="text-primary text-lg font-extrabold tracking-[0.16em] uppercase">
+          {label}
+        </span>
       </div>
 
       {/* ボディ */}

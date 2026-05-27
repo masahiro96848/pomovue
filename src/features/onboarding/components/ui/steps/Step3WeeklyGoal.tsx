@@ -17,7 +17,7 @@ type Props = {
   onBack: () => void;
 };
 
-export const Step4WeeklyGoal = ({ usagePurpose, selectedGoal, onSelect, onBack }: Props) => (
+export const Step3WeeklyGoal = ({ usagePurpose, selectedGoal, onSelect, onBack }: Props) => (
   <WizardCard
     currentStep={ONBOARDING_STEP.WEEKLY_GOAL}
     totalSteps={TOTAL_ONBOARDING_STEPS}

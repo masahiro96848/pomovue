@@ -13,7 +13,7 @@ type Props = {
   onBack: () => void;
 };
 
-export const Step2Purpose = ({ onSelect, onBack }: Props) => (
+export const Step1Purpose = ({ onSelect, onBack }: Props) => (
   <WizardCard
     currentStep={ONBOARDING_STEP.PURPOSE}
     totalSteps={TOTAL_ONBOARDING_STEPS}

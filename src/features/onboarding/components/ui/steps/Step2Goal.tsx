@@ -27,7 +27,7 @@ type Props = {
   onBack: () => void;
 };
 
-export const Step3Goal = ({ usagePurpose, initialGoal, onSelect, onBack }: Props) => {
+export const Step2Goal = ({ usagePurpose, initialGoal, onSelect, onBack }: Props) => {
   const purposeKey = usagePurpose ?? "study";
   const presets = GOAL_PRESETS[purposeKey];
 

@@ -16,7 +16,7 @@ type Props = {
   onBack: () => void;
 };
 
-export const Step5Notification = ({ onNext, onBack }: Props) => {
+export const Step4Notification = ({ onNext, onBack }: Props) => {
   const [isRequesting, setIsRequesting] = useState<boolean>(false);
 
   const handleEnable = async () => {

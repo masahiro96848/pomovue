@@ -10,10 +10,12 @@ type Props = {
   onStart: () => void;
 };
 
-export const Step1Welcome = ({ onStart }: Props) => (
+/** Welcome 画面は STEP X / Y には含めず「ようこそ」ラベルで案内する。*/
+export const WelcomeStep = ({ onStart }: Props) => (
   <WizardCard
     currentStep={ONBOARDING_STEP.WELCOME}
     totalSteps={TOTAL_ONBOARDING_STEPS}
+    headerLabel="ようこそ"
     footer={
       <Button onClick={onStart} className="w-full">
         はじめる

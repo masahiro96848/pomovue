@@ -3,18 +3,18 @@
  * マジックナンバーを避けるため、Container / Presenter / 各 Step で参照する。
  */
 export const ONBOARDING_STEP = {
-  WELCOME: 1,
-  PURPOSE: 2,
-  GOAL: 3,
-  WEEKLY_GOAL: 4,
-  NOTIFICATION: 5,
+  WELCOME: 0,
+  PURPOSE: 1,
+  GOAL: 2,
+  WEEKLY_GOAL: 3,
+  NOTIFICATION: 4,
 } as const;
 
-/** 完了画面（ステップ 5 をクリックした後に表示）*/
+/** 完了画面（NOTIFICATION の次に表示）*/
 export const ONBOARDING_STEP_COMPLETE = "complete" as const;
 
-/** プログレスバーや "X / Y" 表示の分母 */
-export const TOTAL_ONBOARDING_STEPS = 5;
+/** "X / Y" 表示の分母。WELCOME は数えない（ようこそ画面は STEP の前段）*/
+export const TOTAL_ONBOARDING_STEPS = 4;
 
 export type OnboardingStep =
   | (typeof ONBOARDING_STEP)[keyof typeof ONBOARDING_STEP]
