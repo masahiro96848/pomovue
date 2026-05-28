@@ -7,8 +7,10 @@ vi.mock("@lib/api-auth");
 vi.mock("@external/client/db/prisma", () => ({
   prisma: {
     timeEntry: {
-      findMany: vi.fn(),
+      aggregate: vi.fn(),
+      count: vi.fn(),
     },
+    $queryRaw: vi.fn(),
   },
 }));
 
@@ -18,6 +20,15 @@ import { requireAuth } from "@lib/api-auth";
 import { GET } from "./route";
 
 const mockUser = { id: "user-123", email: "test@example.com" };
+
+const setupEmptyAggregates = () => {
+  vi.mocked(prisma.timeEntry.aggregate).mockResolvedValue({
+    _count: { _all: 0 },
+    _sum: { durationMinutes: 0 },
+  } as any);
+  vi.mocked(prisma.timeEntry.count).mockResolvedValue(0);
+  vi.mocked(prisma.$queryRaw).mockResolvedValue([] as any);
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -29,17 +40,40 @@ beforeEach(() => {
 
 describe("GET /api/insights", () => {
   it("インサイトデータを返す（totalPomodoros, currentStreak, monthlySummary など）", async () => {
-    const completedEntries = [
-      { startedAt: new Date("2024-01-01T09:00:00Z"), durationMinutes: 25 },
-      { startedAt: new Date("2024-01-02T09:00:00Z"), durationMinutes: 25 },
-      { startedAt: new Date("2024-01-03T09:00:00Z"), durationMinutes: 25 },
-    ];
-    const interruptedEntries = [
-      { startedAt: new Date("2024-01-01T10:00:00Z"), durationMinutes: 15 },
-    ];
-    vi.mocked(prisma.timeEntry.findMany)
-      .mockResolvedValueOnce(completedEntries as any)
-      .mockResolvedValueOnce(interruptedEntries as any);
+    vi.mocked(prisma.timeEntry.aggregate)
+      // 完了サマリー (totalPomodoros, totalMinutes)
+      .mockResolvedValueOnce({
+        _count: { _all: 3 },
+        _sum: { durationMinutes: 75 },
+      } as any)
+      // 今週の作業時間
+      .mockResolvedValueOnce({
+        _count: { _all: 0 },
+        _sum: { durationMinutes: 0 },
+      } as any);
+
+    vi.mocked(prisma.timeEntry.count)
+      .mockResolvedValueOnce(0) // thisWeek
+      .mockResolvedValueOnce(0); // thisMonth
+
+    vi.mocked(prisma.$queryRaw)
+      // 日別カウント
+      .mockResolvedValueOnce([
+        { day: "2024-01-01", count: BigInt(1) },
+        { day: "2024-01-02", count: BigInt(1) },
+        { day: "2024-01-03", count: BigInt(1) },
+      ] as any)
+      // 今週の活動日数
+      .mockResolvedValueOnce([{ count: BigInt(0) }] as any)
+      // 月別サマリー
+      .mockResolvedValueOnce([
+        {
+          month: "2024-01",
+          pomodoro_count: BigInt(3),
+          total_minutes: BigInt(75),
+          active_days: BigInt(3),
+        },
+      ] as any);
 
     const res = await GET();
 
@@ -60,7 +94,11 @@ describe("GET /api/insights", () => {
   });
 
   it("データが空の場合はゼロを返す", async () => {
-    vi.mocked(prisma.timeEntry.findMany).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    setupEmptyAggregates();
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([] as any) // 日別カウント
+      .mockResolvedValueOnce([{ count: BigInt(0) }] as any) // 今週活動日数
+      .mockResolvedValueOnce([] as any); // 月別サマリー
 
     const res = await GET();
 
