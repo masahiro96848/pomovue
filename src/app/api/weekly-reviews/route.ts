@@ -1,6 +1,8 @@
 import { prisma } from "@external/client/db/prisma";
 import { upsertWeeklyReviewSchema } from "@external/dto/weekly-review/weekly-review.dto";
 
+import type { FocusLevel, InterruptionReason } from "@/generated/prisma/enums";
+
 import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
 import { DAY_LABELS_JA, getSundayUTC } from "@shared/lib/date";
@@ -24,6 +26,186 @@ function getWeekEndBoundaryUTC(sunday: Date): Date {
 /** Date → "YYYY-MM-DD"（UTC） */
 function toDateStr(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+/** 週次サマリーを集計（aggregate + DOW raw で activeDays を算出） */
+async function aggregateWeekSummary(userId: string, weekStart: Date, weekEnd: Date) {
+  const [agg, activeDaysRow] = await Promise.all([
+    prisma.timeEntry.aggregate({
+      where: {
+        userId,
+        sessionType: "pomodoro",
+        completed: true,
+        startedAt: { gte: weekStart, lte: weekEnd },
+      },
+      _count: { _all: true },
+      _sum: { durationMinutes: true },
+    }),
+    prisma.$queryRaw<{ count: bigint }[]>`
+      SELECT COUNT(DISTINCT EXTRACT(DOW FROM "started_at"))::bigint AS count
+      FROM "time_entries"
+      WHERE "user_id" = ${userId}::uuid
+        AND "session_type"::text = 'pomodoro'
+        AND "completed" = true
+        AND "started_at" >= ${weekStart}
+        AND "started_at" <= ${weekEnd}
+    `,
+  ]);
+  const pomodoroCount = agg._count._all;
+  const totalMinutes = agg._sum.durationMinutes ?? 0;
+  const activeDays = Number(activeDaysRow[0]?.count ?? 0);
+  return {
+    pomodoroCount,
+    totalMinutes,
+    activeDays,
+    avgPomodorosPerDay: activeDays > 0 ? Math.round((pomodoroCount / activeDays) * 10) / 10 : 0,
+    avgMinutesPerDay: activeDays > 0 ? Math.round(totalMinutes / activeDays) : 0,
+  };
+}
+
+type WeekStatsBundle = {
+  summary: {
+    pomodoroCount: number;
+    totalMinutes: number;
+    activeDays: number;
+    avgPomodorosPerDay: number;
+    avgMinutesPerDay: number;
+  };
+  byDayOfWeek: { day: string; count: number }[];
+  byGoal: {
+    goalName: string;
+    goalColor: string | null;
+    pomodoroCount: number;
+    totalMinutes: number;
+  }[];
+  byFocusLevel: { level: "high" | "medium" | "low"; count: number; percentage: number }[];
+  interruptionStats: {
+    completedCount: number;
+    interruptedCount: number;
+    interruptionRate: number;
+    byReason: { reason: string; count: number }[];
+  };
+};
+
+/** 詳細統計を DB 側集計（曜日別 / ゴール別 / 集中度 / 中断統計）— すべて並列 */
+async function aggregateWeekStats(
+  userId: string,
+  weekStart: Date,
+  weekEnd: Date,
+): Promise<WeekStatsBundle> {
+  const [summary, interruptedCount, byDayRaw, byGoalRaw, byFocusGroup, byReasonGroup] =
+    await Promise.all([
+      aggregateWeekSummary(userId, weekStart, weekEnd),
+      prisma.timeEntry.count({
+        where: {
+          userId,
+          sessionType: "pomodoro",
+          completed: false,
+          startedAt: { gte: weekStart, lte: weekEnd },
+        },
+      }),
+      prisma.$queryRaw<{ day: number; count: bigint }[]>`
+        SELECT EXTRACT(DOW FROM "started_at")::int AS day, COUNT(*)::bigint AS count
+        FROM "time_entries"
+        WHERE "user_id" = ${userId}::uuid
+          AND "session_type"::text = 'pomodoro'
+          AND "completed" = true
+          AND "started_at" >= ${weekStart}
+          AND "started_at" <= ${weekEnd}
+        GROUP BY day
+      `,
+      prisma.$queryRaw<
+        { goal_name: string | null; goal_color: string | null; count: bigint; minutes: bigint }[]
+      >`
+        SELECT g."name" AS goal_name, g."color" AS goal_color,
+               COUNT(te.*)::bigint AS count,
+               SUM(te."duration_minutes")::bigint AS minutes
+        FROM "time_entries" te
+        JOIN "tasks" t ON t."id" = te."task_id"
+        LEFT JOIN "goals" g ON g."id" = t."goal_id"
+        WHERE te."user_id" = ${userId}::uuid
+          AND te."session_type"::text = 'pomodoro'
+          AND te."completed" = true
+          AND te."started_at" >= ${weekStart}
+          AND te."started_at" <= ${weekEnd}
+        GROUP BY g."name", g."color"
+        ORDER BY count DESC
+      `,
+      prisma.timeEntry.groupBy({
+        by: ["focusLevel"],
+        where: {
+          userId,
+          sessionType: "pomodoro",
+          completed: true,
+          startedAt: { gte: weekStart, lte: weekEnd },
+          focusLevel: { not: null },
+        },
+        _count: { _all: true },
+      }),
+      prisma.timeEntry.groupBy({
+        by: ["interruptionReason"],
+        where: {
+          userId,
+          sessionType: "pomodoro",
+          completed: false,
+          startedAt: { gte: weekStart, lte: weekEnd },
+        },
+        _count: { _all: true },
+      }),
+    ]);
+
+  // 曜日別（日〜土の順に埋める）
+  const dayCountMap = new Map<number, number>();
+  for (const row of byDayRaw) dayCountMap.set(row.day, Number(row.count));
+  const byDayOfWeek = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
+    day: DAY_LABELS_JA[d] ?? "",
+    count: dayCountMap.get(d) ?? 0,
+  }));
+
+  // ゴール別
+  const byGoal = byGoalRaw.map((g) => ({
+    goalName: g.goal_name ?? "未分類",
+    goalColor: g.goal_color,
+    pomodoroCount: Number(g.count),
+    totalMinutes: Number(g.minutes),
+  }));
+
+  // 集中度（high/medium/low の固定順 + パーセンテージ）
+  const focusCountMap = new Map<FocusLevel, number>();
+  for (const row of byFocusGroup) {
+    if (row.focusLevel) focusCountMap.set(row.focusLevel, row._count._all);
+  }
+  const focusTotal = Array.from(focusCountMap.values()).reduce((s, c) => s + c, 0);
+  const byFocusLevel = (["high", "medium", "low"] as const).map((level) => {
+    const count = focusCountMap.get(level) ?? 0;
+    return {
+      level,
+      count,
+      percentage: focusTotal > 0 ? Math.round((count / focusTotal) * 100) : 0,
+    };
+  });
+
+  // 中断統計
+  const completedCount = summary.pomodoroCount;
+  const totalSessions = completedCount + interruptedCount;
+  const interruptionRate =
+    totalSessions > 0 ? Math.round((interruptedCount / totalSessions) * 100) : 0;
+  const reasonCountMap = new Map<InterruptionReason | "other", number>();
+  for (const row of byReasonGroup) {
+    const reason = row.interruptionReason ?? "other";
+    reasonCountMap.set(reason, row._count._all);
+  }
+  const byReason = Array.from(reasonCountMap.entries())
+    .map(([reason, count]) => ({ reason, count }))
+    .sort((a, b) => b.count - a.count);
+
+  return {
+    summary,
+    byDayOfWeek,
+    byGoal,
+    byFocusLevel,
+    interruptionStats: { completedCount, interruptedCount, interruptionRate, byReason },
+  };
 }
 
 export async function GET(req: Request) {
@@ -54,37 +236,15 @@ export async function GET(req: Request) {
     prevWeekStart.setUTCDate(prevWeekStart.getUTCDate() - 7);
     const prevWeekEndBoundary = getWeekEndBoundaryUTC(prevWeekStart);
 
-    // --- 互いに依存しない 5 クエリを並列実行 ---
-    // 完了/中断は 1 回の findMany で取得し JS 側で振り分け (DB ラウンドトリップ削減)
-    const [oldestEntry, weekAllEntries, prevTimeEntries, weeklyReview] = await Promise.all([
+    // --- 互いに依存しない 4 クエリを並列実行（うち aggregateWeekStats は内部でも並列） ---
+    const [oldestEntry, weekStats, prevWeekSummaryRaw, weeklyReview] = await Promise.all([
       prisma.timeEntry.findFirst({
         where: { userId: user.id, sessionType: "pomodoro" },
         orderBy: { startedAt: "asc" },
         select: { startedAt: true },
       }),
-      prisma.timeEntry.findMany({
-        where: {
-          userId: user.id,
-          sessionType: "pomodoro",
-          startedAt: { gte: targetWeekStart, lte: targetWeekEndBoundary },
-        },
-        include: {
-          task: {
-            select: {
-              goal: { select: { name: true, color: true } },
-            },
-          },
-        },
-      }),
-      prisma.timeEntry.findMany({
-        where: {
-          userId: user.id,
-          sessionType: "pomodoro",
-          completed: true,
-          startedAt: { gte: prevWeekStart, lte: prevWeekEndBoundary },
-        },
-        select: { startedAt: true, durationMinutes: true },
-      }),
+      aggregateWeekStats(user.id, targetWeekStart, targetWeekEndBoundary),
+      aggregateWeekSummary(user.id, prevWeekStart, prevWeekEndBoundary),
       prisma.weeklyReview.findUnique({
         where: {
           userId_weekStartDate: { userId: user.id, weekStartDate: targetWeekStart },
@@ -104,124 +264,7 @@ export async function GET(req: Request) {
 
     const oldestWeekStart = getSundayUTC(new Date(oldestEntry.startedAt));
 
-    // 1 クエリで取得した結果を JS 側で完了/中断に振り分け
-    const timeEntries = weekAllEntries.filter((e) => e.completed);
-    const interruptedEntries = weekAllEntries.filter((e) => !e.completed);
-
-    // --- サマリー ---
-    const pomodoroCount = timeEntries.length;
-    const totalMinutes = timeEntries.reduce((sum, e) => sum + e.durationMinutes, 0);
-
-    const activeDaysSet = new Set<number>();
-    for (const entry of timeEntries) {
-      activeDaysSet.add(new Date(entry.startedAt).getUTCDay());
-    }
-    const activeDays = activeDaysSet.size;
-
-    const summary = {
-      pomodoroCount,
-      totalMinutes,
-      activeDays,
-      avgPomodorosPerDay: activeDays > 0 ? Math.round((pomodoroCount / activeDays) * 10) / 10 : 0,
-      avgMinutesPerDay: activeDays > 0 ? Math.round(totalMinutes / activeDays) : 0,
-    };
-
-    // --- 曜日別ポモドーロ数（日〜土） ---
-    const dayCountMap = new Map<number, number>();
-    for (const entry of timeEntries) {
-      const day = new Date(entry.startedAt).getUTCDay();
-      dayCountMap.set(day, (dayCountMap.get(day) ?? 0) + 1);
-    }
-    const dayOrder = [0, 1, 2, 3, 4, 5, 6];
-    const byDayOfWeek = dayOrder.map((dayIndex) => ({
-      day: DAY_LABELS_JA[dayIndex],
-      count: dayCountMap.get(dayIndex) ?? 0,
-    }));
-
-    // --- ゴール別 ---
-    const goalMap = new Map<
-      string,
-      { goalName: string; goalColor: string | null; pomodoroCount: number; totalMinutes: number }
-    >();
-    for (const entry of timeEntries) {
-      const goalName = entry.task.goal?.name ?? "未分類";
-      const goalColor = entry.task.goal?.color ?? null;
-      const existing = goalMap.get(goalName);
-      if (existing) {
-        existing.pomodoroCount += 1;
-        existing.totalMinutes += entry.durationMinutes;
-      } else {
-        goalMap.set(goalName, {
-          goalName,
-          goalColor,
-          pomodoroCount: 1,
-          totalMinutes: entry.durationMinutes,
-        });
-      }
-    }
-    const byGoal = Array.from(goalMap.values()).sort((a, b) => b.pomodoroCount - a.pomodoroCount);
-
-    // --- 集中度分布 ---
-    const focusCountMap = new Map<string, number>();
-    for (const entry of timeEntries) {
-      if (entry.focusLevel) {
-        focusCountMap.set(entry.focusLevel, (focusCountMap.get(entry.focusLevel) ?? 0) + 1);
-      }
-    }
-    const focusTotal = Array.from(focusCountMap.values()).reduce((sum, c) => sum + c, 0);
-    const byFocusLevel = (["high", "medium", "low"] as const).map((level) => {
-      const count = focusCountMap.get(level) ?? 0;
-      return {
-        level,
-        count,
-        percentage: focusTotal > 0 ? Math.round((count / focusTotal) * 100) : 0,
-      };
-    });
-
-    // --- 中断統計 ---
-    const completedCount = timeEntries.length;
-    const interruptedCount = interruptedEntries.length;
-    const totalSessions = completedCount + interruptedCount;
-    const interruptionRate =
-      totalSessions > 0 ? Math.round((interruptedCount / totalSessions) * 100) : 0;
-
-    const reasonCountMap = new Map<string, number>();
-    for (const entry of interruptedEntries) {
-      const reason = entry.interruptionReason ?? "other";
-      reasonCountMap.set(reason, (reasonCountMap.get(reason) ?? 0) + 1);
-    }
-    const byReason = Array.from(reasonCountMap.entries())
-      .map(([reason, count]) => ({ reason, count }))
-      .sort((a, b) => b.count - a.count);
-
-    const interruptionStats = { completedCount, interruptedCount, interruptionRate, byReason };
-
-    // --- 前週サマリー（差分表示用） ---
-    let prevWeekSummary: {
-      pomodoroCount: number;
-      totalMinutes: number;
-      activeDays: number;
-      avgPomodorosPerDay: number;
-      avgMinutesPerDay: number;
-    } | null = null;
-
-    if (prevTimeEntries.length > 0) {
-      const prevPomodoroCount = prevTimeEntries.length;
-      const prevTotalMinutes = prevTimeEntries.reduce((sum, e) => sum + e.durationMinutes, 0);
-      const prevActiveDaysSet = new Set<number>();
-      for (const entry of prevTimeEntries) {
-        prevActiveDaysSet.add(new Date(entry.startedAt).getUTCDay());
-      }
-      const prevActiveDays = prevActiveDaysSet.size;
-      prevWeekSummary = {
-        pomodoroCount: prevPomodoroCount,
-        totalMinutes: prevTotalMinutes,
-        activeDays: prevActiveDays,
-        avgPomodorosPerDay:
-          prevActiveDays > 0 ? Math.round((prevPomodoroCount / prevActiveDays) * 10) / 10 : 0,
-        avgMinutesPerDay: prevActiveDays > 0 ? Math.round(prevTotalMinutes / prevActiveDays) : 0,
-      };
-    }
+    const prevWeekSummary = prevWeekSummaryRaw.pomodoroCount > 0 ? prevWeekSummaryRaw : null;
 
     // --- ナビゲーション（最古の週〜前週の範囲で移動可能、今週は未完結なので除外） ---
     const nextWeekNav = new Date(targetWeekStart);
@@ -234,10 +277,10 @@ export async function GET(req: Request) {
       review: {
         weekStartDate: toDateStr(targetWeekStart),
         weekEndDate: toDateStr(targetSaturday),
-        pomodoroCount,
-        totalMinutes,
+        pomodoroCount: weekStats.summary.pomodoroCount,
+        totalMinutes: weekStats.summary.totalMinutes,
         goalSnapshot: weeklyReview?.goalSnapshot ?? null,
-        summary,
+        summary: weekStats.summary,
         reflectionNote: weeklyReview
           ? {
               nextAction: weeklyReview.nextAction,
@@ -246,7 +289,12 @@ export async function GET(req: Request) {
           : null,
       },
       prevWeekSummary,
-      stats: { byDayOfWeek, byGoal, byFocusLevel, interruptionStats },
+      stats: {
+        byDayOfWeek: weekStats.byDayOfWeek,
+        byGoal: weekStats.byGoal,
+        byFocusLevel: weekStats.byFocusLevel,
+        interruptionStats: weekStats.interruptionStats,
+      },
       navigation: {
         prevWeekStart: hasPrev ? toDateStr(prevWeekStart) : null,
         nextWeekStart: hasNext ? toDateStr(nextWeekNav) : null,

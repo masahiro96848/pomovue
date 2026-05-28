@@ -15,37 +15,31 @@ type GoalBreakdownSectionProps = {
 const DEFAULT_GOAL_COLOR = "#6B7280";
 
 export const GoalBreakdownSection = ({ byGoal }: GoalBreakdownSectionProps) => {
-  const maxGoalCount = Math.max(...byGoal.map((g) => g.pomodoroCount), 1);
-
   return (
     <SectionCard title="ゴール別内訳">
       {byGoal.length === 0 ? (
         <p className="text-muted-foreground py-4 text-center text-sm">データがありません</p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <ul className="divide-border/60 flex flex-col divide-y">
           {byGoal.map((goal) => (
-            <div key={goal.goalName} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="text-foreground font-medium">{goal.goalName}</span>
-                </div>
-                <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
-                  <PiTimerDuotone className="size-3.5" />
-                  {goal.pomodoroCount}回 / {formatMinutes(goal.totalMinutes)}
+            <li key={goal.goalName} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="inline-block size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: goal.goalColor ?? DEFAULT_GOAL_COLOR }}
+                  aria-hidden
+                />
+                <span className="text-foreground truncate text-sm font-medium">
+                  {goal.goalName}
                 </span>
               </div>
-              <div className="bg-muted h-2 overflow-hidden rounded-full">
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${(goal.pomodoroCount / maxGoalCount) * 100}%`,
-                    backgroundColor: goal.goalColor ?? DEFAULT_GOAL_COLOR,
-                  }}
-                />
-              </div>
-            </div>
+              <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-sm tabular-nums">
+                <PiTimerDuotone className="size-3.5" />
+                {goal.pomodoroCount} 回 / {formatMinutes(goal.totalMinutes)}
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </SectionCard>
   );
