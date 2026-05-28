@@ -28,21 +28,17 @@ export const GoalsListContainer = () => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
-  const counts = useMemo(() => {
-    const active = data.filter((g) => g.status === "active").length;
-    const completed = data.filter((g) => g.status === "completed").length;
-    return { active, completed };
-  }, [data]);
-
   const filtered = useMemo<GoalWithStats[]>(() => {
     if (filterStatus === "all") return data;
     return data.filter((g) => g.status === filterStatus);
   }, [data, filterStatus]);
 
   const filterCounts = useMemo(() => {
+    const active = data.filter((g) => g.status === "active").length;
+    const completed = data.filter((g) => g.status === "completed").length;
     const archived = data.filter((g) => g.status === "archived").length;
-    return { all: data.length, active: counts.active, completed: counts.completed, archived };
-  }, [data, counts]);
+    return { all: data.length, active, completed, archived };
+  }, [data]);
 
   const handleCreate = (): void => {
     setEditingGoal(null);
@@ -91,7 +87,6 @@ export const GoalsListContainer = () => {
     <GoalsListPresenter
       goals={filtered}
       isLoading={isLoading}
-      counts={counts}
       filterStatus={filterStatus}
       filterCounts={filterCounts}
       isModalOpen={isModalOpen}

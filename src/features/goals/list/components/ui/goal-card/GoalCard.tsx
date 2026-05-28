@@ -36,11 +36,18 @@ export const GoalCard = ({ goal, onEdit, onDelete }: Props) => {
     goal.stats;
 
   return (
-    <li className="border-border bg-card group hover:border-foreground/15 overflow-hidden rounded-2xl border transition-all hover:shadow-sm">
-      <div className="flex flex-col gap-6 p-5 sm:p-6">
+    <li className="border-border bg-card group hover:border-foreground/15 relative overflow-hidden rounded-2xl border transition-all hover:shadow-sm">
+      {/* カード全体をクリック可能にするオーバーレイリンク */}
+      <Link
+        href={`/goals/${goal.id}`}
+        aria-label={`${goal.name} の詳細`}
+        className="focus-visible:ring-ring/50 absolute inset-0 z-0 rounded-2xl focus-visible:ring-2 focus-visible:outline-none"
+      />
+
+      <div className="pointer-events-none relative flex flex-col gap-6 p-5 sm:p-6">
         {/* ヘッダー: ゴール色ラベル + ステータス + 操作 */}
         <div className="flex items-start justify-between gap-3">
-          <Link href={`/goals/${goal.id}`} className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3
                 className="inline-block max-w-full truncate rounded-md px-2.5 py-1 text-base leading-tight font-semibold text-white shadow-sm transition-opacity group-hover:opacity-90"
@@ -60,24 +67,24 @@ export const GoalCard = ({ goal, onEdit, onDelete }: Props) => {
             {goal.endDate ? (
               <p
                 className={cn(
-                  "mt-1.5 inline-flex items-center gap-1 text-xs",
+                  "mt-2 inline-flex items-center gap-1 text-sm",
                   urgency ? URGENCY_TEXT_CLASS[urgency] : "",
                 )}
               >
-                <PiCalendarDotsDuotone className="size-3.5" />
+                <PiCalendarDotsDuotone className="size-4" />
                 {urgency === "overdue" && "期日超過 · "}
                 {goal.startDate ? `${formatDate(goal.startDate)} 〜 ` : ""}
                 {formatDate(goal.endDate)}
               </p>
             ) : (
-              <p className="text-muted-foreground/60 mt-1.5 inline-flex items-center gap-1 text-xs">
-                <PiCalendarDotsDuotone className="size-3.5" />
+              <p className="text-muted-foreground/60 mt-2 inline-flex items-center gap-1 text-sm">
+                <PiCalendarDotsDuotone className="size-4" />
                 期間未設定
               </p>
             )}
-          </Link>
+          </div>
 
-          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="pointer-events-auto relative z-10 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
             <Button variant="ghost" size="icon-sm" onClick={() => onEdit(goal)} aria-label="編集">
               <PiPencilSimpleBold className="size-4" />
             </Button>

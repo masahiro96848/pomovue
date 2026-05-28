@@ -10,7 +10,6 @@ import { Button } from "@shared/components/ui/Button";
 import { GoalFormModal } from "../../../detail/components/ui/goal/GoalFormModal";
 import { GoalCard } from "../ui/goal-card/GoalCard";
 import { GoalsFilter } from "../ui/goal-filter/GoalsFilter";
-import { GoalsStatsBar } from "../ui/goal-stats/GoalsStatsBar";
 
 import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { Goal, GoalWithStats } from "../../types/goal";
@@ -19,7 +18,6 @@ import type { FilterCounts, FilterStatus } from "../ui/goal-filter/GoalsFilter";
 type Props = {
   goals: GoalWithStats[];
   isLoading: boolean;
-  counts: { active: number; completed: number };
   filterStatus: FilterStatus;
   filterCounts: FilterCounts;
   isModalOpen: boolean;
@@ -35,7 +33,6 @@ type Props = {
 export const GoalsListPresenter = ({
   goals,
   isLoading,
-  counts,
   filterStatus,
   filterCounts,
   isModalOpen,
@@ -71,7 +68,6 @@ export const GoalsListPresenter = ({
       />
 
       <div className="flex flex-col gap-6">
-        <GoalsStatsBar counts={counts} />
         <GoalsFilter value={filterStatus} counts={filterCounts} onChange={onFilterChange} />
 
         {goals.length === 0 ? (
