@@ -21,6 +21,7 @@ import {
 import { TodayPomodoroProgress } from "../ui/header/TodayPomodoroProgress";
 import { TaskDetailPopover } from "../ui/task-detail/TaskDetailPopover";
 import { TaskFormModal } from "../ui/task-form/TaskFormModal";
+import { TodayBanner } from "../ui/today-banner/TodayBanner";
 import { CalendarHeader } from "../ui/today-calendar/CalendarHeader";
 import type { DayDroppableData } from "../ui/today-calendar/DayEventsColumn";
 import { FewDaysTimeGrid } from "../ui/today-calendar/FewDaysTimeGrid";
@@ -164,6 +165,7 @@ export const TasksPresenter = ({
 
   return (
     <div className="mx-auto flex h-[calc(100vh-3.5rem)] w-full max-w-7xl flex-col">
+      <TodayBanner />
       <div className="border-border flex items-center justify-between gap-3 border-b px-3 py-2 sm:px-6 sm:py-3">
         <CalendarHeader
           viewMode={viewMode}

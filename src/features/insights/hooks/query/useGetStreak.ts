@@ -6,7 +6,15 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { useQuery } from "@shared/hooks/useQuery";
 
-type StreakData = { currentStreak: number };
+export type WeeklyProgress = {
+  completed: number;
+  goal: number;
+};
+
+export type StreakData = {
+  currentStreak: number;
+  weeklyProgress: WeeklyProgress | null;
+};
 
 export const fetchStreak = async (): Promise<StreakData> => {
   const response = await fetch(API_ROUTES.insights.streak);

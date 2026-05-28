@@ -2,11 +2,16 @@ import { prisma } from "@external/client/db/prisma";
 
 import { requireAuth } from "@lib/api-auth";
 import { handleApiError, successResponse } from "@lib/api-response";
-import { getTodayJST, toDateStringJST } from "@shared/lib/date";
+import { getMondayJST, getTodayJST, toDateStringJST } from "@shared/lib/date";
 
 export async function GET() {
   try {
     const { user } = await requireAuth();
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { weeklyPomodoroGoal: true },
+    });
 
     const timeEntries = await prisma.timeEntry.findMany({
       where: {
@@ -18,6 +23,7 @@ export async function GET() {
       orderBy: { startedAt: "asc" },
     });
 
+    // ----- 連続日数 -----
     const daySet = new Set<string>();
     for (const entry of timeEntries) {
       daySet.add(toDateStringJST(new Date(entry.startedAt)));
@@ -36,7 +42,22 @@ export async function GET() {
       checkDate.setUTCDate(checkDate.getUTCDate() - 1);
     }
 
-    return successResponse({ currentStreak });
+    // ----- 今週の進捗 -----
+    const weekStart = getMondayJST(new Date());
+    const weekEnd = new Date(weekStart);
+    weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
+
+    const completedThisWeek = timeEntries.reduce((sum, entry) => {
+      const t = new Date(entry.startedAt).getTime();
+      return t >= weekStart.getTime() && t < weekEnd.getTime() ? sum + 1 : sum;
+    }, 0);
+
+    const weeklyProgress =
+      dbUser?.weeklyPomodoroGoal != null
+        ? { completed: completedThisWeek, goal: dbUser.weeklyPomodoroGoal }
+        : null;
+
+    return successResponse({ currentStreak, weeklyProgress });
   } catch (error) {
     return handleApiError(error);
   }
