@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@shared/components/ui/Button";
@@ -14,6 +14,7 @@ import { Select } from "@shared/components/ui/Select";
 import { createTaskSchema, updateTaskSchema } from "@external/dto/task/task.dto";
 
 import { TASK_PRIORITY } from "../../../constants";
+import { TIME_OPTIONS, addMinutesToHourMinute, extractHourMinute } from "../../../lib/time-options";
 
 import type { Goal } from "@features/goals/list/types/goal";
 import type { z } from "zod";
@@ -29,17 +30,22 @@ type Props = {
   goals: Goal[];
   task?: KanbanTask | null;
   defaultScheduledDate?: string | undefined;
+  defaultStartHourMinute?: string | undefined;
 };
 
-const formatScheduledDateLabel = (dateStr: string | undefined): string | null => {
-  if (!dateStr) return null;
-  const d = new Date(dateStr + "T00:00:00");
-  if (Number.isNaN(d.getTime())) return null;
-  const dayNames = ["日", "月", "火", "水", "木", "金", "土"];
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const dow = dayNames[d.getDay()]!;
-  return `${m}/${day}（${dow}）`;
+const DEFAULT_DURATION_MINUTES = 30;
+const MINUTES_PER_POMODORO = 30;
+
+const computeDurationMinutes = (start: string, end: string): number => {
+  if (!start || !end) return 0;
+  const [sh = "0", sm = "0"] = start.split(":");
+  const [eh = "0", em = "0"] = end.split(":");
+  return Number(eh) * 60 + Number(em) - (Number(sh) * 60 + Number(sm));
+};
+
+const computePomodoros = (start: string, end: string): number => {
+  const duration = computeDurationMinutes(start, end);
+  return duration > 0 ? Math.ceil(duration / MINUTES_PER_POMODORO) : 0;
 };
 
 export const TaskFormModal = ({
@@ -49,8 +55,12 @@ export const TaskFormModal = ({
   goals,
   task,
   defaultScheduledDate,
+  defaultStartHourMinute,
 }: Props) => {
   const isEdit = !!task;
+
+  const [startTime, setStartTime] = useState<string>("");
+  const [endTime, setEndTime] = useState<string>("");
 
   const {
     register,
@@ -64,41 +74,61 @@ export const TaskFormModal = ({
     mode: "onChange",
   });
 
-  const submitAndClose = handleSubmit(async (data) => {
-    await onSubmit(data, false);
-  });
+  const buildScheduledTimes = (
+    scheduledDate: string,
+  ): {
+    scheduledStartTime: string | null;
+    scheduledEndTime: string | null;
+    estimatedPomodoros: number | null;
+  } => {
+    if (!scheduledDate || !startTime || !endTime) {
+      return { scheduledStartTime: null, scheduledEndTime: null, estimatedPomodoros: null };
+    }
+    const start = new Date(`${scheduledDate}T${startTime}:00`);
+    const end = new Date(`${scheduledDate}T${endTime}:00`);
+    const pomo = computePomodoros(startTime, endTime);
+    return {
+      scheduledStartTime: start.toISOString(),
+      scheduledEndTime: end.toISOString(),
+      estimatedPomodoros: pomo > 0 ? pomo : null,
+    };
+  };
 
-  const submitAndContinue = handleSubmit(async (data) => {
-    await onSubmit(data, true);
-    reset({
-      goalId: data.goalId ?? "",
-      title: "",
-      description: "",
-      priority: data.priority ?? "",
-      scheduledDate: data.scheduledDate ?? defaultScheduledDate ?? "",
-    });
+  const submitAndClose = handleSubmit(async (data) => {
+    const merged = { ...data, ...buildScheduledTimes(data.scheduledDate ?? "") };
+    await onSubmit(merged, false);
   });
 
   useEffect(() => {
-    if (open) {
-      reset(
-        task
-          ? {
-              goalId: task.goalId ?? "",
-              title: task.title,
-              description: task.description ?? "",
-              priority: task.priority === TASK_PRIORITY.HIGH ? TASK_PRIORITY.HIGH : "",
-              scheduledDate: task.scheduledDate?.slice(0, 10) ?? "",
-            }
-          : {
-              goalId: "",
-              title: "",
-              priority: "",
-              scheduledDate: defaultScheduledDate ?? "",
-            },
-      );
+    if (!open) return;
+    if (task) {
+      reset({
+        goalId: task.goalId ?? "",
+        title: task.title,
+        description: task.description ?? "",
+        priority: task.priority === TASK_PRIORITY.HIGH ? TASK_PRIORITY.HIGH : "",
+        scheduledDate: task.scheduledDate?.slice(0, 10) ?? "",
+      });
+      setStartTime(extractHourMinute(task.scheduledStartTime));
+      setEndTime(extractHourMinute(task.scheduledEndTime));
+      return;
     }
-  }, [open, task, defaultScheduledDate, reset]);
+    reset({
+      goalId: "",
+      title: "",
+      priority: "",
+      scheduledDate: defaultScheduledDate ?? "",
+    });
+    if (defaultStartHourMinute) {
+      setStartTime(defaultStartHourMinute);
+      setEndTime(addMinutesToHourMinute(defaultStartHourMinute, DEFAULT_DURATION_MINUTES));
+    } else {
+      setStartTime("");
+      setEndTime("");
+    }
+  }, [open, task, defaultScheduledDate, defaultStartHourMinute, reset]);
+
+  const pomoCount = computePomodoros(startTime, endTime);
 
   return (
     <Modal
@@ -112,44 +142,18 @@ export const TaskFormModal = ({
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             キャンセル
           </Button>
-          {!isEdit && (
-            <Button
-              type="button"
-              variant="outline"
-              isLoading={isSubmitting}
-              onClick={() => submitAndContinue()}
-              className="hidden sm:inline-flex"
-            >
-              作成して続ける
-            </Button>
-          )}
-          <Button type="button" onClick={() => submitAndClose()} isLoading={isSubmitting}>
+          <Button
+            type="button"
+            onClick={() => submitAndClose()}
+            isLoading={isSubmitting}
+            className="min-w-[110px]"
+          >
             {isEdit ? "更新" : "作成"}
           </Button>
         </>
       }
     >
       <form id="task-form" onSubmit={submitAndClose} noValidate className="flex flex-col gap-5">
-        {defaultScheduledDate && !isEdit && (
-          <div className="bg-primary/10 text-primary inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-sm font-medium">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 14 14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="1" y="2" width="12" height="11" rx="1.5" />
-              <line x1="1" y1="5.5" x2="13" y2="5.5" />
-              <line x1="4" y1="1" x2="4" y2="3" />
-              <line x1="10" y1="1" x2="10" y2="3" />
-            </svg>
-            {formatScheduledDateLabel(defaultScheduledDate)}
-          </div>
-        )}
         <div className="flex flex-col gap-2">
           <Label htmlFor="task-title">
             タスク名 <span className="text-destructive">*</span>
@@ -162,6 +166,43 @@ export const TaskFormModal = ({
           />
           {errors.title && <p className="text-destructive text-sm">{errors.title.message}</p>}
         </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="task-date">日付</Label>
+            <Input id="task-date" type="date" {...register("scheduledDate")} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label>開始時刻</Label>
+            <Select
+              value={startTime}
+              onChange={(next) => {
+                setStartTime(next);
+                if (next && !endTime) {
+                  setEndTime(addMinutesToHourMinute(next, DEFAULT_DURATION_MINUTES));
+                }
+              }}
+              options={TIME_OPTIONS}
+              placeholder="--:--"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label>終了時刻</Label>
+            <Select
+              value={endTime}
+              onChange={setEndTime}
+              options={TIME_OPTIONS}
+              placeholder="--:--"
+            />
+          </div>
+        </div>
+
+        {pomoCount > 0 && (
+          <p className="text-muted-foreground text-xs">
+            🍅 推定 <span className="text-foreground font-bold">{pomoCount}</span> pomo
+            <span className="ml-2">（30 分 = 1 pomo として自動計算）</span>
+          </p>
+        )}
 
         {isEdit && (
           <div className="flex flex-col gap-2">
@@ -209,8 +250,6 @@ export const TaskFormModal = ({
             })
           }
         />
-
-        <input type="hidden" {...register("scheduledDate")} />
       </form>
     </Modal>
   );

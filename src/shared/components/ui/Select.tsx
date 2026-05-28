@@ -25,8 +25,18 @@ export const Select = ({ value, onChange, options, placeholder, className }: Pro
   const [open, setOpen] = useState<boolean>(false);
   const [direction, setDirection] = useState<DropDirection>("down");
   const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const selected = options.find((o) => o.value === value);
+
+  // 開いた時、選択中の項目を中央に表示する
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    const list = listRef.current;
+    const selectedEl = list.querySelector<HTMLButtonElement>("[data-selected='true']");
+    if (!selectedEl) return;
+    list.scrollTop = selectedEl.offsetTop - list.clientHeight / 2 + selectedEl.offsetHeight / 2;
+  }, [open]);
 
   useEffect(() => {
     if (!open || !containerRef.current) return;
@@ -90,13 +100,14 @@ export const Select = ({ value, onChange, options, placeholder, className }: Pro
               : "slide-in-from-bottom-1 bottom-full mb-1.5",
           )}
         >
-          <div className="flex max-h-60 flex-col overflow-y-auto py-1">
+          <div ref={listRef} className="flex max-h-60 flex-col overflow-y-auto py-1">
             {options.map((option) => {
               const isSelected = option.value === value;
               return (
                 <button
                   key={option.value}
                   type="button"
+                  data-selected={isSelected}
                   onClick={() => {
                     onChange(option.value);
                     setOpen(false);

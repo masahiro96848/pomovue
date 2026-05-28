@@ -1,221 +1,180 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 
-import { createTask } from "@features/goals/detail/hooks/mutation/useCreateTask";
-import { deleteTask } from "@features/goals/detail/hooks/mutation/useDeleteTask";
-import { updateTask } from "@features/goals/detail/hooks/mutation/useUpdateTask";
+import { API_ROUTES } from "@constants/api-routes";
+
 import { fetchGoals } from "@features/goals/list/hooks/query/useGetGoals";
 import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
-import { getActivePomodoroTaskId } from "@features/pomodoro-timer/lib/pomodoro-storage";
-import { COLUMN_ID } from "@features/tasks/constants";
-import { useTaskMove } from "@features/tasks/hooks/mutation/useTaskMove";
+import { useTaskMutations } from "@features/tasks/hooks/mutation/useTaskMutations";
 import { fetchKanbanTasks } from "@features/tasks/hooks/query/useGetKanbanTasks";
-import { useGetReviewReadiness } from "@features/tasks/hooks/query/useGetReviewReadiness";
+import { useCalendarNavigation } from "@features/tasks/hooks/useCalendarNavigation";
+import { getWeekRange } from "@features/tasks/lib/time-grid";
 
-import { useTodayKanban } from "@features/tasks/hooks/useTodayKanban";
-import { getWeekDateStrings, useWeekKanban } from "@features/tasks/hooks/useWeekKanban";
-import { toDateString } from "@shared/lib/date";
-
-import { showErrorToast } from "@lib/api-client";
+import { throwApiError } from "@lib/api-client";
 
 import { TasksPresenter } from "./TasksPresenter";
 
-import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.dto";
 import type { Goal } from "@features/goals/list/types/goal";
-import type { KanbanColumnId, KanbanTask, KanbanViewMode } from "@features/tasks/types/kanban";
+import type { GoalTreeItem } from "@features/tasks/types/goal-tree";
+import type { KanbanTask } from "@features/tasks/types/kanban";
+
+const fetchGoalTree = async (): Promise<GoalTreeItem[]> => {
+  const response = await fetch(API_ROUTES.goals.tree);
+  if (!response.ok) await throwApiError(response, "ゴールツリーの取得に失敗しました");
+  const json = (await response.json()) as { data: GoalTreeItem[] };
+  return json.data;
+};
 
 export const TasksContainer = () => {
   const [tasks, setTasks] = useState<KanbanTask[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goalTree, setGoalTree] = useState<GoalTreeItem[]>([]);
+  const [goalsForForm, setGoalsForForm] = useState<Goal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [viewMode, setViewMode] = useState<KanbanViewMode>("today");
-  const [modalOpen, setModalOpen] = useState<boolean>(false);
-  const [editingTask, setEditingTask] = useState<KanbanTask | null>(null);
-  const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
-  const [modalKey, setModalKey] = useState<number>(0);
+
   const [detailTask, setDetailTask] = useState<KanbanTask | null>(null);
-  const [goalsDrawerOpen, setGoalsDrawerOpen] = useState<boolean>(false);
+  const [editingTask, setEditingTask] = useState<KanbanTask | null>(null);
+  const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [modalKey, setModalKey] = useState<number>(0);
+  const [defaultScheduledDate, setDefaultScheduledDate] = useState<string | undefined>();
+  const [pendingSlotStart, setPendingSlotStart] = useState<{
+    dateStr: string;
+    startHourMinute: string;
+  } | null>(null);
 
-  const todayColumns = useTodayKanban(tasks);
-  const weekColumns = useWeekKanban(tasks);
-  const todayStr = useMemo(() => toDateString(new Date()), []);
+  const calendar = useCalendarNavigation();
   const { onSessionComplete } = usePomodoro();
-  const { isVisible: isBannerVisible, dismiss: dismissBanner } = useGetReviewReadiness();
 
-  // カラムID → 日付のマップ（Today / Week 両方で使用）
-  const columnDateMap = useMemo((): Record<string, string | undefined> => {
-    const today = new Date();
-    const dateStrings = getWeekDateStrings(today);
-    return {
-      ...dateStrings,
-      [COLUMN_ID.TODAY]: todayStr,
-    };
-  }, [todayStr]);
+  const loadTasks = useCallback(async (): Promise<void> => {
+    const { weekStart, weekEnd } = getWeekRange(new Date());
+    const fetchedTasks = await fetchKanbanTasks(weekStart, weekEnd, calendar.todayStr);
+    setTasks(fetchedTasks);
+  }, [calendar.todayStr]);
 
-  const loadTasks = useCallback(async () => {
-    const today = new Date();
-    const dateStrings = getWeekDateStrings(today);
-    const todayLocal = toDateString(today);
-
-    const weekStart = dateStrings[COLUMN_ID.MON] ?? "";
-    const weekEnd = dateStrings[COLUMN_ID.SUN] ?? "";
-
-    const fetched = await fetchKanbanTasks(weekStart, weekEnd, todayLocal);
-    setTasks(fetched);
+  const loadGoalsTree = useCallback(async (): Promise<void> => {
+    setGoalTree(await fetchGoalTree());
   }, []);
 
-  const loadGoals = useCallback(async () => {
-    const goalsData = await fetchGoals("active");
-    setGoals(goalsData);
+  const loadGoalsForForm = useCallback(async (): Promise<void> => {
+    setGoalsForForm(await fetchGoals("active"));
   }, []);
 
   useEffect(() => {
-    const init = async () => {
+    const init = async (): Promise<void> => {
       try {
-        await Promise.all([loadTasks(), loadGoals()]);
+        await Promise.all([loadTasks(), loadGoalsTree(), loadGoalsForForm()]);
       } finally {
         setLoading(false);
       }
     };
-    init();
-  }, [loadTasks, loadGoals]);
+    void init();
+  }, [loadTasks, loadGoalsTree, loadGoalsForForm]);
 
   useEffect(() => {
     return onSessionComplete(() => {
-      loadTasks();
+      void loadTasks();
     });
   }, [onSessionComplete, loadTasks]);
 
-  const { handleMoveTask, handleToggleTaskStatus } = useTaskMove({
+  const mutations = useTaskMutations({
     tasks,
     setTasks,
-    columnDateMap,
+    detailTask,
+    setDetailTask,
+    goals: goalsForForm,
     loadTasks,
   });
 
-  const handleTaskClick = useCallback((task: KanbanTask) => {
+  const tasksByDate = useMemo<Record<string, KanbanTask[]>>(() => {
+    const map: Record<string, KanbanTask[]> = {};
+    for (const dateStr of calendar.visibleDateStrings) map[dateStr] = [];
+
+    for (const task of tasks) {
+      if (task.scheduledStartTime === null) continue;
+      const taskDate = task.scheduledDate?.slice(0, 10);
+      if (taskDate && map[taskDate] !== undefined) {
+        map[taskDate].push(task);
+      }
+    }
+
+    return map;
+  }, [tasks, calendar.visibleDateStrings]);
+
+  const inboxTasks = useMemo<KanbanTask[]>(() => {
+    return tasks.filter(
+      (task) =>
+        task.status !== "done" && task.scheduledDate === null && task.scheduledStartTime === null,
+    );
+  }, [tasks]);
+
+  const handleTaskClick = useCallback((task: KanbanTask): void => {
     setDetailTask(task);
   }, []);
 
-  const handleEditFromDetail = (): void => {
-    if (!detailTask) return;
-    setEditingTask(detailTask);
-    setDefaultScheduledDate(undefined);
-    setModalKey((k) => k + 1);
-    setModalOpen(true);
+  const handleCloseDetail = useCallback((): void => {
     setDetailTask(null);
-    void loadGoals();
-  };
+  }, []);
 
-  const handleDeleteTask = useCallback(
-    async (taskId: string) => {
-      if (getActivePomodoroTaskId() === taskId) {
-        toast.error("ポモドーロ実行中のタスクは削除できません");
-        return;
-      }
-      setTasks((prev) => prev.filter((t) => t.id !== taskId));
-      setDetailTask(null);
-      try {
-        await deleteTask(taskId);
-        toast.success("タスクを削除しました");
-      } catch (e: unknown) {
-        showErrorToast(e, "タスクの削除に失敗しました");
-        await loadTasks();
-      }
-    },
-    [loadTasks],
-  );
-
-  const handleAddTask = useCallback(
-    (columnId: KanbanColumnId) => {
-      setEditingTask(null);
-
-      if (columnId === COLUMN_ID.DONE) {
-        setDefaultScheduledDate(undefined);
-      } else {
-        setDefaultScheduledDate(columnDateMap[columnId]);
-      }
-
-      setModalKey((k) => k + 1);
-      setModalOpen(true);
-      void loadGoals();
-    },
-    [columnDateMap, loadGoals],
-  );
-
-  const handleSubmit = async (formData: UpdateTaskInput, keepOpen?: boolean): Promise<void> => {
-    try {
-      if (editingTask) {
-        await updateTask(editingTask.id, formData);
-        toast.success("タスクを更新しました");
-      } else {
-        await createTask(formData as CreateTaskInput);
-        toast.success("タスクを作成しました");
-      }
-      if (!keepOpen) {
+  const handleSubmitTask = useCallback(
+    async (
+      formData: Parameters<typeof mutations.createOrUpdate>[1],
+      keepOpen?: boolean,
+    ): Promise<void> => {
+      const result = await mutations.createOrUpdate(editingTask, formData);
+      if (result.ok && !keepOpen) {
         setModalOpen(false);
         setEditingTask(null);
-      }
-      await loadTasks();
-    } catch (e: unknown) {
-      showErrorToast(e, editingTask ? "タスクの更新に失敗しました" : "タスクの作成に失敗しました");
-    }
-  };
-
-  const handleCloseModal = (): void => {
-    setModalOpen(false);
-    setEditingTask(null);
-    setDefaultScheduledDate(undefined);
-  };
-
-  const handleCloseDetail = (): void => {
-    setDetailTask(null);
-  };
-
-  const handleAddTaskToWeek = useCallback(
-    async (taskId: string, scheduledDate: string) => {
-      try {
-        await updateTask(taskId, { scheduledDate });
-        toast.success("Week に追加しました");
-        await loadTasks();
-      } catch (e: unknown) {
-        showErrorToast(e, "タスクの更新に失敗しました");
+        setPendingSlotStart(null);
       }
     },
-    [loadTasks],
+    [editingTask, mutations],
   );
+
+  const handleCloseModal = useCallback((): void => {
+    setModalOpen(false);
+    setEditingTask(null);
+    setPendingSlotStart(null);
+  }, []);
+
+  const handleClickSlot = useCallback((dateStr: string, startHourMinute: string): void => {
+    setEditingTask(null);
+    setDefaultScheduledDate(dateStr);
+    setPendingSlotStart({ dateStr, startHourMinute });
+    setModalKey((k) => k + 1);
+    setModalOpen(true);
+  }, []);
 
   return (
     <TasksPresenter
       loading={loading}
-      viewMode={viewMode}
-      onChangeViewMode={setViewMode}
-      todayColumns={todayColumns}
-      weekColumns={weekColumns}
-      todayStr={todayStr}
-      goals={goals}
+      viewMode={calendar.viewMode}
+      onChangeViewMode={calendar.setViewMode}
+      anchorDate={calendar.anchorDate}
+      todayStr={calendar.todayStr}
+      visibleDateStrings={calendar.visibleDateStrings}
+      tasksByDate={tasksByDate}
+      inboxTasks={inboxTasks}
+      goals={goalTree}
+      onPrev={calendar.prev}
+      onNext={calendar.next}
+      onJumpToToday={calendar.jumpToToday}
+      onTaskClick={handleTaskClick}
+      onClickSlot={handleClickSlot}
+      onMoveTask={mutations.move}
+      onResizeTask={mutations.resize}
+      defaultScheduledDate={defaultScheduledDate}
+      defaultStartHourMinute={pendingSlotStart?.startHourMinute}
+      detailTask={detailTask}
+      onCloseDetail={handleCloseDetail}
+      onUpdateTaskField={mutations.updateField}
+      onToggleTaskStatus={mutations.toggleStatus}
+      onDeleteTask={mutations.remove}
+      goalsForForm={goalsForForm}
       modalOpen={modalOpen}
       modalKey={modalKey}
       editingTask={editingTask}
-      defaultScheduledDate={defaultScheduledDate}
-      detailTask={detailTask}
-      isBannerVisible={isBannerVisible}
-      onMoveTask={handleMoveTask}
-      onToggleTaskStatus={handleToggleTaskStatus}
-      onTaskClick={handleTaskClick}
-      onAddTask={handleAddTask}
-      onEditFromDetail={handleEditFromDetail}
-      onDeleteTask={handleDeleteTask}
-      onSubmitTask={handleSubmit}
+      onSubmitTask={handleSubmitTask}
       onCloseModal={handleCloseModal}
-      onCloseDetail={handleCloseDetail}
-      onDismissBanner={dismissBanner}
-      goalsDrawerOpen={goalsDrawerOpen}
-      onOpenGoalsDrawer={() => setGoalsDrawerOpen(true)}
-      onCloseGoalsDrawer={() => setGoalsDrawerOpen(false)}
-      onAddTaskToWeek={handleAddTaskToWeek}
     />
   );
 };

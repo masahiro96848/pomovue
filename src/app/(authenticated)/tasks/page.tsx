@@ -3,7 +3,7 @@ import { TasksPageTemplate } from "@features/tasks/components/server/TasksPageTe
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "タスク",
+  title: "今日の予定",
 };
 
 export default function TasksPage() {

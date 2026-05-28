@@ -199,25 +199,9 @@ describe("TaskFormModal (tasks)", () => {
     expect(onSubmit.mock.calls[0]![0].title).toBe("更新タスク");
   });
 
-  it("「作成して続ける」で送信後フォームがリセットされる", async () => {
-    const user = userEvent.setup();
-    const { onSubmit } = renderModal();
-
-    await user.type(screen.getByLabelText(/タスク名/), "連続タスク");
-    await user.click(screen.getByRole("button", { name: "作成して続ける" }));
-
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledTimes(1);
-    });
-    expect(onSubmit.mock.calls[0]![1]).toBe(true);
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(/タスク名/)).toHaveValue("");
-    });
-  });
-
-  it("scheduledDate が初期値として設定される", () => {
+  it("scheduledDate が初期値として日付フィールドに設定される", () => {
     renderModal({ defaultScheduledDate: "2026-05-05" });
-    expect(screen.getByText("5/5（火）")).toBeInTheDocument();
+    const dateInput = screen.getByLabelText("日付") as HTMLInputElement;
+    expect(dateInput.value).toBe("2026-05-05");
   });
 });

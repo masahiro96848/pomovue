@@ -21,6 +21,7 @@ export const API_ROUTES = {
   tasks: {
     list: `${API_V1}/tasks`,
     detail: (id: string) => `${API_V1}/tasks/${id}`,
+    history: (id: string) => `${API_V1}/tasks/${id}/history`,
     kanban: `${API_V1}/tasks/kanban`,
   },
   timeEntries: {

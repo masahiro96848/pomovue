@@ -7,13 +7,16 @@ import { Drawer } from "@shared/components/ui/Drawer";
 import { DetailContent } from "./DetailContent";
 import { DetailFooter } from "./DetailFooter";
 
+import type { UpdateTaskInput } from "@external/dto/task/task.dto";
+import type { Goal } from "@features/goals/list/types/goal";
 import type { KanbanTask } from "../../../types/kanban";
 
 type Props = {
   task: KanbanTask | null;
   open: boolean;
   onClose: () => void;
-  onEdit: () => void;
+  goals: Goal[];
+  onUpdateField: (taskId: string, partial: UpdateTaskInput) => Promise<void>;
   onToggleStatus: (taskId: string) => void;
   onDelete: (taskId: string) => void;
 };
@@ -22,7 +25,8 @@ export const TaskDetailPopover = ({
   task,
   open,
   onClose,
-  onEdit,
+  goals,
+  onUpdateField,
   onToggleStatus,
   onDelete,
 }: Props) => {
@@ -36,12 +40,15 @@ export const TaskDetailPopover = ({
   if (!displayTask) return null;
 
   return (
-    <Drawer open={open} onClose={onClose} title="タスク詳細">
-      <DetailContent task={displayTask} />
+    <Drawer open={open} onClose={onClose} title="タスク詳細" hideHeader>
+      <DetailContent
+        task={displayTask}
+        goals={goals}
+        onUpdateField={(partial) => onUpdateField(displayTask.id, partial)}
+      />
       <DetailFooter
         task={displayTask}
         onClose={onClose}
-        onEdit={onEdit}
         onToggleStatus={onToggleStatus}
         onDelete={onDelete}
       />
