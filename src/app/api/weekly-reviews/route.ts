@@ -63,6 +63,8 @@ async function aggregateWeekSummary(userId: string, weekStart: Date, weekEnd: Da
   };
 }
 
+type TimeOfDaySlot = "morning" | "afternoon" | "evening" | "night";
+
 type WeekStatsBundle = {
   summary: {
     pomodoroCount: number;
@@ -85,6 +87,8 @@ type WeekStatsBundle = {
     interruptionRate: number;
     byReason: { reason: string; count: number }[];
   };
+  byTimeOfDay: { slot: TimeOfDaySlot; count: number; percentage: number }[];
+  maxStreak: number;
 };
 
 /** 詳細統計を DB 側集計（曜日別 / ゴール別 / 集中度 / 中断統計）— すべて並列 */
@@ -93,66 +97,90 @@ async function aggregateWeekStats(
   weekStart: Date,
   weekEnd: Date,
 ): Promise<WeekStatsBundle> {
-  const [summary, interruptedCount, byDayRaw, byGoalRaw, byFocusGroup, byReasonGroup] =
-    await Promise.all([
-      aggregateWeekSummary(userId, weekStart, weekEnd),
-      prisma.timeEntry.count({
-        where: {
-          userId,
-          sessionType: "pomodoro",
-          completed: false,
-          startedAt: { gte: weekStart, lte: weekEnd },
-        },
-      }),
-      prisma.$queryRaw<{ day: number; count: bigint }[]>`
-        SELECT EXTRACT(DOW FROM "started_at")::int AS day, COUNT(*)::bigint AS count
-        FROM "time_entries"
-        WHERE "user_id" = ${userId}::uuid
-          AND "session_type"::text = 'pomodoro'
-          AND "completed" = true
-          AND "started_at" >= ${weekStart}
-          AND "started_at" <= ${weekEnd}
-        GROUP BY day
-      `,
-      prisma.$queryRaw<
-        { goal_name: string | null; goal_color: string | null; count: bigint; minutes: bigint }[]
-      >`
-        SELECT g."name" AS goal_name, g."color" AS goal_color,
-               COUNT(te.*)::bigint AS count,
-               SUM(te."duration_minutes")::bigint AS minutes
-        FROM "time_entries" te
-        JOIN "tasks" t ON t."id" = te."task_id"
-        LEFT JOIN "goals" g ON g."id" = t."goal_id"
-        WHERE te."user_id" = ${userId}::uuid
-          AND te."session_type"::text = 'pomodoro'
-          AND te."completed" = true
-          AND te."started_at" >= ${weekStart}
-          AND te."started_at" <= ${weekEnd}
-        GROUP BY g."name", g."color"
-        ORDER BY count DESC
-      `,
-      prisma.timeEntry.groupBy({
-        by: ["focusLevel"],
-        where: {
-          userId,
-          sessionType: "pomodoro",
-          completed: true,
-          startedAt: { gte: weekStart, lte: weekEnd },
-          focusLevel: { not: null },
-        },
-        _count: { _all: true },
-      }),
-      prisma.timeEntry.groupBy({
-        by: ["interruptionReason"],
-        where: {
-          userId,
-          sessionType: "pomodoro",
-          completed: false,
-          startedAt: { gte: weekStart, lte: weekEnd },
-        },
-        _count: { _all: true },
-      }),
-    ]);
+  const [
+    summary,
+    interruptedCount,
+    byDayRaw,
+    byGoalRaw,
+    byFocusGroup,
+    byReasonGroup,
+    byTimeOfDayRaw,
+  ] = await Promise.all([
+    aggregateWeekSummary(userId, weekStart, weekEnd),
+    prisma.timeEntry.count({
+      where: {
+        userId,
+        sessionType: "pomodoro",
+        completed: false,
+        startedAt: { gte: weekStart, lte: weekEnd },
+      },
+    }),
+    prisma.$queryRaw<{ day: number; count: bigint }[]>`
+      SELECT EXTRACT(DOW FROM "started_at")::int AS day, COUNT(*)::bigint AS count
+      FROM "time_entries"
+      WHERE "user_id" = ${userId}::uuid
+        AND "session_type"::text = 'pomodoro'
+        AND "completed" = true
+        AND "started_at" >= ${weekStart}
+        AND "started_at" <= ${weekEnd}
+      GROUP BY day
+    `,
+    prisma.$queryRaw<
+      { goal_name: string | null; goal_color: string | null; count: bigint; minutes: bigint }[]
+    >`
+      SELECT g."name" AS goal_name, g."color" AS goal_color,
+             COUNT(te.*)::bigint AS count,
+             SUM(te."duration_minutes")::bigint AS minutes
+      FROM "time_entries" te
+      JOIN "tasks" t ON t."id" = te."task_id"
+      LEFT JOIN "goals" g ON g."id" = t."goal_id"
+      WHERE te."user_id" = ${userId}::uuid
+        AND te."session_type"::text = 'pomodoro'
+        AND te."completed" = true
+        AND te."started_at" >= ${weekStart}
+        AND te."started_at" <= ${weekEnd}
+      GROUP BY g."name", g."color"
+      ORDER BY count DESC
+    `,
+    prisma.timeEntry.groupBy({
+      by: ["focusLevel"],
+      where: {
+        userId,
+        sessionType: "pomodoro",
+        completed: true,
+        startedAt: { gte: weekStart, lte: weekEnd },
+        focusLevel: { not: null },
+      },
+      _count: { _all: true },
+    }),
+    prisma.timeEntry.groupBy({
+      by: ["interruptionReason"],
+      where: {
+        userId,
+        sessionType: "pomodoro",
+        completed: false,
+        startedAt: { gte: weekStart, lte: weekEnd },
+      },
+      _count: { _all: true },
+    }),
+    prisma.$queryRaw<{ slot: string; count: bigint }[]>`
+      SELECT
+        CASE
+          WHEN EXTRACT(HOUR FROM "started_at" AT TIME ZONE 'Asia/Tokyo')::int BETWEEN 6 AND 11 THEN 'morning'
+          WHEN EXTRACT(HOUR FROM "started_at" AT TIME ZONE 'Asia/Tokyo')::int BETWEEN 12 AND 17 THEN 'afternoon'
+          WHEN EXTRACT(HOUR FROM "started_at" AT TIME ZONE 'Asia/Tokyo')::int BETWEEN 18 AND 23 THEN 'evening'
+          ELSE 'night'
+        END AS slot,
+        COUNT(*)::bigint AS count
+      FROM "time_entries"
+      WHERE "user_id" = ${userId}::uuid
+        AND "session_type"::text = 'pomodoro'
+        AND "completed" = true
+        AND "started_at" >= ${weekStart}
+        AND "started_at" <= ${weekEnd}
+      GROUP BY slot
+    `,
+  ]);
 
   // 曜日別（日〜土の順に埋める）
   const dayCountMap = new Map<number, number>();
@@ -199,12 +227,44 @@ async function aggregateWeekStats(
     .map(([reason, count]) => ({ reason, count }))
     .sort((a, b) => b.count - a.count);
 
+  // 時間帯別（4 スロット固定順 + パーセント）
+  const slotCountMap = new Map<TimeOfDaySlot, number>();
+  for (const row of byTimeOfDayRaw) {
+    slotCountMap.set(row.slot as TimeOfDaySlot, Number(row.count));
+  }
+  const timeOfDayTotal = Array.from(slotCountMap.values()).reduce((s, c) => s + c, 0);
+  const byTimeOfDay = (["morning", "afternoon", "evening", "night"] as const).map((slot) => {
+    const count = slotCountMap.get(slot) ?? 0;
+    return {
+      slot,
+      count,
+      percentage: timeOfDayTotal > 0 ? Math.round((count / timeOfDayTotal) * 100) : 0,
+    };
+  });
+
+  // 最長連続稼働日数（日〜土 の連続でカウント >0 が何日続いたか）
+  const maxStreak = (() => {
+    let max = 0;
+    let cur = 0;
+    for (const d of byDayOfWeek) {
+      if (d.count > 0) {
+        cur += 1;
+        if (cur > max) max = cur;
+      } else {
+        cur = 0;
+      }
+    }
+    return max;
+  })();
+
   return {
     summary,
     byDayOfWeek,
     byGoal,
     byFocusLevel,
     interruptionStats: { completedCount, interruptedCount, interruptionRate, byReason },
+    byTimeOfDay,
+    maxStreak,
   };
 }
 
@@ -294,6 +354,8 @@ export async function GET(req: Request) {
         byGoal: weekStats.byGoal,
         byFocusLevel: weekStats.byFocusLevel,
         interruptionStats: weekStats.interruptionStats,
+        byTimeOfDay: weekStats.byTimeOfDay,
+        maxStreak: weekStats.maxStreak,
       },
       navigation: {
         prevWeekStart: hasPrev ? toDateStr(prevWeekStart) : null,

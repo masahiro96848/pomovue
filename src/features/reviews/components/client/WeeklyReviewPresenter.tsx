@@ -3,9 +3,9 @@
 import Link from "next/link";
 import {
   PiArrowRightBold,
-  PiCalendarDuotone,
   PiCaretLeftBold,
   PiCaretRightBold,
+  PiFireDuotone,
   PiNotebookDuotone,
 } from "react-icons/pi";
 
@@ -20,7 +20,7 @@ import { GoalBreakdownSection } from "../ui/GoalBreakdownSection";
 import { InterruptionStatsSection } from "../ui/InterruptionStatsSection";
 import { MemoSection } from "../ui/memo/MemoSection";
 import { SummaryCards } from "../ui/SummaryCards";
-import { WeeklyDiffSummary } from "../ui/WeeklyDiffSummary";
+import { TimeOfDaySection } from "../ui/TimeOfDaySection";
 
 import type {
   WeeklyReview,
@@ -64,12 +64,22 @@ export const WeeklyReviewPresenter = ({
     );
   }
 
+  const weekSelector = review ? (
+    <WeekSelector
+      label={`${formatDateWithDay(review.weekStartDate)} 〜 ${formatDateWithDay(review.weekEndDate)}`}
+      navigation={navigation}
+      onPrev={onPrev}
+      onNext={onNext}
+    />
+  ) : null;
+
   return (
     <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <PageHeader
         englishLabel="Reviews"
         title="週次振り返り"
         description="がんばった1週間をふりかえって、次の一歩につなげよう。"
+        action={weekSelector}
       />
 
       {!review ? (
@@ -80,45 +90,19 @@ export const WeeklyReviewPresenter = ({
         />
       ) : (
         <div className="flex flex-col gap-6">
-          {/* 週セレクター */}
-          <div className="border-border bg-card flex max-w-md items-center justify-between rounded-xl border px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary/10 flex size-9 items-center justify-center rounded-lg">
-                <PiCalendarDuotone className="text-primary size-4.5" />
-              </div>
-              <h2 className="text-foreground text-sm font-semibold sm:text-base">
-                {formatDateWithDay(review.weekStartDate)} 〜 {formatDateWithDay(review.weekEndDate)}
-              </h2>
+          {/* ストリークバッジ */}
+          {stats && stats.maxStreak > 0 && (
+            <div className="border-border/60 bg-card inline-flex w-fit items-center gap-2.5 rounded-full border px-4 py-2">
+              <PiFireDuotone className="size-5 text-orange-500" />
+              <span className="text-sm">
+                今週の最長連続稼働{" "}
+                <span className="text-foreground font-bold tabular-nums">{stats.maxStreak} 日</span>
+              </span>
             </div>
-            <div className="ml-3 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={onPrev}
-                disabled={!navigation.prevWeekStart}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-30"
-                aria-label="前の週"
-              >
-                <PiCaretLeftBold className="size-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={onNext}
-                disabled={!navigation.nextWeekStart}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-30"
-                aria-label="次の週"
-              >
-                <PiCaretRightBold className="size-3.5" />
-              </button>
-            </div>
-          </div>
+          )}
 
-          {/* サマリーカード */}
-          <SummaryCards summary={review.summary} />
-
-          {/* 先週との比較 */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <WeeklyDiffSummary summary={review.summary} prevWeekSummary={prevWeekSummary} />
-          </div>
+          {/* サマリーカード (先週比を内蔵) */}
+          <SummaryCards summary={review.summary} prevWeekSummary={prevWeekSummary} />
 
           {/* メインコンテンツ: デスクトップで左右2カラム */}
           <div className="flex flex-col gap-6 lg:flex-row lg:justify-between">
@@ -137,6 +121,9 @@ export const WeeklyReviewPresenter = ({
                     <FocusLevelSection data={stats.byFocusLevel} />
                     <InterruptionStatsSection data={stats.interruptionStats} />
                   </div>
+
+                  {/* 時間帯別の集中分布 */}
+                  <TimeOfDaySection data={stats.byTimeOfDay} />
                 </>
               )}
             </div>
@@ -167,3 +154,34 @@ export const WeeklyReviewPresenter = ({
     </div>
   );
 };
+
+type WeekSelectorProps = {
+  label: string;
+  navigation: WeeklyReviewNavigation;
+  onPrev: () => void;
+  onNext: () => void;
+};
+
+const WeekSelector = ({ label, navigation, onPrev, onNext }: WeekSelectorProps) => (
+  <div className="border-border bg-card inline-flex items-center gap-1 rounded-full border px-1.5 py-1">
+    <button
+      type="button"
+      onClick={onPrev}
+      disabled={!navigation.prevWeekStart}
+      className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-30"
+      aria-label="前の週"
+    >
+      <PiCaretLeftBold className="size-3.5" />
+    </button>
+    <span className="text-foreground px-2 text-sm font-semibold tabular-nums">{label}</span>
+    <button
+      type="button"
+      onClick={onNext}
+      disabled={!navigation.nextWeekStart}
+      className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-30"
+      aria-label="次の週"
+    >
+      <PiCaretRightBold className="size-3.5" />
+    </button>
+  </div>
+);
