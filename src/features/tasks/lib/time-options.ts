@@ -3,7 +3,7 @@ import { TIME_GRID } from "../constants/time-grid";
 export type TimeOption = { value: string; label: string };
 
 /** 30 分刻みの時刻選択肢 (00:00 〜 23:30) */
-export const TIME_OPTIONS: TimeOption[] = (() => {
+const TIME_SLOTS: TimeOption[] = (() => {
   const slotsPerDay = (24 * 60) / TIME_GRID.SLOT_MINUTES;
   return Array.from({ length: slotsPerDay }, (_, i) => {
     const total = i * TIME_GRID.SLOT_MINUTES;
@@ -15,6 +15,9 @@ export const TIME_OPTIONS: TimeOption[] = (() => {
     return { value, label: value };
   });
 })();
+
+/** 「未設定」を先頭に含む時刻選択肢（予定解除に使用） */
+export const TIME_OPTIONS: TimeOption[] = [{ value: "", label: "—" }, ...TIME_SLOTS];
 
 /** ISO 文字列から "HH:MM" を抽出。null や不正な値は空文字 */
 export const extractHourMinute = (iso: string | null): string => {

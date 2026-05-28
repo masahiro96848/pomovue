@@ -10,14 +10,14 @@ import { TimeColumn } from "./TimeColumn";
 
 import type { KanbanTask } from "@features/tasks/types/kanban";
 
-type DayColumnData = {
+export type CalendarDay = {
   dateStr: string;
   tasks: KanbanTask[];
   isToday: boolean;
 };
 
 type Props = {
-  days: DayColumnData[];
+  days: CalendarDay[];
   onTaskClick: (task: KanbanTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
 };

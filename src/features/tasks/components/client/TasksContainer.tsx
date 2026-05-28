@@ -6,10 +6,12 @@ import { API_ROUTES } from "@constants/api-routes";
 
 import { fetchGoals } from "@features/goals/list/hooks/query/useGetGoals";
 import { usePomodoro } from "@features/pomodoro-timer/hooks/usePomodoro";
+import { CALENDAR_VIEW_MODE } from "@features/tasks/constants/time-grid";
 import { useTaskMutations } from "@features/tasks/hooks/mutation/useTaskMutations";
 import { fetchKanbanTasks } from "@features/tasks/hooks/query/useGetKanbanTasks";
+import { useCalendarDnd } from "@features/tasks/hooks/useCalendarDnd";
 import { useCalendarNavigation } from "@features/tasks/hooks/useCalendarNavigation";
-import { getWeekRange } from "@features/tasks/lib/time-grid";
+import { buildRangeLabel, getWeekRange } from "@features/tasks/lib/time-grid";
 
 import { throwApiError } from "@lib/api-client";
 
@@ -85,6 +87,13 @@ export const TasksContainer = () => {
     loadTasks,
   });
 
+  const dnd = useCalendarDnd({
+    onMoveTask: mutations.move,
+    onResizeTask: mutations.resize,
+    onScheduleFromSidebar: mutations.scheduleFromSidebar,
+    onUnscheduleTask: mutations.unschedule,
+  });
+
   const tasksByDate = useMemo<Record<string, KanbanTask[]>>(() => {
     const map: Record<string, KanbanTask[]> = {};
     for (const dateStr of calendar.visibleDateStrings) map[dateStr] = [];
@@ -100,12 +109,49 @@ export const TasksContainer = () => {
     return map;
   }, [tasks, calendar.visibleDateStrings]);
 
+  // Inbox: ゴール無し かつ 未配置 のタスク
   const inboxTasks = useMemo<KanbanTask[]>(() => {
     return tasks.filter(
-      (task) =>
-        task.status !== "done" && task.scheduledDate === null && task.scheduledStartTime === null,
+      (task) => task.status !== "done" && task.goalId === null && task.scheduledStartTime === null,
     );
   }, [tasks]);
+
+  // ゴールごとの未配置タスクを tasks state から派生して構築。
+  // goalTree は goal 自体のメタ情報（名前 / 色 / 期間）のソースとして使う。
+  // 楽観的更新で `tasks` が変わると即座に反映されるので、サイドバーへの戻りも追従する。
+  const filteredGoalTree = useMemo<GoalTreeItem[]>(() => {
+    return goalTree.map((goal) => ({
+      ...goal,
+      tasks: tasks
+        .filter((t) => t.goalId === goal.id && t.status !== "done" && t.scheduledStartTime === null)
+        .map((t) => ({
+          id: t.id,
+          title: t.title,
+          priority: t.priority === "high" ? "high" : null,
+          scheduledDate: t.scheduledDate,
+        })),
+    }));
+  }, [goalTree, tasks]);
+
+  // ----- Presenter 用に派生値を構築 -----
+  const rangeLabel = useMemo(
+    () => buildRangeLabel(calendar.viewMode, calendar.visibleDateStrings),
+    [calendar.viewMode, calendar.visibleDateStrings],
+  );
+
+  const isTodayView = calendar.viewMode === CALENDAR_VIEW_MODE.TODAY;
+
+  const days = useMemo(
+    () =>
+      calendar.visibleDateStrings.map((dateStr) => ({
+        dateStr,
+        tasks: tasksByDate[dateStr] ?? [],
+        isToday: dateStr === calendar.todayStr,
+      })),
+    [calendar.visibleDateStrings, tasksByDate, calendar.todayStr],
+  );
+
+  const scheduledTasksForToday = tasksByDate[calendar.anchorDate] ?? [];
 
   const handleTaskClick = useCallback((task: KanbanTask): void => {
     setDetailTask(task);
@@ -149,19 +195,21 @@ export const TasksContainer = () => {
       loading={loading}
       viewMode={calendar.viewMode}
       onChangeViewMode={calendar.setViewMode}
-      anchorDate={calendar.anchorDate}
       todayStr={calendar.todayStr}
-      visibleDateStrings={calendar.visibleDateStrings}
-      tasksByDate={tasksByDate}
+      rangeLabel={rangeLabel}
+      isTodayView={isTodayView}
+      days={days}
+      scheduledTasksForToday={scheduledTasksForToday}
+      anchorDate={calendar.anchorDate}
       inboxTasks={inboxTasks}
-      goals={goalTree}
+      goals={filteredGoalTree}
       onPrev={calendar.prev}
       onNext={calendar.next}
       onJumpToToday={calendar.jumpToToday}
       onTaskClick={handleTaskClick}
       onClickSlot={handleClickSlot}
-      onMoveTask={mutations.move}
-      onResizeTask={mutations.resize}
+      dndSensors={dnd.sensors}
+      onDragEnd={dnd.handleDragEnd}
       defaultScheduledDate={defaultScheduledDate}
       defaultStartHourMinute={pendingSlotStart?.startHourMinute}
       detailTask={detailTask}

@@ -1,4 +1,4 @@
-import { TIME_GRID } from "../constants/time-grid";
+import { CALENDAR_VIEW_MODE, TIME_GRID, type CalendarViewMode } from "../constants/time-grid";
 
 /** ISO 文字列 or Date から、その日の 00:00 起点の経過分を返す */
 const minutesFromMidnight = (input: string | Date): number => {
@@ -76,4 +76,18 @@ export const formatShortDayLabel = (dateStr: string): string => {
   const d = new Date(`${dateStr}T00:00:00`);
   const dayNames = ["日", "月", "火", "水", "木", "金", "土"];
   return `${d.getMonth() + 1}/${d.getDate()}（${dayNames[d.getDay()] ?? ""}）`;
+};
+
+/** カレンダーヘッダーの日付レンジラベル（Today なら 1 日、3 日なら範囲表示） */
+export const buildRangeLabel = (
+  viewMode: CalendarViewMode,
+  visibleDateStrings: string[],
+): string => {
+  if (viewMode === CALENDAR_VIEW_MODE.TODAY) {
+    return formatShortDayLabel(visibleDateStrings[0] ?? "");
+  }
+  const first = visibleDateStrings[0];
+  const last = visibleDateStrings[visibleDateStrings.length - 1];
+  if (!first || !last) return "";
+  return `${formatShortDayLabel(first)} – ${formatShortDayLabel(last)}`;
 };

@@ -54,6 +54,7 @@ export const DayEventsColumn = ({
   return (
     <div
       ref={setNodeRef}
+      data-day-id={dateStr}
       className={cn(
         "border-border relative cursor-pointer border-l transition-colors",
         isOver && "bg-primary/5",
