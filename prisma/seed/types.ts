@@ -25,7 +25,26 @@ export type TaskDef = {
   status: TaskStatus;
   priority?: TaskPriority;
   scheduledDate?: Date;
+  scheduledStartTime?: Date;
+  scheduledEndTime?: Date;
   estimatedPomodoros?: number;
+};
+
+/** カレンダー上のスケジュールヒント（dayOffset=0 は今日, JST 基準） */
+export type ScheduleHint = {
+  /** 0=今日, 1=明日, 2=明後日 */
+  dayOffset: number;
+  startHour: number;
+  startMin?: number;
+  durationMinutes: number;
+};
+
+/** スケジュール付きタスク定義（カレンダーに配置される） */
+export type ScheduledTaskDef = Omit<
+  TaskDef,
+  "scheduledDate" | "scheduledStartTime" | "scheduledEndTime"
+> & {
+  schedule: ScheduleHint;
 };
 
 // ---------- TimeEntry ----------

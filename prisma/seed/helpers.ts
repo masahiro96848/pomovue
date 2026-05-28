@@ -64,3 +64,42 @@ export function weeksAgoSunday(n: number): Date {
 export function addHours(date: Date, hours: number, minutes = 0): Date {
   return new Date(date.getTime() + (hours + 9) * 60 * 60 * 1000 + minutes * 60 * 1000);
 }
+
+/** 今日 (JST) + offset 日の年月日を返す */
+export function dateOffsetFromTodayJST(offset: number): {
+  year: number;
+  month: number;
+  day: number;
+} {
+  const today = todayJST();
+  today.setUTCDate(today.getUTCDate() + offset);
+  return {
+    year: today.getUTCFullYear(),
+    month: today.getUTCMonth() + 1,
+    day: today.getUTCDate(),
+  };
+}
+
+/** ScheduleHint から scheduledDate / scheduledStartTime / scheduledEndTime / estimatedPomodoros を組み立てる */
+export function buildScheduledFields(hint: {
+  dayOffset: number;
+  startHour: number;
+  startMin?: number;
+  durationMinutes: number;
+}): {
+  scheduledDate: Date;
+  scheduledStartTime: Date;
+  scheduledEndTime: Date;
+  estimatedPomodoros: number;
+} {
+  const { year, month, day } = dateOffsetFromTodayJST(hint.dayOffset);
+  const startMin = hint.startMin ?? 0;
+  const start = jst(year, month, day, hint.startHour, startMin);
+  const end = new Date(start.getTime() + hint.durationMinutes * 60 * 1000);
+  return {
+    scheduledDate: jstDate(year, month, day),
+    scheduledStartTime: start,
+    scheduledEndTime: end,
+    estimatedPomodoros: Math.max(1, Math.ceil(hint.durationMinutes / 30)),
+  };
+}

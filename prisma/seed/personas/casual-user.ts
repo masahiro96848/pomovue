@@ -12,9 +12,9 @@
 import { randomUUID } from "crypto";
 
 import { prisma } from "../client";
-import { jst, jstDate, pick, rand } from "../helpers";
+import { buildScheduledFields, jst, jstDate, pick, rand } from "../helpers";
 
-import type { PersonaDef, TaskDef } from "../types";
+import type { PersonaDef, ScheduledTaskDef, TaskDef } from "../types";
 
 // ---------- ペルソナ定義 ----------
 
@@ -27,10 +27,25 @@ export const CASUAL_USER: PersonaDef = {
 
 // ---------- データ定義 ----------
 
-const TASKS: TaskDef[] = [
+// 今日に 1 件、明日に 1 件スケジュール
+const SCHEDULED_TASKS: ScheduledTaskDef[] = [
+  {
+    goalName: "副業",
+    title: "案件提案書の作成",
+    status: "todo",
+    priority: "high",
+    schedule: { dayOffset: 0, startHour: 10, durationMinutes: 60 },
+  },
+  {
+    goalName: "副業",
+    title: "ブログ記事を書く",
+    status: "todo",
+    schedule: { dayOffset: 1, startHour: 14, durationMinutes: 90 },
+  },
+];
+
+const INBOX_TASKS: TaskDef[] = [
   { goalName: "副業", title: "ポートフォリオ更新", status: "done", priority: "high" },
-  { goalName: "副業", title: "案件提案書の作成", status: "todo" },
-  { goalName: "副業", title: "ブログ記事を書く", status: "todo" },
   { goalName: "", title: "確定申告の準備", status: "todo" },
   { goalName: "", title: "部屋の掃除", status: "done" },
 ];
@@ -53,9 +68,31 @@ export async function seedCasualUser(userId: string): Promise<void> {
   });
   console.warn(`   [${label}] Goal: 1 件作成`);
 
-  // タスク
+  // タスク（スケジュール済み + Inbox）
   const taskIds: { id: string }[] = [];
-  for (const def of TASKS) {
+
+  for (const def of SCHEDULED_TASKS) {
+    const goalId = def.goalName === "副業" ? goal.id : null;
+    const scheduled = buildScheduledFields(def.schedule);
+    const task = await prisma.task.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        goalId,
+        title: def.title,
+        status: def.status,
+        priority: def.priority ?? null,
+        completedAt: def.status === "done" ? scheduled.scheduledEndTime : null,
+        scheduledDate: scheduled.scheduledDate,
+        scheduledStartTime: scheduled.scheduledStartTime,
+        scheduledEndTime: scheduled.scheduledEndTime,
+        estimatedPomodoros: scheduled.estimatedPomodoros,
+      },
+    });
+    taskIds.push({ id: task.id });
+  }
+
+  for (const def of INBOX_TASKS) {
     const goalId = def.goalName === "副業" ? goal.id : null;
     const task = await prisma.task.create({
       data: {
@@ -70,7 +107,11 @@ export async function seedCasualUser(userId: string): Promise<void> {
     });
     taskIds.push({ id: task.id });
   }
-  console.warn(`   [${label}] Task: ${TASKS.length} 件作成`);
+
+  const totalTasks = SCHEDULED_TASKS.length + INBOX_TASKS.length;
+  console.warn(
+    `   [${label}] Task: ${totalTasks} 件作成（スケジュール ${SCHEDULED_TASKS.length} / Inbox ${INBOX_TASKS.length}）`,
+  );
 
   // TimeEntry（10件 — ゲート解放の境目）
   const entryCount = 10;

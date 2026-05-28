@@ -13,12 +13,13 @@
 import { randomUUID } from "crypto";
 
 import { prisma } from "../client";
-import { jst, jstDate, pick, rand, weeksAgoSunday } from "../helpers";
+import { buildScheduledFields, jst, jstDate, pick, rand, weeksAgoSunday } from "../helpers";
 
 import type {
   FocusLevel,
   GoalDef,
   PersonaDef,
+  ScheduledTaskDef,
   TaskDef,
   TimeEntryDef,
   WeeklyReviewDef,
@@ -47,32 +48,87 @@ const GOALS: GoalDef[] = [
   },
 ];
 
-// ---------- タスク ----------
+// ---------- カレンダー配置タスク ----------
+//
+// 今日 / 明日 / 明後日 にスケジュール済みのタスク。
+// 各タスクは scheduledDate + scheduledStartTime + scheduledEndTime +
+// estimatedPomodoros を持つ。dayOffset は seed 実行日基準。
 
-const TASKS: TaskDef[] = [
-  // 仕事（完了多め → インサイト表示用）
-  { goalName: "仕事", title: "週次レポート作成", status: "done", priority: "high" },
-  { goalName: "仕事", title: "API 設計レビュー", status: "todo", priority: "high" },
+const SCHEDULED_TASKS: ScheduledTaskDef[] = [
+  // ----- 今日 -----
+  {
+    goalName: "仕事",
+    title: "週次レポート作成",
+    status: "done",
+    priority: "high",
+    schedule: { dayOffset: 0, startHour: 9, durationMinutes: 90 },
+  },
+  {
+    goalName: "個人開発",
+    title: "Prisma スキーマ設計",
+    status: "todo",
+    schedule: { dayOffset: 0, startHour: 11, durationMinutes: 60 },
+  },
+  {
+    goalName: "健康・運動",
+    title: "ストレッチ",
+    status: "done",
+    schedule: { dayOffset: 0, startHour: 14, durationMinutes: 30 },
+  },
+  {
+    goalName: "学習",
+    title: "TypeScript 本 読了",
+    status: "todo",
+    schedule: { dayOffset: 0, startHour: 15, durationMinutes: 60 },
+  },
+  {
+    goalName: "個人開発",
+    title: "認証フロー実装",
+    status: "todo",
+    priority: "high",
+    schedule: { dayOffset: 0, startHour: 16, startMin: 30, durationMinutes: 60 },
+  },
+  {
+    goalName: "学習",
+    title: "Next.js App Router 学習",
+    status: "todo",
+    schedule: { dayOffset: 0, startHour: 20, durationMinutes: 90 },
+  },
+
+  // ----- 明日 -----
+  {
+    goalName: "仕事",
+    title: "API 設計レビュー",
+    status: "todo",
+    priority: "high",
+    schedule: { dayOffset: 1, startHour: 10, durationMinutes: 60 },
+  },
+  {
+    goalName: "個人開発",
+    title: "ダッシュボード UI 作成",
+    status: "todo",
+    schedule: { dayOffset: 1, startHour: 14, durationMinutes: 90 },
+  },
+
+  // ----- 明後日 -----
+  {
+    goalName: "学習",
+    title: "React パフォーマンス最適化",
+    status: "todo",
+    schedule: { dayOffset: 2, startHour: 9, durationMinutes: 60 },
+  },
+];
+
+// ---------- Inbox タスク（スケジュール無し） ----------
+
+const INBOX_TASKS: TaskDef[] = [
   { goalName: "仕事", title: "ドキュメント更新", status: "todo" },
   { goalName: "仕事", title: "チームミーティング資料準備", status: "done" },
   { goalName: "仕事", title: "コードレビュー対応", status: "done", priority: "high" },
   { goalName: "仕事", title: "バグ修正 #123", status: "done", priority: "high" },
-
-  // 個人開発
-  { goalName: "個人開発", title: "Prisma スキーマ設計", status: "done", priority: "high" },
-  { goalName: "個人開発", title: "認証フロー実装", status: "done", priority: "high" },
-  { goalName: "個人開発", title: "ダッシュボード UI 作成", status: "todo" },
   { goalName: "個人開発", title: "テスト環境構築", status: "done" },
   { goalName: "個人開発", title: "CI/CD パイプライン設定", status: "todo" },
-
-  // 学習
-  { goalName: "学習", title: "TypeScript 本 読了", status: "done" },
-  { goalName: "学習", title: "React パフォーマンス最適化", status: "todo" },
-  { goalName: "学習", title: "Next.js App Router 学習", status: "done", priority: "high" },
-
-  // 健康
   { goalName: "健康・運動", title: "ランニング 5km", status: "done" },
-  { goalName: "健康・運動", title: "ストレッチ", status: "done" },
   { goalName: "健康・運動", title: "ジム（筋トレ）", status: "todo" },
 ];
 
@@ -425,7 +481,33 @@ export async function seedPowerUser(userId: string): Promise<void> {
 
   // タスク
   const goalTaskMap = new Map<string, { id: string }[]>();
-  for (const def of TASKS) {
+
+  // --- スケジュール済みタスク（カレンダー配置） ---
+  for (const def of SCHEDULED_TASKS) {
+    const goalId = goalMap.get(def.goalName)!;
+    const scheduled = buildScheduledFields(def.schedule);
+    const task = await prisma.task.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        goalId,
+        title: def.title,
+        status: def.status,
+        priority: def.priority ?? null,
+        completedAt: def.status === "done" ? scheduled.scheduledEndTime : null,
+        scheduledDate: scheduled.scheduledDate,
+        scheduledStartTime: scheduled.scheduledStartTime,
+        scheduledEndTime: scheduled.scheduledEndTime,
+        estimatedPomodoros: scheduled.estimatedPomodoros,
+      },
+    });
+    const list = goalTaskMap.get(def.goalName) ?? [];
+    list.push({ id: task.id });
+    goalTaskMap.set(def.goalName, list);
+  }
+
+  // --- Inbox タスク（スケジュール無し） ---
+  for (const def of INBOX_TASKS) {
     const goalId = goalMap.get(def.goalName)!;
     const task = await prisma.task.create({
       data: {
@@ -438,12 +520,15 @@ export async function seedPowerUser(userId: string): Promise<void> {
         completedAt: def.status === "done" ? new Date() : null,
       },
     });
-
     const list = goalTaskMap.get(def.goalName) ?? [];
     list.push({ id: task.id });
     goalTaskMap.set(def.goalName, list);
   }
-  console.warn(`   [${label}] Task: ${TASKS.length} 件作成`);
+
+  const totalTasks = SCHEDULED_TASKS.length + INBOX_TASKS.length;
+  console.warn(
+    `   [${label}] Task: ${totalTasks} 件作成（スケジュール ${SCHEDULED_TASKS.length} / Inbox ${INBOX_TASKS.length}）`,
+  );
 
   // TimeEntry
   const entries = generateTimeEntries(goalTaskMap);
