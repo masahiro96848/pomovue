@@ -47,11 +47,22 @@ export type InterruptionStats = {
   byReason: { reason: string; count: number }[];
 };
 
+export type TimeOfDaySlot = "morning" | "afternoon" | "evening" | "night";
+
+export type TimeOfDayStat = {
+  slot: TimeOfDaySlot;
+  count: number;
+  percentage: number;
+};
+
 export type WeeklyReviewStats = {
   byDayOfWeek: DayOfWeekStat[];
   byGoal: GoalStat[];
   byFocusLevel: FocusLevelStat[];
   interruptionStats: InterruptionStats;
+  byTimeOfDay: TimeOfDayStat[];
+  /** その週の最長連続稼働日数 */
+  maxStreak: number;
 };
 
 export type WeeklyReviewNavigation = {
