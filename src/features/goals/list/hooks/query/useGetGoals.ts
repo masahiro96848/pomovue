@@ -8,7 +8,7 @@ import { throwApiError } from "@lib/api-client";
 
 import { useQuery } from "@shared/hooks/useQuery";
 
-import type { Goal } from "../../types/goal";
+import type { Goal, GoalWithStats } from "../../types/goal";
 
 export const fetchGoals = async (status?: string): Promise<Goal[]> => {
   const url = status ? `${API_ROUTES.goals.list}?status=${status}` : API_ROUTES.goals.list;
@@ -18,10 +18,19 @@ export const fetchGoals = async (status?: string): Promise<Goal[]> => {
   return json.data;
 };
 
-export const useGetGoals = (status?: string) => {
-  const fetcher = useCallback(async (): Promise<Goal[]> => {
-    return fetchGoals(status);
+const fetchGoalsWithStats = async (status?: string): Promise<GoalWithStats[]> => {
+  const params = new URLSearchParams({ withStats: "1" });
+  if (status) params.set("status", status);
+  const response = await fetch(`${API_ROUTES.goals.list}?${params}`);
+  if (!response.ok) await throwApiError(response, "ゴールの取得に失敗しました");
+  const json = (await response.json()) as { data: GoalWithStats[] };
+  return json.data;
+};
+
+export const useGetGoalsWithStats = (status?: string) => {
+  const fetcher = useCallback(async (): Promise<GoalWithStats[]> => {
+    return fetchGoalsWithStats(status);
   }, [status]);
 
-  return useQuery<Goal[]>({ fetcher, initialData: [], deps: [status] });
+  return useQuery<GoalWithStats[]>({ fetcher, initialData: [], deps: [status] });
 };

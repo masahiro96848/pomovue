@@ -1,35 +1,79 @@
 "use client";
 
-import { PiPencilSimpleDuotone, PiTrashDuotone } from "react-icons/pi";
+import { PiCalendarBlankDuotone } from "react-icons/pi";
 
 import { PriorityBadge } from "@shared/components/ui/PriorityBadge";
 import { cn } from "@shared/lib/utils";
 
 import { TASK_PRIORITY } from "../../../../constants";
 
-import type { Task } from "../../../types/task";
+import type { KanbanTask } from "@features/tasks/types/kanban";
 
 type Props = {
-  task: Task;
+  task: KanbanTask;
   goalColor: string | null;
-  onEdit: (task: Task) => void;
-  onDelete: (task: Task) => void;
-  onTaskClick?: ((task: Task) => void) | undefined;
+  onTaskClick?: ((task: KanbanTask) => void) | undefined;
 };
 
-export const TaskListRow = ({
-  task,
-  goalColor: _goalColor,
-  onEdit,
-  onDelete,
-  onTaskClick,
-}: Props) => {
+const toLocalDateStr = (d: Date): string => {
+  const yyyy = d.getFullYear();
+  const mm = (d.getMonth() + 1).toString().padStart(2, "0");
+  const dd = d.getDate().toString().padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+};
+
+const formatHourMinute = (d: Date): string => {
+  const hh = d.getHours().toString().padStart(2, "0");
+  const mm = d.getMinutes().toString().padStart(2, "0");
+  return `${hh}:${mm}`;
+};
+
+const buildScheduleLabel = (task: KanbanTask): string | null => {
+  const todayStr = toLocalDateStr(new Date());
+
+  if (task.scheduledStartTime) {
+    const start = new Date(task.scheduledStartTime);
+    const startDateStr = toLocalDateStr(start);
+    const dateLabel =
+      startDateStr === todayStr ? "今日" : `${start.getMonth() + 1}/${start.getDate()}`;
+    let timeLabel = formatHourMinute(start);
+    if (task.scheduledEndTime) {
+      const end = new Date(task.scheduledEndTime);
+      timeLabel += `–${formatHourMinute(end)}`;
+    }
+    return `${dateLabel} ${timeLabel}`;
+  }
+
+  if (task.scheduledDate) {
+    const dateStr = task.scheduledDate.slice(0, 10);
+    if (dateStr === todayStr) return "今日";
+    const d = new Date(`${dateStr}T00:00:00`);
+    return `${d.getMonth() + 1}/${d.getDate()}`;
+  }
+
+  return null;
+};
+
+const isOverdueDate = (task: KanbanTask): boolean => {
+  const todayStr = toLocalDateStr(new Date());
+  if (task.scheduledStartTime) {
+    return toLocalDateStr(new Date(task.scheduledStartTime)) < todayStr;
+  }
+  if (task.scheduledDate) {
+    return task.scheduledDate.slice(0, 10) < todayStr;
+  }
+  return false;
+};
+
+export const TaskListRow = ({ task, goalColor: _goalColor, onTaskClick }: Props) => {
   const isDone = task.status === "done";
+  const scheduleLabel = buildScheduleLabel(task);
+  const overdue = scheduleLabel !== null && !isDone && isOverdueDate(task);
 
   return (
     <div
       className={cn(
-        "group border-border bg-card overflow-hidden rounded-xl border shadow-sm transition-all",
+        "border-border bg-card hover:border-foreground/20 overflow-hidden rounded-xl border shadow-sm transition-all",
         isDone && "opacity-60",
         onTaskClick && "cursor-pointer",
       )}
@@ -43,47 +87,29 @@ export const TaskListRow = ({
         }
       }}
     >
-      <div className="flex">
-        <div className="flex flex-1 items-start gap-3 px-3 py-3 sm:px-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span
-              className={cn(
-                "text-sm leading-snug font-semibold",
-                isDone && "text-muted-foreground line-through",
-              )}
-            >
-              {task.title}
-            </span>
-            {task.priority === TASK_PRIORITY.HIGH && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <PriorityBadge variant="icon" />
-              </div>
+      <div className="flex flex-1 items-start gap-3 px-3 py-3 sm:px-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span
+            className={cn(
+              "text-sm leading-snug font-semibold",
+              isDone && "text-muted-foreground line-through",
             )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1">
-            <div className="flex items-center gap-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(task);
-                }}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors"
-                aria-label="編集"
+          >
+            {task.title}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {task.priority === TASK_PRIORITY.HIGH && <PriorityBadge variant="icon" />}
+            {scheduleLabel && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums",
+                  overdue ? "text-destructive" : "text-muted-foreground",
+                )}
               >
-                <PiPencilSimpleDuotone className="size-3.5" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(task);
-                }}
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive flex size-7 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors"
-                aria-label="削除"
-              >
-                <PiTrashDuotone className="size-3.5" />
-              </button>
-            </div>
+                <PiCalendarBlankDuotone className="size-4" />
+                {scheduleLabel}
+              </span>
+            )}
           </div>
         </div>
       </div>

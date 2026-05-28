@@ -10,17 +10,16 @@ import { showErrorToast } from "@lib/api-client";
 import { useCreateGoal } from "../../hooks/mutation/useCreateGoal";
 import { useDeleteGoal } from "../../hooks/mutation/useDeleteGoal";
 import { useUpdateGoal } from "../../hooks/mutation/useUpdateGoal";
-import { useGetGoals } from "../../hooks/query/useGetGoals";
+import { useGetGoalsWithStats } from "../../hooks/query/useGetGoals";
 import { GoalsListPresenter } from "./GoalsListPresenter";
 
 import type { CreateGoalInput, UpdateGoalInput } from "@external/dto/goal/goal.dto";
-import type { Goal } from "../../types/goal";
-
-type FilterStatus = Goal["status"] | "all";
+import type { Goal, GoalWithStats } from "../../types/goal";
+import type { FilterStatus } from "../ui/goal-filter/GoalsFilter";
 
 export const GoalsListContainer = () => {
   const router = useRouter();
-  const { data, isLoading, refetch } = useGetGoals();
+  const { data, isLoading, refetch } = useGetGoalsWithStats();
   const { execute: createGoal } = useCreateGoal();
   const { execute: updateGoal } = useUpdateGoal();
   const { execute: deleteGoal } = useDeleteGoal();
@@ -29,21 +28,17 @@ export const GoalsListContainer = () => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
-  const counts = useMemo(() => {
-    const active = data.filter((g) => g.status === "active").length;
-    const completed = data.filter((g) => g.status === "completed").length;
-    return { total: data.length, active, completed };
-  }, [data]);
-
-  const filtered = useMemo(() => {
+  const filtered = useMemo<GoalWithStats[]>(() => {
     if (filterStatus === "all") return data;
     return data.filter((g) => g.status === filterStatus);
   }, [data, filterStatus]);
 
   const filterCounts = useMemo(() => {
+    const active = data.filter((g) => g.status === "active").length;
+    const completed = data.filter((g) => g.status === "completed").length;
     const archived = data.filter((g) => g.status === "archived").length;
-    return { all: data.length, active: counts.active, completed: counts.completed, archived };
-  }, [data, counts]);
+    return { all: data.length, active, completed, archived };
+  }, [data]);
 
   const handleCreate = (): void => {
     setEditingGoal(null);
@@ -92,7 +87,6 @@ export const GoalsListContainer = () => {
     <GoalsListPresenter
       goals={filtered}
       isLoading={isLoading}
-      counts={counts}
       filterStatus={filterStatus}
       filterCounts={filterCounts}
       isModalOpen={isModalOpen}

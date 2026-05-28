@@ -23,7 +23,33 @@ export async function GET(req: Request) {
         orderBy: { createdAt: "desc" },
       });
 
-      return successResponse(tasks);
+      const aggregates = await prisma.timeEntry.groupBy({
+        by: ["taskId"],
+        where: {
+          userId: user.id,
+          sessionType: "pomodoro",
+          completed: true,
+          taskId: { in: tasks.map((t) => t.id) },
+        },
+        _count: { id: true },
+        _sum: { durationMinutes: true },
+      });
+      const aggByTaskId = new Map(
+        aggregates.map((a) => [
+          a.taskId,
+          { pomodoroCount: a._count.id, totalMinutes: a._sum.durationMinutes ?? 0 },
+        ]),
+      );
+
+      const goalSlim = { id: goal.id, name: goal.name, color: goal.color };
+      const enriched = tasks.map((t) => ({
+        ...t,
+        goal: goalSlim,
+        pomodoroCount: aggByTaskId.get(t.id)?.pomodoroCount ?? 0,
+        totalMinutes: aggByTaskId.get(t.id)?.totalMinutes ?? 0,
+      }));
+
+      return successResponse(enriched);
     }
 
     const tasks = await prisma.task.findMany({

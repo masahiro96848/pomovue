@@ -16,6 +16,7 @@ export const API_ROUTES = {
   goals: {
     list: `${API_V1}/goals`,
     detail: (id: string) => `${API_V1}/goals/${id}`,
+    stats: (id: string) => `${API_V1}/goals/${id}/stats`,
     tree: `${API_V1}/goals/tree`,
   },
   tasks: {
