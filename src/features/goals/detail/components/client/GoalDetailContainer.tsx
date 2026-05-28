@@ -128,7 +128,7 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
 
   const handleCreateTask = async (data: UpdateTaskInput): Promise<void> => {
     try {
-      await execCreateTask(data as CreateTaskInput);
+      await execCreateTask({ ...data, goalId } as CreateTaskInput);
       toast.success("タスクを追加しました");
       setIsTaskModalOpen(false);
       reload();
@@ -139,7 +139,6 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
 
   return (
     <GoalDetailPresenter
-      goalId={goalId}
       goal={goal}
       tasks={tasks}
       stats={stats}

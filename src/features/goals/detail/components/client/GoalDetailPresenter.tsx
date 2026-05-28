@@ -1,13 +1,13 @@
 "use client";
 
 import { TaskDetailPopover } from "@features/tasks/components/ui/task-detail/TaskDetailPopover";
+import { TaskFormModal } from "@features/tasks/components/ui/task-form/TaskFormModal";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
 import { BackLink } from "../ui/back-link/BackLink";
 import { GoalDetailDrawer } from "../ui/goal/GoalDetailDrawer";
 import { GoalFormModal } from "../ui/goal/GoalFormModal";
 import { GoalDetailHeader } from "../ui/header/GoalDetailHeader";
-import { TaskFormModal } from "../ui/task/TaskFormModal";
 import { TaskListSection } from "../ui/task/TaskListSection";
 import { WeeklyTrendChart } from "../ui/trend/WeeklyTrendChart";
 
@@ -19,7 +19,6 @@ import type { Goal, GoalStatus } from "../../types/goal";
 import type { GoalDetailStats } from "../../types/goal-stats";
 
 type Props = {
-  goalId: string;
   goal: Goal | null;
   tasks: KanbanTask[];
   stats: GoalDetailStats;
@@ -49,7 +48,6 @@ type Props = {
 };
 
 export const GoalDetailPresenter = ({
-  goalId,
   goal,
   tasks,
   stats,
@@ -135,8 +133,10 @@ export const GoalDetailPresenter = ({
       <TaskFormModal
         open={isTaskModalOpen}
         onClose={onCloseTaskModal}
-        onSubmit={onCreateTask}
-        goalId={goalId}
+        onSubmit={async (data) => {
+          await onCreateTask(data);
+        }}
+        goals={[]}
       />
 
       <TaskDetailPopover
