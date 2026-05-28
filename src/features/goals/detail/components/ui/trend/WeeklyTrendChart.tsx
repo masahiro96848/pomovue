@@ -1,6 +1,7 @@
 "use client";
 
 import { DEFAULT_GOAL_COLOR } from "@features/goals/list/lib/goal-display";
+import { cn } from "@shared/lib/utils";
 
 import type { WeeklyTrendBucket } from "../../../types/goal-stats";
 
@@ -9,7 +10,7 @@ type Props = {
   color: string | null;
 };
 
-const MIN_BAR_HEIGHT_RATIO = 0.04;
+const TOP_PAD_RATIO = 0.2;
 
 const formatWeekLabel = (weekStart: string): string => {
   const d = new Date(`${weekStart}T00:00:00`);
@@ -17,60 +18,102 @@ const formatWeekLabel = (weekStart: string): string => {
 };
 
 export const WeeklyTrendChart = ({ weeks, color }: Props) => {
-  const barColor = color ?? DEFAULT_GOAL_COLOR;
+  const lineColor = color ?? DEFAULT_GOAL_COLOR;
   const max = Math.max(1, ...weeks.map((w) => w.pomodoroCount));
-  const total = weeks.reduce((sum, w) => sum + w.pomodoroCount, 0);
-  const lastWeek = weeks[weeks.length - 1];
-  const isCurrentEmpty = !lastWeek || lastWeek.pomodoroCount === 0;
+
+  const points = weeks.map((w, i) => {
+    const x = weeks.length <= 1 ? 50 : (i / (weeks.length - 1)) * 100;
+    const y = 100 - (w.pomodoroCount / max) * (1 - TOP_PAD_RATIO) * 100;
+    return { x, y, ...w };
+  });
+
+  const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(" ");
+  const areaPath = `M 0,100 ${points.map((p) => `L ${p.x},${p.y}`).join(" ")} L 100,100 Z`;
+  const gradientId = `weekly-trend-fill-${lineColor.replace("#", "")}`;
 
   return (
-    <div className="border-border bg-card flex flex-col gap-4 rounded-2xl border p-5 sm:p-6">
-      <div className="flex items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">
-            Weekly Pomodoros
-          </span>
-          <span className="text-foreground text-base font-semibold">直近 {weeks.length} 週</span>
-        </div>
-        <div className="text-muted-foreground text-xs tabular-nums">合計 {total} pomo</div>
+    <div className="border-border bg-card flex flex-col gap-5 rounded-2xl border p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">
+          Weekly Pomodoros
+        </span>
+        <span className="text-muted-foreground text-xs tabular-nums">直近 {weeks.length} 週</span>
       </div>
 
-      <div className="flex h-32 items-end gap-1.5 sm:h-40 sm:gap-2">
-        {weeks.map((w, idx) => {
-          const ratio = w.pomodoroCount / max;
-          const heightPct = Math.max(MIN_BAR_HEIGHT_RATIO, ratio) * 100;
-          const isCurrent = idx === weeks.length - 1;
+      {/* スパークライン */}
+      <div className="relative h-24 w-full sm:h-28">
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full"
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={lineColor} stopOpacity="0.35" />
+              <stop offset="100%" stopColor={lineColor} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          <path d={areaPath} fill={`url(#${gradientId})`} />
+
+          <polyline
+            points={polylinePoints}
+            fill="none"
+            stroke={lineColor}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+
+          {points.map((p, idx) => {
+            const isCurrent = idx === points.length - 1;
+            return (
+              <circle
+                key={p.weekStart}
+                cx={p.x}
+                cy={p.y}
+                r={isCurrent ? 3 : 2}
+                fill={lineColor}
+                stroke="white"
+                strokeWidth={isCurrent ? 1.8 : 1.2}
+                vectorEffect="non-scaling-stroke"
+              >
+                <title>{`${formatWeekLabel(p.weekStart)} 週 — ${p.pomodoroCount} pomo`}</title>
+              </circle>
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* 各週ラベル: 値 + 日付 */}
+      <div
+        className="grid gap-2"
+        style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
+      >
+        {points.map((p, idx) => {
+          const isCurrent = idx === points.length - 1;
           return (
-            <div
-              key={w.weekStart}
-              className="group/bar relative flex flex-1 flex-col items-center justify-end gap-1"
-              title={`${formatWeekLabel(w.weekStart)} 週 — ${w.pomodoroCount} pomo`}
-            >
-              <div
-                className="w-full rounded-md transition-opacity hover:opacity-80"
-                style={{
-                  height: `${heightPct}%`,
-                  backgroundColor: barColor,
-                  opacity: w.pomodoroCount === 0 ? 0.18 : isCurrent ? 1 : 0.7,
-                }}
-              />
-              {isCurrent && (
-                <span className="text-muted-foreground absolute -top-5 text-[10px] font-semibold tabular-nums">
-                  {w.pomodoroCount}
-                </span>
-              )}
+            <div key={p.weekStart} className="flex flex-col items-center gap-0.5">
+              <span
+                className={cn(
+                  "text-base font-semibold tabular-nums",
+                  isCurrent ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {p.pomodoroCount}
+              </span>
+              <span
+                className={cn(
+                  "text-[11px] font-medium tabular-nums",
+                  isCurrent ? "text-primary font-semibold" : "text-muted-foreground/70",
+                )}
+              >
+                {isCurrent ? "今週" : formatWeekLabel(p.weekStart)}
+              </span>
             </div>
           );
         })}
-      </div>
-
-      <div className="text-muted-foreground flex justify-between text-[10px] tabular-nums">
-        <span>{weeks[0] ? formatWeekLabel(weeks[0].weekStart) : ""}</span>
-        {isCurrentEmpty ? (
-          <span className="text-muted-foreground/60">今週まだ未投入</span>
-        ) : (
-          <span className="text-foreground font-semibold">今週</span>
-        )}
       </div>
     </div>
   );

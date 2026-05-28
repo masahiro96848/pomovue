@@ -1,42 +1,73 @@
 "use client";
 
-import { PiCalendarDotsDuotone, PiPlusBold, PiStackDuotone, PiTrayDuotone } from "react-icons/pi";
+import { useState } from "react";
+import { PiPlusBold, PiTrayDuotone } from "react-icons/pi";
 
 import { Button } from "@shared/components/ui/Button";
+import { cn } from "@shared/lib/utils";
 
 import { TASK_STATUS } from "../../../../constants";
 import { TaskListRow } from "./TaskListRow";
 
-import type { Task } from "../../../types/task";
+import type { KanbanTask } from "@features/tasks/types/kanban";
 
 type Props = {
-  tasks: Task[];
+  tasks: KanbanTask[];
   goalColor: string | null;
-  onEdit: (task: Task) => void;
-  onDelete: (task: Task) => void;
   onCreateTask: () => void;
-  onTaskClick?: (task: Task) => void;
+  onTaskClick?: (task: KanbanTask) => void;
 };
 
-const isScheduled = (task: Task): boolean =>
-  task.scheduledDate !== null || task.scheduledStartTime !== null;
+type TaskListTab = "overdue" | "scheduled" | "backlog";
 
-/** スケジュール開始時刻（無ければ scheduledDate を 00:00 と見なす）を ms で返す */
-const getScheduledOrderKey = (task: Task): number => {
+const toLocalDateStr = (d: Date): string => {
+  const yyyy = d.getFullYear();
+  const mm = (d.getMonth() + 1).toString().padStart(2, "0");
+  const dd = d.getDate().toString().padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+};
+
+const getTodayLocalDateStr = (): string => toLocalDateStr(new Date());
+
+const getScheduledLocalDateStr = (task: KanbanTask): string | null => {
+  if (task.scheduledStartTime) return toLocalDateStr(new Date(task.scheduledStartTime));
+  if (task.scheduledDate) return task.scheduledDate.slice(0, 10);
+  return null;
+};
+
+const isScheduled = (task: KanbanTask): boolean => getScheduledLocalDateStr(task) !== null;
+
+const isOverdue = (task: KanbanTask, todayStr: string): boolean => {
+  if (task.status === TASK_STATUS.DONE) return false;
+  const dateStr = getScheduledLocalDateStr(task);
+  return dateStr !== null && dateStr < todayStr;
+};
+
+const getScheduledOrderKey = (task: KanbanTask): number => {
   if (task.scheduledStartTime) return new Date(task.scheduledStartTime).getTime();
   if (task.scheduledDate) return new Date(`${task.scheduledDate}T00:00:00`).getTime();
   return Number.MAX_SAFE_INTEGER;
 };
 
-export const TaskListSection = ({
-  tasks,
-  goalColor,
-  onEdit,
-  onDelete,
-  onCreateTask,
-  onTaskClick,
-}: Props) => {
+const EMPTY_MESSAGE: Record<TaskListTab, string> = {
+  overdue: "期限切れのタスクはありません",
+  scheduled: "今日以降のスケジュールはありません",
+  backlog: "バックログのタスクはありません",
+};
+
+export const TaskListSection = ({ tasks, goalColor, onCreateTask, onTaskClick }: Props) => {
   const todoTasks = tasks.filter((t) => t.status !== TASK_STATUS.DONE);
+  const todayStr = getTodayLocalDateStr();
+
+  const overdue = todoTasks
+    .filter((t) => isOverdue(t, todayStr))
+    .sort((a, b) => getScheduledOrderKey(a) - getScheduledOrderKey(b));
+  const scheduled = todoTasks
+    .filter((t) => isScheduled(t) && !isOverdue(t, todayStr))
+    .sort((a, b) => getScheduledOrderKey(a) - getScheduledOrderKey(b));
+  const backlog = todoTasks.filter((t) => !isScheduled(t));
+
+  const [activeTab, setActiveTab] = useState<TaskListTab>("backlog");
 
   if (todoTasks.length === 0) {
     return (
@@ -51,13 +82,11 @@ export const TaskListSection = ({
     );
   }
 
-  const scheduled = todoTasks
-    .filter(isScheduled)
-    .sort((a, b) => getScheduledOrderKey(a) - getScheduledOrderKey(b));
-  const backlog = todoTasks.filter((t) => !isScheduled(t));
+  const shownTasks =
+    activeTab === "overdue" ? overdue : activeTab === "scheduled" ? scheduled : backlog;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {/* セクションヘッダー */}
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-foreground text-lg font-semibold">
@@ -70,80 +99,87 @@ export const TaskListSection = ({
         </Button>
       </div>
 
-      <TaskGroup
-        icon={<PiCalendarDotsDuotone className="text-primary size-4" />}
-        title="スケジュール済み"
-        count={scheduled.length}
-        tasks={scheduled}
-        goalColor={goalColor}
-        onEdit={onEdit}
-        onDelete={onDelete}
-        onTaskClick={onTaskClick}
-        emptyMessage="スケジュールされたタスクはありません"
+      <TaskListTabs
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        overdueCount={overdue.length}
+        scheduledCount={scheduled.length}
+        backlogCount={backlog.length}
       />
 
-      <TaskGroup
-        icon={<PiStackDuotone className="text-muted-foreground size-4" />}
-        title="バックログ"
-        count={backlog.length}
-        tasks={backlog}
-        goalColor={goalColor}
-        onEdit={onEdit}
-        onDelete={onDelete}
-        onTaskClick={onTaskClick}
-        emptyMessage="バックログのタスクはありません"
-      />
+      {shownTasks.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {shownTasks.map((t) => (
+            <TaskListRow key={t.id} task={t} goalColor={goalColor} onTaskClick={onTaskClick} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-muted-foreground/60 bg-muted/15 rounded-lg px-3 py-6 text-center text-xs">
+          {EMPTY_MESSAGE[activeTab]}
+        </p>
+      )}
     </div>
   );
 };
 
-type TaskGroupProps = {
-  icon: React.ReactNode;
-  title: string;
-  count: number;
-  tasks: Task[];
-  goalColor: string | null;
-  onEdit: (task: Task) => void;
-  onDelete: (task: Task) => void;
-  onTaskClick?: ((task: Task) => void) | undefined;
-  emptyMessage: string;
+type TaskListTabsProps = {
+  activeTab: TaskListTab;
+  onChange: (tab: TaskListTab) => void;
+  overdueCount: number;
+  scheduledCount: number;
+  backlogCount: number;
 };
 
-const TaskGroup = ({
-  icon,
-  title,
-  count,
-  tasks,
-  goalColor,
-  onEdit,
-  onDelete,
-  onTaskClick,
-  emptyMessage,
-}: TaskGroupProps) => (
-  <div className="flex flex-col gap-2">
-    <div className="flex items-center gap-2 px-1">
-      {icon}
-      <h3 className="text-foreground text-sm font-semibold tracking-wide">{title}</h3>
-      <span className="text-muted-foreground text-xs font-medium tabular-nums">({count})</span>
-    </div>
+const TaskListTabs = ({
+  activeTab,
+  onChange,
+  overdueCount,
+  scheduledCount,
+  backlogCount,
+}: TaskListTabsProps) => {
+  const items: { value: TaskListTab; label: string; count: number; destructive?: boolean }[] = [
+    { value: "backlog", label: "バックログ", count: backlogCount },
+    { value: "scheduled", label: "スケジュール済み", count: scheduledCount },
+    { value: "overdue", label: "期限切れ", count: overdueCount, destructive: true },
+  ];
 
-    {tasks.length > 0 ? (
-      <div className="flex flex-col gap-2">
-        {tasks.map((t) => (
-          <TaskListRow
-            key={t.id}
-            task={t}
-            goalColor={goalColor}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onTaskClick={onTaskClick}
-          />
-        ))}
-      </div>
-    ) : (
-      <p className="text-muted-foreground/60 bg-muted/15 rounded-lg px-3 py-3 text-xs">
-        {emptyMessage}
-      </p>
-    )}
-  </div>
-);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {items.map(({ value, label, count, destructive }) => {
+        const isActive = value === activeTab;
+        const hasAlert = destructive && count > 0;
+        return (
+          <button
+            key={value}
+            type="button"
+            onClick={() => onChange(value)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-150",
+              isActive
+                ? hasAlert
+                  ? "bg-destructive text-white"
+                  : "bg-primary text-white"
+                : hasAlert
+                  ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80",
+            )}
+          >
+            {label}
+            <span
+              className={cn(
+                "text-xs font-semibold tabular-nums",
+                isActive
+                  ? "text-white/80"
+                  : hasAlert
+                    ? "text-destructive/80"
+                    : "text-muted-foreground/60",
+              )}
+            >
+              {count}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};

@@ -6,7 +6,7 @@ import { getMondayJST } from "@shared/lib/date";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-const WEEKLY_TREND_WEEKS = 12;
+const WEEKLY_TREND_WEEKS = 4;
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const formatWeekStart = (d: Date): string => d.toISOString().slice(0, 10);

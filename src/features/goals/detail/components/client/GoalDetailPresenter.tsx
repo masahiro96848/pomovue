@@ -1,49 +1,47 @@
 "use client";
 
-import Link from "next/link";
-import { PiArrowLeft } from "react-icons/pi";
-
+import { TaskDetailPopover } from "@features/tasks/components/ui/task-detail/TaskDetailPopover";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
+import { BackLink } from "../ui/back-link/BackLink";
 import { GoalFormModal } from "../ui/goal/GoalFormModal";
 import { GoalDetailHeader } from "../ui/header/GoalDetailHeader";
-import { TaskDetailDrawer } from "../ui/task/TaskDetailDrawer";
 import { TaskFormModal } from "../ui/task/TaskFormModal";
 import { TaskListSection } from "../ui/task/TaskListSection";
 import { WeeklyTrendChart } from "../ui/trend/WeeklyTrendChart";
 
 import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { UpdateTaskInput } from "@external/dto/task/task.dto";
+import type { Goal as ListGoal } from "@features/goals/list/types/goal";
+import type { KanbanTask } from "@features/tasks/types/kanban";
 import type { Goal, GoalStatus } from "../../types/goal";
 import type { GoalDetailStats } from "../../types/goal-stats";
-import type { Task, TaskStatus } from "../../types/task";
 
 type Props = {
   goalId: string;
   goal: Goal | null;
-  tasks: Task[];
+  tasks: KanbanTask[];
   stats: GoalDetailStats;
+  goalsForForm: ListGoal[];
   isLoading: boolean;
 
   isGoalModalOpen: boolean;
   isTaskModalOpen: boolean;
-  editingTask: Task | null;
-  selectedTask: Task | null;
+  selectedTask: KanbanTask | null;
 
   onOpenGoalModal: () => void;
   onCloseGoalModal: () => void;
   onOpenTaskModal: () => void;
   onCloseTaskModal: () => void;
-  onSetEditingTask: (t: Task | null) => void;
-  onSetSelectedTask: (t: Task | null) => void;
+  onSetSelectedTask: (t: KanbanTask | null) => void;
 
   onDeleteGoal: () => void;
   onUpdateGoal: (data: UpdateGoalInput) => Promise<void>;
   onChangeGoalStatus: (status: GoalStatus) => void;
   onCreateTask: (data: UpdateTaskInput) => Promise<void>;
-  onUpdateTask: (data: UpdateTaskInput) => Promise<void>;
-  onDeleteTask: (task: Task) => void;
-  onChangeTaskStatus: (task: Task, status: TaskStatus) => void;
+  onUpdateField: (taskId: string, partial: UpdateTaskInput) => Promise<void>;
+  onDeleteTaskById: (taskId: string) => void;
+  onToggleTaskStatus: (taskId: string) => void;
 };
 
 export const GoalDetailPresenter = ({
@@ -51,24 +49,23 @@ export const GoalDetailPresenter = ({
   goal,
   tasks,
   stats,
+  goalsForForm,
   isLoading,
   isGoalModalOpen,
   isTaskModalOpen,
-  editingTask,
   selectedTask,
   onOpenGoalModal,
   onCloseGoalModal,
   onOpenTaskModal,
   onCloseTaskModal,
-  onSetEditingTask,
   onSetSelectedTask,
   onDeleteGoal,
   onUpdateGoal,
   onChangeGoalStatus,
   onCreateTask,
-  onUpdateTask,
-  onDeleteTask,
-  onChangeTaskStatus,
+  onUpdateField,
+  onDeleteTaskById,
+  onToggleTaskStatus,
 }: Props) => {
   if (isLoading) {
     return (
@@ -107,8 +104,6 @@ export const GoalDetailPresenter = ({
         <TaskListSection
           tasks={tasks}
           goalColor={goal.color}
-          onEdit={onSetEditingTask}
-          onDelete={onDeleteTask}
           onCreateTask={onOpenTaskModal}
           onTaskClick={onSetSelectedTask}
         />
@@ -128,38 +123,15 @@ export const GoalDetailPresenter = ({
         goalId={goalId}
       />
 
-      <TaskFormModal
-        open={!!editingTask}
-        onClose={() => onSetEditingTask(null)}
-        onSubmit={onUpdateTask}
-        goalId={goalId}
-        task={editingTask}
-      />
-
-      <TaskDetailDrawer
+      <TaskDetailPopover
         open={!!selectedTask}
         onClose={() => onSetSelectedTask(null)}
         task={selectedTask}
-        onEdit={(t) => {
-          onSetSelectedTask(null);
-          onSetEditingTask(t);
-        }}
-        onDelete={(t) => {
-          onSetSelectedTask(null);
-          onDeleteTask(t);
-        }}
-        onChangeStatus={onChangeTaskStatus}
+        goals={goalsForForm}
+        onUpdateField={onUpdateField}
+        onToggleStatus={onToggleTaskStatus}
+        onDelete={onDeleteTaskById}
       />
     </div>
   );
 };
-
-const BackLink = () => (
-  <Link
-    href="/goals"
-    className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
-  >
-    <PiArrowLeft className="size-4" />
-    ゴール一覧
-  </Link>
-);
