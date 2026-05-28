@@ -30,6 +30,13 @@ export type TaskMutations = {
   remove: (taskId: string) => Promise<void>;
   move: (taskId: string, newDateStr: string, newStartHourMinute: string) => Promise<void>;
   resize: (taskId: string, newEndHourMinute: string) => Promise<void>;
+  scheduleFromSidebar: (
+    taskId: string,
+    dateStr: string,
+    startHourMinute: string,
+    estimatedPomodoros: number | null,
+  ) => Promise<void>;
+  unschedule: (taskId: string) => Promise<void>;
   createOrUpdate: (
     editingTask: KanbanTask | null,
     formData: UpdateTaskInput,
@@ -156,6 +163,46 @@ export const useTaskMutations = ({
     [tasks, updateField],
   );
 
+  const scheduleFromSidebar = useCallback(
+    async (
+      taskId: string,
+      dateStr: string,
+      startHourMinute: string,
+      estimatedPomodoros: number | null,
+    ): Promise<void> => {
+      const durationMinutes =
+        estimatedPomodoros && estimatedPomodoros > 0
+          ? estimatedPomodoros * MINUTES_PER_POMODORO
+          : MINUTES_PER_POMODORO;
+
+      const start = new Date(`${dateStr}T${startHourMinute}:00`);
+      const end = new Date(start.getTime() + durationMinutes * 60 * 1000);
+
+      const partial: UpdateTaskInput = {
+        scheduledDate: dateStr,
+        scheduledStartTime: start.toISOString(),
+        scheduledEndTime: end.toISOString(),
+      };
+      if (estimatedPomodoros == null) {
+        partial.estimatedPomodoros = 1;
+      }
+
+      await updateField(taskId, partial);
+    },
+    [updateField],
+  );
+
+  const unschedule = useCallback(
+    async (taskId: string): Promise<void> => {
+      await updateField(taskId, {
+        scheduledDate: null,
+        scheduledStartTime: null,
+        scheduledEndTime: null,
+      });
+    },
+    [updateField],
+  );
+
   const createOrUpdate = useCallback(
     async (editingTask: KanbanTask | null, formData: UpdateTaskInput): Promise<{ ok: boolean }> => {
       try {
@@ -179,5 +226,14 @@ export const useTaskMutations = ({
     [loadTasks],
   );
 
-  return { updateField, toggleStatus, remove, move, resize, createOrUpdate };
+  return {
+    updateField,
+    toggleStatus,
+    remove,
+    move,
+    resize,
+    scheduleFromSidebar,
+    unschedule,
+    createOrUpdate,
+  };
 };

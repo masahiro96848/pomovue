@@ -36,7 +36,9 @@ export async function GET() {
         startDate: true,
         endDate: true,
         tasks: {
-          where: { userId: user.id, status: "todo" },
+          // カレンダーに配置済み (scheduledStartTime あり) のタスクは除外
+          // → アコーディオンには「未配置」タスクのみ表示
+          where: { userId: user.id, status: "todo", scheduledStartTime: null },
           orderBy: { createdAt: "asc" },
           select: TASK_SELECT,
         },

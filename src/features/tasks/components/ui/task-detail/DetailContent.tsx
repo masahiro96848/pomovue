@@ -97,16 +97,38 @@ export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
   };
 
   const handleStartTimeChange = (next: string): void => {
+    if (next === "") {
+      void onUpdateField({
+        scheduledDate: null,
+        scheduledStartTime: null,
+        scheduledEndTime: null,
+      });
+      return;
+    }
     void onUpdateField({
       scheduledStartTime: buildIsoFromDateAndTime(scheduledDateStr, next),
     });
   };
 
   const handleEndTimeChange = (next: string): void => {
+    if (next === "") {
+      void onUpdateField({ scheduledEndTime: null });
+      return;
+    }
     void onUpdateField({
       scheduledEndTime: buildIsoFromDateAndTime(scheduledDateStr, next),
     });
   };
+
+  const handleUnschedule = (): void => {
+    void onUpdateField({
+      scheduledDate: null,
+      scheduledStartTime: null,
+      scheduledEndTime: null,
+    });
+  };
+
+  const isScheduled = task.scheduledStartTime !== null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -191,6 +213,16 @@ export const DetailContent = ({ task, goals, onUpdateField }: Props) => {
           </PropertyRow>
         )}
       </div>
+
+      {isScheduled && (
+        <button
+          type="button"
+          onClick={handleUnschedule}
+          className="text-muted-foreground hover:text-foreground hover:bg-muted self-start rounded-md px-2 py-1 text-xs font-medium transition-colors"
+        >
+          × 予定を解除する
+        </button>
+      )}
 
       {/* 説明 */}
       <textarea
