@@ -17,12 +17,13 @@ import { useDeleteTask } from "../../hooks/mutation/useDeleteTask";
 import { useUpdateGoal } from "../../hooks/mutation/useUpdateGoal";
 import { useUpdateTask } from "../../hooks/mutation/useUpdateTask";
 import { useGetGoal } from "../../hooks/query/useGetGoal";
+import { useGetGoalStats } from "../../hooks/query/useGetGoalStats";
 import { useGetTasks } from "../../hooks/query/useGetTasks";
 import { GoalDetailPresenter } from "./GoalDetailPresenter";
 
 import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
 import type { CreateTaskInput, UpdateTaskInput } from "@external/dto/task/task.dto";
-import type { Goal, GoalStatus } from "../../types/goal";
+import type { GoalStatus } from "../../types/goal";
 import type { Task, TaskStatus } from "../../types/task";
 
 type Props = {
@@ -32,7 +33,6 @@ type Props = {
 export const GoalDetailContainer = ({ goalId }: Props) => {
   const router = useRouter();
 
-  // --- データ取得 ---
   const {
     data: goal,
     setData: setGoal,
@@ -47,18 +47,16 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
     refetch: refetchTasks,
     silentRefetch: silentRefetchTasks,
   } = useGetTasks(goalId);
+  const { data: stats, refetch: refetchStats } = useGetGoalStats(goalId);
 
   const isLoading = goalLoading || tasksLoading;
 
-  // --- ミューテーション ---
   const { execute: execCreateTask } = useCreateTask();
   const { execute: execDeleteGoal } = useDeleteGoal();
   const { execute: execDeleteTask } = useDeleteTask();
   const { execute: execUpdateGoal } = useUpdateGoal();
   const { execute: execUpdateTask } = useUpdateTask();
 
-  // --- UI 状態 ---
-  const [isGoalDrawerOpen, setIsGoalDrawerOpen] = useState<boolean>(false);
   const [isGoalModalOpen, setIsGoalModalOpen] = useState<boolean>(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState<boolean>(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -67,9 +65,9 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
   const reload = (): void => {
     refetchGoal();
     refetchTasks();
+    refetchStats();
   };
 
-  // --- ゴール操作 ---
   const handleDeleteGoal = async (): Promise<void> => {
     if (!goal || isLoading) return;
     if (getActivePomodoroGoalId() === goal.id) {
@@ -98,11 +96,14 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
     }
   };
 
-  const handleChangeGoalStatus = async (_goal: Goal, status: GoalStatus): Promise<void> => {
+  const handleChangeGoalStatus = async (status: GoalStatus): Promise<void> => {
+    if (!goal) return;
     setGoal((prev) => (prev ? { ...prev, status } : prev));
     try {
-      await execUpdateGoal(_goal.id, { status });
+      await execUpdateGoal(goal.id, { status });
       if (status === GOAL_STATUS.COMPLETED) toast.success("ゴールを完了しました");
+      if (status === GOAL_STATUS.ARCHIVED) toast.success("ゴールをアーカイブしました");
+      if (status === GOAL_STATUS.ACTIVE) toast.success("ゴールを進行中に戻しました");
       silentRefetchGoal();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");
@@ -110,7 +111,6 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
     }
   };
 
-  // --- タスク操作 ---
   const handleCreateTask = async (data: UpdateTaskInput): Promise<void> => {
     try {
       await execCreateTask(data as CreateTaskInput);
@@ -155,6 +155,7 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
       await execUpdateTask(task.id, { status });
       if (status === TASK_STATUS.DONE) toast.success("タスクを完了しました");
       silentRefetchTasks();
+      refetchStats();
     } catch (e: unknown) {
       showErrorToast(e, "ステータスの変更に失敗しました");
       silentRefetchTasks();
@@ -166,14 +167,12 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
       goalId={goalId}
       goal={goal}
       tasks={tasks}
+      stats={stats}
       isLoading={isLoading}
-      isGoalDrawerOpen={isGoalDrawerOpen}
       isGoalModalOpen={isGoalModalOpen}
       isTaskModalOpen={isTaskModalOpen}
       editingTask={editingTask}
       selectedTask={selectedTask}
-      onOpenGoalDrawer={() => setIsGoalDrawerOpen(true)}
-      onCloseGoalDrawer={() => setIsGoalDrawerOpen(false)}
       onOpenGoalModal={() => setIsGoalModalOpen(true)}
       onCloseGoalModal={() => setIsGoalModalOpen(false)}
       onOpenTaskModal={() => setIsTaskModalOpen(true)}
