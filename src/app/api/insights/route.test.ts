@@ -59,19 +59,19 @@ describe("GET /api/insights", () => {
     vi.mocked(prisma.$queryRaw)
       // 日別カウント
       .mockResolvedValueOnce([
-        { day: "2024-01-01", count: 1n },
-        { day: "2024-01-02", count: 1n },
-        { day: "2024-01-03", count: 1n },
+        { day: "2024-01-01", count: BigInt(1) },
+        { day: "2024-01-02", count: BigInt(1) },
+        { day: "2024-01-03", count: BigInt(1) },
       ] as any)
       // 今週の活動日数
-      .mockResolvedValueOnce([{ count: 0n }] as any)
+      .mockResolvedValueOnce([{ count: BigInt(0) }] as any)
       // 月別サマリー
       .mockResolvedValueOnce([
         {
           month: "2024-01",
-          pomodoro_count: 3n,
-          total_minutes: 75n,
-          active_days: 3n,
+          pomodoro_count: BigInt(3),
+          total_minutes: BigInt(75),
+          active_days: BigInt(3),
         },
       ] as any);
 
@@ -97,7 +97,7 @@ describe("GET /api/insights", () => {
     setupEmptyAggregates();
     vi.mocked(prisma.$queryRaw)
       .mockResolvedValueOnce([] as any) // 日別カウント
-      .mockResolvedValueOnce([{ count: 0n }] as any) // 今週活動日数
+      .mockResolvedValueOnce([{ count: BigInt(0) }] as any) // 今週活動日数
       .mockResolvedValueOnce([] as any); // 月別サマリー
 
     const res = await GET();
