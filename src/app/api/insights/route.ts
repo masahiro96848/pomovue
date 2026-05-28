@@ -114,6 +114,8 @@ export async function GET() {
     const avgPerDay = activeDays > 0 ? Math.round((totalPomodoros / activeDays) * 10) / 10 : 0;
 
     // 月別サマリー（新しい順）
+    // 完了タスクを Set 化して includes (O(N)) → has (O(1)) に
+    const completedEntrySet = new Set(timeEntries);
     const monthMap = new Map<
       string,
       { pomodoroCount: number; totalMinutes: number; activeDays: Set<string> }
@@ -121,14 +123,15 @@ export async function GET() {
     for (const entry of allEntries) {
       const dateStr = toDateStringJST(new Date(entry.startedAt));
       const monthKey = dateStr.slice(0, 7); // "2026-05"
+      const isCompleted = completedEntrySet.has(entry);
       const existing = monthMap.get(monthKey);
       if (existing) {
-        if (timeEntries.includes(entry)) existing.pomodoroCount += 1;
+        if (isCompleted) existing.pomodoroCount += 1;
         existing.totalMinutes += entry.durationMinutes;
         existing.activeDays.add(dateStr);
       } else {
         monthMap.set(monthKey, {
-          pomodoroCount: timeEntries.includes(entry) ? 1 : 0,
+          pomodoroCount: isCompleted ? 1 : 0,
           totalMinutes: entry.durationMinutes,
           activeDays: new Set([dateStr]),
         });

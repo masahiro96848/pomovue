@@ -49,12 +49,49 @@ export async function GET(req: Request) {
     const targetSaturday = getSaturdayUTC(targetWeekStart);
     const targetWeekEndBoundary = getWeekEndBoundaryUTC(targetWeekStart);
 
-    // --- ナビゲーション範囲を TimeEntry から算出 ---
-    const oldestEntry = await prisma.timeEntry.findFirst({
-      where: { userId: user.id, sessionType: "pomodoro" },
-      orderBy: { startedAt: "asc" },
-      select: { startedAt: true },
-    });
+    // --- 前週範囲を先に確定 ---
+    const prevWeekStart = new Date(targetWeekStart);
+    prevWeekStart.setUTCDate(prevWeekStart.getUTCDate() - 7);
+    const prevWeekEndBoundary = getWeekEndBoundaryUTC(prevWeekStart);
+
+    // --- 互いに依存しない 5 クエリを並列実行 ---
+    // 完了/中断は 1 回の findMany で取得し JS 側で振り分け (DB ラウンドトリップ削減)
+    const [oldestEntry, weekAllEntries, prevTimeEntries, weeklyReview] = await Promise.all([
+      prisma.timeEntry.findFirst({
+        where: { userId: user.id, sessionType: "pomodoro" },
+        orderBy: { startedAt: "asc" },
+        select: { startedAt: true },
+      }),
+      prisma.timeEntry.findMany({
+        where: {
+          userId: user.id,
+          sessionType: "pomodoro",
+          startedAt: { gte: targetWeekStart, lte: targetWeekEndBoundary },
+        },
+        include: {
+          task: {
+            select: {
+              goal: { select: { name: true, color: true } },
+            },
+          },
+        },
+      }),
+      prisma.timeEntry.findMany({
+        where: {
+          userId: user.id,
+          sessionType: "pomodoro",
+          completed: true,
+          startedAt: { gte: prevWeekStart, lte: prevWeekEndBoundary },
+        },
+        select: { startedAt: true, durationMinutes: true },
+      }),
+      prisma.weeklyReview.findUnique({
+        where: {
+          userId_weekStartDate: { userId: user.id, weekStartDate: targetWeekStart },
+        },
+        select: { nextAction: true, memo: true, goalSnapshot: true },
+      }),
+    ]);
 
     // TimeEntry がなければデータなし
     if (!oldestEntry) {
@@ -67,32 +104,9 @@ export async function GET(req: Request) {
 
     const oldestWeekStart = getSundayUTC(new Date(oldestEntry.startedAt));
 
-    // --- 完了ポモドーロ ---
-    const timeEntries = await prisma.timeEntry.findMany({
-      where: {
-        userId: user.id,
-        sessionType: "pomodoro",
-        completed: true,
-        startedAt: { gte: targetWeekStart, lte: targetWeekEndBoundary },
-      },
-      include: {
-        task: {
-          select: {
-            goal: { select: { name: true, color: true } },
-          },
-        },
-      },
-    });
-
-    // --- 中断ポモドーロ ---
-    const interruptedEntries = await prisma.timeEntry.findMany({
-      where: {
-        userId: user.id,
-        sessionType: "pomodoro",
-        completed: false,
-        startedAt: { gte: targetWeekStart, lte: targetWeekEndBoundary },
-      },
-    });
+    // 1 クエリで取得した結果を JS 側で完了/中断に振り分け
+    const timeEntries = weekAllEntries.filter((e) => e.completed);
+    const interruptedEntries = weekAllEntries.filter((e) => !e.completed);
 
     // --- サマリー ---
     const pomodoroCount = timeEntries.length;
@@ -183,20 +197,6 @@ export async function GET(req: Request) {
     const interruptionStats = { completedCount, interruptedCount, interruptionRate, byReason };
 
     // --- 前週サマリー（差分表示用） ---
-    const prevWeekStart = new Date(targetWeekStart);
-    prevWeekStart.setUTCDate(prevWeekStart.getUTCDate() - 7);
-    const prevWeekEndBoundary = getWeekEndBoundaryUTC(prevWeekStart);
-
-    const prevTimeEntries = await prisma.timeEntry.findMany({
-      where: {
-        userId: user.id,
-        sessionType: "pomodoro",
-        completed: true,
-        startedAt: { gte: prevWeekStart, lte: prevWeekEndBoundary },
-      },
-      select: { startedAt: true, durationMinutes: true },
-    });
-
     let prevWeekSummary: {
       pomodoroCount: number;
       totalMinutes: number;
@@ -229,14 +229,6 @@ export async function GET(req: Request) {
 
     const hasPrev = prevWeekStart.getTime() >= oldestWeekStart.getTime();
     const hasNext = nextWeekNav.getTime() < currentWeekStart.getTime();
-
-    // --- ふりかえりノート ---
-    const weeklyReview = await prisma.weeklyReview.findUnique({
-      where: {
-        userId_weekStartDate: { userId: user.id, weekStartDate: targetWeekStart },
-      },
-      select: { nextAction: true, memo: true, goalSnapshot: true },
-    });
 
     return successResponse({
       review: {
