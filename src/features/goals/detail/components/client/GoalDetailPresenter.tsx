@@ -4,6 +4,7 @@ import { TaskDetailPopover } from "@features/tasks/components/ui/task-detail/Tas
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
 import { BackLink } from "../ui/back-link/BackLink";
+import { GoalDetailDrawer } from "../ui/goal/GoalDetailDrawer";
 import { GoalFormModal } from "../ui/goal/GoalFormModal";
 import { GoalDetailHeader } from "../ui/header/GoalDetailHeader";
 import { TaskFormModal } from "../ui/task/TaskFormModal";
@@ -25,10 +26,13 @@ type Props = {
   goalsForForm: ListGoal[];
   isLoading: boolean;
 
+  isGoalDrawerOpen: boolean;
   isGoalModalOpen: boolean;
   isTaskModalOpen: boolean;
   selectedTask: KanbanTask | null;
 
+  onOpenGoalDrawer: () => void;
+  onCloseGoalDrawer: () => void;
   onOpenGoalModal: () => void;
   onCloseGoalModal: () => void;
   onOpenTaskModal: () => void;
@@ -51,9 +55,12 @@ export const GoalDetailPresenter = ({
   stats,
   goalsForForm,
   isLoading,
+  isGoalDrawerOpen,
   isGoalModalOpen,
   isTaskModalOpen,
   selectedTask,
+  onOpenGoalDrawer,
+  onCloseGoalDrawer,
   onOpenGoalModal,
   onCloseGoalModal,
   onOpenTaskModal,
@@ -91,13 +98,7 @@ export const GoalDetailPresenter = ({
       <BackLink />
 
       <div className="flex flex-col gap-6">
-        <GoalDetailHeader
-          goal={goal}
-          stats={stats}
-          onEdit={onOpenGoalModal}
-          onDelete={onDeleteGoal}
-          onChangeStatus={onChangeGoalStatus}
-        />
+        <GoalDetailHeader goal={goal} stats={stats} onOpenDrawer={onOpenGoalDrawer} />
 
         <WeeklyTrendChart weeks={stats.weeklyTrend} color={goal.color} />
 
@@ -108,6 +109,21 @@ export const GoalDetailPresenter = ({
           onTaskClick={onSetSelectedTask}
         />
       </div>
+
+      <GoalDetailDrawer
+        goal={goal}
+        open={isGoalDrawerOpen}
+        onClose={onCloseGoalDrawer}
+        onEdit={() => {
+          onCloseGoalDrawer();
+          onOpenGoalModal();
+        }}
+        onDelete={() => {
+          onCloseGoalDrawer();
+          onDeleteGoal();
+        }}
+        onChangeStatus={(_g, status) => onChangeGoalStatus(status)}
+      />
 
       <GoalFormModal
         open={isGoalModalOpen}

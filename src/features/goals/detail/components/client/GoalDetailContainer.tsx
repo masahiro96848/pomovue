@@ -63,6 +63,7 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
   const { execute: execDeleteGoal } = useDeleteGoal();
   const { execute: execUpdateGoal } = useUpdateGoal();
 
+  const [isGoalDrawerOpen, setIsGoalDrawerOpen] = useState<boolean>(false);
   const [isGoalModalOpen, setIsGoalModalOpen] = useState<boolean>(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState<boolean>(false);
   const [selectedTask, setSelectedTask] = useState<KanbanTask | null>(null);
@@ -144,9 +145,12 @@ export const GoalDetailContainer = ({ goalId }: Props) => {
       stats={stats}
       goalsForForm={goalsForForm}
       isLoading={isLoading}
+      isGoalDrawerOpen={isGoalDrawerOpen}
       isGoalModalOpen={isGoalModalOpen}
       isTaskModalOpen={isTaskModalOpen}
       selectedTask={selectedTask}
+      onOpenGoalDrawer={() => setIsGoalDrawerOpen(true)}
+      onCloseGoalDrawer={() => setIsGoalDrawerOpen(false)}
       onOpenGoalModal={() => setIsGoalModalOpen(true)}
       onCloseGoalModal={() => setIsGoalModalOpen(false)}
       onOpenTaskModal={() => setIsTaskModalOpen(true)}
