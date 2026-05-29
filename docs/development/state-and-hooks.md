@@ -118,61 +118,139 @@ export function useGetGoals(status?: string) {
 - `refetch()` — ローディング表示付き再取得
 - `silentRefetch()` — ローディング表示なし再取得
 
+### 大原則: hook は React state 管理が必要なときだけ
+
+| あれば hook | なければ純粋関数（`api/` または `lib/`）|
+|---|---|
+| React state を持つ（`useState`） | state なし、副作用なし |
+| `useEffect` で side effect 管理 | 関数呼び出すだけ |
+| 楽観的更新 + ロールバック | 投げて結果待つだけ |
+| `useContext` 利用 | context 不要 |
+| クリーンアップが必要 | unmount に関係なし |
+
+→ 単純な「`fetch` + `throwApiError` だけ」の mutation は **hook にしない**。`features/{feature}/api/{feature}.ts` に純粋関数として書く。
+
 ### フックの命名規則
 
 | 種別 | プレフィックス | 例 |
 |------|--------------|-----|
-| データ取得 | `useGet` | `useGetGoals`, `useGetTasks` |
-| データ作成 | `useCreate` | `useCreateTask`, `useCreateGoal` |
-| データ更新 | `useUpdate` | `useUpdateTask`, `useUpdateWeeklyReview` |
-| データ削除 | `useDelete` | `useDeleteTask` |
+| データ取得（state 持つため hook） | `useGet` | `useGetGoals`, `useGetInsights` |
+| 複雑 mutation（state + 楽観的更新） | `use` + ドメイン | `useTaskMutations` |
 | UI 状態管理 | `use` + 動詞/名詞 | `useModal`, `useFilter`, `useToggle` |
+
+> 単純 mutation（`create` / `update` / `delete`）は hook にせず純粋関数化する。命名は `createTask`, `updateGoal`, `deleteTask` のように `use` 接頭辞なし。
 
 ### フックの配置場所
 
 | 種別 | 配置場所 |
 |------|---------|
-| 特定画面専用（一覧） | `features/{feature}/list/hooks/query/` または `mutation/` |
-| 特定画面専用（詳細） | `features/{feature}/detail/hooks/query/` または `mutation/` |
-| 単一画面 feature | `features/{feature}/hooks/query/` または `mutation/` |
+| データ取得（query） | `features/{feature}/hooks/query/` |
+| 複雑 mutation（state 持つ） | `features/{feature}/hooks/mutation/` |
+| UI / Utility hook | `features/{feature}/hooks/` 直下 |
+| 一覧画面専用 | `features/{feature}/list/hooks/query/` または `mutation/` |
+| 詳細画面専用 | `features/{feature}/detail/hooks/query/` または `mutation/` |
 | 汎用フック | `shared/hooks/` |
 
 ### フックに持たせるもの・持たせないもの
 
 | 持たせるもの | 持たせないもの |
 |-------------|--------------|
-| API 呼び出し・状態管理 | JSX・レンダリングロジック |
-| エラー・ローディング状態 | スタイル・クラス名 |
-| コールバック関数の定義 | DOM への直接操作 |
+| state（楽観的更新、ローディング等） | 単純な fetch 呼び出しだけ（→ `api/` へ）|
+| effect / context / ref の取り扱い | JSX・レンダリングロジック |
+| コールバック関数の定義 | スタイル・クラス名 / DOM 直接操作 |
 
 ---
 
 ## 3. API 関数の書き方
 
-API 関数は mutation hook 内に定義し、`fetch` + `JSON.stringify` で直接呼び出す。
+API ラッパー（純粋 async 関数）は **`features/{feature}/api/{feature}.ts`** に集約する。hook ファイル内に fetch を直接書かない。
 
 ```ts
-// features/goals/detail/hooks/mutation/useUpdateTask.ts
-import { API_ROUTES } from "@constants/apiRoutes";
+// features/goals/api/goals.ts
+import { API_ROUTES } from "@constants/api-routes";
 import { throwApiError } from "@lib/api-client";
-import type { UpdateTaskInput } from "@external/dto/task/task.dto";
 
-export async function updateTask(id: string, input: UpdateTaskInput): Promise<void> {
-  const response = await fetch(API_ROUTES.tasks.detail(id), {
+import type { Goal } from "../types/goal";
+import type { UpdateGoalInput } from "@external/dto/goal/goal.dto";
+
+export const fetchGoals = async (status?: string): Promise<Goal[]> => {
+  const url = status ? `${API_ROUTES.goals.list}?status=${status}` : API_ROUTES.goals.list;
+  const response = await fetch(url);
+  if (!response.ok) await throwApiError(response, "ゴールの取得に失敗しました");
+  const json = (await response.json()) as { data: Goal[] };
+  return json.data;
+};
+
+export const updateGoal = async (id: string, input: UpdateGoalInput): Promise<void> => {
+  const response = await fetch(API_ROUTES.goals.detail(id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!response.ok) await throwApiError(response, "タスクの更新に失敗しました");
-}
+  if (!response.ok) await throwApiError(response, "ゴールの更新に失敗しました");
+};
 ```
 
 ### API 関数のルール
 
-- 1関数 = 1エンドポイント
+- 1 関数 = 1 エンドポイント
 - 戻り値の型は必ず明示する
 - エラーハンドリングは `throwApiError` で統一（401 は自動リダイレクト）
-- mutation hook は `useCallback` で execute 関数を返し、呼び出し側で catch（toast 表示）
+- BigInt 等の値変換は API 関数内で完結
+- 命名: 取得は `fetch`、作成は `create`、更新は `update`、削除は `delete`、upsert は `upsert`
+
+### 利用パターン
+
+#### query: hook 経由
+
+```ts
+// features/goals/hooks/query/useGetGoals.ts
+import { useCallback } from "react";
+import { useQuery } from "@shared/hooks/useQuery";
+import { fetchGoals } from "../../api/goals";
+
+export const useGetGoals = (status?: string) => {
+  const fetcher = useCallback(() => fetchGoals(status), [status]);
+  return useQuery<Goal[]>({ fetcher, initialData: [], deps: [status] });
+};
+```
+
+#### 単純 mutation: 純粋関数を直接呼ぶ（hook 不要）
+
+```ts
+// Container 等で
+import { updateGoal } from "@features/goals/api/goals";
+
+const handleSave = async () => {
+  try {
+    await updateGoal(id, formData);
+    toast.success("保存しました");
+  } catch (e) {
+    showErrorToast(e);
+  }
+};
+```
+
+#### 複雑 mutation: hook で state 管理
+
+楽観的更新 + ロールバック + state 管理が必要なら hook 化:
+
+```ts
+// features/tasks/hooks/mutation/useTaskMutations.ts
+export const useTaskMutations = ({ tasks, setTasks, ... }) => {
+  // 楽観的更新 + ロールバック + toast
+  return { updateField, toggleStatus, remove, ... };
+};
+```
+
+---
+
+## 3-2. API ラッパーのテスト
+
+- 純粋関数なので `vi.spyOn(global, "fetch")` で単体テスト
+- ファイル: `features/{feature}/api/{feature}.test.ts`
+- hook 側のテストは不要（薄いラッパーのため）
+- 複雑 mutation hook はテスト書く
 
 ---
 

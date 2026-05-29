@@ -6,7 +6,7 @@ import { useAuth } from "@shared/hooks/useAuth";
 
 import { STORAGE_KEY as POMODORO_STATE_KEY } from "@/features/pomodoro-timer/lib/pomodoro-storage";
 
-import { useDeleteAccount } from "../../../hooks/mutation/useDeleteAccount";
+import { deleteAccount } from "../../../api/settings";
 import { AccountPresenter } from "./AccountPresenter";
 
 const POMODORO_SETTINGS_KEY = "pomovue:pomodoro-settings";
@@ -23,7 +23,6 @@ const clearUserLocalStorage = (): void => {
 export const AccountContainer = () => {
   const { signOut } = useAuth();
   const router = useRouter();
-  const { execute: deleteAccount } = useDeleteAccount();
 
   const handleLogout = async () => {
     clearUserLocalStorage();

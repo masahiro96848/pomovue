@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { showErrorToast } from "@lib/api-client";
 
-import { useUpsertWeeklyReview } from "../../hooks/mutation/useUpsertWeeklyReview";
+import { upsertWeeklyReview } from "../../api/reviews";
 import { useGetWeeklyReviewByWeek } from "../../hooks/query/useGetWeeklyReviewByWeek";
 import { WeeklyReviewPresenter } from "./WeeklyReviewPresenter";
 
@@ -16,7 +16,6 @@ export const WeeklyReviewContainer = () => {
   const weekStart = searchParams.get("start");
 
   const { data, isLoading, silentRefetch } = useGetWeeklyReviewByWeek(weekStart);
-  const { execute: upsertReview } = useUpsertWeeklyReview();
 
   // S4: メモの状態
   const [isSavingMemo, setIsSavingMemo] = useState<boolean>(false);
@@ -65,7 +64,7 @@ export const WeeklyReviewContainer = () => {
     if (!data.review) return;
     setIsSavingMemo(true);
     try {
-      await upsertReview({
+      await upsertWeeklyReview({
         weekStartDate: data.review.weekStartDate,
         memo: memo || null,
       });
@@ -76,7 +75,7 @@ export const WeeklyReviewContainer = () => {
     } finally {
       setIsSavingMemo(false);
     }
-  }, [data.review, memo, upsertReview, silentRefetch]);
+  }, [data.review, memo, silentRefetch]);
 
   return (
     <WeeklyReviewPresenter

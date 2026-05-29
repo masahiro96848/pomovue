@@ -63,9 +63,12 @@ src/
 │   ├── {feature}/                       # 単一画面の feature
 │   │   ├── types/                       #   ドメイン型・enum
 │   │   │   └── {domain}.ts
+│   │   ├── api/                         #   API ラッパー（純粋 async 関数）
+│   │   │   └── {feature}.ts             #     fetchX / createX / updateX / deleteX
+│   │   ├── lib/                         #   純粋ユーティリティ（任意）
 │   │   ├── hooks/
-│   │   │   ├── query/                   #   useGet*.ts — データ取得 + 状態管理
-│   │   │   └── mutation/                #   useCreate*.ts, useUpdate*.ts, useDelete*.ts
+│   │   │   ├── query/                   #   useGet*.ts — useQuery + state 管理
+│   │   │   └── mutation/                #   state を持つ複雑 mutation のみ
 │   │   └── components/
 │   │       ├── server/                  #   RSC テンプレート
 │   │       │   └── XxxPageTemplate.tsx
@@ -154,8 +157,10 @@ src/
 | レイヤー | 責務 | 含むもの | 含まないもの |
 |---------|------|---------|------------|
 | **server/ (RSC テンプレート)** | Server Component。将来 async data prefetch | Client Component のラップ | useState, useEffect |
-| **hooks/query/** | データ取得ロジック | `useGet*.ts` — API fetch + 状態管理 | JSX |
-| **hooks/mutation/** | データ変更ロジック | `useCreate*.ts`, `useUpdate*.ts`, `useDelete*.ts` | JSX |
+| **api/** | API ラッパー（純粋 async 関数） | `fetchX`, `createX`, `updateX`, `deleteX` | hook の概念、JSX |
+| **lib/** | 純粋ユーティリティ（任意） | localStorage ヘルパー、計算関数 | fetch、hook の概念 |
+| **hooks/query/** | useQuery でラップしたデータ取得 hook | `useGet*.ts` — `api/` の fetcher を `useQuery` で包む | fetch を直接書く、JSX |
+| **hooks/mutation/** | state を持つ複雑 mutation hook のみ | `useTaskMutations` 等（楽観的更新 + ロールバック） | 単純 fetch だけ（→ `api/` へ） |
 | **Container** | Hook と Presenter の接続 | hook 呼び出し、Presenter への props 渡し | ロジック、直接の fetch |
 | **Presenter** | JSX 描画のみ | props、条件分岐、イベントハンドラ呼び出し | useState, useEffect, fetch |
 | **types/** | ドメイン型・enum | 型定義、enum、union type | ロジック、JSX |
@@ -165,10 +170,12 @@ src/
 
 | ディレクトリ | ファイル命名 | 関数命名 |
 |------------|-----------|---------|
+| `api/{feature}.ts` | `fetch{Resource}` (取得) | `fetchGoals` |
+| `api/{feature}.ts` | `create{Resource}` (作成、hook 不要) | `createGoal` |
+| `api/{feature}.ts` | `update{Resource}` (更新、hook 不要) | `updateGoal` |
+| `api/{feature}.ts` | `delete{Resource}` (削除、hook 不要) | `deleteGoal` |
 | `hooks/query/` | `useGet{Resource}.ts` | `useGet{Resource}` |
-| `hooks/mutation/` | `useCreate{Resource}.ts` | `useCreate{Resource}` |
-| `hooks/mutation/` | `useUpdate{Resource}.ts` | `useUpdate{Resource}` |
-| `hooks/mutation/` | `useDelete{Resource}.ts` | `useDelete{Resource}` |
+| `hooks/mutation/` | `use{Domain}Mutations.ts` (state 持つ場合のみ) | `useTaskMutations` |
 
 ### データフロー
 

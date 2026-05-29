@@ -2,34 +2,15 @@
 
 import { useCallback } from "react";
 
-import { API_ROUTES } from "@constants/api-routes";
-
-import { throwApiError } from "@lib/api-client";
-
 import { useQuery } from "@shared/hooks/useQuery";
 
-export type Profile = {
-  id: string;
-  email: string;
-  name: string;
-  timezone: string;
-  weeklyPomodoroGoal: number | null;
-  createdAt: string;
-};
+import { fetchProfile } from "../../api/settings";
 
-const INITIAL: Profile | null = null;
+import type { Profile } from "../../api/settings";
 
-const fetchProfile = async (): Promise<Profile | null> => {
-  const response = await fetch(API_ROUTES.settings.profile, {
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-  });
-  if (!response.ok) await throwApiError(response, "プロフィールの取得に失敗しました");
-  const json = (await response.json()) as { data: Profile };
-  return json.data;
-};
+export type { Profile } from "../../api/settings";
 
 export const useGetProfile = () => {
-  const fetcher = useCallback(() => fetchProfile(), []);
-  return useQuery<Profile | null>({ fetcher, initialData: INITIAL });
+  const fetcher = useCallback((): Promise<Profile | null> => fetchProfile(), []);
+  return useQuery<Profile | null>({ fetcher, initialData: null });
 };

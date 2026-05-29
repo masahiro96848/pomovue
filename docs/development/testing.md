@@ -117,13 +117,16 @@ src/
 │
 └── features/
     └── goals/
+        ├── api/
+        │   ├── goals.ts                     # ← API ラッパー（純粋関数）
+        │   └── goals.test.ts                # ← コロケーション。fetch をモック
         ├── hooks/
         │   ├── query/
-        │   │   ├── useGetGoals.ts
-        │   │   └── useGetGoals.test.ts      # ← コロケーション
+        │   │   ├── useGetGoals.ts           # ← useQuery で薄くラップ（テスト不要）
+        │   │   └── useGetGoals.test.ts      # ← 必要なら（薄ラッパー）
         │   └── mutation/
-        │       ├── useCreateGoal.ts
-        │       └── useCreateGoal.test.ts
+        │       ├── useTaskMutations.ts      # ← 複雑 mutation（state 持つ）
+        │       └── useTaskMutations.test.ts # ← 状態遷移をテスト
         └── components/
             └── client/
                 └── GoalsList/
@@ -155,8 +158,9 @@ API Route（`route.ts`）から **テスト可能なロジックを切り出す�
 | 種別 | 命名 | 例 |
 |------|------|----|
 | ユニットテスト | `{name}.test.ts` | `utils.test.ts` |
-| query hook のテスト | `useGet{Name}.test.ts` | `useGetGoals.test.ts` |
-| mutation hook のテスト | `useCreate{Name}.test.ts` | `useCreateGoal.test.ts` |
+| **API ラッパーのテスト** | `{feature}.test.ts`（`api/` 配下） | `features/goals/api/goals.test.ts` |
+| query hook のテスト（任意） | `useGet{Name}.test.ts` | `useGetGoals.test.ts` |
+| 複雑 mutation hook のテスト | `use{Domain}Mutations.test.ts` | `useTaskMutations.test.ts` |
 | Presenter のテスト | `{Name}Presenter.test.tsx` | `GoalsListPresenter.test.tsx` |
 | API Route のテスト | `route.test.ts` | `app/api/goals/route.test.ts` |
 | DTO のテスト | `{domain}.dto.test.ts` | `goal.dto.test.ts` |
