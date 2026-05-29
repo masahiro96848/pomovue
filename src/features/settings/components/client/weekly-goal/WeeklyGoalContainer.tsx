@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { showErrorToast } from "@lib/api-client";
 
-import { useUpdateWeeklyGoal } from "@features/settings/hooks/mutation/useUpdateWeeklyGoal";
+import { updateWeeklyGoal } from "@features/settings/api/settings";
 import { useGetProfile } from "@features/settings/hooks/query/useGetProfile";
 
 import { WeeklyGoalPresenter } from "./WeeklyGoalPresenter";
@@ -14,7 +14,6 @@ const DEFAULT_INITIAL_VALUE = 5;
 
 export const WeeklyGoalContainer = () => {
   const { data: profile, isLoading, refetch } = useGetProfile();
-  const { execute: updateWeeklyGoal } = useUpdateWeeklyGoal();
 
   const currentGoal = profile?.weeklyPomodoroGoal ?? null;
   const [selectedValue, setSelectedValue] = useState<number>(currentGoal ?? DEFAULT_INITIAL_VALUE);
