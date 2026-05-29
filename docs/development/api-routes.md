@@ -103,9 +103,9 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 ## 設計方針
 
 1. **RESTful** — リソース単位で URL を設計する
-2. **シンプル構成** — Route Handler 内で認証・バリデーション・DB 操作を完結。複雑なロジックは `_logic/` に抽出
+2. **薄い Route Handler** — `route.ts` は HTTP concern（認証・バリデーション・レスポンス整形）のみ。集計・トランザクション・複雑な DB 操作は `src/server/_logic/{domain}/` に抽出する
 3. **認証** — `src/lib/api-auth.ts` の `requireAuth()` ヘルパーで認証チェック。未認証時は `AppError` をスローし `handleApiError` が 401 レスポンスに変換
-4. **バリデーション** — `src/schemas/` の Zod スキーマで入力検証
+4. **バリデーション** — `src/external/dto/` の Zod スキーマで入力検証
 5. **エラーレスポンス** — `src/lib/api-response.ts` で統一フォーマット
 6. **パス定数** — `src/constants/api-routes.ts` で API パスを一元管理
 
@@ -113,9 +113,31 @@ Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロス
 
 ```
 ブラウザ
-  → Route Handler（認証チェック + Zod バリデーション + Prisma DB 操作）
-  → 複雑な場合: _logic/ にロジックを抽出
+  → Route Handler （src/app/api/.../route.ts）
+    ├ 認証（requireAuth）
+    ├ バリデーション（Zod safeParse）
+    ├ ロジック呼び出し（src/server/_logic/{domain}/*）
+    └ レスポンス整形 + Cache-Control 適用
 ```
+
+### `_logic/` の配置
+
+```
+src/server/_logic/
+├── insights/
+│   └── streak/
+│       ├── fetch-active-days.ts
+│       └── fetch-weekly-progress.ts
+├── weekly-reviews/
+│   ├── aggregate-week-stats.ts
+│   └── aggregate-week-summary.ts
+└── ...
+```
+
+**ポイント**:
+- HTTP 層（Next.js Route Handler）と分離されているため、**Hono など別フレームワークへの移行時に `_logic/` は無変更で再利用可能**
+- `_logic` 関数は **第 1 引数で `PrismaClient` を受け取る**（インポートではなく注入）。これにより Hono の context 経由の Prisma にも対応可能
+- 命名: `fetch-*` / `aggregate-*` / `upsert-*` / `compute-*` のように動詞接頭辞で意図を明示
 
 ### レスポンス形式
 

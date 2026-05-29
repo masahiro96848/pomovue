@@ -29,7 +29,7 @@
 |---------|-----------|-------|--------|
 | `shared/lib/` ユーティリティ | ユニットテスト | Vitest | **最高** |
 | `external/dto/` バリデーション | ユニットテスト | Vitest + Zod | **最高** |
-| `app/api/*/_logic/` ビジネスロジック | ユニットテスト | Vitest | **高** |
+| `src/server/_logic/` ビジネスロジック | ユニットテスト | Vitest | **高** |
 | `app/api/` API Routes | 統合テスト | Vitest + fetch | **高** |
 | `features/*/hooks/` フック | ユニットテスト（MSW で API モック） | Vitest + MSW + Testing Library | **高** |
 | `features/*/components/` Presenter | コンポーネントテスト | Testing Library + user-event | **中** |
@@ -42,7 +42,7 @@
 |------|--------------|------|
 | `shared/lib/` | **90%以上** | 純粋関数で書きやすく全体に影響する |
 | `external/dto/` | **90%以上** | バリデーションの正確性は重要 |
-| `app/api/*/_logic/` | **80%以上** | API Route から切り出したロジックの中心 |
+| `src/server/_logic/` | **80%以上** | API Route から切り出したロジックの中心 |
 | `features/*/hooks/` | **80%以上** | API と UI の橋渡しでバグが出やすい |
 | `features/*/components/` Presenter | **60%以上** | フォーム・インタラクションの確認 |
 | `shared/components/` | **50%以上** | 条件分岐がある共有コンポーネント |
@@ -107,10 +107,13 @@ src/
 │   │   ├── route.ts
 │   │   └── route.test.ts           # ← コロケーション
 │   └── tasks/
-│       ├── _logic/
-│       │   ├── build-task-filters.ts
-│       │   └── build-task-filters.test.ts
-│       └── route.ts
+│       ├── route.ts
+│       └── route.test.ts
+│
+├── server/_logic/
+│   └── tasks/
+│       ├── build-task-filters.ts
+│       └── build-task-filters.test.ts  # ← _logic は src/server/_logic 配下
 │
 └── features/
     └── goals/
@@ -131,15 +134,21 @@ src/
 
 ### `_logic/` ディレクトリの役割
 
-API Route（`route.ts`）から **テスト可能なロジックを切り出す場所**。
+API Route（`route.ts`）から **テスト可能なロジックを切り出す場所**。配置先は `src/server/_logic/{domain}/`（HTTP 層と物理的に分離）。
 
 | 置く対象 | 例 |
 |---------|-----|
 | データ変換・整形 | API レスポンスの加工、フィルタ条件の構築 |
+| DB 集計 | `$queryRaw` で GROUP BY する関数、複合クエリ |
 | 外部サービスの操作 | Supabase Auth の呼び出しをまとめた関数 |
 | 複雑な条件分岐 | 権限チェック、ステータス遷移の判定 |
 
 **作らないケース**: route.ts が「認証 → schema.parse → Prisma CRUD → レスポンス」だけで完結する場合は `_logic/` 不要。
+
+**設計ルール**:
+- 関数は **第 1 引数で `PrismaClient` を受け取る**（`import { prisma }` ではなく注入）
+- HTTP 層に依存しない（`Request` / `NextResponse` を引数や戻り値に含めない）
+- 戻り値は API レスポンス用の整形済みオブジェクト or 未加工のドメインオブジェクト
 
 ### テストファイルの命名規則
 
