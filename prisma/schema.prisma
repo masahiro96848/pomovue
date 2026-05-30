@@ -8,6 +8,17 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
+// Cloudflare Workers (workerd) 用の追加クライアント (Phase 2b / #475)。
+// runtime = "workerd" 指定で fileURLToPath 等の Node.js 依存を排除した
+// 出力が生成される。Phase 2d 以降の Hono Worker からはこちらを import する。
+// 既存の `client` generator は無変更で、フロント (Vercel) 側に影響はない。
+generator workerdClient {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma-workerd"
+  runtime      = "workerd"
+  moduleFormat = "esm"
+}
+
 datasource db {
   provider = "postgresql"
 }
