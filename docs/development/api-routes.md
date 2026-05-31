@@ -1,126 +1,210 @@
-# API Routes 設計
+# API 設計（Hono + Spec-first OpenAPI）
 
-**更新日**: 2026-05-13
-
----
-
-## 概要
-
-Next.js App Router の Route Handlers（`app/api/`）でバックエンド API を構築する。
+**更新日**: 2026-05-31
+**対象スタック**: Hono on Cloudflare Workers + Valibot + Better Auth + Drizzle + Spec-first OpenAPI
 
 ---
 
-## ディレクトリ構成
+## 0. このドキュメントの位置づけ
 
-シンプルな CRUD は route.ts に直接記述する。認証ロジックなどの共有処理は `src/lib/` に配置する。
+Phase 3 (#482) の新スタックでの API 設計と運用を定義する。OpenAPI 仕様とクライアント生成のワークフローは [openapi-workflow.md](./openapi-workflow.md) に分離。
+
+旧スタック（Next.js Route Handlers + Prisma + Supabase Auth）からの段階的移行は #482 関連 Issue で進行中。
+
+---
+
+## 1. 概要
+
+**Hono** で API を構築し、**Cloudflare Workers** で実行する。API の Source of Truth は **手書きの `api-spec/openapi.yaml`**（Spec-first）。Web / Mobile クライアントは **openapi-generator** で自動生成する。
 
 ```
-src/app/api/
-├── auth/
-│   ├── signup/
-│   │   └── route.ts           # POST /api/auth/signup
-│   ├── login/
-│   │   └── route.ts           # POST /api/auth/login
-│   ├── logout/
-│   │   └── route.ts           # POST /api/auth/logout
-│   └── callback/
-│       └── route.ts           # GET /api/auth/callback（OAuth コールバック）
-├── goals/
-│   ├── route.ts               # GET / POST
-│   ├── tree/
-│   │   └── route.ts           # GET（ゴール → タスクのツリー取得）
-│   └── [id]/
-│       └── route.ts           # GET / PATCH / DELETE
-├── settings/
-│   ├── profile/
-│   │   └── route.ts           # GET / PATCH
-│   ├── password/
-│   │   └── route.ts           # PATCH
-│   └── account/
-│       └── route.ts           # DELETE
-├── tasks/
-│   ├── route.ts               # GET / POST
-│   ├── kanban/
-│   │   └── route.ts           # GET（カンバン用タスク取得）
-│   └── [id]/
-│       └── route.ts           # GET / PATCH / DELETE
-├── insights/
-│   ├── route.ts               # GET（インサイト集計）
-│   └── streak/
-│       └── route.ts           # GET（ストリーク取得）
-├── time-entries/
-│   ├── route.ts              # GET / POST
-│   └── [id]/
-│       └── route.ts          # PATCH
-├── push-subscriptions/
-│   └── route.ts               # POST / DELETE（FCM トークン管理）
-├── pomodoro-schedules/
-│   └── route.ts               # POST / DELETE（Push 通知スケジュール管理）
-└── weekly-reviews/
-    ├── route.ts               # GET（一覧 + 自動生成）
-    ├── readiness/
-    │   └── route.ts           # GET（振り返り準備状況）
-    └── [id]/
-        ├── route.ts           # GET / PATCH
-        └── stats/
-            └── route.ts       # GET（曜日別・ゴール別統計）
+api-spec/openapi.yaml ← API の契約（手書き、Source of Truth）
+       │
+       │ openapi-generator
+       ↓
+   ┌───┴────────┐
+[TS Client]   [Dart Client]   ... 他言語
+   │             │
+   ↓             ↓
+[Web]         [Mobile (将来)]
+(Vite +       (React Native /
+React Router) Flutter)
+
+       ↑
+       │ 仕様と実装の整合チェック（CI）
+       │
+   [Hono Server]
+   仕様に従って実装
+```
+
+詳細は [openapi-workflow.md](./openapi-workflow.md) を参照。
+
+---
+
+## 2. ディレクトリ構成
+
+```
+src/server/
+├── index.ts                        # Hono アプリエントリ
+├── middleware/
+│   ├── auth.ts                     # Better Auth セッション検証
+│   ├── db.ts                       # per-request Drizzle Client
+│   ├── cache.ts                    # Cache-Control ヘッダ
+│   ├── error.ts                    # エラーハンドリング + ログ
+│   ├── rate-limit.ts               # レートリミット（Cloudflare KV or Durable Objects）
+│   └── cors.ts                     # CORS（必要に応じて）
+├── routes/                         # endpoint 別ハンドラ
+│   ├── auth.ts                     #   /api/auth/*（Better Auth handler 委譲）
+│   ├── me.ts                       #   /api/me
+│   ├── insights.ts
+│   ├── weekly-reviews.ts
+│   ├── settings.ts
+│   ├── onboarding.ts
+│   ├── goals.ts
+│   ├── tasks.ts
+│   ├── time-entries.ts
+│   └── pomodoro-schedules.ts
+├── _logic/                         # 純粋ロジック関数
+│   ├── insights/
+│   ├── weekly-reviews/
+│   └── ...
+└── better-auth.ts                  # Better Auth インスタンス
+```
+
+詳細は [architecture.md](./architecture.md) を参照。
+
+---
+
+## 3. リクエストの流れ
+
+```
+クライアント (Web Vite / Mobile RN)
+   │ HTTP
+   ↓
+[Cloudflare Workers]
+   ↓
+[Hono アプリ src/server/index.ts]
+   ↓
+ミドルウェア（順次適用）
+   ├── error.ts          # try/catch とログ
+   ├── cors.ts           # 必要に応じて
+   ├── rate-limit.ts     # IP/userId ごとの制限
+   ├── auth.ts           # Better Auth セッション → c.set("userId")
+   ├── db.ts             # Drizzle Client → c.set("db")
+   └── cache.ts          # Cache-Control ヘッダ
+   ↓
+[ルート src/server/routes/*.ts]
+   ├── Valibot で入力検証
+   ├── server/_logic/{domain}/* を呼ぶ
+   └── c.json(response) でレスポンス整形
+   ↓
+[Drizzle → Turso]
 ```
 
 ---
 
-## セキュリティ
+## 4. ルートの書き方（標準パターン）
 
-### レートリミット
+```ts
+// src/server/routes/goals.ts
+import { Hono } from "hono";
+import { vValidator } from "@hono/valibot-validator";
+import * as v from "valibot";
 
-`src/lib/rate-limit.ts` でインメモリのレートリミッターを実装し、`proxy.ts`（Next.js 16 Proxy）で API リクエストに適用する。
+import { fetchGoalsByUser } from "@server/_logic/goals/fetch-goals";
+import { createGoal } from "@server/_logic/goals/create-goal";
 
-| 対象 | 制限 | キー |
-|------|------|------|
-| 認証エンドポイント (`/api/auth/*`) | 5回/分 | IP アドレス |
-| 一般 API (`/api/*`) | 60回/分 | IP アドレス |
+const app = new Hono<AppEnv>();
 
-超過時は `429 Too Many Requests` を返す。
+// GET /api/goals
+app.get("/", async (c) => {
+  const goals = await fetchGoalsByUser(c.get("db"), c.get("userId"));
+  return c.json({ data: goals });
+});
 
-### セキュリティヘッダー
+// POST /api/goals
+app.post(
+  "/",
+  vValidator("json", v.object({
+    name: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
+    color: v.optional(v.string()),
+  })),
+  async (c) => {
+    const input = c.req.valid("json");
+    const goal = await createGoal(c.get("db"), c.get("userId"), input);
+    return c.json({ data: goal }, 201);
+  },
+);
 
-`next.config.ts` で全ページに以下のヘッダーを設定:
+export default app;
+```
 
-- `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: DENY`
-- `Referrer-Policy: strict-origin-when-cross-origin`
-- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+```ts
+// src/server/index.ts
+import { Hono } from "hono";
 
-### 認可（userId フィルタ）
+import goals from "./routes/goals";
+import tasks from "./routes/tasks";
+// ...
 
-全ての CRUD 操作で `where` 句に `userId` を含め、他ユーザーのリソースへのアクセスを防止する。
+import { authMiddleware } from "./middleware/auth";
+import { dbMiddleware } from "./middleware/db";
+import { errorHandler } from "./middleware/error";
 
-### CSRF 保護
+const app = new Hono<AppEnv>();
 
-Supabase Auth の Cookie は `SameSite=Lax` が設定されており、クロスサイトからの POST リクエストに対する CSRF 保護が有効。
+app.use("*", errorHandler);
+app.use("/api/*", dbMiddleware);
+app.use("/api/*", authMiddleware);
+
+app.route("/api/auth", authRoutes);   // Better Auth handler
+app.route("/api/goals", goals);
+app.route("/api/tasks", tasks);
+// ...
+
+export default app;
+```
+
+### AppEnv 型
+
+Hono の Context に乗せる型を定義：
+
+```ts
+// src/server/types.ts
+import type { LibSQLDatabase } from "drizzle-orm/libsql";
+import type * as schema from "@external/db/drizzle";
+
+export type AppEnv = {
+  Bindings: {
+    TURSO_DATABASE_URL: string;
+    TURSO_AUTH_TOKEN: string;
+    BETTER_AUTH_SECRET: string;
+    // ...
+  };
+  Variables: {
+    db: LibSQLDatabase<typeof schema>;
+    userId: string;
+    sessionId: string;
+  };
+};
+```
 
 ---
 
-## 設計方針
+## 5. 設計方針
 
-1. **RESTful** — リソース単位で URL を設計する
-2. **薄い Route Handler** — `route.ts` は HTTP concern（認証・バリデーション・レスポンス整形）のみ。集計・トランザクション・複雑な DB 操作は `src/server/_logic/{domain}/` に抽出する
-3. **認証** — `src/lib/api-auth.ts` の `requireAuth()` ヘルパーで認証チェック。未認証時は `AppError` をスローし `handleApiError` が 401 レスポンスに変換
-4. **バリデーション** — `src/external/dto/` の Zod スキーマで入力検証
-5. **エラーレスポンス** — `src/lib/api-response.ts` で統一フォーマット
-6. **パス定数** — `src/constants/api-routes.ts` で API パスを一元管理
+| # | 方針 |
+|---|---|
+| 1 | **Spec-first OpenAPI** — `api-spec/openapi.yaml` が API の契約。Hono 実装は仕様を満たすように書く |
+| 2 | **薄いルート** — `routes/*.ts` は HTTP concern（認証・バリデーション・レスポンス整形）のみ。集計・トランザクション・複雑な DB 操作は `server/_logic/{domain}/` に抽出 |
+| 3 | **`_logic` は純粋関数** — 第 1 引数で Drizzle Client、第 2 引数以降で必要なドメイン値（userId など）を受ける。テストで mock しやすい設計 |
+| 4 | **認証** — Better Auth のセッションを Hono auth middleware で検証し `c.set("userId", ...)` |
+| 5 | **バリデーション** — Valibot で入力検証（`@hono/valibot-validator`） |
+| 6 | **エラーレスポンス** — `error.ts` ミドルウェアで統一フォーマットに変換 |
+| 7 | **RESTful** — リソース単位で URL を設計、HTTP メソッドで操作を区別 |
+| 8 | **クエリでの userId フィルタ徹底** — RLS がないため `_logic` 内のクエリで必ず `userId` フィルタを付ける（[drizzle-conventions.md](./drizzle-conventions.md) 参照） |
 
-### リクエストの流れ
-
-```
-ブラウザ
-  → Route Handler （src/app/api/.../route.ts）
-    ├ 認証（requireAuth）
-    ├ バリデーション（Zod safeParse）
-    ├ ロジック呼び出し（src/server/_logic/{domain}/*）
-    └ レスポンス整形 + Cache-Control 適用
-```
-
-### `_logic/` の配置
+### `_logic` の配置
 
 ```
 src/server/_logic/
@@ -131,12 +215,14 @@ src/server/_logic/
 ├── weekly-reviews/
 │   ├── aggregate-week-stats.ts
 │   └── aggregate-week-summary.ts
-└── ...
+└── goals/
+    ├── fetch-goals.ts
+    └── create-goal.ts
 ```
 
 **ポイント**:
-- HTTP 層（Next.js Route Handler）と分離されているため、**Hono など別フレームワークへの移行時に `_logic/` は無変更で再利用可能**
-- `_logic` 関数は **第 1 引数で `PrismaClient` を受け取る**（インポートではなく注入）。これにより Hono の context 経由の Prisma にも対応可能
+- HTTP 層（Hono）から分離されているため、テスト時に Hono Context なしで呼び出せる
+- 第 1 引数で `db: LibSQLDatabase` を受ける（インポートではなく注入）
 - 命名: `fetch-*` / `aggregate-*` / `upsert-*` / `compute-*` のように動詞接頭辞で意図を明示
 
 ### レスポンス形式
@@ -152,223 +238,196 @@ src/server/_logic/
 { "error": { "code": "validation_error", "message": "...", "details": { "field": ["..."] } } }
 ```
 
+OpenAPI 仕様にもこのフォーマットを `components.schemas` で定義し、全レスポンスから参照する。
+
 ---
 
-## エンドポイント一覧
+## 6. セキュリティ
 
-### 認証（`/api/auth`）
+### 認証（Better Auth）
+
+- Hono の auth middleware で Better Auth セッションを検証
+- Web は Cookie、Mobile は Bearer Token（Better Auth は両対応）
+- 未認証時は 401 を返す
+- 詳細は [auth.md](./auth.md) / [better-auth-setup.md](./better-auth-setup.md)
+
+### 認可（userId フィルタ）
+
+全 CRUD で `_logic` 内の Drizzle クエリに `userId` フィルタを必ず付ける。SQLite に RLS がないため、これがアプリのセキュリティの最重要規約。
+
+```ts
+// ❌ 悪い例
+const goal = await db.select().from(goals).where(eq(goals.id, goalId)).get();
+
+// ✅ 良い例
+const goal = await db.select().from(goals)
+  .where(and(eq(goals.id, goalId), eq(goals.userId, userId)))
+  .get();
+```
+
+### レートリミット
+
+Cloudflare の **KV** / **Durable Objects** / **Rate Limiting binding** を使って Hono middleware で実装。
+
+| 対象 | 制限 | キー |
+|------|------|------|
+| 認証エンドポイント (`/api/auth/*`) | 5回/分 | IP アドレス |
+| 一般 API (`/api/*`) | 60回/分 | userId（未認証は IP） |
+
+詳細実装は PoC 時に確定。
+
+### セキュリティヘッダ
+
+Hono の middleware（or `hono/secure-headers`）で全レスポンスに以下を付与:
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Strict-Transport-Security`
+
+### CSRF 対策
+
+- Web: Better Auth の Cookie が `SameSite=Lax`（または `None; Secure` クロスドメイン時）
+- Mobile: Bearer Token のため CSRF 自体が成立しない
+
+---
+
+## 7. キャッシュ戦略
+
+Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定。
+
+| 種別 | エンドポイント例 | Cache-Control |
+|------|---|---|
+| 集計データ（短期） | `/api/insights` | `private, max-age=60, stale-while-revalidate=300` |
+| マスタデータ | `/api/goals` | `private, max-age=10, must-revalidate` |
+| ミューテーション後 | POST/PATCH/DELETE のレスポンス | `no-store` |
+
+詳細値は実装時に PoC 結果を踏まえて調整。
+
+---
+
+## 8. エンドポイント一覧
+
+> **注意**: 具体的なエンドポイントは `api-spec/openapi.yaml` を Source of Truth とする。本セクションは概要。
+
+### 認証（`/api/auth/*` — Better Auth 委譲）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| POST | `/api/auth/signup` | 新規登録 | 不要 |
-| POST | `/api/auth/login` | ログイン | 不要 |
-| POST | `/api/auth/logout` | ログアウト | 不要 |
-| GET | `/api/auth/callback` | OAuth コールバック（code → session 交換） | 不要 |
+| POST | `/api/auth/sign-up` | 新規登録 | 不要 |
+| POST | `/api/auth/sign-in` | ログイン | 不要 |
+| POST | `/api/auth/sign-out` | ログアウト | 必要 |
+| GET | `/api/auth/session` | セッション取得 | 必要 |
+| GET | `/api/auth/callback/:provider` | OAuth コールバック | 不要 |
+| GET | `/api/me` | 自分の情報取得（userId + 設定値） | 必要 |
 
-### 設定（`/api/settings`）
+実際の path 構造は Better Auth の規約に従う（[better-auth-setup.md](./better-auth-setup.md) 参照）。
 
-| メソッド | パス | 説明 | 認証 |
-|---------|------|------|------|
-| GET | `/api/settings/profile` | プロフィール取得（`weeklyPomodoroGoal` を含む） | 必要 |
-| PATCH | `/api/settings/profile` | プロフィール更新（`name`） | 必要 |
-| PATCH | `/api/settings/password` | パスワード変更 | 必要 |
-| DELETE | `/api/settings/account` | アカウント削除 | 必要 |
-| PATCH | `/api/settings/weekly-goal` | 週間ポモドーロ目標更新。body: `{ weeklyPomodoroGoal: 1..50, applyFrom?: "this_week" \| "next_week" }`（既定 `next_week`） | 必要 |
-
-`applyFrom` の挙動:
-- `next_week`（既定）: `User.weeklyPomodoroGoal` のみ更新。今週の `WeeklyReview.goalSnapshot` は変更しない（過去の達成率を保護）
-- `this_week`: `User.weeklyPomodoroGoal` 更新 + 今週の `WeeklyReview.goalSnapshot` を upsert（トランザクション）
-
-#### 計画中の拡張（Issue #434）
-
-`GET /api/settings/profile` のレスポンスに以下を含める:
-
-- `weeklyPomodoroGoal: number | null` — 現在の週間目標
-- `onboardingCompletedAt: string | null` — オンボーディング完了日時（ISO）
-
-`PATCH /api/settings/profile` のリクエストに以下を追加:
-
-- `weeklyPomodoroGoal?: number` — 1..50
-- `applyFrom?: "this_week" | "next_week"` — 目標変更の適用タイミング
-  - `next_week`（デフォルト）: `User.weeklyPomodoroGoal` のみ更新。今週の `WeeklyReview.goalSnapshot` は変更しない
-  - `this_week`: `User.weeklyPomodoroGoal` + 今週の `WeeklyReview.goalSnapshot` を上書き
-
-### ゴール（`/api/goals`）
+### 設定（`/api/settings/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/goals` | ゴール一覧（`?status=` でフィルタ可） | 必要 |
+| GET | `/api/settings/profile` | プロフィール取得（`weeklyPomodoroGoal` 含む） | 必要 |
+| PATCH | `/api/settings/profile` | プロフィール更新（`name` 等） | 必要 |
+| PATCH | `/api/settings/weekly-goal` | 週間ポモドーロ目標更新（`applyFrom: "this_week" / "next_week"`） | 必要 |
+| DELETE | `/api/settings/account` | アカウント削除（論理削除） | 必要 |
+
+### オンボーディング（`/api/onboarding`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| POST | `/api/onboarding/complete` | 初回セットアップ完了 | 必要 |
+
+### ゴール（`/api/goals/*`）
+
+| メソッド | パス | 説明 | 認証 |
+|---------|------|------|------|
+| GET | `/api/goals` | ゴール一覧（`?status=` でフィルタ） | 必要 |
 | POST | `/api/goals` | ゴール作成 | 必要 |
-| PATCH | `/api/goals/[id]` | ゴール更新 | 必要 |
-| DELETE | `/api/goals/[id]` | ゴール削除 | 必要 |
-| GET | `/api/goals/tree` | ゴール → タスクのツリー取得（active のみ） | 必要 |
+| GET | `/api/goals/:id` | ゴール詳細 | 必要 |
+| PATCH | `/api/goals/:id` | ゴール更新 | 必要 |
+| DELETE | `/api/goals/:id` | ゴール削除 | 必要 |
+| GET | `/api/goals/tree` | ゴール → タスクのツリー取得 | 必要 |
 
-### タスク（`/api/tasks`）
-
-フラットルート。`goalId` はオプショナル（ゴール未紐付けタスクも作成可能）。認可は `userId` で確認する。
-
-| メソッド | パス | 説明 | 認証 |
-|---------|------|------|------|
-| GET | `/api/tasks?goalId=xxx` | タスク一覧（goalId 省略時は全タスク） | 必要 |
-| POST | `/api/tasks` | タスク作成（body に `goalId`（任意）） | 必要 |
-| GET | `/api/tasks/[id]` | タスク詳細 | 必要 |
-| PATCH | `/api/tasks/[id]` | タスク更新（ステータス・scheduledDate・addedToTodayAt 変更含む） | 必要 |
-| DELETE | `/api/tasks/[id]` | タスク削除 | 必要 |
-
-### カンバン用タスク取得（`/api/tasks/kanban`）
+### タスク（`/api/tasks/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/tasks/kanban?weekStart=&weekEnd=&today=` | カンバン用タスク取得（今週＋今日＋完了） | 必要 |
+| GET | `/api/tasks?goalId=xxx` | タスク一覧 | 必要 |
+| POST | `/api/tasks` | タスク作成 | 必要 |
+| GET | `/api/tasks/:id` | タスク詳細 | 必要 |
+| PATCH | `/api/tasks/:id` | タスク更新 | 必要 |
+| DELETE | `/api/tasks/:id` | タスク削除 | 必要 |
+| GET | `/api/tasks/kanban` | カンバン用タスク取得（今週＋今日＋完了） | 必要 |
 
-クエリパラメータ:
-- `weekStart`: 週の開始日（ISO 日付文字列、例: `2026-04-20`）
-- `weekEnd`: 週の終了日（ISO 日付文字列、例: `2026-04-26`）
-- `today`: 今日の日付（ISO 日付文字列、例: `2026-04-24`）
-
-レスポンスにはタスクに紐付くゴール情報（`id`, `name`, `color`）が含まれる。
-
-### タイムエントリ（`/api/time-entries`）
+### タイムエントリ（`/api/time-entries/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/time-entries` | タイムエントリ一覧（フィルタ対応） | 必要 |
+| GET | `/api/time-entries` | タイムエントリ一覧（クエリでフィルタ） | 必要 |
 | POST | `/api/time-entries` | タイムエントリ作成 | 必要 |
-| PATCH | `/api/time-entries/:id` | タイムエントリ更新（集中度） | 必要 |
+| PATCH | `/api/time-entries/:id` | 集中度などの更新 | 必要 |
 
-GET クエリパラメータ（すべて任意）:
-- `taskId`: タスクIDで絞り込み
-- `date`: 日付（`YYYY-MM-DD`）で `startedAt` を絞り込み（単日）
-- `startDate` / `endDate`: 日付範囲（`YYYY-MM-DD`）で `startedAt` を絞り込み（`date` と排他）
-- `completed`: `true` / `false` で完了フラグ絞り込み
-- `sessionType`: `pomodoro` / `manual` でセッション種別絞り込み
-
-### 週次レビュー（`/api/weekly-reviews`）
+### 週次レビュー（`/api/weekly-reviews/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/weekly-reviews` | レビュー一覧（今週分がなければ自動生成） | 必要 |
-| PATCH | `/api/weekly-reviews` | レビュー更新（upsert）。`nextActions`（JSON配列）と `memo` を受付 | 必要 |
-| GET | `/api/weekly-reviews/[id]` | レビュー詳細（サマリー + タスクランキング） | 必要 |
-| GET | `/api/weekly-reviews/[id]/stats` | 週次統計（曜日別・ゴール別・集中度分布） | 必要 |
-| GET | `/api/weekly-reviews/readiness` | 振り返り準備状況（バナー表示用） | 必要 |
+| GET | `/api/weekly-reviews` | レビュー一覧（今週分は自動生成） | 必要 |
+| PATCH | `/api/weekly-reviews` | レビュー upsert（`nextActions`, `memo`） | 必要 |
+| GET | `/api/weekly-reviews/:id` | レビュー詳細 | 必要 |
+| GET | `/api/weekly-reviews/:id/stats` | 週次統計 | 必要 |
+| GET | `/api/weekly-reviews/readiness` | 振り返り準備状況 | 必要 |
 
-`GET /api/weekly-reviews` のレスポンス `review` には `goalSnapshot: number | null` を含む。これはその週の目標スナップショットで、週の最初のポモドーロ完了時に `User.weeklyPomodoroGoal` から記録される（`src/lib/weekly-review-snapshot.ts`）。Settings で「今週から適用」した場合のみ既存値が上書きされる。
-
-PATCH リクエストボディ:
-- `weekStartDate`（必須）: 週の開始日（`YYYY-MM-DD`）
-- `nextActions`（任意）: アクション配列（JSON）。`nextAction` カラムに JSON 文字列として保存
-- `memo`（任意）: 自由記述メモ
-- `achievement` / `improvement` / `nextAction`（任意）: 旧形式（後方互換）
-
-一覧取得時、今週の月曜日を基準に当週分のレビューレコードが存在しなければ自動生成する。
-各レビューには TimeEntry（sessionType=pomodoro, completed=true）から集計した `pomodoroCount`、`totalMinutes`、`prevPomodoroCount`、`prevTotalMinutes` を付与。
-
-GET レスポンスには `prevActions`（過去4週分の nextAction JSON）が含まれる。提案生成と達成判定に使用。既存のプレーンテキストデータは安全にスキップされる。
-
-詳細取得（`/[id]`）の `taskRanking` にはタスクの `estimatedPomodoros` も含まれ、見積もり vs 実績の比較に使用される。
-
-準備状況（`/readiness`）レスポンス:
-- `weekStartDate`: 今週月曜日（ISO 文字列）
-- `pomodoroCount`: 今週の完了ポモドーロ数
-- `activeDays`: 今週のアクティブ日数（ポモドーロを実施した日数）
-- `reviewId`: 今週のレビュー ID
-- `isReviewCompleted`: 振り返り（reflection）入力済みか
-- `remainingPomodoros`: 条件達成まで残りのポモドーロ数（max(0, 4 - count)）
-- `remainingActiveDays`: 条件達成まで残りのアクティブ日数（max(0, 2 - days)）
-
-### インサイト（`/api/insights`）
+### インサイト（`/api/insights/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/insights?period=1m\|3m\|all` | インサイト集計データ取得 | 必要 |
-| GET | `/api/insights/streak` | ストリーク（連続ポモドーロ実施日数）取得 | 必要 |
-
-クエリパラメータ:
-- `period`: 集計期間（`1m`=1ヶ月、`3m`=3ヶ月、`all`=全期間。デフォルト: `1m`）
-
-レスポンスに含まれるデータ:
-- `trends`: 週次ポモドーロ数・作業時間・高集中率の推移
-- `goalDistribution`: ゴール別のポモドーロ数・作業時間・割合
-- `energyMap`: 曜日×時間帯ごとのポモドーロ回数（ヒートマップ用）
-- `focusAnalysis`: 時間帯別・曜日別の高集中率
-- `cards`: 自動生成されたインサイトカード（ゴールデンタイム、成長、弱点曜日など）
-- `totalPomodoros`, `totalMinutes`: 期間内の合計値
+| GET | `/api/insights?period=1m/3m/all` | インサイト集計データ | 必要 |
+| GET | `/api/insights/streak` | ストリーク | 必要 |
 
 ### Push 通知（`/api/push-subscriptions`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| POST | `/api/push-subscriptions` | FCM トークンを登録（upsert） | 必要 |
-| DELETE | `/api/push-subscriptions` | FCM トークンを削除 | 必要 |
+| POST | `/api/push-subscriptions` | FCM トークン登録（upsert） | 必要 |
+| DELETE | `/api/push-subscriptions` | FCM トークン削除 | 必要 |
 
 ### ポモドーロスケジュール（`/api/pomodoro-schedules`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| POST | `/api/pomodoro-schedules` | 通知スケジュールを作成（既存の未通知分は自動削除）。`sessionStart`（セッション開始時刻）と `fcmTokenId`（送信先デバイス）を指定 | 必要 |
-| DELETE | `/api/pomodoro-schedules` | 未通知のスケジュールを全削除 | 必要 |
+| POST | `/api/pomodoro-schedules` | 通知スケジュール作成 | 必要 |
+| DELETE | `/api/pomodoro-schedules` | スケジュール削除 | 必要 |
 
-### 計画中の API（オンボーディング / 週間目標 / 分析強化）
+---
 
-> Issue #434 / #435、および Pomovue 分析機能の Phase 1-3 で順次追加予定。
+## 9. 設計方針（補足）
 
-#### オンボーディング（`/api/onboarding`） — Issue #435
+- インサイト・ダイジェスト・成長レポート等の**分析データは DB に保存せず、リクエスト時にサーバーで都度計算**（既存方針を維持）
+- 計画中の API（`/api/weekly-reviews/challenge`、`/api/insights/streaks` 等）は OpenAPI 仕様に追加してから実装
+- 仕様の追加・変更は **api-spec/openapi.yaml を先に編集** してから Hono ルートを実装する Spec-first フロー
 
-| メソッド | パス | 説明 | 認証 |
-|---------|------|------|------|
-| POST | `/api/onboarding/complete` | 初回セットアップ完了。トランザクションで 週間目標保存 + 初期ゴール作成（任意）+ `User.onboardingCompletedAt` / `onboardingMeta` 更新 | 必要 |
+---
 
-リクエストボディ:
+## 10. 旧スタックからの移行マッピング
 
-```ts
-{
-  weeklyHours: "under5" | "5-10" | "10-20" | "over20",  // Step 1 の回答
-  weeklyPomodoroGoal: number,                            // 1..50（Step 2 で確定した値）
-  goal?: { name: string, color: string }                 // Step 3（スキップ時は省略）
-}
-```
+| 旧 (Next.js Route Handler) | 新 (Hono) |
+|---|---|
+| `src/app/api/goals/route.ts` | `src/server/routes/goals.ts` |
+| `requireAuth()` (`src/lib/api-auth.ts`) | `authMiddleware` (`src/server/middleware/auth.ts`) |
+| Zod スキーマ (`src/external/dto/`) | Valibot + `api-spec/openapi.yaml` |
+| `successResponse() / errorResponse()` | `c.json({ data })` / `c.json({ error }, status)` |
+| `prisma` (`src/external/client/db/prisma.ts`) | `c.get("db")` 経由の Drizzle |
+| `proxy.ts` のレートリミット | Hono の rate-limit middleware |
+| `src/constants/api-routes.ts` | openapi-fetch が型推論で代替 |
 
-レスポンス:
+---
 
-```ts
-{ completedAt: string }  // ISO datetime
-```
+## 関連ドキュメント
 
-処理フロー（トランザクション内）:
-1. `User.weeklyPomodoroGoal = input.weeklyPomodoroGoal` を更新
-2. `input.goal` があれば `Goal` を作成
-3. `User.onboardingCompletedAt = now()`、`User.onboardingMeta.setupAnswers = { weeklyHours, recommendedPomodoros, customPomodoros }` を更新
-
-#### 週次レビュー拡張（`/api/weekly-reviews`） — Issue #434 / Phase 2
-
-| メソッド | パス | 変更内容 |
-|---------|------|---------|
-| GET | `/api/weekly-reviews` | レスポンスの各レビューに `goalSnapshot: number \| null` を追加（#434） |
-| GET | `/api/weekly-reviews/[id]/stats` | レスポンスに `insights[]` / `memoHints[]` を追加（L1/L2、Phase 1） |
-| PATCH | `/api/weekly-reviews` | リクエストに `actionResult?: "done" \| "partial" \| "not_done"` を追加（Phase 2） |
-
-#### 週次チャレンジ（`/api/weekly-reviews/challenge`） — Phase 2
-
-| メソッド | パス | 説明 |
-|---------|------|------|
-| GET | `/api/weekly-reviews/challenge` | 今週のチャレンジを取得（無ければサーバーが自動生成） |
-| PATCH | `/api/weekly-reviews/challenge` | `status` を `accepted` / `skipped` / `completed` に更新 |
-
-#### インサイト拡張（`/api/insights`） — Phase 2-3
-
-| メソッド | パス | 説明 |
-|---------|------|------|
-| GET | `/api/insights/streaks` | 3 種ストリーク（連続日数 / レビュー連続週数 / アクション実行率）取得（Phase 2） |
-| GET | `/api/insights/correlations` | 相関分析（ポモドーロ vs 集中度、休憩 vs 集中度 など）（Phase 3 / Pro） |
-| GET | `/api/insights/monthly-digest` | 月次ダイジェスト（Phase 3 / Pro） |
-| GET | `/api/insights/growth-report` | 成長レポート（3 ヶ月 / 6 ヶ月 / 年間）（Phase 3 / Pro） |
-| GET | `/api/weekly-reviews/timeline` | 振り返りタイムライン（過去レビューの時系列閲覧）（Phase 3 / Pro） |
-
-### 設計方針（計画中 API）
-
-- インサイト・ダイジェスト・成長レポートは **DB に保存せず、リクエスト時にサーバーサイドで都度計算する**
-- 既存の `byDayOfWeek` / `byGoal` / `byFocusLevel` / `interruptionStats` のデータをそのまま再利用。新しいデータ収集は不要
-- `POST /api/onboarding/complete` は冪等にしない（オンボーディング完了は 1 回のみのため、`onboardingCompletedAt != null` のときは 409 Conflict を返す）
-
-> 他のリソース API は実装に合わせて随時追加する。
+- [openapi-workflow.md](./openapi-workflow.md) — Spec-first OpenAPI フローの詳細
+- [architecture.md](./architecture.md) — ディレクトリ設計全体像
+- [database.md](./database.md) / [drizzle-conventions.md](./drizzle-conventions.md) — DB・Drizzle 規約
+- [auth.md](./auth.md) / [better-auth-setup.md](./better-auth-setup.md) — 認証
+- [testing.md](./testing.md) — Hono Test + _logic のテスト戦略
