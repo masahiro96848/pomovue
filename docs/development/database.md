@@ -1,189 +1,235 @@
 # データベース設計
 
-**更新日**: 2026-05-21
+**更新日**: 2026-05-31
+**対象スタック**: Turso (libSQL) + Drizzle ORM + Drizzle Kit
 
 ---
 
-## 技術スタック
+## 0. このドキュメントの位置づけ
+
+Phase 3 (#482) の新スタックでの DB 設計と運用を定義する。スキーマ定義の詳細・命名規約・migration 運用の規約は [drizzle-conventions.md](./drizzle-conventions.md) に分離。
+
+旧スタック（Supabase PostgreSQL + Prisma 7）からの段階的移行は #482 関連 Issue で進行中。
+
+---
+
+## 1. 技術スタック
 
 | 項目 | 内容 |
 |------|------|
-| DB | Supabase PostgreSQL |
-| ORM | Prisma 7 |
-| マイグレーション | Prisma Migrate |
+| DB | **Turso (libSQL)**（SQLite ベース、Embedded Replica で世界中分散） |
+| ORM | **Drizzle ORM** |
+| Migration | **Drizzle Kit** |
+| Schema 定義 | TypeScript（`src/external/db/drizzle.ts`） |
+
+### 採用理由
+
+- **Cloudflare Workers Free 枠で運用可能**（Prisma は workerd ランタイムでバンドルサイズ肥大、Drizzle は軽量）
+- **Embedded Replica** により世界中のエッジで低レイテンシ
+- **TypeScript-first ORM** で型推論が強力
+- **SQL に近い書き方** で抽象化が浅く理解しやすい
 
 ---
 
-## Prisma 設定
+## 2. ディレクトリ構成
 
-- スキーマ: `prisma/schema.prisma`
-- 設定: `prisma.config.ts`
-- 生成先: `src/generated/prisma`（`.gitignore` 対象）
+```
+project root/
+├── drizzle/                                # migration SQL の出力先
+│   ├── 0000_initial.sql
+│   ├── 0001_add_xxx.sql
+│   └── meta/                               # Drizzle Kit メタファイル
+│
+├── src/external/db/
+│   └── drizzle.ts                          # スキーマ定義（テーブル + リレーション + 型）
+│
+├── drizzle.config.ts                       # Drizzle Kit 設定
+└── package.json                            # npm scripts（migrate / generate / studio）
+```
 
-### 接続構成
+---
+
+## 3. 接続構成
 
 | 環境変数 | 用途 |
 |---------|------|
-| `DATABASE_URL` | Supabase Pooler 経由（PgBouncer / ポート 6543） |
-| `DIRECT_URL` | 直接接続（マイグレーション用 / ポート 5432） |
+| `TURSO_DATABASE_URL` | Turso DB の URL（`libsql://...`） |
+| `TURSO_AUTH_TOKEN` | Turso 認証トークン |
+| `TURSO_SYNC_URL` | Embedded Replica 同期先（任意、ローカル開発用） |
+
+### per-request クライアント
+
+Cloudflare Workers では **request ごとに Drizzle client を生成**する（connection 再利用が禁止）。
+
+```ts
+// src/server/middleware/db.ts
+import { drizzle } from "drizzle-orm/libsql";
+import { createClient } from "@libsql/client";
+import * as schema from "@external/db/drizzle";
+
+export const dbMiddleware = async (c, next) => {
+  const client = createClient({
+    url: c.env.TURSO_DATABASE_URL,
+    authToken: c.env.TURSO_AUTH_TOKEN,
+  });
+  const db = drizzle(client, { schema });
+  c.set("db", db);
+  await next();
+};
+```
+
+詳細は [api-routes.md](./api-routes.md) を参照。
 
 ---
 
-## マイグレーション運用
+## 4. マイグレーション運用
 
 ### 環境別コマンド
 
-| コマンド | 環境 | 用途 |
-|---------|------|------|
-| `npm run migrate:dev` | ローカル（`.env.local`） | マイグレーション作成＆適用 |
-| `npm run migrate:deploy:dev` | preview（`.env.dev`） | マイグレーション適用 |
-| `npm run migrate:status:dev` | preview（`.env.dev`） | 適用状況の確認 |
-| `npm run migrate:deploy:prod` | 本番（`.env.prod`） | マイグレーション適用 |
-| `npm run migrate:status:prod` | 本番（`.env.prod`） | 適用状況の確認 |
-| `npm run studio` | — | Prisma Studio で GUI 確認 |
+| コマンド | 用途 |
+|---------|------|
+| `npm run db:generate` | スキーマ変更から migration SQL を生成（`drizzle-kit generate`） |
+| `npm run db:migrate` | ローカル DB にマイグレーション適用 |
+| `npm run db:push` | スキーマ → DB に直接反映（開発時の即時反映用、本番では使わない） |
+| `npm run db:studio` | Drizzle Studio で GUI 確認 |
+| `npm run db:migrate:dev` | preview 環境への適用（dev DB） |
+| `npm run db:migrate:prod` | 本番への適用 |
 
 ### マイグレーションルール
 
-1. スキーマ変更は必ず `prisma/schema.prisma` を編集してから `npm run migrate:dev -- --name xxx` で生成する
-2. 生成された SQL は `prisma/migrations/` にコミットする
-3. RLS ポリシー等の Supabase 固有 SQL は `--create-only` で SQL を生成し、手動で追記する
-4. preview / 本番適用は `npm run migrate:deploy:dev` / `npm run migrate:deploy:prod` を使用する
-5. 本番では `migrate dev` を**絶対に使わない**（データロスのリスク）
+1. スキーマ変更は必ず `src/external/db/drizzle.ts` を編集してから `npm run db:generate -- --name xxx` で SQL を生成する
+2. 生成された SQL は `drizzle/` ディレクトリにコミットする
+3. SQL を手で書き足したい場合は `--custom` フラグで空 SQL を生成し、手動で追記する
+4. preview / 本番適用は `npm run db:migrate:dev` / `npm run db:migrate:prod` を使う
+5. **本番では `db:push` を絶対に使わない**（スキーマと migration history がずれる）
 
-### 現在のマイグレーション構成
+### Drizzle migration の流れ
 
-| ファイル | 内容 |
-|---------|------|
-| `20260501015228_init` | 全テーブル・enum・インデックスの作成 |
-| `20260501041359_add_rls_policies` | RLS 有効化・GRANT・ポリシー設定 |
-| `20260505023429_make_focus_level_nullable` | TimeEntry の focusLevel を nullable に変更 |
-| `20260505034508_simplify_task_priority` | Task の priority を簡略化 |
-| `20260509032245_add_fcm_tokens_and_pomodoro_schedules` | FCM トークン・ポモドーロスケジュールテーブル追加 |
-| `20260509032424_add_fcm_pomodoro_rls` | fcm_tokens・pomodoro_schedules の RLS ポリシー設定 |
-| `20260510021611_add_user_soft_delete` | User モデルに `deleted_at` カラム追加（論理削除） |
-| `20260510021639_update_users_rls_soft_delete` | users の RLS ポリシーに `deleted_at IS NULL` 条件追加 |
-| `20260510120000_simplify_task_model` | Task モデルの簡略化 |
-| `20260511070954_grant_service_role_pomodoro_tables` | service_role に pomodoro_schedules・fcm_tokens へのアクセス権限付与 |
-| `20260511131159_replace_mood_reflection_with_review_notes` | WeeklyReview の mood を削除し achievement/improvement/nextAction に変更 |
-| `20260512144547_add_fcm_token_id_to_pomodoro_schedules` | PomodoroSchedule に fcm_token_id（FK → fcm_tokens）を追加 |
-| `20260513102517_add_session_start_to_pomodoro_schedules` | PomodoroSchedule に session_start カラム追加（クロスコンテキスト記録用） |
-| `20260514010000_add_unique_constraint_to_time_entries` | TimeEntry にユニーク制約 `(user_id, task_id, started_at)` 追加（二重記録防止） |
-| `20260520060940_add_memo_to_weekly_review` | WeeklyReview に memo カラム追加（ひとことメモ） |
-| `20260521000000_remove_achievement_improvement` | WeeklyReview から achievement・improvement カラムを削除 |
-| `20260526033959_add_weekly_pomodoro_goal` | User.weeklyPomodoroGoal と WeeklyReview.goalSnapshot を追加（いずれも nullable Int、1..50 CHECK 制約付き） |
-| `20260526093423_add_onboarding_fields` | User に usagePurpose・onboardedAt を追加（オンボーディング）。既存ユーザーには `onboarded_at = created_at` をバックフィルし、再オンボーディングを表示しない |
-| `20260527001051_backfill_user_metadata_pmv_onboarded` | 既存オンボーディング完了ユーザーの auth.users.raw_user_meta_data に `pmv_onboarded: true` をマージ。middleware が DB を叩かずに onboarding 判定できるようにする |
-| `20260527122956_remove_milestones` | Milestone テーブル / MilestoneStatus enum / Task.milestoneId を削除（タイムボックスモデルへの移行）。既存マイルストーン + タスクの milestoneId は破棄され、タスクは goalId で保持される |
+```
+1. src/external/db/drizzle.ts を編集
+2. npm run db:generate -- --name add_user_settings
+   → drizzle/0001_add_user_settings.sql が出力される
+3. SQL の中身を確認（破壊的変更がないかレビュー）
+4. npm run db:migrate（ローカル DB に適用）
+5. テストを書く / 動作確認
+6. PR を出して merge → preview / 本番デプロイ時に db:migrate:dev / db:migrate:prod
+```
 
 ---
 
-## RLS（Row Level Security）
+## 5. RLS（Row Level Security）の代替
 
-### 概要
+旧スタック（PostgreSQL + Supabase）では RLS を多層防御として使用していたが、**Turso (SQLite ベース) には RLS の概念がない**。
 
-全テーブルに RLS を有効化し、認証済みユーザーが自分のデータのみ CRUD できるポリシーを設定している。
+### 代わりの設計
 
-**Prisma は `service_role` で接続するため RLS をバイパスする。** アプリのセキュリティは API Route 内の `requireAuth()` + `userId` フィルタリングが担い、RLS は防御の追加層（多層防御）として機能する。
+| 防御層 | 実装方法 |
+|---|---|
+| **API 層での認証** | Hono の `auth` middleware（Better Auth）で `userId` を `c.set("userId", ...)` |
+| **クエリ層での userId フィルタ** | server/_logic 内で必ず `where(eq(table.userId, ctx.userId))` を付ける |
+| **型レベルでの強制（将来）** | _logic 関数の引数で `userId` を必須にし、引数なしクエリを禁止する eslint ルール検討 |
 
-### パフォーマンス最適化
-
-- `(select auth.uid())` — サブクエリで囲みクエリごとに1回だけ評価
-- `TO authenticated` — 未認証リクエストはポリシー評価をスキップ
-- `user_id` カラムに `@@index([userId])` を設定済み
-
-### テーブル別ポリシー
-
-| テーブル | SELECT | INSERT | UPDATE | DELETE | 条件 |
-|---------|--------|--------|--------|--------|------|
-| users | o | — | o | — | `id = auth.uid() AND deleted_at IS NULL` |
-| goals | o | o | o | o | `user_id = auth.uid()` |
-| tasks | o | o | o | o | `user_id = auth.uid()` |
-| time_entries | o | o | o | o | `user_id = auth.uid()` |
-| weekly_reviews | o | o | o | o | `user_id = auth.uid()` |
-| fcm_tokens | o | o | o | o | `user_id = auth.uid()` |
-| pomodoro_schedules | o | o | o | o | `user_id = auth.uid()` |
-
-- users の INSERT は Auth トリガー経由のみ（アプリからは不要）
-- users の DELETE は論理削除（`deleted_at` カラム）で対応。物理削除は行わない
+旧スタックの「Prisma + RLS による多層防御」の RLS 部分を、**Drizzle のクエリ層 + コードレビューでの徹底** に置き換える。
 
 ---
 
-## 論理削除（ソフトデリート）
+## 6. 論理削除（ソフトデリート）
 
-### 概要
-
-User モデルに `deletedAt` カラムを持ち、アカウント削除時は物理削除せず `deletedAt` に日時をセットする。
+旧スタックと同じ思想を維持：
 
 | 状態 | `deletedAt` |
 |------|-------------|
 | アクティブ | `null` |
 | 論理削除済み | 削除日時 |
 
-### アクセス制御
+### 退会フロー（新スタック）
 
-- 退会時に `auth.users` を物理削除 → Supabase Auth での認証自体が不可能になる
-- `isDeletedEmail()` でサインアップ・ログイン時に退会済みメールをブロック（汎用エラーメッセージで返す）
-- `requireAuth()` で `deletedAt` をチェックし、論理削除済みユーザーのAPIアクセスをブロック（防御的）
-- RLS ポリシーに `deleted_at IS NULL` 条件を追加（防御的）
-
-### 退会フロー
-
-1. `prisma.user.update({ data: { deletedAt: new Date() } })` で `public.users` を論理削除
-2. `supabase.auth.signOut()` でセッション破棄
-3. `adminClient.auth.admin.deleteUser()` で `auth.users` を物理削除
-4. 関連データ（goals, tasks 等）は `public.users` に紐づいたまま保持
+1. `db.update(users).set({ deletedAt: new Date() }).where(eq(users.id, userId))` で論理削除
+2. Better Auth セッション破棄
+3. Better Auth 経由で auth 系テーブルから物理削除（Drizzle adapter 経由）
+4. 関連データ（goals, tasks 等）は `users` に紐づいたまま保持
 
 ### 再登録ブロック
 
-退会済みユーザーは同じメールアドレスでの再登録・ログインをブロックする。
-`public.users` に `deletedAt` がセットされたレコードが残っているため、`isDeletedEmail(email)` でチェック可能。
-セキュリティ上、通常の認証失敗と同じ汎用メッセージを返す（ユーザー列挙攻撃の防止）。
+退会済みユーザーの再登録は API 層で `deletedAt != null` を検出してブロックする。
 
 ### 将来対応
 
-- 猶予期間経過後の物理削除バッチ（pg_cron / Edge Function）
+- 猶予期間経過後の物理削除ジョブ（Cloudflare Cron Trigger）
 - GDPR 対応の即時物理削除
 
 ---
 
-## 命名規約
+## 7. 命名規約
 
 | 対象 | 規約 | 例 |
 |------|------|-----|
 | テーブル名 | snake_case（複数形） | `time_entries` |
 | カラム名 | snake_case | `user_id`, `created_at` |
-| Prisma モデル | PascalCase（単数形） | `TimeEntry` |
-| Prisma フィールド | camelCase | `userId`, `createdAt` |
+| Drizzle テーブル変数 | camelCase（複数形） | `timeEntries`, `users` |
+| Drizzle カラム参照 | camelCase | `users.userId`, `users.createdAt` |
 
-`@@map()` / `@map()` で DB 側は snake_case、Prisma 側は camelCase を維持する。
+Drizzle スキーマ定義時に `.notNull().default(sql\`(strftime('%s', 'now') * 1000)\`)` 等で DB 側のデフォルト値を指定。命名は table/column の引数で `"snake_case"`、TS 変数は `camelCase` で管理。
+
+詳細は [drizzle-conventions.md](./drizzle-conventions.md) を参照。
 
 ---
 
-## ユニーク制約
+## 8. SQLite と PostgreSQL の主要差分（移行時の注意）
+
+| 機能 | PostgreSQL（旧） | Turso/libSQL（新） |
+|---|---|---|
+| UUID 自動生成 | `gen_random_uuid()` | アプリ側で `uuidv7()` 等を生成して INSERT |
+| Enum 型 | `enum` 型 | `text` + CHECK 制約 or アプリ側の Union 型 |
+| 日付型 | `timestamp` | `integer`（UNIX timestamp ミリ秒）or `text`（ISO 8601） |
+| JSON 型 | `jsonb` | `text`（JSON.stringify） + Drizzle の `mode: "json"` |
+| 配列型 | `text[]` 等 | 不可。JSON で保持 or 別テーブル化 |
+| 全文検索 | `tsvector` | FTS5 拡張 |
+| トランザクション | 強い | サポートあり、ただし libSQL の制約 |
+| RLS | あり | **なし**（API 層で代替） |
+
+### 旧 Prisma schema からの主な書き換え
+
+| Prisma | Drizzle |
+|---|---|
+| `@id @default(dbgenerated("gen_random_uuid()")) @db.Uuid` | `text("id").primaryKey().$defaultFn(() => uuidv7())` |
+| `@default(now())` | `integer({ mode: "timestamp_ms" }).default(sql\`(unixepoch() * 1000)\`)` |
+| `enum FocusLevel { high medium low }` | `text("focus_level", { enum: ["high", "medium", "low"] })` |
+| `@updatedAt` | アプリ側で `Date.now()` を set（Drizzle の computed default は限定的） |
+| `@@index([userId])` | `index("idx_user_id").on(table.userId)` |
+| `@@unique([userId, taskId, startedAt])` | `uniqueIndex("uq_x").on(table.userId, table.taskId, table.startedAt)` |
+| `Cascade onDelete` | `references(() => users.id, { onDelete: "cascade" })` |
+
+---
+
+## 9. ユニーク制約
 
 ### time_entries: `uq_time_entry_session`
 
+```ts
+// src/external/db/drizzle.ts (抜粋)
+import { uniqueIndex } from "drizzle-orm/sqlite-core";
+
+export const timeEntries = sqliteTable("time_entries", {
+  // ...
+}, (table) => ({
+  uqSession: uniqueIndex("uq_time_entry_session").on(table.userId, table.taskId, table.startedAt),
+}));
 ```
-@@unique([userId, taskId, startedAt], name: "uq_time_entry_session")
-```
 
-**目的**: ポモドーロの二重記録防止。
-
-クライアント（`autoRecord`）とサーバー（Edge Function `ensureTimeEntry`）の2経路で TimeEntry を作成するため、同一セッションの重複 INSERT を DB レベルで防止する。制約違反時はエラーとして扱わず、サイレントに無視する。
-
-詳細は `docs/development/pomodoro-timer.md`「タイムエントリー自動記録アーキテクチャ」を参照。
+**目的**: ポモドーロの二重記録防止。同一セッションの重複 INSERT を DB レベルで防止。
 
 ---
 
-## シードデータ
+## 10. シードデータ
 
-開発用のダミーデータを `prisma/seed.ts` で管理する。ペルソナ別にファイルを分割。
+開発用のダミーデータを `drizzle/seed.ts` で管理する。ペルソナ別にファイルを分割。
 
 ```bash
-npm run seed     # シードデータを投入する
+npm run db:seed     # シードデータを投入
 ```
 
-### ペルソナ
+### ペルソナ（既存維持）
 
 | ペルソナ | メール | 用途 |
 |---------|--------|------|
@@ -194,86 +240,49 @@ npm run seed     # シードデータを投入する
 ### ファイル構成
 
 ```
-prisma/
+drizzle/
 ├── seed.ts                      # エントリポイント
 └── seed/
-    ├── auth.ts                  # ユーザー作成・削除
-    ├── client.ts                # Prisma / Supabase Admin クライアント
+    ├── auth.ts                  # Better Auth ユーザー作成・削除
+    ├── client.ts                # Drizzle / Better Auth クライアント
     ├── helpers.ts               # ユーティリティ関数
     ├── types.ts                 # 型定義
     └── personas/
-        ├── power-user.ts        # パワーユーザーのデータ
-        ├── new-user.ts          # 新規ユーザーのデータ
-        └── casual-user.ts       # カジュアルユーザーのデータ
+        ├── power-user.ts
+        ├── new-user.ts
+        └── casual-user.ts
 ```
 
 ---
 
-## スキーマ拡張の履歴と計画（オンボーディング / 週間目標 / 分析強化）
+## 11. 設計方針
 
-> #434 / #435 は実装済み。Phase 2 以降のテーブルは設計合意済みで未実装。
-
-### User テーブルの拡張
-
-| カラム | 型 | デフォルト | 用途 | 関連 Issue | 状態 |
-|--------|---|-----------|------|-----------|------|
-| `weeklyPomodoroGoal` | `Int?` | `null` | 現在の週間ポモドーロ目標。null = 未設定 | #434 | 実装済み |
-| `usagePurpose` | `String? @db.VarChar(20)` | `null` | オンボーディングで選択した利用目的。値: `"study"` / `"work"` / `"side_project"` / `"exam"` / `"creative"` / `"hobby"` / `"health"` / `"other"` | #435 | 実装済み |
-| `onboardedAt` | `DateTime?` | `null` | オンボーディング完了 or スキップ日時。null = 未完了。リダイレクト判定に使用 | #435 | 実装済み |
-
-#### 既存ユーザーへのバックフィル
-
-`add_onboarding_fields` マイグレーションで以下を実行し、既存ユーザーには再オンボーディングを表示しない:
-
-```sql
-UPDATE "users" SET "onboarded_at" = "created_at" WHERE "onboarded_at" IS NULL;
-```
-
-新規ユーザーは `onboardedAt = null` の状態で作成され、`/onboarding` へリダイレクトされる。
-
-### WeeklyReview テーブルの拡張
-
-| カラム | 型 | デフォルト | 用途 | 関連 |
-|--------|---|-----------|------|------|
-| `goalSnapshot` | `Int?` | `null` | その週の目標スナップショット。週の最初のポモドーロ完了時に `User.weeklyPomodoroGoal` から記録 | #434 |
-| `actionResult` | `Enum?` (`done` / `partial` / `not_done`) | `null` | 前週ネクストアクションの自己評価 | Phase 2 |
-
-#### `goalSnapshot` 採用の理由
-
-- 週の途中で目標を変えても、過去の達成率がそのまま残る
-- 「3週連続達成」のストリーク計算が各週の `goalSnapshot` で正確に判定できる
-- Settings の変更時に「今週から適用」「来週から適用」を選択可能（適用タイミング設計）
-
-| タイミング | 処理 |
-|-----------|------|
-| 週の最初のポモドーロ完了時 | WeeklyReview が無ければ作成し `goalSnapshot = User.weeklyPomodoroGoal` を記録 |
-| Settings で「来週から適用」 | `User.weeklyPomodoroGoal` のみ更新。今週の `goalSnapshot` は変更しない |
-| Settings で「今週から適用」 | `User.weeklyPomodoroGoal` を更新 + 今週の `goalSnapshot` も上書き |
-| Review の達成率計算 | `WeeklyReview.goalSnapshot` を基準（User の現在値は使わない） |
-| Today バナーの進捗 | 今週の `goalSnapshot` を優先。無ければ `User.weeklyPomodoroGoal` |
-
-### 新規テーブル: `WeeklyChallenge`（Phase 2）
-
-| カラム | 型 | 説明 |
-|--------|---|------|
-| `id` | `String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid` | |
-| `userId` | `String @db.Uuid` | FK → User |
-| `weekStartDate` | `Date` | チャレンジ対象週の月曜日 |
-| `type` | `Enum` (`fill_day` / `keep_focus` / `reduce_interruption` / `revive_goal` / `improve_estimate`) | |
-| `targetValue` | `Int` | 達成条件の値 |
-| `status` | `Enum` (`pending` / `accepted` / `skipped` / `completed`) | |
-| `createdAt` / `updatedAt` | `DateTime` | |
-
-RLS: `user_id = auth.uid()` で SELECT/INSERT/UPDATE/DELETE。
-
-### マイグレーション順序
-
-1. `add_weekly_pomodoro_goal` — User.weeklyPomodoroGoal + WeeklyReview.goalSnapshot（#434 で実施済み）
-2. `add_onboarding_fields` — User.purpose + User.onboardedAt（#435 で実施済み）
-3. `add_weekly_review_action_result` — WeeklyReview.actionResult（Phase 2）
-4. `add_weekly_challenges` — WeeklyChallenge テーブル（Phase 2）
-
-### 設計方針
-
-- インサイト・月次ダイジェスト・成長レポートなどの**分析データは DB に保存せず、API でリクエスト時に都度計算する**
+- インサイト・月次ダイジェスト・成長レポートなどの**分析データは DB に保存せず、API でリクエスト時に都度計算する**（既存方針を維持）
 - カラム追加は必要最小限。集計データはすべてサーバーサイド計算で導出
+- 旧スタックのテーブル設計は **基本的にそのまま新スタックに翻訳**する（破壊的変更は最小限）
+- ただし旧スタックの Postgres 固有機能（Enum・UUID・JSONB）は SQLite 互換に書き換え
+
+---
+
+## 12. 旧スタックからの移行マッピング
+
+| 旧 (Prisma + Supabase PG) | 新 (Drizzle + Turso) |
+|---|---|
+| `prisma/schema.prisma` | `src/external/db/drizzle.ts` |
+| `prisma/migrations/` | `drizzle/` |
+| `prisma.config.ts` | `drizzle.config.ts` |
+| `src/external/client/db/prisma.ts` | `src/external/db/drizzle.ts`（schema と統合 or 分離は実装時に判断） |
+| `prisma migrate dev` | `npm run db:generate` + `npm run db:migrate` |
+| `prisma generate` | 不要（Drizzle は生成物なし、型推論のみ） |
+| RLS ポリシー SQL | API 層の userId フィルタに置き換え |
+| `gen_random_uuid()` | `uuidv7()`（アプリ側） |
+| Enum 型 | text + CHECK 制約 or TS Union 型 |
+
+---
+
+## 関連ドキュメント
+
+- [drizzle-conventions.md](./drizzle-conventions.md) — Drizzle スキーマ命名規則・型推論パターン・migration 詳細
+- [api-routes.md](./api-routes.md) — Hono からの Drizzle 呼び出しパターン
+- [auth.md](./auth.md) — Better Auth による user/session テーブル管理
+- [better-auth-setup.md](./better-auth-setup.md) — Better Auth + Drizzle adapter のセットアップ
