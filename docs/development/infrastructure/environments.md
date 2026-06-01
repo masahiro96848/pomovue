@@ -1,16 +1,22 @@
 # 環境構成
 
-**更新日**: 2026-05-16
+**更新日**: 2026-06-01
+**対象スタック**: Cloudflare Workers (+ Static Assets) / Turso (libSQL) / Drizzle / Better Auth
+
+> インフラ全体の設計は [overview/infrastructure.md](../../overview/infrastructure.md) を正とする。本書は開発者向けの **環境変数・ローカル/preview/本番のセットアップ手順** をまとめる。具体値・ワークフローは PoC（#484）以降で確定する。
 
 ---
 
 ## 環境一覧
 
-| 環境 | Supabase | Vercel | DB | 用途 |
-|------|----------|--------|----|------|
-| local | Docker（ローカル） | なし（localhost:3000） | ローカル PostgreSQL | 日常開発 |
-| preview | pomovue-dev | Preview デプロイ（PR ごと） | pomovue-dev の DB | PR レビュー・動作確認 |
-| production | pomovue-prod | Production デプロイ（main マージ） | pomovue-prod の DB | 本番環境 |
+| 環境 | DB | 実行基盤 | ローカル設定 |
+|------|----|---------|-------------|
+| local | dev 用 Turso DB or ローカル libSQL ファイル | `wrangler dev`（API）/ `vite`（Web） | `.dev.vars` / `.env.local` |
+| preview | preview 用 Turso DB | Cloudflare Workers（`[env.preview]`） | Cloudflare Workers Secrets |
+| production | 本番用 Turso DB | Cloudflare Workers（`[env.production]`） | Cloudflare Workers Secrets |
+
+- 環境ごとに **別々の Turso DB** を用意し、接続先を環境変数で切り替える（[database.md](../database.md) 参照）
+- Cloudflare 側は `wrangler.toml` の `[env.preview]` / `[env.production]` で分離する
 
 ---
 
@@ -18,36 +24,45 @@
 
 | ファイル | 用途 | Git 管理 |
 |----------|------|----------|
-| `.env.local` | ローカル開発用（Docker Supabase 接続） | `.gitignore` 対象 |
-| `.env.dev` | preview DB 操作用（ローカルから `migrate:deploy:dev` 実行時） | `.gitignore` 対象 |
-| `.env.prod` | 本番 DB 操作用（ローカルから `migrate:deploy:prod` 実行時） | `.gitignore` 対象 |
+| `.dev.vars` | `wrangler dev`（API）実行時の環境変数（wrangler 慣習） | `.gitignore` 対象 |
+| `.env.local` | Vite（Web）ビルド時にクライアントへ埋め込む `VITE_` 変数 | `.gitignore` 対象 |
 | `.env.example` | 環境変数のテンプレート | Git 管理 |
+
+> 旧スタックの `.env.dev` / `.env.prod`（Prisma の `migrate:deploy` 用）は廃止。preview / 本番への適用は GitHub Actions + Cloudflare Workers Secrets で行う（後述）。
 
 ---
 
 ## 必要な環境変数
 
-### Supabase / DB
+### DB（Turso）
 
-| 変数名 | 公開範囲 | 説明 |
-|--------|----------|------|
-| `NEXT_PUBLIC_SUPABASE_URL` | クライアント | Supabase プロジェクト URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | クライアント | Supabase anon キー |
-| `SUPABASE_SERVICE_ROLE_KEY` | サーバーのみ | Supabase service role キー |
-| `DATABASE_URL` | サーバーのみ | PgBouncer 経由接続（ポート 6543） |
-| `DIRECT_URL` | サーバーのみ | 直接接続（ポート 5432 / マイグレーション用） |
+| 変数名 | 区分 | 説明 |
+|--------|------|------|
+| `TURSO_DATABASE_URL` | Secret（サーバー） | Turso DB の URL（`libsql://...` / ローカルは `file:./local.db`） |
+| `TURSO_AUTH_TOKEN` | Secret（サーバー） | Turso 認証トークン（ローカルファイル接続時は不要） |
 
-### サイト URL
+### 認証（Better Auth / Google OAuth）
 
-| 変数名 | 公開範囲 | 説明 |
-|--------|----------|------|
-| `NEXT_PUBLIC_SITE_URL` | クライアント | OAuth コールバック URL |
-| `NEXT_PUBLIC_APP_URL` | クライアント | OGP・sitemap・robots 用 URL |
+| 変数名 | 区分 | 説明 |
+|--------|------|------|
+| `BETTER_AUTH_SECRET` | Secret（サーバー） | セッション署名鍵 |
+| `BETTER_AUTH_URL` | vars（サーバー） | Better Auth のベース URL |
+| `GOOGLE_CLIENT_ID` | Secret（サーバー） | Google OAuth クライアント ID |
+| `GOOGLE_CLIENT_SECRET` | Secret（サーバー） | Google OAuth クライアントシークレット |
+
+### Web（クライアント / `VITE_` プレフィックス）
+
+| 変数名 | 区分 | 説明 |
+|--------|------|------|
+| `VITE_API_URL` | クライアント | Web → API のベース URL |
+
+> `VITE_` を付けた変数のみビルド時にクライアントへ埋め込まれる。プレフィックスなしの変数はバンドルに含まれない。
 
 ### Firebase（FCM Push 通知）
 
-| 変数名 | 公開範囲 | 説明 |
-|--------|----------|------|
+| 変数名 | 区分 | 説明 |
+|--------|------|------|
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret（サーバー） | FCM v1 送信用サービスアカウント JSON（Cron Worker が使用） |
 | `VITE_FIREBASE_API_KEY` | クライアント | Firebase API キー |
 | `VITE_FIREBASE_AUTH_DOMAIN` | クライアント | Firebase Auth ドメイン |
 | `VITE_FIREBASE_PROJECT_ID` | クライアント | Firebase プロジェクト ID |
@@ -56,188 +71,153 @@
 | `VITE_FIREBASE_APP_ID` | クライアント | Firebase アプリ ID |
 | `VITE_FIREBASE_VAPID_KEY` | クライアント | FCM Web Push 証明書キー |
 
-### Sentry（エラー監視）
+### 監視・計測（採用可否は PoC で確定）
 
-| 変数名 | 公開範囲 | 説明 |
-|--------|----------|------|
-| `NEXT_PUBLIC_SENTRY_DSN` | クライアント | Sentry DSN |
-| `SENTRY_ORG` | サーバーのみ | Sentry 組織名 |
-| `SENTRY_PROJECT` | サーバーのみ | Sentry プロジェクト名 |
-| `SENTRY_AUTH_TOKEN` | サーバーのみ | ソースマップアップロード用トークン |
+| 変数名 | 区分 | 説明 |
+|--------|------|------|
+| `SENTRY_DSN` | Secret（サーバー） | `@sentry/cloudflare` 用 DSN |
+| `VITE_SENTRY_DSN` | クライアント | Web 側 Sentry DSN |
+| `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | Secret（CI） | ソースマップアップロード用 |
+| `VITE_GA_MEASUREMENT_ID` | クライアント | Google Analytics 測定 ID |
 
-### Google Analytics
+> 実際のキー名・必須/任意は実装時に `.env.example` で確定・共有する。
 
-| 変数名 | 公開範囲 | 説明 |
-|--------|----------|------|
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | クライアント | Google Analytics 測定 ID |
+### ルール
+
+- `.env*` / `.dev.vars`（`.env.example` を除く）は `.gitignore` に含め、**絶対にコミットしない**
+- 機密値は **Cloudflare Workers Secrets**（`wrangler secret put <KEY> --env <env>`）で管理し、`wrangler.toml` には書かない
+- 非機密の設定値は `wrangler.toml` の `[env.<env>.vars]` に置く
+- 新しい環境変数を追加したら `.env.example` と本書・[infrastructure.md](../../overview/infrastructure.md) を更新する
 
 ---
 
-## ローカル環境（Docker Supabase）
+## ローカル環境（Turso + wrangler dev）
+
+> 旧スタックの Docker Supabase は廃止。ローカル DB は **libSQL ファイル**（手軽）または **dev 用 Turso DB**（本番に近い）を使う。
 
 ### 前提
 
-- Docker Desktop がインストール済み
-- Supabase CLI がインストール済み
+- Node.js / npm
+- Turso CLI（クラウド DB を使う場合）: `brew install tursodatabase/tap/turso`
+- Wrangler（Cloudflare）: 依存に含まれる（`npx wrangler ...`）
 
-### セットアップ
-
-```bash
-# Supabase CLI のインストール（未インストールの場合）
-brew install supabase/tap/supabase
-
-# ローカル Supabase を起動
-supabase start
-```
-
-`supabase start` 完了後、以下の情報が表示される：
-
-```
-API URL: http://127.0.0.1:54321
-anon key: eyJ...
-service_role key: eyJ...
-DB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
-```
-
-### .env.local の設定
+### .env.local / .dev.vars の設定
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase start で表示された anon key>
-SUPABASE_SERVICE_ROLE_KEY=<supabase start で表示された service_role key>
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-DIRECT_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+# .dev.vars（API: wrangler dev 用）
+TURSO_DATABASE_URL=file:./local.db
+# TURSO_AUTH_TOKEN はローカルファイル接続では不要
+BETTER_AUTH_SECRET=<ローカル用のランダム文字列>
+BETTER_AUTH_URL=http://localhost:8787
+GOOGLE_CLIENT_ID=<dev 用 OAuth クライアント ID>
+GOOGLE_CLIENT_SECRET=<dev 用 OAuth シークレット>
+FIREBASE_SERVICE_ACCOUNT_JSON=<dev 用サービスアカウント JSON>
 ```
 
-> Firebase・Sentry・GA の変数はローカルでも設定が必要。`.env.example` を参照して `.env.local` にコピーすること。
+```env
+# .env.local（Web: Vite 用。VITE_ のみクライアントへ埋め込まれる）
+VITE_API_URL=http://localhost:8787
+VITE_FIREBASE_API_KEY=<...>
+VITE_FIREBASE_AUTH_DOMAIN=<...>
+VITE_FIREBASE_PROJECT_ID=<...>
+VITE_FIREBASE_STORAGE_BUCKET=<...>
+VITE_FIREBASE_MESSAGING_SENDER_ID=<...>
+VITE_FIREBASE_APP_ID=<...>
+VITE_FIREBASE_VAPID_KEY=<...>
+```
 
-### ローカル DB にマイグレーション適用
+> dev 用 Turso DB を使う場合は `TURSO_DATABASE_URL=libsql://...` と `TURSO_AUTH_TOKEN=...` に差し替える（`turso db show <name>` / `turso db tokens create <name>` で取得）。
+
+### マイグレーション適用 + 起動
 
 ```bash
-npm run migrate:dev
+npm run db:migrate   # ローカル DB にマイグレーション適用（drizzle/）
+npm run dev          # Web 開発サーバー（Vite）
+npx wrangler dev      # API（Hono Worker）をローカル実行
 ```
 
-### ローカル Supabase の操作
-
-```bash
-supabase start      # 起動
-supabase stop       # 停止
-supabase stop --no-backup  # 停止（データも削除）
-supabase status     # 状態確認（URL・キー表示）
-```
-
-### DB トリガーの適用
-
-ローカル Supabase では、`supabase/seed.sql` にトリガーを記述しておくと `supabase start` 時に自動適用される。
-または Supabase Studio（`http://127.0.0.1:54323`）の SQL Editor で手動実行する。
-
-```sql
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO public.users (id, email)
-  VALUES (NEW.id, NEW.email);
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-CREATE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
-```
+> 認証はアプリ側（Better Auth）で行うため、旧 Supabase の `handle_new_user` トリガー（`auth.users` → `public.users`）は不要になった。ユーザー作成は Better Auth のフックで `users` テーブルに書き込む（[auth.md](../auth.md) 参照）。
 
 ---
 
-## Preview 環境（Vercel + pomovue-dev）
+## Preview 環境（Cloudflare Workers `[env.preview]` + preview Turso DB）
 
 ### 概要
 
-PR を作成すると Vercel が自動で Preview デプロイを行う。Preview 環境は pomovue-dev の Supabase プロジェクトに接続する。
+PR / staging への push で GitHub Actions が **preview 環境**へデプロイする。preview 用の Turso DB に接続する。
 
-### Vercel 環境変数の設定
-
-Vercel ダッシュボード → Settings → Environment Variables で、**Preview** 環境に pomovue-dev の値を設定する。
-
-### マイグレーション自動適用
-
-staging ブランチへのマージ時に `prisma/migrations/` に変更があれば、GitHub Actions が pomovue-dev DB にマイグレーションを自動適用する。
-
-手動で適用する場合:
+### Secret / vars の設定
 
 ```bash
-npm run migrate:deploy:dev    # preview DB にマイグレーション適用
-npm run migrate:status:dev    # preview DB の適用状況を確認
+# 機密値（環境ごとに登録）
+npx wrangler secret put TURSO_DATABASE_URL --env preview
+npx wrangler secret put TURSO_AUTH_TOKEN --env preview
+npx wrangler secret put BETTER_AUTH_SECRET --env preview
+# ... GOOGLE_*, FIREBASE_SERVICE_ACCOUNT_JSON も同様
+
+# 非機密値は wrangler.toml の [env.preview.vars] に記述
 ```
 
-### Edge Function 自動デプロイ
+### マイグレーション / デプロイ（GitHub Actions）
 
-staging ブランチへのマージ時に `supabase/functions/**` に変更があれば、GitHub Actions が pomovue-dev に Edge Function を自動デプロイする。
+```bash
+npm run db:migrate:dev               # preview Turso DB に適用
+npx wrangler deploy --env preview     # API（Hono Worker）をデプロイ
+vite build && npx wrangler deploy --env preview   # Web（Static Assets）
+```
 
 ---
 
-## Production 環境（Vercel + pomovue-prod）
+## Production 環境（Cloudflare Workers `[env.production]` + 本番 Turso DB）
 
-### Vercel 環境変数の設定
+### Secret / vars の設定
 
-Vercel ダッシュボード → Settings → Environment Variables で、**Production** 環境に pomovue-prod の値を設定する。
+preview と同様に `--env production` で登録する。
 
 ### デプロイフロー
 
 ```
-main ブランチにマージ → Vercel が自動で Production デプロイ
+main にマージ → GitHub Actions
+  → db:migrate:prod（本番 Turso DB にマイグレーション適用）
+  → wrangler deploy --env production（API / Web）
 ```
 
-### マイグレーション自動適用
-
-main ブランチへのマージ時に `prisma/migrations/` に変更があれば、GitHub Actions が pomovue-prod DB にマイグレーションを自動適用する。
-
-手動で適用する場合:
-
-```bash
-npm run migrate:deploy:prod    # 本番 DB にマイグレーション適用
-npm run migrate:status:prod    # 本番 DB の適用状況を確認
-```
-
-### Edge Function 自動デプロイ
-
-main ブランチへのマージ時に `supabase/functions/**` に変更があれば、GitHub Actions が pomovue-prod に Edge Function を自動デプロイする。
+> 本番では `db:push` を**絶対に使わない**（スキーマと migration history がずれる）。`db:migrate:prod` を使う。
 
 ---
 
 ## デプロイフロー全体像
 
 ```
-feature ブランチで開発
+feature ブランチで開発（npm run dev / wrangler dev）
   ↓
-PR 作成 → CI（lint / typecheck / test / build）
+PR 作成 → CI（lint:check / typecheck / test:ci / build）
   ↓
-Vercel Preview URL で動作確認
+preview デプロイ（Cloudflare Workers [env.preview]）
+  → db:migrate:dev（preview Turso DB）
+  → wrangler deploy --env preview（API / Web）
   ↓
-staging にマージ
-  → DB マイグレーション自動適用（pomovue-dev）
-  → Edge Function 自動デプロイ（pomovue-dev）
-  ↓
-staging → main の PR 作成
+preview URL で動作確認
   ↓
 main にマージ
-  → Vercel Production 自動デプロイ
-  → DB マイグレーション自動適用（pomovue-prod）
-  → Edge Function 自動デプロイ（pomovue-prod）
-  ↓
-動作確認チェックリスト実行
+  → db:migrate:prod（本番 Turso DB）
+  → wrangler deploy --env production（API / Web）
+  → Cloudflare Cron Triggers が Push 送信ジョブを定期実行
 ```
 
 ---
 
 ## npm スクリプト一覧
 
-| コマンド | env ファイル | 用途 |
-|----------|-------------|------|
-| `npm run migrate:dev` | `.env.local` | マイグレーション生成 + ローカル DB に適用 |
-| `npm run migrate:deploy:dev` | `.env.dev` | preview DB にマイグレーション適用 |
-| `npm run migrate:status:dev` | `.env.dev` | preview DB の適用状況を確認 |
-| `npm run migrate:deploy:prod` | `.env.prod` | 本番 DB にマイグレーション適用 |
-| `npm run migrate:status:prod` | `.env.prod` | 本番 DB の適用状況を確認 |
-| `npm run seed` | `.env.local` | テストデータ投入（ローカル専用） |
+| コマンド | 用途 |
+|----------|------|
+| `npm run dev` | Web 開発サーバー（Vite） |
+| `npx wrangler dev` | API（Hono Worker）のローカル実行 |
+| `npm run build` | Web プロダクションビルド |
+| `npm run db:generate` | スキーマ変更から migration SQL を生成（`drizzle/`） |
+| `npm run db:migrate` | ローカル DB にマイグレーション適用 |
+| `npm run db:migrate:dev` | preview Turso DB に適用 |
+| `npm run db:migrate:prod` | 本番 Turso DB に適用 |
+| `npm run db:studio` | Drizzle Studio で DB 閲覧 |
+
+> 詳細なマイグレーション運用は [migration-guide.md](./migration-guide.md) を参照。
