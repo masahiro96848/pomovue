@@ -1,7 +1,7 @@
 import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
-  schema: "./src/external/db/drizzle.ts",
+  schema: ["./src/external/db/drizzle.ts", "./src/external/auth/schema.ts"],
   out: "./drizzle",
   dialect: "turso",
   dbCredentials: {

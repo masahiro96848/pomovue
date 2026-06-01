@@ -22,5 +22,10 @@
       "@server/*": ["./src/server/*"]
     }
   },
-  "include": ["src/server/index.ts", "src/external/db/**/*.ts"]
+  "include": [
+    "src/server/index.ts",
+    "src/server/better-auth.ts",
+    "src/external/db/**/*.ts",
+    "src/external/auth/**/*.ts"
+  ]
 }
