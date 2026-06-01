@@ -80,6 +80,34 @@ export const dbMiddleware = async (c, next) => {
 
 詳細は [api-routes.md](./api-routes.md) を参照。
 
+### 環境別の接続先と Secrets 管理
+
+環境ごとに **別々の Turso DB** を用意し、接続先を環境変数で切り替える。
+
+| 環境 | DB | 接続情報の管理 |
+|------|----|----------------|
+| ローカル | dev 用 Turso DB（or ローカル replica） | `.env.local` の `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` |
+| preview | preview 用 Turso DB | Cloudflare Workers Secrets（`wrangler secret put ... --env preview`） |
+| 本番 | 本番用 Turso DB | Cloudflare Workers Secrets（`wrangler secret put ... --env production`） |
+
+- Turso は 1 アカウントで複数 DB を作成できる（`turso db create pomovue-preview`）。本番スキーマから派生する場合は `turso db create preview --from-db <prod-db>`
+- Cloudflare 側は `wrangler.toml` の `[env.preview]` / `[env.production]` で環境を分け、トークン類は `wrangler secret put` で環境別に登録する
+- **`TURSO_AUTH_TOKEN` 等のシークレットは `.env` をリポジトリにコミットしない**（`.env.example` でキー名のみ共有）
+
+### DB の閲覧
+
+Turso（libSQL/SQLite）の中身を確認する手段。いずれも Docker 不要。
+
+| 手段 | コマンド / 場所 | 用途 |
+|------|----------------|------|
+| **Drizzle Studio** | `npm run db:studio`（= `drizzle-kit studio`） | ブラウザ GUI でテーブル閲覧・編集。スキーマ・型が効く普段使い用 |
+| **Turso CLI** | `turso db shell <db-name>` | SQL シェルで直接クエリ。`turso db list` / `turso db show` で状態確認 |
+| **Turso Dashboard** | app.turso.tech | DB 一覧・使用量・リージョン・メトリクスの監視 |
+
+- 普段のデータ確認は **Drizzle Studio** が最も手軽
+- `db:studio` の接続先は環境変数で切り替わるため、`.env.local` のトークンを差し替えれば preview / 本番も閲覧できる
+- ただし **本番 DB を Studio で直接編集するのは事故の元**。本番は閲覧のみとし、変更は必ずマイグレーション（4. マイグレーション運用 参照）経由で行う
+
 ---
 
 ## 4. マイグレーション運用

@@ -155,18 +155,24 @@ paths:
 
 ## 4. クライアント生成
 
-### openapi-generator のセットアップ
+生成はすべて **npm で完結**する（Docker は使わない）。ツールによって Java 依存の有無が分かれる点だけ注意する。
 
-```bash
-# npm 経由で Docker 不要、内部で Java JRE を自動 DL
-npm install --save-dev @openapitools/openapi-generator-cli
-```
+| 生成対象 | ツール | Java |
+|---|---|---|
+| TS 型（Web / React Native） | `openapi-typescript` | 不要 |
+| Dart SDK（Flutter, 将来） | `@openapitools/openapi-generator-cli` | **必要**（生成環境に JRE） |
 
-### TS クライアント生成（Web / React Native 用）
+> `@openapitools/openapi-generator-cli` は generator 本体（jar）を DL するだけで、**実行には Java ランタイムが別途必要**。一方 TS 型生成（`openapi-typescript`）は純粋な Node 製なので Java 不要。Web 中心の現フェーズは TS 生成のみで完結する。
+
+### TS クライアント生成（Web / React Native 用）— Docker / Java 不要
 
 軽量な型のみ生成 + openapi-fetch を組み合わせる方式を推奨：
 
 ```bash
+# 依存追加（いずれも Node 製、Java/Docker 不要）
+npm install --save-dev openapi-typescript
+npm install openapi-fetch
+
 # 型生成（openapi-typescript）— 超軽量
 npx openapi-typescript api-spec/openapi.yaml -o src/external/api-client/generated/types.ts
 ```
@@ -313,7 +319,7 @@ if (import.meta.env.DEV) {
 1. api-spec/openapi.yaml を編集（新 endpoint 追加 / 既存変更）
 2. npm run api:lint で仕様検証
 3. npm run api:gen で型生成
-4. Web フロントの features/{X}/api/ で新クライアント関数を実装（openapi-fetch 経由）
+4. Web フロントの components/pages/{domain}/.../{op}/api/ で新クライアント関数を実装（openapi-fetch 経由）
 5. Hono の src/server/routes/{X}.ts に endpoint 実装（仕様に従って）
 6. _logic に純粋関数を抽出してテストを書く
 7. npm run typecheck / test:ci / lint:check

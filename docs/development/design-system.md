@@ -1,9 +1,38 @@
 # デザインシステム
 
-**更新日**: 2026-05-16
+**更新日**: 2026-05-31
+**対象スタック**: shadcn/ui + Tailwind CSS v4（Phase 3 でも維持）
 
 > このドキュメントは Pomovue のデザインシステムの唯一の情報源（Single Source of Truth）です。
 > 新しいページ・コンポーネントを実装するときは必ずここを参照し、一貫性を保ってください。
+
+---
+
+## 0. Phase 3 での位置づけ
+
+Phase 3 (#482) でフレームワークは Next.js → **Vite + React Router v7** に変わるが、**UI レイヤー（shadcn/ui + Tailwind CSS v4 + Warm Orange トークン）はそのまま維持**する。デザインシステムは描画フレームワークから独立しているため、本ドキュメントの内容（カラートークン・コンポーネントパターン・レイアウト）は新スタックでも変更なく適用できる。
+
+### 維持するもの / 変わるもの
+
+| 項目 | Phase 3 での扱い |
+|------|----------------|
+| shadcn/ui コンポーネント | **維持**（`components/ui/` に配置、生成方法も同じ） |
+| Tailwind CSS v4 + oklch トークン | **維持**（`globals.css` の CSS 変数定義はそのまま） |
+| Warm Orange テーマ・タイポ・Phosphor アイコン | **維持** |
+| ビルド経路 | Next.js のビルド → **Vite**（Tailwind は `@tailwindcss/vite` プラグイン経由で読み込む） |
+| favicon / OGP 画像 | Next.js metadata 規約（`src/app/icon.svg` 等）→ **`public/` + `index.html` の `<head>`**（§16 参照） |
+
+### Mobile（将来）との UI 分離方針
+
+将来の Mobile（React Native）は Web の shadcn/ui コンポーネントを **共有しない**。Web（DOM / Tailwind クラス）と Mobile（ネイティブ）でレンダリング層が異なるため、コンポーネント実装は分離する。
+
+| 区分 | 内容 |
+|------|------|
+| **共有する** | デザイン原則（§1）・カラーの意味づけ（Warm Orange / セマンティック）・命名・UX パターン（空状態に CTA 等） |
+| **共有しない** | Tailwind クラス前提の JSX 実装（本ドキュメント §5 のコードは Web 専用） |
+
+- カラートークンは「意味」を Single Source of Truth とし、Mobile では同じ意味を持つネイティブのテーマ値として再定義する（oklch/HEX の対応表を Mobile 着手時に用意）
+- Mobile の具体的な UI 実装方針は React Native 着手時（反響次第）に別ドキュメントで確定する
 
 ---
 
@@ -708,10 +737,12 @@ className={`rounded-xl ${isDone ? "bg-gradient-to-r" : "bg-card"} ${!hasGoal ? "
 |----------|--------|------|
 | `public/logo-icon.svg` | スケーラブル | アプリ内アイコンマーク |
 | `public/logo-full.svg` | スケーラブル | アイコン + テキスト横並び |
-| `src/app/favicon.ico` | 16×16, 32×32 | ブラウザタブ |
-| `src/app/icon.svg` | スケーラブル | モダンブラウザ向け favicon |
-| `src/app/apple-icon.png` | 180×180 | iOS ホーム画面 |
-| `src/app/opengraph-image.png` | 1200×630 | OGP / Twitter Card |
+| `public/favicon.ico` | 16×16, 32×32 | ブラウザタブ |
+| `public/icon.svg` | スケーラブル | モダンブラウザ向け favicon |
+| `public/apple-touch-icon.png` | 180×180 | iOS ホーム画面 |
+| `public/opengraph-image.png` | 1200×630 | OGP / Twitter Card |
+
+> Vite では Next.js の metadata ファイル規約（`src/app/icon.svg` 等の自動認識）は使わない。アセットは `public/` に置き、`index.html` の `<head>` で `<link rel="icon">` / `<link rel="apple-touch-icon">` / `<meta property="og:image">` を明示する。
 
 ### コンポーネント
 

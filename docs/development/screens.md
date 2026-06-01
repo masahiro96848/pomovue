@@ -1,6 +1,15 @@
 # 画面仕様書 — 全体概要
 
-**更新日**: 2026-05-20
+**更新日**: 2026-05-31
+**対象スタック**: Vite + React Router v7（Library mode / SPA）+ TanStack Query + shadcn/ui
+
+---
+
+## 0. このドキュメントの位置づけ
+
+Phase 3 (#482) の新スタックでの画面構成・ルーティング・ユーザーフローを定義する。Web は **Vite + React Router v7（Library mode / SPA / CSR）** で動く。データ取得・フックは [state-and-hooks.md](./state-and-hooks.md)、デザインは [design-system.md](./design-system.md) を参照。
+
+> 旧スタック（Next.js App Router / RSC / SSR）の `app/` ディレクトリ規約・`page.tsx` / `layout.tsx` / `error.tsx` / `not-found.tsx` は、React Router の routing 構造（本ファイル「ルーティング構造」節）に置き換わる。各画面の **機能仕様・UI 挙動は新旧で変わらない**ため、本ファイルの画面別セクションはそのまま新スタックに適用できる。
 
 ---
 
@@ -139,7 +148,104 @@ Today（ポモドーロ実行）
 | 13 | プライバシーポリシー | `/privacy` | 未実装（将来予定） |
 | 14 | オンボーディング | `/onboarding` | 未実装（Issue #435） |
 
-> **注**: フォーカス専用画面 (`/focus`) は設けず、グローバルタイマー（layout.tsx 内）で実現している。
+> **注**: フォーカス専用画面 (`/focus`) は設けず、グローバルタイマーを認証済みレイアウト（`AppLayout`）に常駐させて実現する。
+
+---
+
+## ルーティング構造（React Router v7 / Library mode）
+
+Web は SPA（CSR）。ルート定義は `createBrowserRouter` で一元管理し、`src/main.tsx` の `RouterProvider` に渡す。Next.js のファイルベースルーティング（`app/` 規約）は使わない。`src/pages/` 配下を `(public)` / `(guest)` / `(authenticated)` / `(onboarding)` のルートグループで整理し、各グループの `_layout.tsx` がレイアウト要素 + ガード loader を提供する（[architecture.md](./architecture.md) §7 参照）。各 leaf は `components/pages/` の `index.tsx` を描画する薄い shell。
+
+### ルート定義
+
+```tsx
+// src/pages/router.tsx
+import { createBrowserRouter } from "react-router";
+
+export const router = createBrowserRouter([
+  {
+    element: <PublicLayout />,            // pages/(public)/_layout.tsx（ガードなし）
+    children: [{ path: "/", element: <LandingPage /> }],
+  },
+  {
+    element: <GuestLayout />,             // pages/(guest)/_layout.tsx（認証済 → /tasks）
+    loader: guestLoader,
+    children: [
+      { path: "/login", element: <LoginPage /> },
+      { path: "/signup", element: <SignupPage /> },
+    ],
+  },
+  {
+    element: <AuthedLayout />,            // pages/(authenticated)/_layout.tsx（AppLayout + 認証ガード）
+    loader: authedLoader,                // 未認証・未オンボーディングをリダイレクト
+    errorElement: <AppErrorBoundary />,  // 認証済みエリアのエラーバウンダリ
+    children: [
+      { path: "/tasks", element: <TasksPage /> },
+      { path: "/goals", element: <GoalsPage /> },
+      { path: "/goals/:id", element: <GoalDetailPage /> },
+      { path: "/review", element: <ReviewListPage /> },
+      { path: "/review/:id", element: <ReviewDetailPage /> },
+      { path: "/insights", element: <InsightsPage /> },
+      { path: "/settings", element: <SettingsPage /> },
+    ],
+  },
+  {
+    element: <OnboardingLayout />,        // pages/(onboarding)/_layout.tsx（未認証 → /login、完了済 → /tasks）
+    loader: onboardingLoader,
+    children: [{ path: "/onboarding", element: <OnboardingPage /> }],
+  },
+  { path: "*", element: <NotFoundPage /> },  // 404
+]);
+```
+
+各 `element`（`<TasksPage />` 等）は `src/pages/(authenticated)/tasks.tsx` 等の薄い shell で、`components/pages/{domain}/{screen}/index.tsx`（Container）を描画するだけ。
+
+| 旧（Next.js App Router） | 新（React Router v7） |
+|---|---|
+| `app/(authenticated)/layout.tsx` | `<AuthedLayout>`（親ルートの `element`） |
+| `app/tasks/page.tsx` | `{ path: "/tasks", element: <TasksPage /> }` |
+| `app/goals/[id]/page.tsx` | `{ path: "/goals/:id", ... }` |
+| `app/error.tsx` / `(authenticated)/error.tsx` | ルートの `errorElement` |
+| `app/not-found.tsx` | catch-all ルート（`path: "*"`） |
+| `useRouter()` / `redirect()` | `useNavigate()` / `redirect()`（loader 内） |
+| `<Link href>` | `<Link to>`（`react-router`） |
+| `useParams()`（Next.js） | `useParams()`（react-router） |
+
+### 認証ガード（route guard）
+
+認証チェックは認証済みエリアの親ルートの `loader` に集約する。未認証なら `/login`、未オンボーディングなら `/onboarding` へ `redirect` する。
+
+```ts
+// src/pages/(authenticated)/_layout.tsx（loader をコロケート）
+import { redirect } from "react-router";
+import { fetchSession } from "@external/auth/session";
+
+export const authedLoader = async () => {
+  const session = await fetchSession();   // Better Auth セッション確認
+  if (!session) throw redirect("/login");
+  if (!session.user.onboardingCompletedAt) throw redirect("/onboarding");
+  return session;
+};
+```
+
+- セッションは Better Auth（Cookie / Bearer）で検証する（[auth.md](./auth.md) 参照）。**最終的な認可は API 層（Hono auth middleware）が担保**し、フロントの loader は UX 上のリダイレクトを担当する
+- `/onboarding` も親ルート配下に置くが、完了済みでアクセスした場合は `/tasks` へ戻す（オンボーディング節参照）
+- 画面データの取得は基本 TanStack Query に寄せる。loader はガード・リダイレクト用途を中心に使う（[state-and-hooks.md](./state-and-hooks.md) 参照）
+
+### index / template / presenter の React Router への適用
+
+旧スタックの「RSC テンプレート（`page.tsx` → `XxxPageTemplate`）」は無くなり、`src/pages/**` の薄い shell が `components/pages/` の `index.tsx`（Container）を描画する。責務分離は index / template / presenter の3層で行う。
+
+| レイヤー | 役割 | 配置 |
+|---------|------|------|
+| ルート shell | React Router の route 要素。`index.tsx` を呼ぶだけ（ロジック・useState なし） | `src/pages/(authenticated)/goals/index.tsx` |
+| `index.tsx`（Container） | 画面の hooks（TanStack Query / mutation / UI 状態）を呼び、`template` に props で渡す | `components/pages/{domain}/{list\|detail}/index.tsx` |
+| `template.tsx`（Layout） | props を受けて presenter + modal を配置（`React.memo`）。hook は呼ばない | `components/pages/{domain}/{list\|detail}/template.tsx` |
+| `presenter.tsx`（UI 組み立て） | `ui/` の部品を集約して JSX を返す（`useState` / `useEffect` 禁止） | `components/pages/{domain}/.../components/{op}/presenter.tsx` |
+
+- SPA のため Server / Client コンポーネントの区別はない。旧 `components/server/`（RSC テンプレート）・`components/client/` は廃止し、すべて通常の React コンポーネントになる
+- データ取得は `index.tsx`（Container）内の query hook で行う（loader ではなく）。loader はガード・リダイレクト用途を基本とする
+- 単一 presenter の簡素な画面は `template.tsx` を省略してよい（[architecture.md](./architecture.md) 参照）
 
 ---
 
@@ -487,21 +593,23 @@ AppLayout で `usePomodoroKeyboard` フックを使用し、全ページで有�
 
 ### グローバル401ハンドラー
 
-全フェッチャーが使う `throwApiError`（`src/lib/api-client.ts`）に401検知を統合。
+全 API ラッパーが使う `throwApiError`（`src/external/api-client/error.ts`）に401検知を統合（[state-and-hooks.md](./state-and-hooks.md) 参照）。
 
-- APIレスポンスが `401` の場合、自動的に `/login` へリダイレクト
-- リダイレクト時にtoastで「セッションが切れました。再度ログインしてください」を表示
-- 個別フェッチャーでの401処理は不要
+- API レスポンスが `401` の場合、自動的に `/login` へリダイレクト
+- リダイレクト時に toast で「セッションが切れました。再度ログインしてください」を表示
+- 個別の API ラッパーでの401処理は不要
 
 ### エラーバウンダリ・404ページ
 
-Next.js App Router の規約に沿ったエラーページを提供。
+React Router の `errorElement` / catch-all ルートで提供する（本ファイル「ルーティング構造」節参照）。
 
-| ファイル | 用途 | 内容 |
+| 定義箇所 | 用途 | 内容 |
 |---------|------|------|
-| `src/app/error.tsx` | グローバルエラーバウンダリ | エラーメッセージ + 再試行ボタン |
-| `src/app/not-found.tsx` | 404ページ | メッセージ + ホームへ戻るリンク |
-| `src/app/(authenticated)/error.tsx` | 認証済みエリア用エラーバウンダリ | 再試行ボタン + タスク画面へのリンク |
+| ルートの `errorElement`（`<AppErrorBoundary>`） | グローバル / 認証済みエリアのエラーバウンダリ | エラーメッセージ + 再試行ボタン + タスク画面へのリンク |
+| catch-all ルート（`path: "*"` → `<NotFoundPage>`） | 404ページ | メッセージ + ホームへ戻るリンク |
+
+- エラー情報は `useRouteError()` で取得する
+- loader / コンポーネントの throw は最寄りの `errorElement` で捕捉される
 
 ### モバイル対応（#80 / #81）
 
@@ -547,8 +655,8 @@ Next.js App Router の規約に沿ったエラーページを提供。
 | 認証済 + 完了済 | `/tasks`, `/goals` 等 | そのまま表示 |
 
 実装箇所:
-- `src/app/(authenticated)/layout.tsx` — 認証チェック + `onboardingCompletedAt` 判定 + リダイレクト
-- `src/app/(authenticated)/onboarding/page.tsx` — `OnboardingPageTemplate` を呼ぶだけ
+- `authedLoader`（認証済みエリア親ルートの loader）— 認証チェック + `onboardingCompletedAt` 判定 + リダイレクト（本ファイル「ルーティング構造」節参照）
+- `/onboarding` ルート shell — `components/pages/onboarding/index.tsx`（Container）を描画するだけ
 
 ### Step 1: 学習時間を聞く
 
@@ -602,21 +710,22 @@ UI 要素: プログレスドット（2/3 active）+ 大きな数字（推奨値
 
 ### コンポーネント構成
 
+単一画面のため `template.tsx` は省略し、`index.tsx`（Container）→ `presenter.tsx` の構成にする。
+
 ```
-src/features/onboarding/
-├── components/
-│   ├── server/OnboardingPageTemplate.tsx
-│   ├── client/OnboardingContainer.tsx
-│   ├── client/OnboardingPresenter.tsx
-│   └── ui/
-│       ├── StepIndicator.tsx       # プログレスドット
-│       ├── TimeQuestion.tsx        # Step 1
-│       ├── GoalRecommendation.tsx  # Step 2
-│       └── FirstGoalSetup.tsx      # Step 3
+src/components/pages/onboarding/
+├── index.tsx                       # Container（hooks を呼び presenter に渡す）
+├── presenter.tsx                   # UI 組み立て（ui/ を集約）
+├── ui/
+│   ├── StepIndicator.tsx           # プログレスドット
+│   ├── TimeQuestion.tsx            # Step 1
+│   ├── GoalRecommendation.tsx      # Step 2
+│   └── FirstGoalSetup.tsx          # Step 3
+├── api/onboarding.ts               # fetchOnboardingStatus / completeOnboarding
 ├── hooks/
-│   ├── query/useGetOnboardingStatus.ts
-│   └── mutation/useCompleteOnboarding.ts
-└── constants/onboarding-steps.ts
+│   ├── useGetOnboardingStatus.ts   # useQuery
+│   └── useCompleteOnboarding.ts    # useMutation
+└── constants.ts                    # onboarding-steps 等
 ```
 
 ### 業界ベストプラクティス（参考）
@@ -642,7 +751,7 @@ Stage 1（今回）の DB 設計（`onboardingMeta` JSON）は将来拡張に対
 | `/review` | Empty State + バナー | レビューなし / 初回 | レビュー自動生成の説明 |
 | `/insights` | Empty State | データ不足 | 「ポモドーロ 3 回以上で表示」 |
 
-実装方針: 各ページの Container に `useDismissGuide` フックを追加 → `onboardingMeta.dismissed` に含まれていなければバナー表示 → 閉じた時に localStorage 即更新 + PATCH `/api/settings/profile`（楽観的更新）。
+実装方針: 各画面の `index.tsx`（Container）に `useDismissGuide` フックを追加 → `onboardingMeta.dismissed` に含まれていなければバナー表示 → 閉じた時に localStorage 即更新 + PATCH `/api/settings/profile`（楽観的更新）。
 
 #### Stage 3: チェックリスト
 

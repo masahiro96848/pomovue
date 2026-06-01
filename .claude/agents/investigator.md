@@ -23,10 +23,11 @@ model: opus
 
 ## プロジェクト構成
 
-- src/app/api/ — API Routes
-- src/features/ — 機能単位のコード
-- src/shared/ — 共通ユーティリティ
-- src/external/ — DB・認証・DTO
+- src/pages/ — React Router のルート + page shell
+- src/components/pages/ — 画面実装（domain → list/detail → 操作の index/template/presenter）
+- src/server/ — Hono API（routes/ + _logic/ + middleware/）
+- src/shared/ — 横断の UI・hook・ユーティリティ
+- src/external/ — api-client / db（Drizzle）・auth（Better Auth）
 
 ## 報告フォーマット
 

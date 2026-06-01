@@ -1,6 +1,23 @@
 # テスト設計
 
-**更新日**: 2026-05-16
+**更新日**: 2026-05-31
+**対象スタック**: Vitest + Hono Test + MSW + Testing Library / Valibot + Drizzle + Better Auth
+
+---
+
+## 0. このドキュメントの位置づけ
+
+Phase 3 (#482) の新スタックでのテスト方針を定義する。**テストの基本方針（コロケーション・msw 優先・ユーザー視点・「動作保証が目的」）は旧スタックから維持**し、レイヤーごとのツールだけを新スタックに合わせる。
+
+| レイヤー | 旧スタック | 新スタック |
+|---|---|---|
+| API テスト | Next.js Route Handler を直接 import | **Hono Test**（`app.request()`） |
+| バリデーション | Zod `schema.safeParse()` | **Valibot** `v.safeParse(schema, input)` |
+| DB | `vi.mock("@external/client/db/prisma")` | **Drizzle**（ロジックは DB 注入で分離 / 統合は libSQL `:memory:`） |
+| 認証 | Supabase `getUser` をモック | **Better Auth** セッションをモック（auth middleware を差し替え） |
+| API クライアント | 手書き fetch ラッパー | **openapi-fetch**（MSW で HTTP モック） |
+
+ランナー（Vitest）・コンポーネント / フックの MSW モック・テストファイルのコロケーション方針は変わらない。
 
 ---
 
@@ -28,11 +45,12 @@
 | レイヤー | テスト種別 | ツール | 優先度 |
 |---------|-----------|-------|--------|
 | `shared/lib/` ユーティリティ | ユニットテスト | Vitest | **最高** |
-| `external/dto/` バリデーション | ユニットテスト | Vitest + Zod | **最高** |
-| `src/server/_logic/` ビジネスロジック | ユニットテスト | Vitest | **高** |
-| `app/api/` API Routes | 統合テスト | Vitest + fetch | **高** |
-| `features/*/hooks/` フック | ユニットテスト（MSW で API モック） | Vitest + MSW + Testing Library | **高** |
-| `features/*/components/` Presenter | コンポーネントテスト | Testing Library + user-event | **中** |
+| `external/dto/`（Valibot スキーマ） | ユニットテスト | Vitest + Valibot | **最高** |
+| `src/server/_logic/` ビジネスロジック | ユニットテスト（Drizzle を注入） | Vitest | **高** |
+| `src/server/routes/` Hono ルート | 統合テスト | **Hono Test**（`app.request()`） | **高** |
+| `components/pages/.../{op}/api/`（openapi-fetch ラッパー） | ユニットテスト（MSW で API モック） | Vitest + MSW | **高** |
+| `components/pages/.../{op}/hooks/` フック | ユニットテスト（MSW で API モック） | Vitest + MSW + Testing Library | **高** |
+| `components/pages/.../{op}/presenter.tsx` | コンポーネントテスト | Testing Library + user-event | **中** |
 | `shared/components/` 共通コンポーネント | コンポーネントテスト | Testing Library | **中** |
 | 表示専用 Presenter | 任意 | - | **低** |
 
@@ -43,14 +61,14 @@
 | `shared/lib/` | **90%以上** | 純粋関数で書きやすく全体に影響する |
 | `external/dto/` | **90%以上** | バリデーションの正確性は重要 |
 | `src/server/_logic/` | **80%以上** | API Route から切り出したロジックの中心 |
-| `features/*/hooks/` | **80%以上** | API と UI の橋渡しでバグが出やすい |
-| `features/*/components/` Presenter | **60%以上** | フォーム・インタラクションの確認 |
+| `components/pages/.../{op}/hooks/` | **80%以上** | API と UI の橋渡しでバグが出やすい |
+| `components/pages/.../{op}/presenter.tsx` | **60%以上** | フォーム・インタラクションの確認 |
 | `shared/components/` | **50%以上** | 条件分岐がある共有コンポーネント |
 
 ### 何をテストしないか
 
 - **スナップショットテスト**: UI の見た目変更で大量に壊れる
-- **外部ライブラリの動作**: shadcn/ui・Next.js が正しく動くかは確認不要
+- **外部ライブラリの動作**: shadcn/ui・Hono・React Router・Drizzle が正しく動くかは確認不要
 - **型の確認**: TypeScript が保証する
 - **E2E テスト**: 現フェーズでは対象外。将来的に Playwright で対応予定
 
@@ -73,6 +91,12 @@
 
 **@testing-library を使う理由**
 `getByRole` / `getByText` などのセレクターはユーザーが実際に見る内容で要素を探す。スタイルのリファクタリングでテストが壊れにくい。
+
+**Hono Test を使う理由**
+Hono は `app.request(path, init, env)` で Worker を起動せずにルートを直接実行できる。実際のミドルウェア（認証・Valibot バリデーション）を通したリクエスト → レスポンスを検証できるため、API の統合テストに使う（別ライブラリ不要、Hono に同梱）。
+
+**Valibot のテスト形式**
+バリデーションは `v.safeParse(schema, input)` の戻り値（`success` / `output` / `issues`）を検証する。Zod のメソッド形式（`schema.safeParse()`）ではなく **関数形式**である点に注意する。
 
 ---
 
@@ -102,55 +126,52 @@ src/
 │       ├── goal.dto.ts
 │       └── goal.dto.test.ts         # ← コロケーション
 │
-├── app/api/
-│   ├── goals/
-│   │   ├── route.ts
-│   │   └── route.test.ts           # ← コロケーション
-│   └── tasks/
-│       ├── route.ts
-│       └── route.test.ts
+├── server/
+│   ├── routes/
+│   │   ├── goals.ts
+│   │   └── goals.test.ts           # ← Hono Test（app.request）でコロケーション
+│   └── _logic/
+│       └── tasks/
+│           ├── build-task-filters.ts
+│           └── build-task-filters.test.ts  # ← Drizzle を注入してテスト
 │
-├── server/_logic/
-│   └── tasks/
-│       ├── build-task-filters.ts
-│       └── build-task-filters.test.ts  # ← _logic は src/server/_logic 配下
-│
-└── features/
+└── components/pages/
     └── goals/
-        ├── api/
-        │   ├── goals.ts                     # ← API ラッパー（純粋関数）
-        │   └── goals.test.ts                # ← コロケーション。fetch をモック
-        ├── hooks/
-        │   ├── query/
-        │   │   ├── useGetGoals.ts           # ← useQuery で薄くラップ（テスト不要）
-        │   │   └── useGetGoals.test.ts      # ← 必要なら（薄ラッパー）
-        │   └── mutation/
-        │       ├── useTaskMutations.ts      # ← 複雑 mutation（state 持つ）
-        │       └── useTaskMutations.test.ts # ← 状態遷移をテスト
-        └── components/
-            └── client/
-                └── GoalsList/
-                    ├── GoalsListContainer.tsx
-                    ├── GoalsListPresenter.tsx
-                    └── GoalsListPresenter.test.tsx  # ← コロケーション
+        └── list/
+            ├── index.tsx                            # ← Container（hooks を呼ぶ）
+            ├── template.tsx                         # ← Layout（React.memo）
+            └── components/
+                ├── list/                            # ← 一覧操作
+                │   ├── api/
+                │   │   ├── goals.ts                 # ← openapi-fetch ラッパー
+                │   │   └── goals.test.ts            # ← コロケーション。MSW で HTTP モック
+                │   ├── hooks/
+                │   │   ├── useGetGoals.ts           # ← useQuery で薄くラップ（テスト不要）
+                │   │   └── useGetGoals.test.ts      # ← 必要なら（薄ラッパー）
+                │   ├── presenter.tsx
+                │   └── presenter.test.tsx           # ← コロケーション
+                └── create/                          # ← 作成操作
+                    └── hooks/
+                        ├── useTaskMutations.ts      # ← 複雑 mutation（state 持つ）
+                        └── useTaskMutations.test.ts # ← 状態遷移をテスト
 ```
 
 ### `_logic/` ディレクトリの役割
 
-API Route（`route.ts`）から **テスト可能なロジックを切り出す場所**。配置先は `src/server/_logic/{domain}/`（HTTP 層と物理的に分離）。
+Hono ルート（`routes/{resource}.ts`）から **テスト可能なロジックを切り出す場所**。配置先は `src/server/_logic/{domain}/`（HTTP 層と物理的に分離）。
 
 | 置く対象 | 例 |
 |---------|-----|
 | データ変換・整形 | API レスポンスの加工、フィルタ条件の構築 |
-| DB 集計 | `$queryRaw` で GROUP BY する関数、複合クエリ |
-| 外部サービスの操作 | Supabase Auth の呼び出しをまとめた関数 |
+| DB 集計 | Drizzle の `groupBy` / `sql` を使う集計関数、複合クエリ |
+| 外部サービスの操作 | Better Auth / FCM の呼び出しをまとめた関数 |
 | 複雑な条件分岐 | 権限チェック、ステータス遷移の判定 |
 
-**作らないケース**: route.ts が「認証 → schema.parse → Prisma CRUD → レスポンス」だけで完結する場合は `_logic/` 不要。
+**作らないケース**: ルートが「認証 → Valibot 検証 → Drizzle CRUD → レスポンス」だけで完結する場合は `_logic/` 不要。
 
 **設計ルール**:
-- 関数は **第 1 引数で `PrismaClient` を受け取る**（`import { prisma }` ではなく注入）
-- HTTP 層に依存しない（`Request` / `NextResponse` を引数や戻り値に含めない）
+- 関数は **第 1 引数で Drizzle インスタンス（`db`）を受け取る**（`import { db }` ではなく注入）。これによりテストで `:memory:` DB やフェイクを差し込める
+- HTTP 層に依存しない（Hono の `Context` / `Request` / `Response` を引数や戻り値に含めない）
 - 戻り値は API レスポンス用の整形済みオブジェクト or 未加工のドメインオブジェクト
 
 ### テストファイルの命名規則
@@ -158,12 +179,12 @@ API Route（`route.ts`）から **テスト可能なロジックを切り出す�
 | 種別 | 命名 | 例 |
 |------|------|----|
 | ユニットテスト | `{name}.test.ts` | `utils.test.ts` |
-| **API ラッパーのテスト** | `{feature}.test.ts`（`api/` 配下） | `features/goals/api/goals.test.ts` |
+| **API ラッパーのテスト** | `{resource}.test.ts`（`api/` 配下） | `components/pages/goals/list/components/list/api/goals.test.ts` |
 | query hook のテスト（任意） | `useGet{Name}.test.ts` | `useGetGoals.test.ts` |
 | 複雑 mutation hook のテスト | `use{Domain}Mutations.test.ts` | `useTaskMutations.test.ts` |
-| Presenter のテスト | `{Name}Presenter.test.tsx` | `GoalsListPresenter.test.tsx` |
-| API Route のテスト | `route.test.ts` | `app/api/goals/route.test.ts` |
-| DTO のテスト | `{domain}.dto.test.ts` | `goal.dto.test.ts` |
+| presenter のテスト | `presenter.test.tsx`（操作配下にコロケーション） | `components/pages/goals/list/components/list/presenter.test.tsx` |
+| Hono ルートのテスト | `{resource}.test.ts` | `server/routes/goals.test.ts` |
+| Valibot スキーマのテスト | `{domain}.dto.test.ts` | `goal.dto.test.ts` |
 | UI コンポーネントのテスト | `{Name}.test.tsx` | `InterruptionModal.test.tsx` |
 
 ---
@@ -198,9 +219,12 @@ describe("createTaskSchema", () => {
 
 ### レイヤー別テストパターン
 
-#### スキーマ（バリデーション）
+#### スキーマ（Valibot バリデーション）
+
+Valibot は関数形式。`v.safeParse(Schema, input)` の戻り値（`success` / `output`）を検証する。
 
 ```ts
+import * as v from "valibot";
 import { createTaskSchema } from "@external/dto/task/task.dto";
 
 const validInput = {
@@ -210,32 +234,33 @@ const validInput = {
 
 describe("createTaskSchema", () => {
   it("正常な入力を受け付ける", () => {
-    const result = createTaskSchema.safeParse(validInput);
+    const result = v.safeParse(createTaskSchema, validInput);
     expect(result.success).toBe(true);
   });
 
   it("タイトルが空の場合にエラーを返す", () => {
-    const result = createTaskSchema.safeParse({ ...validInput, title: "" });
+    const result = v.safeParse(createTaskSchema, { ...validInput, title: "" });
     expect(result.success).toBe(false);
   });
 
   it("タイトルが200文字の場合に正常に受け付ける", () => {
-    const result = createTaskSchema.safeParse({ ...validInput, title: "あ".repeat(200) });
+    const result = v.safeParse(createTaskSchema, { ...validInput, title: "あ".repeat(200) });
     expect(result.success).toBe(true);
   });
 
   it("タイトルが201文字の場合にエラーを返す", () => {
-    const result = createTaskSchema.safeParse({ ...validInput, title: "あ".repeat(201) });
+    const result = v.safeParse(createTaskSchema, { ...validInput, title: "あ".repeat(201) });
     expect(result.success).toBe(false);
   });
 });
 ```
 
-#### スキーマ（refine を含むバリデーション）
+#### スキーマ（フィールド間依存のバリデーション）
 
-`.refine()` はフィールド間の依存関係を持つため、壊れやすい。必ずテストする。
+フィールド間の依存（`v.forward(v.check(...))` 等）は壊れやすいため、必ずテストする。
 
 ```ts
+import * as v from "valibot";
 import { signupFormSchema } from "@external/dto/auth/auth.dto";
 
 const validInput = {
@@ -246,12 +271,12 @@ const validInput = {
 
 describe("signupFormSchema", () => {
   it("正常な入力を受け付ける", () => {
-    const result = signupFormSchema.safeParse(validInput);
+    const result = v.safeParse(signupFormSchema, validInput);
     expect(result.success).toBe(true);
   });
 
   it("パスワードと確認が不一致の場合にエラーを返す", () => {
-    const result = signupFormSchema.safeParse({
+    const result = v.safeParse(signupFormSchema, {
       ...validInput,
       passwordConfirmation: "different",
     });
@@ -300,111 +325,96 @@ describe("AppError", () => {
 });
 ```
 
-#### API Route（Route Handler テスト）
+#### Hono ルート（統合テスト）
 
-Route Handler 関数を直接 import し、`Request` を渡して `Response` を検証する。Supabase / Prisma は `vi.mock()` でモックする。
-
-**フック・コンポーネントでは msw を使うが、API Route は `vi.mock()` を使う。** サーバーサイドで直接 import しているため msw は使えない。
+Hono は `app.request(path, init, env)` でルートを Worker 起動なしに実行できる。認証ミドルウェア・Valibot バリデーションを通した上で `Response` を検証する。**msw ではなく、Better Auth セッションを `vi.mock()` で差し替える**（サーバーサイドで直接実行するため）。
 
 ```ts
-import { GET, PATCH } from "./route";
-import { createClient } from "@external/client/supabase/server";
-import { prisma } from "@external/client/db/prisma";
+import { describe, it, expect, vi } from "vitest";
+import { Hono } from "hono";
+import goals from "./goals";
 
-vi.mock("@external/client/supabase/server", () => ({
-  createClient: vi.fn(),
-}));
+import type { AppEnv } from "../types";
 
-vi.mock("@external/client/db/prisma", () => ({
-  prisma: {
-    user: { findUnique: vi.fn(), update: vi.fn() },
-  },
-}));
-
-// 認証モックヘルパー
-function mockAuth(user: { id: string; email: string } | null) {
-  const mockSupabase = {
-    auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user } }),
-      updateUser: vi.fn().mockResolvedValue({ error: null }),
+// Better Auth セッションをモック（auth middleware が参照する getSession を差し替え）
+vi.mock("../better-auth", () => ({
+  createAuth: () => ({
+    api: {
+      getSession: vi.fn().mockResolvedValue({
+        user: { id: "user-1", deletedAt: null },
+        session: { id: "session-1" },
+      }),
     },
-  };
-  vi.mocked(createClient).mockResolvedValue(mockSupabase as any);
-  return mockSupabase;
-}
+  }),
+}));
 
-describe("GET /api/settings/profile", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+// テスト用に userId を注入したアプリを組み立てる
+const buildApp = () => {
+  const app = new Hono<AppEnv>();
+  app.use("*", async (c, next) => {
+    c.set("userId", "user-1");
+    await next();
   });
+  app.route("/api/goals", goals);
+  return app;
+};
 
-  it("認証済みユーザーのプロフィールを返す", async () => {
-    mockAuth({ id: "user-1", email: "test@example.com" });
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({
-      id: "user-1", email: "test@example.com", name: "テスト太郎",
-      timezone: "Asia/Tokyo", createdAt: new Date("2026-01-01"),
-    } as any);
-
-    const res = await GET();
-    const json = await res.json();
-
+describe("GET /api/goals", () => {
+  it("認証済みユーザーのゴール一覧を返す", async () => {
+    const res = await buildApp().request("/api/goals");
     expect(res.status).toBe(200);
-    expect(json.data.name).toBe("テスト太郎");
-  });
 
-  it("未認証の場合 401 を返す", async () => {
-    mockAuth(null);
-    const res = await GET();
-    expect(res.status).toBe(401);
-  });
-});
-
-describe("PATCH /api/settings/profile", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+    const json = await res.json();
+    expect(Array.isArray(json.data)).toBe(true);
   });
 
   it("バリデーションエラーの場合 422 を返す", async () => {
-    mockAuth({ id: "user-1", email: "test@example.com" });
-
-    const req = new Request("http://localhost/api/settings/profile", {
-      method: "PATCH",
-      body: JSON.stringify({ name: "" }),
+    const res = await buildApp().request("/api/goals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "" }), // 必須項目が空
     });
-    const res = await PATCH(req);
-
     expect(res.status).toBe(422);
   });
 });
 ```
 
-**テストケースの基本パターン（API Route）:**
+> **DB の扱い**: `_logic/` のロジックは Drizzle インスタンスを **引数注入**してユニットテストする。ルートの統合テストで実 DB に近い挙動を見たい場合は、libSQL の **インメモリ（`createClient({ url: ":memory:" })`）** に migration を適用して使うと、モックなしで CRUD を検証できる。
+
+**テストケースの基本パターン（Hono ルート）:**
 
 | パターン | ステータス | 例 |
 |---------|----------|-----|
 | 正常系 | 200 / 201 | 認証済み + 有効なデータ |
-| 未認証 | 401 | Supabase getUser が null |
-| バリデーションエラー | 422 | Schema の safeParse 失敗 |
+| 未認証 | 401 | `getSession` が null / 退会済み（`deletedAt`） |
+| バリデーションエラー | 422 | Valibot の検証失敗 |
 | Not Found | 404 | DB にレコードが存在しない |
 | ビジネスロジックエラー | 400 | パスワード不一致など |
 
 #### フック（MSW + renderHook）
 
-```ts
+TanStack Query のフックは `QueryClientProvider` でラップして `renderHook` する。HTTP は MSW で傍受する（openapi-fetch のリクエストもそのまま MSW に乗る）。
+
+```tsx
 import { renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mock/server";
 
-describe("useLogin", () => {
-  it("ログイン成功時にリダイレクトする", async () => {
+const wrapper = ({ children }: { children: React.ReactNode }) => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+};
+
+describe("useGetGoals", () => {
+  it("ゴール一覧を取得する", async () => {
     server.use(
-      http.post("/api/auth/login", () =>
-        HttpResponse.json({ user: { id: "1" } }),
-      ),
+      http.get("/api/goals", () => HttpResponse.json({ data: [{ id: "1", name: "英語" }] })),
     );
 
-    const { result } = renderHook(() => useLogin());
-    // ...
+    const { result } = renderHook(() => useGetGoals(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
   });
 });
 ```
@@ -536,7 +546,7 @@ afterEach(() => {
 
 ```ts
 // NG: vi.mock で API クライアントを差し替え（実装に依存する）
-vi.mock("@features/auth/api", () => ({
+vi.mock("@external/auth/session", () => ({
   login: vi.fn().mockResolvedValue({ id: "1" }),
 }));
 
@@ -639,7 +649,13 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
-      include: ["src/shared/lib/**", "src/external/dto/**", "src/features/**/hooks/**"],
+      include: [
+        "src/shared/lib/**",
+        "src/external/dto/**",
+        "src/components/pages/**/api/**",
+        "src/components/pages/**/hooks/**",
+        "src/server/_logic/**",
+      ],
       exclude: ["src/test/**", "**/*.d.ts"],
       thresholds: {
         lines: 80,

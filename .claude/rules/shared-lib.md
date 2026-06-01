@@ -16,7 +16,7 @@ src/shared/
 │   ├── ui/               # Button, Input, Modal, Select 等
 │   ├── layouts/          # AppLayout, Sidebar
 │   └── shared/           # PageHeader, EmptyState, PageLoading
-├── providers/            # AuthProvider
+├── providers/            # AuthProvider, QueryProvider（TanStack Query）
 ├── hooks/                # useAuth
 └── lib/                  # date.ts, utils.ts
 ```

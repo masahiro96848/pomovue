@@ -1,319 +1,187 @@
 # インフラ設計書
 
-**更新日**: 2026-05-16
+**更新日**: 2026-05-31
+**対象スタック**: Cloudflare Workers + Cloudflare Workers Static Assets + Turso (libSQL)
 
 ---
 
-## 構成
+## 0. このドキュメントの位置づけ
+
+Phase 3 (#482) の新スタックでのインフラ・デプロイ・環境管理を定義する。旧スタック（Vercel + Supabase + Prisma + Supabase Edge Functions）からの段階的移行は #482 関連 Issue で進行中。具体値・ワークフローは PoC（#484）で確定する。
+
+---
+
+## 1. 構成
 
 | サービス | 用途 |
 |---------|------|
-| Vercel | Next.js ホスティング |
-| Supabase | PostgreSQL / Auth / Storage / Edge Functions |
-| Firebase | Cloud Messaging（FCM Push 通知） |
-| Sentry | エラー監視 / パフォーマンス計測 |
-
-## 環境
-
-| 環境 | Supabase プロジェクト | Vercel | env ファイル |
-|------|---------------------|--------|-------------|
-| local | Docker ローカル（pomovue-local） | — | `.env.local` |
-| preview | pomovue-dev | Vercel Preview | `.env.dev` |
-| production | pomovue-prod | Vercel Production | `.env.prod` |
-
-- 環境詳細: `docs/development/infrastructure/environments.md`
-- リリース動作確認: `docs/development/infrastructure/release-checklist.md`
+| Cloudflare Workers | API サーバー（Hono）の実行基盤 |
+| Cloudflare Workers Static Assets | Web（Vite + React Router）の静的配信 |
+| Turso (libSQL) | DB（SQLite ベース、Embedded Replica で分散） |
+| Cloudflare KV / Durable Objects | レートリミット・キャッシュ（実装は PoC で確定） |
+| Cloudflare Cron Triggers | 定期ジョブ（Push 送信・物理削除ジョブ等） |
+| Firebase Cloud Messaging | Push 通知（FCM v1 API） |
+| Cloudflare Observability / Sentry | エラー監視・ログ（`@sentry/cloudflare`、PoC 時確定） |
 
 ---
 
-## 本番環境構成
+## 2. 環境
 
-### Vercel
+| 環境 | Turso DB | Cloudflare | ローカル設定 |
+|------|----------|-----------|-------------|
+| local | dev 用 Turso DB（or ローカル replica） | `wrangler dev` | `.dev.vars` / `.env.local` |
+| preview | preview 用 Turso DB | Workers（`[env.preview]`） | Cloudflare Secrets |
+| production | 本番用 Turso DB | Workers（`[env.production]`） | Cloudflare Secrets |
 
-| 項目 | 値 |
-|------|-----|
-| Framework | Next.js（自動検出） |
-| Root Directory | `project/` |
-| Node.js Version | 22.x |
-| Build Command | `npm run build` |
-| Install Command | `npm install` |
-| デプロイブランチ | `main` → Production / `staging` + PR → Preview |
-
-### Supabase
-
-| 項目 | 値 |
-|------|-----|
-| リージョン | `ap-northeast-1`（東京） |
-| 認証 | Google OAuth（Supabase Auth） |
-| DB 接続 | PgBouncer（Transaction mode / ポート 6543） |
+- 環境ごとに **別々の Turso DB** を用意し、接続先を環境変数で切り替える（[database.md](../development/database.md) 参照）
+- Cloudflare 側は `wrangler.toml` の `[env.preview]` / `[env.production]` で環境を分離
 
 ---
 
-## 環境変数
+## 3. デプロイフロー
+
+Web（Vite Static）と API（Hono Worker）をそれぞれ Cloudflare Workers にデプロイする。
+
+| 対象 | コマンド | 内容 |
+|------|---------|------|
+| API（Hono Worker） | `wrangler deploy --env <env>` | `src/server/` をバンドルして Workers にデプロイ |
+| Web（Vite Static） | `vite build` → `wrangler deploy --env <env>` | ビルド成果物を Workers Static Assets として配信 |
+
+- デプロイは **GitHub Actions** で `main` → production / PR・staging → preview に振り分ける（ワークフローは PoC で確定）
+- DB マイグレーションはデプロイ前に環境別に適用（次節参照）
+
+### CI/CD（想定）
+
+| トリガー | 対象環境 | 処理 |
+|---------|---------|------|
+| PR / staging | preview | lint → typecheck → test → `db:migrate:dev` → `wrangler deploy --env preview` |
+| main へ merge | production | 同上 → `db:migrate:prod` → `wrangler deploy --env production` |
+
+---
+
+## 4. 環境変数・Secret 管理
 
 ### 管理場所
 
-| 環境 | 管理場所 | 用途 |
+| 種別 | 管理場所 | 用途 |
 |------|---------|------|
-| ローカル | `.env.local` | ローカル開発（Docker Supabase 接続） |
-| Preview DB 操作 | `.env.dev` | ローカルから `migrate:deploy:dev` 実行時のみ |
-| Production DB 操作 | `.env.prod` | ローカルから `migrate:deploy:prod` 実行時のみ |
-| Preview ランタイム | Vercel Environment Variables（Preview） | staging / PR Preview のビルド・実行 |
-| Production ランタイム | Vercel Environment Variables（Production） | 本番のビルド・実行 |
-| CI（マイグレーション） | GitHub Secrets | GitHub Actions からの DB マイグレーション自動適用 |
+| ローカル（API） | `.dev.vars`（wrangler 慣習）/ `.env.local` | `wrangler dev` 実行時の環境変数 |
+| ローカル（Web） | `.env.local`（`VITE_` プレフィックス） | Vite ビルド時にクライアントへ埋め込み |
+| preview / production（Secret） | Cloudflare Workers Secrets（`wrangler secret put ... --env <env>`） | トークン・署名鍵などの機密値 |
+| preview / production（非機密 vars） | `wrangler.toml` の `[env.<env>.vars]` | 公開しても問題ない設定値 |
+| CI（マイグレーション・デプロイ） | GitHub Secrets | GitHub Actions からの DB 適用・`wrangler deploy` |
 
-### Vercel 環境変数
+### 主な環境変数（想定）
 
-Vercel ダッシュボード → Settings → Environment Variables で管理。
-
-| 変数名 | 公開 | 説明 |
+| 変数名 | 区分 | 説明 |
 |--------|------|------|
-| `NEXT_PUBLIC_SUPABASE_URL` | クライアント | Supabase プロジェクト URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | クライアント | Supabase anon キー |
-| `SUPABASE_SERVICE_ROLE_KEY` | サーバーのみ | Supabase service role キー |
-| `DATABASE_URL` | サーバーのみ | PgBouncer 経由接続文字列 |
-| `DIRECT_URL` | サーバーのみ | 直接接続文字列（マイグレーション用） |
-| `NEXT_PUBLIC_SITE_URL` | クライアント | サイト URL |
-| `NEXT_PUBLIC_SENTRY_DSN` | クライアント | Sentry DSN |
-| `SENTRY_ORG` | サーバーのみ | Sentry 組織名 |
-| `SENTRY_PROJECT` | サーバーのみ | Sentry プロジェクト名 |
-| `SENTRY_AUTH_TOKEN` | サーバーのみ | ソースマップアップロード用トークン |
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | クライアント | Firebase API キー |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | クライアント | Firebase Auth ドメイン |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | クライアント | Firebase プロジェクト ID |
-| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | クライアント | Firebase Storage バケット |
-| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | クライアント | Firebase Messaging 送信者 ID |
-| `NEXT_PUBLIC_FIREBASE_APP_ID` | クライアント | Firebase アプリ ID |
-| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | クライアント | FCM Web Push 証明書キー |
+| `TURSO_DATABASE_URL` | Secret | Turso DB の URL（`libsql://...`） |
+| `TURSO_AUTH_TOKEN` | Secret | Turso 認証トークン |
+| `BETTER_AUTH_SECRET` | Secret | Better Auth セッション署名鍵 |
+| `BETTER_AUTH_URL` | vars | Better Auth のベース URL |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Secret | Google OAuth |
+| `VITE_API_URL` | Web（公開） | Web → API のベース URL |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | FCM 送信用サービスアカウント（Push 維持時） |
 
-### GitHub Secrets
-
-GitHub → Settings → Secrets and variables → Actions で管理。
-DB マイグレーション自動化（GitHub Actions）で使用。
-
-| Secret 名 | 用途 |
-|-----------|------|
-| `DATABASE_URL_DEV` | staging マージ時 → pomovue-dev DB にマイグレーション適用 |
-| `DIRECT_URL_DEV` | 同上（直接接続） |
-| `DATABASE_URL_PROD` | main マージ時 → pomovue-prod DB にマイグレーション適用 |
-| `DIRECT_URL_PROD` | 同上（直接接続） |
-| `SUPABASE_ACCESS_TOKEN` | Edge Function デプロイ用アクセストークン |
-| `SUPABASE_PROJECT_REF_DEV` | pomovue-dev プロジェクトの Reference ID |
-| `SUPABASE_PROJECT_REF_PROD` | pomovue-prod プロジェクトの Reference ID |
+> 実際のキー名は実装時に `.env.example` で確定・共有する。
 
 ### ルール
 
-- `.env*` ファイル（`.env.example` を除く）は `.gitignore` に含め、絶対にコミットしない
+- `.env*` / `.dev.vars`（`.env.example` を除く）は `.gitignore` に含め、**絶対にコミットしない**
+- 機密値は **Cloudflare Workers Secrets**（`wrangler secret put`）で管理し、`wrangler.toml` には書かない
 - 新しい環境変数を追加した場合は `.env.example` とこのドキュメントを更新する
-- Vercel の環境変数を変更した場合は再デプロイが必要
+- Web 用の公開変数は `VITE_` プレフィックスのみ（プレフィックスなしはバンドルに含まれない）
 
 ---
 
-## Prisma マイグレーション運用
+## 5. DB マイグレーション運用
 
-### 自動適用（GitHub Actions）
-
-staging / main へのマージ時に `project/prisma/migrations/` に変更があれば、GitHub Actions が対応する DB にマイグレーションを自動適用する。
-
-| トリガー | 対象 DB | ワークフロー |
-|---------|--------|------------|
-| staging に push | pomovue-dev | `.github/workflows/deploy.yml` |
-| main に push | pomovue-prod | `.github/workflows/deploy.yml` |
-
-マイグレーションファイルに変更がなければ Actions は実行されない。
-
-### 手動コマンド
+Drizzle Kit で管理する。詳細は [database.md](../development/database.md) を参照。
 
 | コマンド | 用途 |
 |---------|------|
-| `npm run migrate:dev` | ローカル DB にマイグレーション作成＆適用 |
-| `npm run migrate:deploy:dev` | preview DB にマイグレーション適用（手動） |
-| `npm run migrate:deploy:prod` | 本番 DB にマイグレーション適用（手動） |
+| `npm run db:generate` | スキーマ変更から migration SQL を生成 |
+| `npm run db:migrate` | ローカル DB に適用 |
+| `npm run db:migrate:dev` | preview DB に適用 |
+| `npm run db:migrate:prod` | 本番 DB に適用 |
 
-- `migrate deploy` は既存のマイグレーションファイルを順番に適用する
-- 本番では `migrate dev` を**絶対に使わない**（データロスのリスク）
-- Vercel ビルド時に `postinstall` で `prisma generate` が自動実行される
-- 通常は GitHub Actions による自動適用を使い、手動コマンドはトラブル時のみ使用する
-
-詳細: `docs/development/infrastructure/migration-guide.md`
+- preview / 本番への適用は **GitHub Actions** から実行し、手元から本番 DB を直接叩かない
+- 本番では `db:push` を**絶対に使わない**（migration history がずれる）
 
 ---
 
-## Edge Function デプロイ運用
+## 6. Push 通知（FCM）
 
-### 自動デプロイ（GitHub Actions）
+ポモドーロ完了時の Push 通知。旧スタックの「Supabase Edge Function + pg_cron」を、新スタックでは **Cloudflare Cron Triggers + Worker handler** に置き換える。
 
-staging / main へのマージ時に `supabase/functions/**` に変更があれば、GitHub Actions が対応する Supabase プロジェクトに Edge Function を自動デプロイする。
+### 処理フロー（想定）
 
-| トリガー | 対象 | ワークフロー |
-|---------|------|------------|
-| staging に push | pomovue-dev | `.github/workflows/deploy-edge-functions.yml` |
-| main に push | pomovue-prod | `.github/workflows/deploy-edge-functions.yml` |
+1. **Cloudflare Cron Triggers**（毎分）が送信用 Worker を起動
+2. `pomodoro_schedules` から通知予定時刻を過ぎた未送信レコードを取得（Drizzle）
+3. 該当ユーザーの Push トークン（`push_subscriptions`）を取得
+4. サービスアカウント JWT で Google OAuth2 アクセストークンを生成
+5. FCM v1 API で Push 送信
+6. スケジュールの送信済みフラグを更新、無効トークンを削除
 
-### 必要な GitHub Secrets
-
-| Secret | 取得方法 |
-|--------|---------|
-| `SUPABASE_ACCESS_TOKEN` | Supabase ダッシュボード → Account → Access Tokens で発行 |
-| `SUPABASE_PROJECT_REF_DEV` | pomovue-dev の Settings → General → Reference ID |
-| `SUPABASE_PROJECT_REF_PROD` | pomovue-prod の Settings → General → Reference ID |
-
-### 破壊的変更の手順
-
-1. 新カラム追加 + アプリ側を両対応
-2. データ移行
-3. 旧カラム削除
+- 関連 API: `POST/DELETE /api/push-subscriptions`、`POST/DELETE /api/pomodoro-schedules`（[api-routes.md](../development/api-routes.md) 参照）
+- 実装詳細・Cron 設定は PoC（#484）以降で確定
 
 ---
 
-## DB トリガー
+## 7. エラー監視・ログ
 
-Supabase Auth でユーザー作成時に `public.users` へ同期するトリガーを設定する。
-各環境の SQL Editor で以下を実行（Prisma migrate deploy 後）。
-
-詳細: `docs/development/infrastructure/environments.md`
-
----
-
-## エラー監視（Sentry）
-
-Sentry でエラー監視・パフォーマンス計測を行う。
-
-| 項目 | 設定 |
+| 手段 | 内容 |
 |------|------|
-| プラン | Developer（無料） |
-| エラーイベント上限 | 5,000件/月 |
-| パフォーマンス上限 | 10,000件/月 |
-| リプレイ上限 | 50件/月 |
-| データ保持 | 30日 |
-| アラート通知 | Slack |
-
-### 監視対象
-
-| レイヤー | 設定ファイル | 対象 |
-|---------|------------|------|
-| クライアント | `sentry.client.config.ts` | ブラウザ側 JS エラー |
-| サーバー | `sentry.server.config.ts` | API Routes / RSC エラー |
-| Edge | `sentry.edge.config.ts` | Proxy エラー |
-| API 共通 | `src/lib/api-response.ts` | `handleApiError` で予期しないエラーを自動送信 |
-| グローバル | `src/app/global-error.tsx` | App Router エラーバウンダリ |
-
-### サンプリングレート
-
-| 種別 | レート | 理由 |
-|------|--------|------|
-| パフォーマンス | 10% | 無料枠節約 |
-| リプレイ（エラー時） | 100% | エラー再現に必要 |
-| リプレイ（通常） | 0% | 無料枠節約 |
-
-### 環境タグ
-
-`VERCEL_ENV`（Vercel が自動設定）を使用して environment を振り分け。
-
-| 環境 | タグ |
-|------|------|
-| ローカル | `development` |
-| Preview | `preview` |
-| 本番 | `production` |
-
-ローカル環境（`NODE_ENV === "development"`）では Sentry への送信を無効化。
-
-### 構造化ログ
-
-`handleApiError` で構造化ログも併用して出力。Vercel Functions ログで確認可能。
+| Cloudflare Observability | Workers の標準ログ・メトリクス（`wrangler tail` でリアルタイム確認） |
+| Sentry（`@sentry/cloudflare`） | エラーイベント・トレース送信（採用可否は PoC で確定） |
+| 構造化ログ | Hono の `error` middleware で構造化ログを出力 |
 
 ```json
 {
   "level": "error",
   "message": "エラーメッセージ",
   "stack": "スタックトレース",
-  "timestamp": "2026-05-01T12:00:00.000Z"
+  "timestamp": "2026-05-31T12:00:00.000Z"
 }
 ```
 
----
-
-## セキュリティヘッダー
-
-`next.config.ts` で全ルート (`/(.*)`) に以下のセキュリティヘッダーを設定している。
-
-| ヘッダー | 値 | 説明 |
-|---------|-----|------|
-| `X-Content-Type-Options` | `nosniff` | MIME タイプスニッフィング防止 |
-| `X-Frame-Options` | `DENY` | iframe 埋め込み禁止 |
-| `Referrer-Policy` | `strict-origin-when-cross-origin` | リファラー情報の制限 |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | デバイス API の無効化 |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | HTTPS 強制（HSTS preload 対応） |
-| `Content-Security-Policy` | 下記参照 | コンテンツの読み込み元を制限 |
-
-### CSP ディレクティブ
-
-| ディレクティブ | 値 | 説明 |
-|--------------|-----|------|
-| `default-src` | `'self'` | デフォルトは同一オリジンのみ |
-| `script-src` | `'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com`（開発時: `+ 'unsafe-eval'`） | スクリプトの読み込み元（Firebase SDK 含む） |
-| `worker-src` | `'self' blob:` | Web Worker の読み込み元 |
-| `style-src` | `'self' 'unsafe-inline'` | スタイルシートの読み込み元 |
-| `img-src` | `'self' data: https:` | 画像の読み込み元 |
-| `connect-src` | `'self' https://*.supabase.co https://*.sentry.io https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com ...` | API 接続先（FCM 含む） |
-| `frame-ancestors` | `'none'` | iframe 埋め込み禁止（CSP 版） |
-| `form-action` | `'self'` | フォーム送信先を同一オリジンに制限 |
-| `object-src` | `'none'` | プラグイン（Flash 等）の読み込み禁止 |
-| `base-uri` | `'self'` | `<base>` タグの URI を同一オリジンに制限 |
+環境タグは Cloudflare の環境（`[env.preview]` / `[env.production]`）で振り分ける。ローカル（`wrangler dev`）では監視サービスへの送信を無効化する。
 
 ---
 
-## Supabase Edge Functions
+## 8. セキュリティヘッダー
 
-### send-push-notification
+Hono の `secure-headers` middleware で全レスポンスに付与する（旧 `next.config.ts` の置き換え）。
 
-ポモドーロ完了時の FCM Push 通知を送信する Edge Function。
+| ヘッダー | 値 |
+|---------|-----|
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` |
+| `Content-Security-Policy` | 接続先（Turso / API / FCM 等）に合わせて実装時に確定 |
 
-| 項目 | 値 |
-|------|-----|
-| ランタイム | Deno |
-| 呼び出し | pg_cron（毎分） |
-| 環境変数 | `FIREBASE_SERVICE_ACCOUNT_JSON`（Edge Function Secrets） |
-
-#### 処理フロー
-
-1. `pomodoro_schedules` から通知予定時刻を過ぎた未送信レコードを取得
-2. 該当ユーザーの `fcm_tokens` を取得
-3. Google OAuth2 アクセストークンを生成（サービスアカウント JWT）
-4. FCM v1 API で Push 通知を送信
-5. スケジュールの `notified` フラグを `true` に更新
-6. 無効トークン（UNREGISTERED）を自動削除
-
-#### 権限設定
-
-Edge Function は `service_role` キーで DB にアクセスするため、以下の GRANT が必要。
-
-```sql
-GRANT ALL ON public.pomodoro_schedules TO service_role;
-GRANT ALL ON public.fcm_tokens TO service_role;
-```
-
-> マイグレーション `20260511070954_grant_service_role_pomodoro_tables` で管理。
-
-#### pg_cron 設定
-
-```sql
-SELECT cron.schedule(
-  'send-pomodoro-push',
-  '* * * * *',
-  $$SELECT net.http_post(
-    url := '<SUPABASE_URL>/functions/v1/send-push-notification',
-    headers := jsonb_build_object('Authorization', 'Bearer <ANON_KEY>'),
-    body := '{}'::jsonb
-  )$$
-);
-```
+詳細は [api-routes.md](../development/api-routes.md) のセキュリティ節を参照。
 
 ---
 
-## DB バックアップ
+## 9. DB バックアップ
 
-| プラン | バックアップ頻度 | 保持期間 |
-|--------|----------------|---------|
-| Free | 日次 | 7 日間 |
-| Pro | 日次 + PITR | 7 日間 |
+Turso のバックアップ・PITR を利用する（プランごとの保持期間は契約時に確定）。Embedded Replica により読み取りは各エッジに分散し、書き込みはプライマリに集約される。
+
+---
+
+## 10. 旧スタックからの移行マッピング
+
+| 旧（Vercel / Supabase / Prisma） | 新（Cloudflare / Turso / Drizzle） |
+|---|---|
+| Vercel ホスティング | Cloudflare Workers（API）+ Static Assets（Web） |
+| Supabase PostgreSQL | Turso (libSQL) |
+| Prisma マイグレーション（GitHub Actions） | Drizzle Kit（GitHub Actions） |
+| Vercel 環境変数 | `wrangler.toml` vars + Cloudflare Secrets |
+| GitHub Secrets（DB URL 等） | GitHub Secrets（Turso / Cloudflare token） |
+| Supabase Edge Function + pg_cron（Push） | Cloudflare Cron Triggers + Worker handler |
+| `next.config.ts` セキュリティヘッダー | Hono `secure-headers` |
+| Sentry (`@sentry/nextjs`) | Cloudflare Observability / `@sentry/cloudflare` |
+| Supabase DB バックアップ | Turso バックアップ / PITR |

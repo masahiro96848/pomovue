@@ -1,6 +1,18 @@
 # コーディング規約
 
-**更新日**: 2026-05-10
+**更新日**: 2026-05-31
+**対象スタック**: TypeScript + Vite / React Router v7 + Hono + Drizzle + Valibot
+
+---
+
+## 0. このドキュメントの位置づけ
+
+Phase 3 (#482) でも **命名規則・型注釈・コメント方針・条件分岐の可読性ルールはそのまま維持**する。フレームワーク固有の記述（Next.js の `page.tsx` / RSC テンプレート / API Route / Zod DTO）だけを新スタック（React Router / Hono / Valibot / Drizzle）向けに置き換える。詳細は以下を参照。
+
+- データ取得・フック: [state-and-hooks.md](./state-and-hooks.md)
+- ルーティング: [screens.md](./screens.md)
+- DB / Drizzle 命名: [drizzle-conventions.md](./drizzle-conventions.md)
+- API / OpenAPI: [api-routes.md](./api-routes.md) / [openapi-workflow.md](./openapi-workflow.md)
 
 ---
 
@@ -11,13 +23,15 @@
 
 | 種別 | 命名規則 | 例 |
 | --- | --- | --- |
-| コンポーネントファイル | PascalCase | `TimerCard.tsx`, `GoalProgress.tsx` |
-| features/ ディレクトリ | kebab-case | `timer/`, `goals/`, `reviews/` |
+| コンポーネントファイル（部品 / ui） | PascalCase | `TimerCard.tsx`, `GoalProgress.tsx` |
+| 画面実装の3ファイル | 小文字固定 | `index.tsx`, `template.tsx`, `presenter.tsx` |
+| components/pages/ ドメインディレクトリ | kebab-case | `timer/`, `goals/`, `reviews/` |
 | フックファイル | camelCase（`use` プレフィックス） | `useGetGoals.ts`, `useCreateGoal.ts` |
 | ユーティリティ | camelCase | `formatTime.ts`, `apiClient.ts` |
 | 型定義ファイル | PascalCase | `TimeEntry.ts` |
-| 定数ファイル | kebab-case | `api-routes.ts` |
-| App Router ページ | `page.tsx`（Next.js 規約） | `app/(authenticated)/tasks/page.tsx` |
+| 定数ファイル | kebab-case | `query-keys.ts` |
+| ルート要素（React Router） | PascalCase + `Page` | `TasksPage.tsx` |
+| Hono ルートファイル | kebab-case（リソース名） | `server/routes/goals.ts` |
 
 
 ### 変数・関数
@@ -56,12 +70,15 @@ type TaskCardProps = {
 // SCREAMING_SNAKE_CASE
 const MAX_TASK_COUNT = 100
 
-// API_ROUTES のキーも SCREAMING_SNAKE_CASE
-export const API_ROUTES = {
-  GOALS: '/api/goals',
-  TASK: (id: number) => `/api/tasks/${id}`,
+// ステータス等のドメイン定数も SCREAMING_SNAKE_CASE のキーで定義する
+export const TASK_STATUS = {
+  TODO: 'todo',
+  IN_PROGRESS: 'in_progress',
+  DONE: 'done',
 } as const
 ```
+
+> API パスは手書き定数（旧 `API_ROUTES`）を持たず、OpenAPI 仕様から生成した型を openapi-fetch に渡して扱う（[state-and-hooks.md](./state-and-hooks.md) 参照）。
 
 ### イベントハンドラ
 
@@ -188,14 +205,24 @@ export const fetchTasks = async (): Promise<Task[]> => { ... }
 export const TimerCard = ({ timer }: TimerCardProps) => { ... }
 ```
 
-App Router の `page.tsx` / `layout.tsx` は Next.js 規約に従い `export default function` を使う。
-RSC テンプレート（`components/server/*.tsx`）と API Route（`route.ts` の GET/POST 等）も `export function` のまま。
+SPA（Vite + React Router）には Server Component / `page.tsx` 規約がないため、**ルート要素・コンポーネント・フック・ユーティリティはすべてアロー関数 + `export const`** で統一する。Hono のルートも同様にアロー関数で書く。
 
 ```tsx
-// app/(authenticated)/tasks/page.tsx
-export default function TasksPage() {
-  return <div>...</div>;
-}
+// src/pages/(authenticated)/tasks.tsx — ルート shell（router.tsx の element で参照）
+import { TasksPage } from "@components/pages/tasks/list";
+
+export const TasksRoute = (): React.ReactElement => {
+  return <TasksPage />;
+};
+```
+
+```ts
+// server/routes/goals.ts — Hono ルート
+import { Hono } from "hono";
+
+const app = new Hono<AppEnv>();
+app.get("/", async (c) => c.json({ data: await listGoals(c.get("db"), c.get("userId")) }));
+export default app;
 ```
 
 ### 型注釈
@@ -300,7 +327,7 @@ const task = {
 ### ドメイン定数の使用（マジックナンバー排除）
 
 ステータス・カラーコード・設定値・D&D ID などの **ドメイン値はハードコードしない**。
-`constants/` または `features/{domain}/constants.ts` に `as const` で定義し、インポートして使用する。
+`constants/` または `components/pages/{domain}/shared/constants.ts` に `as const` で定義し、インポートして使用する。
 
 #### 定数化すべきもの
 
@@ -347,8 +374,8 @@ useSensor(PointerSensor, { activationConstraint: { distance: DRAG_SENSOR.POINTER
 
 | スコープ | 配置先 | 例 |
 |---------|--------|-----|
-| アプリ全体で共通 | `src/constants/` | `api-routes.ts` |
-| feature 内で閉じる | `src/features/{domain}/constants.ts` | `features/tasks/constants.ts` |
+| アプリ全体で共通 | `src/constants/` | `query-keys.ts` |
+| 画面（domain）内で閉じる | `src/components/pages/{domain}/shared/constants.ts` | `components/pages/tasks/shared/constants.ts` |
 
 繰り返し使われるパターン（`.slice(0, 10)` で日付抽出など）は、定数ファイル内にユーティリティ関数として定義してよい。
 
@@ -366,13 +393,13 @@ ESLint の `import/order` ルールで自動整列される。手で並べる必
 
 ```tsx
 // 1. 外部ライブラリ
-import { zodResolver } from "@hookform/resolvers/zod";
+import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
-// 2. 内部モジュール（@/ から）
-import { Button } from "@/components/ui/Button";
-import { useTimer } from "@/features/timer/hooks/useTimer";
+// 2. 内部モジュール（@ エイリアスから）
+import { Button } from "@shared/components/ui/Button";
+import { useGetGoals } from "@components/pages/goals/list/components/list/hooks/useGetGoals";
 
 // 3. 相対パス
 import { TimerDisplay } from "./TimerDisplay";
@@ -824,100 +851,110 @@ npm run lint
 
 ---
 
-## 5. Container/Presenter パターン
+## 5. index / template / presenter パターン
 
 ### 構造
 
-```
-features/{feature}/components/client/
-└── Xxx/
-    ├── index.ts              # re-export
-    ├── XxxContainer.tsx      # hooks を呼び出し、Presenter に props を渡す
-    └── XxxPresenter.tsx      # JSX 描画のみ
-```
-
-### list/detail パターンでの構造
-
-一覧画面と詳細画面を持つ feature では、`list/` と `detail/` でサブグループ化する。
+画面（domain × list/detail）ごとに、状態（index）・配置（template）・表示（presenter）を 3 ファイルに分離する。
 
 ```
-features/{feature}/
-├── types/                              # feature 全体で共有
-├── list/                               # 一覧画面
-│   ├── hooks/query/                    # 一覧用の query hooks
-│   ├── hooks/mutation/                 # 一覧用の mutation hooks
-│   └── components/
-│       ├── server/XxxPageTemplate.tsx
-│       └── client/XxxList/
-│           ├── XxxListContainer.tsx
-│           └── XxxListPresenter.tsx
-└── detail/                             # 詳細画面
-    ├── hooks/query/                    # 詳細用の query hooks
-    ├── hooks/mutation/                 # 詳細用の mutation hooks
-    └── components/
-        ├── server/XxxDetailPageTemplate.tsx
-        └── client/
-            ├── XxxDetail/
-            │   ├── XxxDetailContainer.tsx
-            │   └── XxxDetailPresenter.tsx
-            └── XxxFormModal.tsx         # 詳細画面のサブコンポーネント
+components/pages/{domain}/{list|detail}/
+├── index.tsx                  # Container: hooks を呼び template に props を渡す
+├── template.tsx               # Layout: presenter + modal を配置（React.memo）
+└── components/{op}/           # 操作（list/create/update/delete）
+    ├── presenter.tsx          #   UI 組み立て（ui/ を集約）
+    ├── ui/                    #   表示部品（PascalCase）
+    ├── hooks/                 #   useQuery / useMutation
+    └── api/                   #   openapi-fetch ラッパー
 ```
 
-**適用条件**: 一覧ページと詳細ページの両方を持つ feature（goals, reviews）に適用する。
-単一画面の feature（tasks, settings 等）はフラット構成のまま。
+描画ネストは `index.tsx > template.tsx > presenter.tsx > ui/`。単一 presenter で済む簡素な画面は template を省略し、index が直接 presenter を描画してよい。
 
-### Container の責務
+### export 名の規約
 
-- hooks（query / mutation）を呼び出す
-- ローカル状態の管理（モーダル開閉、フィルター等）
-- Presenter への props 渡し
-- **含まないもの**: JSX（Presenter への委譲のみ）、直接の fetch
+ファイル名は小文字固定（`index.tsx` / `template.tsx` / `presenter.tsx`）。**export するコンポーネント名に役割を表す接尾辞を付ける**（アロー関数 + `export const`）。名前で「どの層か」が判別できるようにする。
+
+| ファイル | export 名 | 例 |
+|---|---|---|
+| `index.tsx` | `〇〇Page` | `GoalsListPage` |
+| `template.tsx` | `〇〇Template` | `GoalsListTemplate` |
+| `presenter.tsx` | `〇〇Presenter` | `GoalsListPresenter`（操作ごとに 1 つ） |
+
+### list/detail での適用
+
+一覧と詳細を持つ domain（goals, reviews）は `list/` と `detail/` を画面の大元として分け、それぞれに index/template/components を持つ。
+単一画面の domain（tasks, settings 等）は `list/` 相当 1 つ（またはドメイン直下）でよい。
+
+### index.tsx（Container）の責務
+
+- 画面の hooks（query / mutation / UI 状態）を呼び出す
+- `template` への props 渡し
+- **含まないもの**: JSX の組み立て（template / presenter へ委譲）、直接の fetch
 
 ```tsx
-"use client";
-
-export const GoalsListContainer = () => {
-  const { data, isLoading, refetch } = useGetGoals();
-  const { execute: createGoal } = useCreateGoal();
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-
-  const handleCreate = async (input: CreateGoalInput): Promise<void> => {
-    await createGoal(input);
-    refetch();
-    setIsModalOpen(false);
-  };
+// components/pages/goals/list/index.tsx
+export const GoalsListPage = (): React.ReactElement => {
+  const getGoals = useGetGoals();
+  const createGoal = useCreateGoal();
+  const deleteGoal = useDeleteGoal();
 
   return (
-    <GoalsListPresenter
-      goals={data}
-      isLoading={isLoading}
-      isModalOpen={isModalOpen}
-      onOpenModal={() => setIsModalOpen(true)}
-      onCloseModal={() => setIsModalOpen(false)}
-      onSubmit={handleCreate}
+    <GoalsListTemplate
+      useGetGoals={getGoals}
+      useCreateGoal={createGoal}
+      useDeleteGoal={deleteGoal}
     />
   );
 };
 ```
 
-### Presenter の責務
+> SPA のため `"use client"` ディレクティブは不要（Server / Client コンポーネントの区別がない）。
 
-- props を受け取り JSX を描画する
-- **含まないもの**: useState, useEffect, fetch, hooks
+### template.tsx（Layout）の責務
+
+- props（hooks）を受け取り、presenter と modal を配置する
+- `React.memo` でラップする
+- **含まないもの**: hook 呼び出し、データ取得
 
 ```tsx
-type GoalsListPresenterProps = {
-  goals: Goal[];
-  isLoading: boolean;
-  isModalOpen: boolean;
-  onOpenModal: () => void;
-  onCloseModal: () => void;
-  onSubmit: (input: CreateGoalInput) => Promise<void>;
+// components/pages/goals/list/template.tsx
+type GoalsListTemplateProps = {
+  useGetGoals: UseGetGoals;
+  useCreateGoal: UseCreateGoal;
+  useDeleteGoal: UseDeleteGoal;
 };
 
-export const GoalsListPresenter = ({ goals, isLoading, ...props }: GoalsListPresenterProps) => {
-  if (isLoading) return <Skeleton />;
-  return <div>{/* JSX */}</div>;
+export const GoalsListTemplate = React.memo((props: GoalsListTemplateProps): React.ReactElement => {
+  const { useGetGoals, useCreateGoal, useDeleteGoal } = props;
+  return (
+    <PageContainer>
+      <GoalsListPresenter useGetGoals={useGetGoals} useDeleteGoal={useDeleteGoal} />
+      <CreateGoalModal useCreateGoal={useCreateGoal} />
+      <DeleteGoalDialog useDeleteGoal={useDeleteGoal} />
+    </PageContainer>
+  );
+});
+```
+
+### presenter.tsx（UI 組み立て）の責務
+
+- props を受け取り、`ui/` の部品を集約して JSX を描画する
+- 操作（list/create/update/delete）ごとに 1 つ
+- **含まないもの**: データ取得（hooks から props で受ける）。最小限のローカル UI 状態（フィルタの一時値等）のみ許容
+
+```tsx
+// components/pages/goals/list/components/list/presenter.tsx
+type GoalsListPresenterProps = {
+  useGetGoals: UseGetGoals;
+  useDeleteGoal: UseDeleteGoal;
+};
+
+export const GoalsListPresenter = ({ useGetGoals, useDeleteGoal }: GoalsListPresenterProps): React.ReactElement => {
+  const { data: goals, isPending } = useGetGoals;
+  const { openDeleteDialog } = useDeleteGoal;
+
+  if (isPending) return <GoalListSkeleton />;
+  return <GoalTable goals={goals ?? []} onDelete={openDeleteDialog} />;
 };
 ```
 
@@ -925,70 +962,57 @@ export const GoalsListPresenter = ({ goals, isLoading, ...props }: GoalsListPres
 
 ## 6. hooks の設計
 
+データ取得・更新は **TanStack Query + openapi-fetch** を使う。自前の `useState + useEffect + fetch` は書かない。詳細なパターン（楽観的更新・hook 化の判断基準）は [state-and-hooks.md](./state-and-hooks.md) を参照。ここでは命名・配置と最小形のみ示す。
+
 ### ディレクトリ構成と命名規則
+
+操作（`components/{op}/`）配下に `api/` と `hooks/` を凝集する。query / mutation はサブフォルダで分けず `hooks/` 直下に置く。
 
 | ディレクトリ | ファイル命名 | 関数命名 |
 |------------|-----------|---------|
-| `hooks/query/` | `useGet{Resource}.ts` | `useGet{Resource}` |
-| `hooks/mutation/` | `useCreate{Resource}.ts` | `useCreate{Resource}` |
-| `hooks/mutation/` | `useUpdate{Resource}.ts` | `useUpdate{Resource}` |
-| `hooks/mutation/` | `useDelete{Resource}.ts` | `useDelete{Resource}` |
+| `{op}/api/`（openapi-fetch ラッパー / 純粋関数） | `{resource}.ts` | `fetch{Resource}` / `create{Resource}` 等 |
+| `{op}/hooks/`（取得） | `useGet{Resource}.ts` | `useGet{Resource}` |
+| `{op}/hooks/`（更新） | `useCreate{Resource}.ts` 等 | `useCreate{Resource}` 等 |
 
-### query hook パターン
+### query hook パターン（useQuery を薄くラップ）
 
-```tsx
-"use client";
+```ts
+// components/pages/goals/list/components/list/hooks/useGetGoals.ts
+import { useQuery } from "@tanstack/react-query";
 
-export const useGetGoals = (status?: string) => {
-  const [data, setData] = useState<Goal[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [version, setVersion] = useState<number>(0);
+import { goalKeys } from "@/components/pages/goals/shared/queryKeys";
 
-  const refetch = useCallback(() => {
-    setIsLoading(true);
-    setVersion((v) => v + 1);
-  }, []);
+import { fetchGoals } from "../api/goals";
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const response = await fetch(API_ROUTES.goals.list);
-        if (!response.ok) await throwApiError(response, "取得に失敗しました");
-        const json = (await response.json()) as { data: Goal[] };
-        if (!cancelled) setData(json.data);
-      } catch {
-        if (!cancelled) setData([]);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-    void load();
-    return () => { cancelled = true; };
-  }, [version, status]);
-
-  return { data, isLoading, refetch };
-};
+export const useGetGoals = (status?: "active" | "archived") =>
+  useQuery({
+    queryKey: goalKeys.list({ status }),
+    queryFn: () => fetchGoals(status),
+  });
 ```
 
-### mutation hook パターン
+> `queryKey` は文字列直書きせず Factory（`{domain}Keys`）経由で指定する。詳細は [state-and-hooks.md](./state-and-hooks.md) §2.4。
 
-```tsx
-"use client";
+### mutation hook パターン（useMutation）
+
+```ts
+// components/pages/goals/list/components/create/hooks/useCreateGoal.ts
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { goalKeys } from "@/components/pages/goals/shared/queryKeys";
+
+import { createGoal } from "../api/goals";
 
 export const useCreateGoal = () => {
-  const execute = useCallback(async (input: CreateGoalInput) => {
-    const response = await fetch(API_ROUTES.goals.list, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-    if (!response.ok) await throwApiError(response, "作成に失敗しました");
-  }, []);
-
-  return { execute };
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createGoal,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: goalKeys.lists() }),
+  });
 };
 ```
+
+> 単純な fetch だけの mutation は hook 化せず、`api/` の純粋関数を Container から直接呼ぶ。state（楽観的更新の locking・ロールバック等）が必要なときだけ hook 化する。
 
 ---
 
@@ -1008,53 +1032,51 @@ external/dto/
 
 ### 役割
 
-- Zod スキーマ + 入出力型を定義する（API の契約）
-- API Route で `schema.parse(body)` に使用する
-- mutation hooks で入力型として参照する
+- **Valibot** スキーマ + 入出力型を定義する（サーバーの入力検証）
+- Hono ルートで `@hono/valibot-validator` 経由で検証に使用する
+- フォーム / mutation で入力型として参照する
 
 ```ts
-import { z } from "zod";
+import * as v from "valibot";
 
-export const createGoalSchema = z.object({
-  name: z.string().min(1).max(100),
-  description: z.string().max(500).optional(),
+export const createGoalSchema = v.object({
+  name: v.pipe(v.string(), v.minLength(1), v.maxLength(100)),
+  description: v.optional(v.pipe(v.string(), v.maxLength(500))),
 });
 
-export type CreateGoalInput = z.infer<typeof createGoalSchema>;
+export type CreateGoalInput = v.InferInput<typeof createGoalSchema>;
 ```
+
+> サーバー ↔ クライアント間で受け渡すレスポンス型は OpenAPI 仕様から生成する（`components["schemas"]["Goal"]` 等）。Valibot は **入力検証**に用い、手書きの response 型は持たない（[openapi-workflow.md](./openapi-workflow.md) 参照）。
 
 ### import パス
 
 ```ts
-// API Route から
+// Hono ルートのバリデータから
 import { createGoalSchema } from "@external/dto/goal/goal.dto";
 
-// mutation hook から（型のみ）
+// フォーム / mutation から（型のみ）
 import type { CreateGoalInput } from "@external/dto/goal/goal.dto";
 ```
 
 ---
 
-## 8. RSC テンプレートパターン
+## 8. ルート要素パターン（React Router）
 
-`page.tsx` は thin shell として RSC テンプレートを呼ぶだけにする。
+ルートの `element` は `src/pages/` の thin shell。`components/pages/{domain}/{screen}/index.tsx`（Container）を呼ぶだけにする（旧スタックの RSC テンプレートに相当）。ルート定義は `src/pages/router.tsx` に集約する（[screens.md](./screens.md) 参照）。
 
 ```tsx
-// app/(authenticated)/goals/page.tsx
-import { GoalsPageTemplate } from "@features/goals/list/components/server/GoalsPageTemplate";
+// src/pages/(authenticated)/goals/index.tsx — ルート shell
+import { GoalsListPage } from "@components/pages/goals/list";
 
-export default function GoalsPage() {
-  return <GoalsPageTemplate />;
-}
+export const GoalsListRoute = (): React.ReactElement => {
+  return <GoalsListPage />;
+};
 ```
 
 ```tsx
-// features/goals/list/components/server/GoalsPageTemplate.tsx
-import { GoalsListContainer } from "../client/GoalsList";
-
-export function GoalsPageTemplate() {
-  return <GoalsListContainer />;
-}
+// src/pages/router.tsx（抜粋）
+{ path: "/goals", element: <GoalsListRoute /> },
 ```
 
 ---
@@ -1063,10 +1085,11 @@ export function GoalsPageTemplate() {
 
 | スコープ | 配置先 | 例 |
 |---------|--------|-----|
-| feature 内のドメイン型 | `features/{feature}/types/{domain}.ts` | `features/goals/types/goal.ts` |
-| ユーザー型（全体共有） | `shared/types/user.ts` | `User` 型 |
+| API レスポンス型 | OpenAPI 生成型（手書きしない） | `components["schemas"]["Goal"]` |
+| 画面（domain）内のドメイン型 | `components/pages/{domain}/shared/types.ts` | `components/pages/goals/shared/types.ts` |
+| ユーザー型（全体共有） | `src/shared/types/user.ts` | `User` 型 |
 | Props 型 | コンポーネントファイル内で定義 | `type GoalsListPresenterProps = { ... }` |
 
-- 1 ドメイン 1 ファイル
-- enum / union type もここに集約
+- サーバーと受け渡す型は OpenAPI 生成型を使う（[openapi-workflow.md](./openapi-workflow.md) 参照）
+- 画面固有の派生型・enum / union type は `{domain}/shared/types.ts` に集約
 
