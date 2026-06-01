@@ -1,0 +1,27 @@
+name = "pomovue"
+main = "src/server/index.ts"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# 開発時に Swagger UI（/docs）を公開するフラグ。preview/本番では各 env で無効化する
+[vars]
+ENABLE_API_DOCS = "true"
+
+# api-spec/openapi.yaml を文字列として import し、Worker から配信できるようにする
+# fallthrough=true で wrangler デフォルトの Text ルール(.txt/.html/.sql)を残す
+[[rules]]
+type = "Text"
+globs = ["**/*.yaml"]
+fallthrough = true
+
+# ───────────── preview 環境（クラウド Turso 検証用）─────────────
+# 公開デプロイはせず `wrangler dev --env preview` でローカル workerd をクラウド Turso に
+# 接続して検証する（公開 URL を作らない方針）。vars は env 間で継承されないため再定義する。
+# 接続先(TURSO_DATABASE_URL)とシークレット(TURSO_AUTH_TOKEN / BETTER_AUTH_SECRET /
+# BETTER_AUTH_URL)は .dev.vars.preview（gitignore 対象）に置き、git には含めない。
+# 将来 Access + 独自ドメインで常設デプロイする場合は wrangler secret put --env preview に移行。
+[env.preview]
+name = "pomovue-preview"
+
+[env.preview.vars]
+ENABLE_API_DOCS = "true"

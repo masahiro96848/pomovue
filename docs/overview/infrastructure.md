@@ -50,6 +50,8 @@ Web（Vite Static）と API（Hono Worker）をそれぞれ Cloudflare Workers �
 - デプロイは **GitHub Actions** で `main` → production / PR・staging → preview に振り分ける（ワークフローは PoC で確定）
 - DB マイグレーションはデプロイ前に環境別に適用（次節参照）
 
+> **PoC（#484）の確定事項**: preview は当面**公開デプロイしない**（公開 URL を作らない要件）。`wrangler dev --env preview`（ローカル workerd）+ クラウド preview Turso DB で検証する。上記の preview 公開デプロイ（GitHub Actions + `wrangler deploy --env preview`）は Cloudflare Access + 独自ドメイン整備フェーズで追加する。詳細は [development/infrastructure/poc-results.md](../development/infrastructure/poc-results.md) / [environments.md](../development/infrastructure/environments.md)。
+
 ### CI/CD（想定）
 
 | トリガー | 対象環境 | 処理 |

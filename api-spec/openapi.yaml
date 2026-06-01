@@ -1,0 +1,136 @@
+openapi: 3.1.0
+info:
+  title: Pomovue API
+  version: 0.1.0
+  description: |
+    Pomovue の REST API 仕様（Source of Truth）。
+    Web / Mobile クライアントはこの仕様から型・SDK を自動生成する。
+    認証は Better Auth（Web: Cookie / Mobile: Bearer Token）。
+servers:
+  - url: http://localhost:8787
+    description: ローカル開発（wrangler dev）
+
+components:
+  securitySchemes:
+    Cookie:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+    Bearer:
+      type: http
+      scheme: bearer
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+
+    Health:
+      type: object
+      required: [ok, service]
+      properties:
+        ok: { type: boolean }
+        service: { type: string }
+
+    Me:
+      type: object
+      required: [userId]
+      properties:
+        userId: { type: string }
+
+    Ping:
+      type: object
+      required: [id, message, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+
+  responses:
+    Unauthorized:
+      description: 未認証
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+security:
+  - Cookie: []
+  - Bearer: []
+
+paths:
+  /:
+    get:
+      operationId: healthCheck
+      summary: ヘルスチェック
+      security: []
+      responses:
+        "200":
+          description: 稼働中
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /api/me:
+    get:
+      operationId: getMe
+      summary: 現在のセッションユーザー
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Me" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/_poc/pings:
+    get:
+      operationId: listPocPings
+      summary: PoC 用 ping 一覧取得
+      security: []
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Ping" }
+    post:
+      operationId: createPocPing
+      summary: PoC 用 ping 作成
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message: { type: string }
+      responses:
+        "201":
+          description: 作成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Ping" }

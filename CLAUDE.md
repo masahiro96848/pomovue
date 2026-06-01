@@ -195,6 +195,7 @@ npm run test:ci      # テスト
 | `docs/development/screens.md`           | 画面仕様                 |
 | `docs/development/pomodoro-timer.md`    | ポモドーロタイマー仕様   |
 | `docs/development/infrastructure/environments.md` | 環境構成           |
+| `docs/development/infrastructure/poc-results.md` | PoC（#484）検証結果・本実装判断 |
 | `docs/development/infrastructure/migration-guide.md` | マイグレーションガイド |
 | `docs/development/infrastructure/release-checklist.md` | リリース動作確認チェックリスト |
 | `docs/development/pomovue-redesign.md` | Redesign 仕様（コンセプト・強み・設計・課題） |
