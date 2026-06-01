@@ -8,6 +8,8 @@ compatibility_flags = ["nodejs_compat"]
 ENABLE_API_DOCS = "true"
 
 # api-spec/openapi.yaml を文字列として import し、Worker から配信できるようにする
+# fallthrough=true で wrangler デフォルトの Text ルール(.txt/.html/.sql)を残す
 [[rules]]
 type = "Text"
 globs = ["**/*.yaml"]
+fallthrough = true
