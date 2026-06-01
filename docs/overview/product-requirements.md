@@ -12,8 +12,8 @@
 
 Google OAuth およびメール/パスワードによるユーザー認証。
 
-- Supabase Auth（Google OAuth + メール/パスワード）
-- Cookie ベースのセッション管理（`@supabase/ssr`）
+- Better Auth（Google OAuth + メール/パスワード）
+- Cookie ベースのセッション管理（Web）/ Bearer Token（将来の Mobile）
 - ログイン (`/login`) / 新規登録 (`/signup`) 画面
 - グローバル401ハンドラー（セッション切れ時に自動リダイレクト）
 

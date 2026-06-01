@@ -1,6 +1,6 @@
 # 開発ガイドライン
 
-**更新日**: 2026-05-16
+**更新日**: 2026-06-01
 
 ---
 
@@ -12,11 +12,11 @@
 main ← feature/bug ブランチ → PR → main（= production）
 ```
 
-| ブランチ | 用途 | Vercel 環境 | 保護 |
-|---------|------|------------|------|
-| `feature/*` | 機能開発・バグ修正 | PR Preview（一時的） | main から切る |
-| `hotfix/*` | 緊急修正 | PR Preview | main から切る |
-| `main` | 本番 | Production | force push 禁止 |
+| ブランチ | 用途 | Cloudflare 環境 | 保護 |
+|---------|------|----------------|------|
+| `feature/*` | 機能開発・バグ修正 | Workers Preview（`[env.preview]`） | main から切る |
+| `hotfix/*` | 緊急修正 | Workers Preview（`[env.preview]`） | main から切る |
+| `main` | 本番 | Workers Production（`[env.production]`） | force push 禁止 |
 
 ### 命名規則
 
@@ -54,7 +54,7 @@ hotfix/issue-210-login-error
 3. 実装・コミット
 4. main 向けに PR 作成（Closes #Issue番号）
 5. typecheck / lint / test が pass することを確認
-6. Vercel Preview URL で動作確認
+6. Cloudflare Workers preview URL で動作確認
 7. main にマージ → 本番デプロイ
 8. 本番で動作確認
 ```
@@ -62,12 +62,15 @@ hotfix/issue-210-login-error
 ### DB マイグレーションを含むリリース
 
 ```
-1. ローカルで npm run migrate:dev → マイグレーション作成
-2. staging にマージ → GitHub Actions が自動で dev DB にマイグレーション適用
-3. Vercel Preview で動作確認
-4. staging → main にマージ → GitHub Actions が自動で prod DB にマイグレーション適用
-5. 本番で動作確認
+1. src/external/db/drizzle.ts を編集 → npm run db:generate -- --name {説明} で migration SQL を生成
+2. npm run db:migrate でローカル DB に適用・動作確認
+3. PR 作成 → GitHub Actions が preview Turso DB に db:migrate:dev を適用
+4. preview URL で動作確認
+5. main にマージ → GitHub Actions が本番 Turso DB に db:migrate:prod を適用
+6. 本番で動作確認
 ```
+
+> 詳細は [infrastructure/migration-guide.md](../development/infrastructure/migration-guide.md) を参照。
 
 ### 緊急修正（hotfix）
 
@@ -83,34 +86,32 @@ hotfix/issue-210-login-error
 
 ## 4. DB マイグレーション自動化
 
-GitHub Actions で staging / main へのマージ時にマイグレーションを自動適用する。
+GitHub Actions で PR / main へのマージ時にマイグレーションを自動適用する。
 
-ワークフロー: `.github/workflows/deploy.yml`
+| トリガー | 対象 DB | 条件・処理 |
+|---------|--------|-----------|
+| PR / preview デプロイ | preview Turso DB | `drizzle/**` に変更あり → `db:migrate:dev` |
+| main に push | 本番 Turso DB | `drizzle/**` に変更あり → `db:migrate:prod` |
 
-| トリガー | 対象 DB | 条件 |
-|---------|--------|------|
-| staging に push | pomovue-dev（Preview） | `project/prisma/migrations/**` に変更あり |
-| main に push | pomovue-prod（Production） | `project/prisma/migrations/**` に変更あり |
-
-マイグレーションファイルに変更がなければ Actions は実行されない。
+マイグレーションファイル（`drizzle/`）に変更がなければマイグレーション適用はスキップされる。本番では `db:push` を使わない（migration history がずれる）。
 
 ---
 
 ## 5. コーディング規約
 
-### フロントエンド（TypeScript / Next.js）
+### フロントエンド（TypeScript / Vite + React Router v7）
 
 - `noImplicitAny` を有効にし、`any` 型を使用しない
 - コンポーネントは関数コンポーネント + Hooks で記述する
-- **関数はアロー関数で統一する**（`function` 宣言は使用しない）
+- **関数・hook・Hono ルートはアロー関数 + `export const` で統一する**（`function` 宣言は使用しない）
   ```ts
   // NG
   export function fetchTasks() { ... }
   // OK
   export const fetchTasks = async () => { ... }
   ```
-- ページコンポーネント（`app/`）は薄いラッパーとし、ロジックは `features/{feature}/hooks/` に集約する
-- shadcn/ui の UI コンポーネントは `components/ui/` に配置し、直接編集する（ラップしない）
+- ルート要素（`src/pages/**`）は薄い shell とし、画面ロジックは `src/components/pages/{domain}/{list,detail}/` の index / template / presenter に分離する
+- shadcn/ui の UI コンポーネントは `src/shared/components/ui/` に配置し、直接編集する（ラップしない）
 
 ### コードフォーマット（Prettier）
 
@@ -128,38 +129,48 @@ GitHub Actions で staging / main へのマージ時にマイグレーション�
 
 ## 6. ディレクトリ・ファイル配置ルール
 
-### 新機能を追加するとき
+### 新機能（画面）を追加するとき
+
+画面（domain）× 操作（list/create/update/delete）の単位で凝集する。
 
 ```
-src/features/{feature}/
-  api.ts       ← API 呼び出し関数
-  types.ts     ← 型定義
-  hooks/       ← カスタムフック（useXxx.ts）
-  components/  ← UI コンポーネント（XxxForm.tsx など）
+src/components/pages/{domain}/{list|detail}/
+  index.tsx                 ← Container（hooks 呼び出し + 状態管理）
+  template.tsx              ← Layout（presenter + modal 配置・React.memo）
+  components/{op}/           ← 操作ごと（list/create/update/delete）
+    presenter.tsx           ←   UI 組み立て（ui/ を集約）
+    ui/                     ←   表示部品
+    hooks/                  ←   useGetXxx / useXxx（TanStack Query）
+    api/                    ←   openapi-fetch ラッパー（純粋関数）
+  ../shared/                ← list/detail 共有（queryKeys.ts 等）
 ```
 
 ### 新しいページを追加するとき
 
-1. `src/app/(app)/{page}/page.tsx` にページコンポーネントを作成（薄いラッパー）
-2. 認証必須 → `(app)` グループ配下に配置（middleware で保護）
-3. 未認証専用 → `(public)` グループ配下に配置
+1. `src/pages/(authenticated)/{domain}/index.tsx` に page shell を作成（`components/pages` の `index.tsx` を呼ぶだけ）
+2. 認証必須 → `(authenticated)` グループ配下に配置
+3. 未認証専用 → `(guest)` / `(public)` グループ配下に配置
 
-### 新しい API Route を追加するとき
+### 新しい API エンドポイントを追加するとき
 
-1. `src/app/api/{resource}/route.ts` に Route Handler を作成
-2. `docs/development/api-routes.md` のエンドポイント一覧を更新
+1. **先に** `api-spec/openapi.yaml` にエンドポイントを定義する（Source of Truth・Spec-first）
+2. `src/server/routes/{resource}.ts` に Hono ハンドラを実装（集計・トランザクションは `src/server/_logic/{domain}/` に抽出）
+3. `docs/development/api-routes.md` のエンドポイント一覧を更新
 
 ---
 
 ## 7. 開発コマンド
 
 ```bash
-npm run dev          # 開発サーバー起動（http://localhost:3000）
+npm run dev          # Web 開発サーバー起動（Vite）
+npx wrangler dev     # API（Hono Worker）のローカル実行
 npm run build        # プロダクションビルド
 npm run typecheck    # 型チェック
 npm run lint         # ESLint 自動修正 + Prettier 整形
 npm run lint:check   # チェックのみ（CI 用）
 npm run test:ci      # テスト実行（CI 用）
+npm run db:generate  # migration SQL 生成（drizzle/）
+npm run db:migrate   # ローカル DB にマイグレーション適用
 ```
 
 ---
@@ -195,20 +206,20 @@ npm run test:ci      # テスト実行（CI 用）
 **1 コミット = 1 つの論理的な変更単位** を原則とする。
 「何を変えたか」が 1 行で説明できる粒度が目安。
 
-#### フルスタック（Next.js）：新機能を実装する場合
+#### 新機能を実装する場合
 
-| #   | コミット内容                                     | type   |
-| --- | ------------------------------------------------ | ------ |
-| 1   | Prisma スキーマ変更 + マイグレーション           | `db`   |
-| 2   | Zod バリデーションスキーマ                       | `feat` |
-| 3   | API Route（GET / POST）                          | `feat` |
-| 4   | API Route（PATCH / DELETE）                      | `feat` |
-| 5   | 型定義 + API 関数（`features/{feature}/api.ts`） | `feat` |
-| 6   | カスタムフック（`useXxx.ts`）                    | `feat` |
-| 7   | 表示系コンポーネント（一覧・カードなど）         | `feat` |
-| 8   | 入力系コンポーネント（フォーム・モーダルなど）   | `feat` |
-| 9   | ページコンポーネントへの組み込み                 | `feat` |
-| 10  | テスト                                           | `test` |
+| #   | コミット内容                                          | type   |
+| --- | ---------------------------------------------------- | ------ |
+| 1   | Drizzle スキーマ変更 + migration（`drizzle/`）        | `db`   |
+| 2   | OpenAPI 仕様（`api-spec/openapi.yaml`）にエンドポイント定義 | `feat` |
+| 3   | Hono ルート（GET / POST）+ `_logic`                  | `feat` |
+| 4   | Hono ルート（PATCH / DELETE）+ `_logic`              | `feat` |
+| 5   | API ラッパー（`components/pages/{domain}/.../api/`）   | `feat` |
+| 6   | カスタムフック（`useGetXxx` / `useXxx`）              | `feat` |
+| 7   | 表示系（`presenter` / `ui`）                          | `feat` |
+| 8   | 入力系（create / update / delete の presenter・ui）   | `feat` |
+| 9   | `index` / `template` への組み込み + page shell        | `feat` |
+| 10  | テスト                                               | `test` |
 
 > コンポーネントが複数ある場合は「一覧系」「フォーム系」のように関心ごとに分けてコミットする。
 
@@ -228,8 +239,8 @@ npm run test:ci      # テスト実行（CI 用）
 
 ```
 良い例:
-  PR 1: feat: Task の Repository 層を実装する
-  PR 2: feat: Task の API Route を実装する
+  PR 1: feat: Task の _logic 層を実装する
+  PR 2: feat: Task の Hono ルートを実装する
   PR 3: feat: タスクページの UI を実装する
 
 悪い例:
@@ -240,10 +251,10 @@ npm run test:ci      # テスト実行（CI 用）
 
 ```
 機能実装（例: フォーカスページ）:
-  PR 1: Prisma スキーマ + Zod バリデーション + API Route（GET）
-  PR 2: API Route（POST / PATCH / DELETE）+ テスト
-  PR 3: フロントエンド UI（コンポーネント + hooks）
-  PR 4: フロントエンド接続（api.ts + 画面統合）
+  PR 1: Drizzle スキーマ + OpenAPI 仕様 + Hono ルート（GET）
+  PR 2: Hono ルート（POST / PATCH / DELETE）+ _logic + テスト
+  PR 3: フロントエンド UI（presenter / ui + hooks）
+  PR 4: フロントエンド接続（api/ + index / template 統合）
 ```
 
 ---
