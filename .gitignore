@@ -34,6 +34,17 @@ yarn-error.log*
 .env*
 !.env.example
 
+# cloudflare / wrangler
+.dev.vars
+.wrangler/
+
+# turso / libsql (local)
+*.db
+*.db-shm
+*.db-wal
+local.db*
+.turso/
+
 # vercel
 .vercel
 
