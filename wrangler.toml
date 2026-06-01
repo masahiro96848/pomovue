@@ -2,3 +2,12 @@ name = "pomovue"
 main = "src/server/index.ts"
 compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat"]
+
+# 開発時に Swagger UI（/docs）を公開するフラグ。preview/本番では各 env で無効化する
+[vars]
+ENABLE_API_DOCS = "true"
+
+# api-spec/openapi.yaml を文字列として import し、Worker から配信できるようにする
+[[rules]]
+type = "Text"
+globs = ["**/*.yaml"]

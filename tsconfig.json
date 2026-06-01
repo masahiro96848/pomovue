@@ -25,6 +25,7 @@
   "include": [
     "src/server/index.ts",
     "src/server/better-auth.ts",
+    "src/server/yaml.d.ts",
     "src/external/db/**/*.ts",
     "src/external/auth/**/*.ts"
   ]
