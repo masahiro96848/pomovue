@@ -19,8 +19,9 @@ globs:
 
 | レイヤー | モック手法 |
 |---|---|
-| API Route テスト | vi.mock()（Prisma, Supabase） |
-| Hook テスト | msw（HTTP レイヤー） |
+| Hono ルート | `app.request()` + `vi.mock` で Better Auth の `getSession`、`_logic` は in-memory libSQL（`:memory:`）注入 |
+| server/_logic | Drizzle Client（in-memory libSQL）を引数で注入。HTTP 不要 |
+| query / mutation hook | `QueryClientProvider` でラップ + msw（HTTP レイヤー） |
 | コンポーネント | msw + Testing Library |
 
 ## テスト実行

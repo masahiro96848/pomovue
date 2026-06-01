@@ -19,16 +19,22 @@
 個人向けタイムトラッキング × 振り返りアプリ「Pomovue」。
 ポモドーロで集中して振り返る — Pomodoro + Review(Vue) の造語。
 
-| 項目                 | 内容                         |
-| -------------------- | ---------------------------- |
-| フレームワーク       | Next.js 16 (App Router)      |
-| 言語                 | TypeScript                   |
-| スタイリング         | Tailwind CSS v4              |
-| UIライブラリ         | shadcn/ui                    |
-| DB                   | Supabase PostgreSQL          |
-| ORM                  | Prisma 7                     |
-| 認証                 | Supabase Auth (Google OAuth) |
-| パッケージマネージャ | npm                          |
+| 項目                 | 内容                                                    |
+| -------------------- | ------------------------------------------------------- |
+| Web フロント         | Vite + React 19 + React Router v7（Library mode / SPA） |
+| 状態管理             | TanStack Query                                          |
+| API                  | Hono on Cloudflare Workers                              |
+| 言語                 | TypeScript                                              |
+| スタイリング         | Tailwind CSS v4                                         |
+| UIライブラリ         | shadcn/ui                                               |
+| DB                   | Turso (libSQL)                                          |
+| ORM                  | Drizzle ORM                                             |
+| バリデーション       | Valibot                                                 |
+| API 仕様             | Spec-first OpenAPI（`api-spec/openapi.yaml`）+ openapi-fetch |
+| 認証                 | Better Auth (Google OAuth)                              |
+| パッケージマネージャ | npm                                                     |
+
+> **Phase 3 (#482) で上記の新スタックへ移行中。** 現状リポジトリには旧スタック（Next.js / Prisma / Supabase）のコードが残るが、**本ドキュメントと `docs/` は新スタックを正**とする。未確定の詳細は PoC（#484）で確定。
 
 Issue は https://github.com/masahiro96848/pomovue/issues で管理する。
 
@@ -45,25 +51,32 @@ Issue は https://github.com/masahiro96848/pomovue/issues で管理する。
 ### 依存方向（一方向）
 
 ```
-app/ → features/ → shared/ & lib/
-api-routes/ → external/ & lib/
+pages/ → components/pages/ → shared/ & lib/
+components/pages/ → external/api-client/   (openapi-fetch + 生成型)
+server/routes/ → server/_logic/ → external/db/ & external/auth/ & lib/
 ```
 
-- **features 間の相互 import は禁止**。共通化するものは `shared/` に引き上げる
-- `app/` の `page.tsx` は RSC テンプレートを呼ぶだけ（ロジックを書かない）
+- **画面（components/pages/{domain}）間の相互 import は禁止**。共通化するものは `shared/` に引き上げる
+- **server/（API）と components/pages/（Web）の相互参照は禁止**（同一リポジトリだが完全分離）
+- `src/pages/**` は `components/pages/` の `index.tsx` を呼ぶ薄い shell（ロジックを書かない）
 
-### Container/Presenter パターン
+### index / template / presenter パターン
 
-| 役割      | 責務                                   | 配置                                 |
-| --------- | -------------------------------------- | ------------------------------------ |
-| Container | hooks 呼び出し + 状態管理              | `components/client/XxxContainer.tsx` |
-| Presenter | props → JSX（useState/useEffect 禁止） | `components/client/XxxPresenter.tsx` |
+画面（domain × list/detail）を `src/components/pages/{domain}/{list,detail}/` に凝集し、状態・配置・表示を3ファイルに分離する。
+
+| 役割      | 責務                                   | 配置                                          |
+| --------- | -------------------------------------- | --------------------------------------------- |
+| index     | hooks 呼び出し + 状態管理（Container） | `{screen}/index.tsx`                          |
+| template  | presenter + modal を配置（React.memo） | `{screen}/template.tsx`                        |
+| presenter | props → JSX（`ui/` 部品を集約）        | `{screen}/components/{op}/presenter.tsx`       |
+
+操作（`{op}` = list/create/update/delete）配下に `presenter.tsx` + `ui/` + `hooks/` + `api/` を凝集する。
 
 ### 認証
 
-- Supabase Auth（Google OAuth）でセッション管理
-- Cookie ベースのセッション（`@supabase/ssr`）
-- API Route: `createClient()` → `supabase.auth.getUser()` で認証チェック
+- Better Auth（Google OAuth）でセッション管理。Web は Cookie、Mobile（将来）は Bearer Token
+- API（Hono）は `auth` middleware でセッション検証 → `c.set("userId", ...)`
+- 詳細は `docs/development/auth.md` / `docs/development/better-auth-setup.md`
 
 ---
 
@@ -87,8 +100,7 @@ api-routes/ → external/ & lib/
 
 - `useState` には**常に型パラメータを明示**する（`useState<string>("")`）
 - 関数・フックの**戻り値型を明示**する
-- Client Component はアロー関数 + `export const` で統一
-- `page.tsx` / `layout.tsx` は `export default function`（Next.js 規約）
+- コンポーネント・hook・Hono ルートはアロー関数 + `export const` で統一
 - import 順序: react → 外部 → `@shared/` → 相対パス（空行で区切る）
 
 ### 命名の原則
@@ -109,13 +121,19 @@ api-routes/ → external/ & lib/
 ## 開発コマンド
 
 ```bash
-npm run dev          # 開発サーバー起動（http://localhost:3000）
+npm run dev          # Web 開発サーバー起動（Vite）
 npm run build        # プロダクションビルド
 npm run lint         # ESLint + Prettier（自動修正あり）
 npm run lint:check   # ESLint + Prettier（CI と同じチェック、修正なし）
 npm run typecheck    # TypeScript 型チェック
+npm run test:ci      # テスト（CI と同じ 1 回実行）
+npm run db:generate  # Drizzle migration SQL 生成
+npm run db:migrate   # ローカル DB にマイグレーション適用
+npm run db:studio    # Drizzle Studio で DB 閲覧
 make help            # Makefile コマンド一覧
 ```
+
+> dev サーバーのポート・script 名の細部は PoC（#484）で確定。DB 系コマンドは `docs/development/database.md` を正とする。
 
 ### コミット前の検証（必須）
 
@@ -143,14 +161,14 @@ npm run test:ci      # テスト
 
 **コードを変更した場合、必ず関連する docs ファイルも更新すること。**
 
-| 変更内容                           | 更新するドキュメント                    |
-| ---------------------------------- | --------------------------------------- |
-| 新機能の追加                       | `docs/overview/product-requirements.md` |
-| API エンドポイントの追加・変更     | `docs/development/api-routes.md`        |
-| 技術スタック・アーキテクチャの変更 | `docs/overview/system-architecture.md`  |
-| DB スキーマの変更                  | `docs/development/database.md`          |
-| アーキテクチャの変更               | `docs/development/architecture.md`      |
-| 画面仕様の変更                     | `docs/development/screens.md`           |
+| 変更内容                           | 更新するドキュメント                                       |
+| ---------------------------------- | ---------------------------------------------------------- |
+| 新機能の追加                       | `docs/overview/product-requirements.md`                    |
+| API エンドポイントの追加・変更     | `api-spec/openapi.yaml`（Source of Truth）→ `docs/development/api-routes.md` |
+| 技術スタック・アーキテクチャの変更 | `docs/overview/system-architecture.md`                     |
+| DB スキーマの変更                  | `docs/development/database.md` / `drizzle-conventions.md`  |
+| アーキテクチャの変更               | `docs/development/architecture.md`                         |
+| 画面仕様の変更                     | `docs/development/screens.md`                              |
 
 ---
 
@@ -163,10 +181,14 @@ npm run test:ci      # テスト
 | `docs/overview/infrastructure.md`       | インフラ設計書           |
 | `docs/overview/guidelines.md`           | 開発ガイドライン         |
 | `docs/development/architecture.md`      | ディレクトリ設計         |
+| `docs/development/frontend-component-design.md` | フロントエンド コンポーネント設計（index/template/presenter 解説） |
 | `docs/development/coding-standards.md`  | コーディング規約（詳細） |
-| `docs/development/database.md`          | DB 設計・Prisma          |
-| `docs/development/api-routes.md`        | API Routes 設計          |
+| `docs/development/database.md`          | DB 設計・Drizzle + Turso |
+| `docs/development/drizzle-conventions.md` | Drizzle スキーマ・命名・migration 規約 |
+| `docs/development/api-routes.md`        | API 設計（Hono + OpenAPI） |
+| `docs/development/openapi-workflow.md`  | Spec-first OpenAPI・型生成フロー |
 | `docs/development/auth.md`              | 認証・認可               |
+| `docs/development/better-auth-setup.md` | Better Auth セットアップ手順 |
 | `docs/development/state-and-hooks.md`   | 状態管理・フック設計     |
 | `docs/development/design-system.md`     | デザインシステム         |
 | `docs/development/testing.md`           | テスト方針               |

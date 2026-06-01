@@ -48,13 +48,13 @@
 
 | 変数名 | 公開範囲 | 説明 |
 |--------|----------|------|
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | クライアント | Firebase API キー |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | クライアント | Firebase Auth ドメイン |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | クライアント | Firebase プロジェクト ID |
-| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | クライアント | Firebase Storage バケット |
-| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | クライアント | Firebase Messaging 送信者 ID |
-| `NEXT_PUBLIC_FIREBASE_APP_ID` | クライアント | Firebase アプリ ID |
-| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | クライアント | FCM Web Push 証明書キー |
+| `VITE_FIREBASE_API_KEY` | クライアント | Firebase API キー |
+| `VITE_FIREBASE_AUTH_DOMAIN` | クライアント | Firebase Auth ドメイン |
+| `VITE_FIREBASE_PROJECT_ID` | クライアント | Firebase プロジェクト ID |
+| `VITE_FIREBASE_STORAGE_BUCKET` | クライアント | Firebase Storage バケット |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | クライアント | Firebase Messaging 送信者 ID |
+| `VITE_FIREBASE_APP_ID` | クライアント | Firebase アプリ ID |
+| `VITE_FIREBASE_VAPID_KEY` | クライアント | FCM Web Push 証明書キー |
 
 ### Sentry（エラー監視）
 

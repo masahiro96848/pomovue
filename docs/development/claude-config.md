@@ -7,6 +7,8 @@
 
 > 本ドキュメントは設計提案書として作成され、2026-05 に全項目が実装された。
 > 実装の実体は `.claude/` ディレクトリおよび `CLAUDE.md` を参照のこと。
+>
+> **注記（Phase 3 / #482）**: 本ドキュメント内のコード例（CLAUDE.md 草案・rules 例）は作成当時の旧スタック（Next.js / Prisma / Supabase）を反映している。`.claude/` の構成（CLAUDE.md 軽量化・rules/・agents/・settings.json）という設計判断は現行も有効だが、各ファイルの中身は Phase 3 の新スタック（Vite + React Router / Hono / Drizzle + Turso / Better Auth）へ書き換え済み。実際の内容は live な `CLAUDE.md` と `.claude/rules/*.md` を正とする。
 
 ---
 
