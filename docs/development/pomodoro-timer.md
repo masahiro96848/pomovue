@@ -136,7 +136,7 @@ type PomodoroState = {
 
 - **タイムエントリーの自動記録**は2経路で保証される（詳細は「タイムエントリー自動記録アーキテクチャ」セクション参照）
   - 経路1（クライアント）: `autoRecord` で即座に記録（ベストエフォート）
-  - 経路2（サーバー）: Edge Function `ensureTimeEntry` で確実に記録（最終保証）
+  - 経路2（サーバー）: Cloudflare Cron Triggers + Worker handler（`ensureTimeEntry`）で確実に記録（最終保証）
   - DB ユニーク制約 `(userId, taskId, startedAt)` で二重記録を防止
 - 完了モーダル（`PomodoroCompletionModal`）が表示される
 - 紙吹雪（confetti）エフェクトで達成感を演出
@@ -207,7 +207,7 @@ type PomodoroState = {
 
 ```
 経路A（即時通知）: setInterval でゼロ検知 → usePomodoroNotification → SW showNotification()
-経路B（FCM Push）: pg_cron → Supabase Edge Function → FCM API → SW push イベント
+経路B（FCM Push）: Cloudflare Cron Triggers → Worker handler → FCM v1 API → SW push イベント
 
 両経路とも通知タグ `pomovue-timer` を使用 → 同一デバイスでは1回だけ表示
 ```
@@ -218,7 +218,7 @@ type PomodoroState = {
 
 | # | 状態 | 経路A（即時通知） | 経路B（FCM Push） | 結果 |
 |---|------|-----------------|------------------|------|
-| 1 | タブがアクティブ | `setInterval` が正常動作 → SW `showNotification()` | pg_cron で Push 送信 | タグ上書きで **1回表示** |
+| 1 | タブがアクティブ | `setInterval` が正常動作 → SW `showNotification()` | Cron Triggers で Push 送信 | タグ上書きで **1回表示** |
 | 2 | 別タブを表示中 | `setInterval` はスロットルされるが動作 → SW 通知 | Push 送信 | タグ上書きで **1回表示** |
 | 3 | ブラウザが最小化 | `setInterval` がスロットルされる場合あり | Push 送信 → SW `push` イベント | **1回表示** |
 | 4 | ブラウザ完全終了 | 経路A 不可（JS 実行なし） | Push 送信 → OS が SW を起動 | **FCM のみで1回表示** |
@@ -287,7 +287,7 @@ Ref ベースのフラグで1回限りの実行を保証
 ```
 startPomodoro 時に registerPushSubscription() で取得した FCM トークン ID を
 createPomodoroSchedule() の fcmTokenId 引数に渡す
-→ Edge Function は開始デバイスにのみ Push を送信
+→ Worker handler は開始デバイスにのみ Push を送信
 → スマホで開始 → スマホに通知、PC で開始 → PC に通知
 → fcmTokenId が null または削除済みの場合は通知しない（記録はサーバーが保証）
 ```
@@ -456,7 +456,7 @@ setInterval(1s)
      }
 ```
 
-**重要**: タイマー完了時に `deletePomodoroSchedule()` は呼ばない。スケジュールを残すことで、Edge Function が確実に TimeEntry を作成できる（サーバー保証）。スケジュールの削除は一時停止・中断・リセット時のみ行う。
+**重要**: タイマー完了時に `deletePomodoroSchedule()` は呼ばない。スケジュールを残すことで、Worker handler（Cron Triggers）が確実に TimeEntry を作成できる（サーバー保証）。スケジュールの削除は一時停止・中断・リセット時のみ行う。
 
 ### 設計上の注意点
 
@@ -581,9 +581,9 @@ Firebase Cloud Messaging（FCM）を使用し、ブラウザタブが閉じて�
 ### アーキテクチャ
 
 ```
-ポモドーロ開始 → FCM トークン登録 + 通知スケジュール作成（API Route → DB）
+ポモドーロ開始 → FCM トークン登録 + 通知スケジュール作成（API（Hono）→ DB）
                                          ↓
-pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに Push 通知
+Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブラウザに Push 通知
                                          ↓
                                    Service Worker で通知表示
 ```
@@ -603,15 +603,15 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 | 開始 (`startPomodoro`) | `registerPushSubscription()` で FCM トークン取得 → `fcmTokenIdRef` に保存 → `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)` |
 | 一時停止 (`pausePomodoro`) | `deletePomodoroSchedule()` でスケジュール削除 |
 | 再開 (`resumePomodoro`) | 残り時間で `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenIdRef.current)` 再作成 |
-| **作業完了（タイマー0到達）** | **スケジュールを削除しない** — Edge Function が TimeEntry 作成 + FCM 通知を保証 |
+| **作業完了（タイマー0到達）** | **スケジュールを削除しない** — Worker handler が TimeEntry 作成 + FCM 通知を保証 |
 | 中断 / リセット (`resetTimer`) | `deletePomodoroSchedule()` + `fcmTokenIdRef.current = null` |
 
 ### 関連テーブル
 
 | テーブル | 用途 |
 |---------|------|
-| `fcm_tokens` | ユーザーごとの FCM トークン（userId + token でユニーク） |
-| `pomodoro_schedules` | 通知予定時刻（pg_cron が毎分チェック） |
+| `push_subscriptions` | ユーザーごとの FCM トークン（userId + token でユニーク） |
+| `pomodoro_schedules` | 通知予定時刻（Cron Triggers が毎分チェック） |
 
 ### Service Worker（`public/sw.js`）
 
@@ -640,7 +640,7 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 
 ### 設計原則
 
-**サーバー（Edge Function）が記録の最終保証を担い、クライアントは即時記録で UX を向上させる。**
+**サーバー（Worker handler / Cron Triggers）が記録の最終保証を担い、クライアントは即時記録で UX を向上させる。**
 二重記録は DB ユニーク制約で物理的に防止し、制約違反はエラーとして扱わない。
 
 ### 記録の2経路
@@ -648,7 +648,7 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 | 経路 | 実行タイミング | 役割 |
 |------|-------------|------|
 | クライアント `autoRecord` | タイマー0到達（即座） | 即時記録で UX 向上（ベストエフォート） |
-| サーバー `ensureTimeEntry` | pg_cron → Edge Function（最大1分後） | 確実な記録保証（最終防衛線） |
+| サーバー `ensureTimeEntry` | Cron Triggers → Worker handler（最大1分後） | 確実な記録保証（最終防衛線） |
 
 ### フロー図
 
@@ -670,7 +670,7 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
   └─────────────────────────────────────────────────────────┘
 
   ┌─ サーバー（保証・最大1分後）─────────────────────────────┐
-  │ pg_cron → Edge Function                                  │
+  │ Cron Triggers → Worker handler                           │
   │   → ensureTimeEntry:                                     │
   │       INSERT ... ON CONFLICT (user_id, task_id, started_at) │
   │       DO NOTHING → 既存 id を SELECT で取得              │
@@ -691,7 +691,7 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 
 | レイヤー | 仕組み | 役割 |
 |---|---|---|
-| **DB ユニーク制約** | `@@unique([userId, taskId, startedAt])` | 物理的に2件目の INSERT を防止（最終防衛線） |
+| **DB ユニーク制約** | `uniqueIndex("uq_time_entry").on(userId, taskId, startedAt)` | 物理的に2件目の INSERT を防止（最終防衛線） |
 | クライアント Ref | `autoRecordedEntryIdRef` | 同一タブ内の重複呼び出しを防止 |
 | クライアント localStorage | `acquireAutoRecordLock`（TTL: 5秒） | 同一ブラウザの複数タブ間の重複を防止 |
 
@@ -712,7 +712,7 @@ pg_cron（毎分） → Supabase Edge Function → FCM API → ブラウザに P
 
 FCM 通知タップ経由で、**どのデバイスでも**完了モーダルを表示し集中度を記録できる。
 
-TimeEntry はサーバー（Edge Function）が作成済みのため、`usePomodoroRecovery` は **記録の作成は行わず、モーダル表示のみ** を担当する。
+TimeEntry はサーバー（Worker handler）が作成済みのため、`usePomodoroRecovery` は **記録の作成は行わず、モーダル表示のみ** を担当する。
 
 #### 受信経路（2経路）
 
