@@ -59,6 +59,9 @@ next-env.d.ts
 # OpenAPI から生成する型（api:gen で再生成）
 /src/external/api-client/generated
 
+# editors
+.zed/
+
 # Claude Code
 .claude/settings.local.json
 CLAUDE.local.md
