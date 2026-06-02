@@ -31,7 +31,10 @@
     "src/server/middleware/**/*.ts",
     "src/server/routes/goals.ts",
     "src/server/routes/goals.schema.ts",
+    "src/server/routes/tasks.ts",
+    "src/server/routes/tasks.schema.ts",
     "src/server/_logic/goals/**/*.ts",
+    "src/server/_logic/tasks/**/*.ts",
     "src/external/db/**/*.ts",
     "src/external/auth/**/*.ts"
   ],

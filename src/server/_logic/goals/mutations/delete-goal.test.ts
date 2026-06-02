@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createTestDb } from "@/test/utils/create-test-db";
 
+import { fetchGoalById } from "../queries";
+
 import { createGoal } from "./create-goal";
 import { deleteGoal } from "./delete-goal";
-import { fetchGoalById } from "./fetch-goal";
 
 import type { TestDb } from "@/test/utils/create-test-db";
 

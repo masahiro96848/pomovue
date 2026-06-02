@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createTestDb } from "@/test/utils/create-test-db";
 
-import { createGoal } from "../_logic/goals/create-goal";
+import { createGoal } from "../_logic/goals/mutations";
 import { errorHandler } from "../middleware/error";
 
 import goals from "./goals";

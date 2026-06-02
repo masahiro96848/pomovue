@@ -85,6 +85,68 @@ components:
         startDate: { type: string, description: "日付のみ（YYYY-MM-DD）" }
         endDate: { type: string, description: "日付のみ（YYYY-MM-DD）" }
 
+    TaskStatus:
+      type: string
+      enum: [todo, done]
+
+    TaskPriority:
+      type: string
+      enum: [high]
+
+    Task:
+      type: object
+      required: [id, userId, title, status, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        goalId: { type: [string, "null"] }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        priority:
+          oneOf:
+            - { $ref: "#/components/schemas/TaskPriority" }
+            - { type: "null" }
+        scheduledDate: { type: [string, "null"], description: "日付のみ（YYYY-MM-DD）" }
+        scheduledStartTime: { type: [string, "null"], format: date-time }
+        scheduledEndTime: { type: [string, "null"], format: date-time }
+        estimatedPomodoros: { type: [integer, "null"] }
+        addedToTodayAt: { type: [string, "null"], format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    TaskCreate:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        goalId: { type: string }
+        priority: { $ref: "#/components/schemas/TaskPriority" }
+        scheduledDate: { type: string, description: "日付のみ（YYYY-MM-DD）" }
+        scheduledStartTime: { type: string, format: date-time }
+        scheduledEndTime: { type: string, format: date-time }
+        estimatedPomodoros: { type: integer, minimum: 1, maximum: 20 }
+
+    TaskUpdate:
+      type: object
+      description: 値の指定で更新、null 指定でクリア、未指定で据え置き
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: [string, "null"], maxLength: 2000 }
+        goalId: { type: [string, "null"] }
+        priority:
+          oneOf:
+            - { $ref: "#/components/schemas/TaskPriority" }
+            - { type: "null" }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        scheduledDate: { type: [string, "null"], description: "日付のみ（YYYY-MM-DD）" }
+        scheduledStartTime: { type: [string, "null"], format: date-time }
+        scheduledEndTime: { type: [string, "null"], format: date-time }
+        estimatedPomodoros: { type: [integer, "null"], minimum: 1, maximum: 20 }
+        addedToTodayAt: { type: [string, "null"], format: date-time }
+
   responses:
     Unauthorized:
       description: 未認証
@@ -232,6 +294,116 @@ paths:
     delete:
       operationId: deleteGoal
       summary: ゴール削除
+      responses:
+        "204":
+          description: 削除成功
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/tasks:
+    get:
+      operationId: listTasks
+      summary: タスク一覧
+      parameters:
+        - name: goalId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/TaskStatus" }
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Task" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createTask
+      summary: タスク作成
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskCreate" }
+      responses:
+        "201":
+          description: 作成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Task" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getTask
+      summary: タスク詳細
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Task" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateTask
+      summary: タスク更新
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskUpdate" }
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Task" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      operationId: deleteTask
+      summary: タスク削除
       responses:
         "204":
           description: 削除成功

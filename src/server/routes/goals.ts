@@ -1,11 +1,8 @@
 import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
 
-import { createGoal } from "../_logic/goals/create-goal";
-import { deleteGoal } from "../_logic/goals/delete-goal";
-import { fetchGoalById } from "../_logic/goals/fetch-goal";
-import { fetchGoalsByUser } from "../_logic/goals/fetch-goals";
-import { updateGoal } from "../_logic/goals/update-goal";
+import { createGoal, deleteGoal, updateGoal } from "../_logic/goals/mutations";
+import { fetchGoalById, fetchGoalsByUser } from "../_logic/goals/queries";
 import { AppError } from "../lib/errors";
 import { validationHook } from "../lib/validation";
 

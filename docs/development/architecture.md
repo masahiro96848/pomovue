@@ -105,10 +105,10 @@ project root/
 │   │   │   ├── time-entries.ts
 │   │   │   └── pomodoro-schedules.ts
 │   │   ├── _logic/                         # 純粋ロジック関数（drizzle を引数で受け取る）
-│   │   │   ├── insights/
+│   │   │   ├── insights/                    #   集計ドメイン: 機能/操作ごとのファイル
 │   │   │   ├── weekly-reviews/
-│   │   │   ├── goals/
-│   │   │   ├── tasks/
+│   │   │   ├── goals/                       #   CRUD ドメイン: queries/ + mutations/ + types.ts
+│   │   │   ├── tasks/                       #   〃
 │   │   │   └── ...
 │   │   └── better-auth.ts                  # Better Auth インスタンス（Drizzle adapter）
 │   │
@@ -235,7 +235,7 @@ components/pages/goals/list/components/list/hooks/useGetGoals.ts   # TanStack us
 src/server/routes/goals.ts                    # Hono ルート定義
   → middleware/auth.ts                        # Better Auth セッション → c.set("userId")
   → middleware/db.ts                          # Drizzle Client → c.set("db")
-  → server/_logic/goals/fetch-goals.ts        # 純粋関数（drizzle を引数で受け取る）
+  → server/_logic/goals/queries/fetch-goals.ts # 純粋関数（drizzle を引数で受け取る）
        |
        external/db/drizzle.ts                 # スキーマ参照
 ```

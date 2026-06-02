@@ -2,11 +2,11 @@ import { and, eq } from "drizzle-orm";
 
 import { goals } from "@external/db/drizzle";
 
-import { fetchGoalById } from "./fetch-goal";
+import { fetchGoalById } from "../queries";
 
 import type { Goal } from "@external/db/drizzle";
 import type { Db } from "@server/types";
-import type { UpdateGoalInput } from "./types";
+import type { UpdateGoalInput } from "../types";
 
 // ゴール更新。本人のものでなければ undefined。空更新は現在値をそのまま返す。
 export const updateGoal = async (

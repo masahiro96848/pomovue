@@ -4,7 +4,7 @@ import { goals } from "@external/db/drizzle";
 
 import type { Goal } from "@external/db/drizzle";
 import type { Db } from "@server/types";
-import type { GoalStatus } from "./types";
+import type { GoalStatus } from "../types";
 
 // ユーザーのゴール一覧。status 指定時は絞り込み、作成日時の降順で返す。
 export const fetchGoalsByUser = async (

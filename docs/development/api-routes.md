@@ -111,8 +111,8 @@ import { Hono } from "hono";
 import { vValidator } from "@hono/valibot-validator";
 import * as v from "valibot";
 
-import { fetchGoalsByUser } from "@server/_logic/goals/fetch-goals";
-import { createGoal } from "@server/_logic/goals/create-goal";
+import { fetchGoalsByUser } from "@server/_logic/goals/queries";
+import { createGoal } from "@server/_logic/goals/mutations";
 
 const app = new Hono<AppEnv>();
 
@@ -208,22 +208,38 @@ export type AppEnv = {
 
 ```
 src/server/_logic/
-├── insights/
+├── goals/                          # CRUD ドメイン: 読み取り / 書き込みで分離
+│   ├── types.ts                    #   ドメイン型（CreateGoalInput 等）
+│   ├── queries/                    #   読み取り（fetch-*）
+│   │   ├── index.ts                #     barrel 再エクスポート
+│   │   ├── fetch-goals.ts
+│   │   └── fetch-goal.ts
+│   └── mutations/                  #   書き込み（create/update/delete-*）
+│       ├── index.ts                #     barrel 再エクスポート
+│       ├── create-goal.ts
+│       ├── update-goal.ts
+│       └── delete-goal.ts
+├── tasks/                          # CRUD ドメイン（goals と同じ形）
+│   ├── types.ts
+│   ├── queries/
+│   └── mutations/                  #   assert-goal-owned.ts 等の非公開ヘルパもここ
+├── insights/                       # 集計ドメイン: 機能 / 操作ごとにファイル
 │   └── streak/
 │       ├── fetch-active-days.ts
 │       └── fetch-weekly-progress.ts
-├── weekly-reviews/
-│   ├── aggregate-week-stats.ts
-│   └── aggregate-week-summary.ts
-└── goals/
-    ├── fetch-goals.ts
-    └── create-goal.ts
+└── weekly-reviews/
+    ├── aggregate-week-stats.ts
+    └── aggregate-week-summary.ts
 ```
 
 **ポイント**:
 - HTTP 層（Hono）から分離されているため、テスト時に Hono Context なしで呼び出せる
 - 第 1 引数で `db: LibSQLDatabase` を受ける（インポートではなく注入）
 - 命名: `fetch-*` / `aggregate-*` / `upsert-*` / `compute-*` のように動詞接頭辞で意図を明示
+- **CRUD ドメイン（goals / tasks）は `queries/`・`mutations/` ディレクトリに分け、操作ごとに 1 ファイル**。`index.ts`（barrel）で再エクスポートするため import は `@server/_logic/{domain}/queries` / `.../mutations`
+- **集計が主役のドメイン（insights / weekly-reviews）は無理に query/mutation に寄せず、機能 / 操作ごとのファイルで凝集**させる
+- 検索・カンバン等の重い読み取りが増えたら `queries/` 配下にファイルを足して育てる
+- mutation 専用ヘルパ（例: goal 所有チェック `assert-goal-owned.ts`）は `mutations/` 内の非公開ファイルに置き、barrel からは再エクスポートしない
 
 ### レスポンス形式
 
@@ -354,12 +370,14 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/tasks?goalId=xxx` | タスク一覧 | 必要 |
+| GET | `/api/tasks?goalId=xxx&status=xxx` | タスク一覧 | 必要 |
 | POST | `/api/tasks` | タスク作成 | 必要 |
 | GET | `/api/tasks/:id` | タスク詳細 | 必要 |
 | PATCH | `/api/tasks/:id` | タスク更新 | 必要 |
 | DELETE | `/api/tasks/:id` | タスク削除 | 必要 |
 | GET | `/api/tasks/kanban` | カンバン用タスク取得（今週＋今日＋完了） | 必要 |
+
+> 上記 CRUD（一覧/作成/詳細/更新/削除）は実装済み。`/api/tasks/kanban` は time_entries 集計に依存するため後続ステップで実装予定（一覧の time_entries エンリッチメントも同様）。
 
 ### タイムエントリ（`/api/time-entries/*`）
 

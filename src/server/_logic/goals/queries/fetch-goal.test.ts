@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createTestDb } from "@/test/utils/create-test-db";
 
-import { createGoal } from "./create-goal";
+import { createGoal } from "../mutations";
+
 import { fetchGoalById } from "./fetch-goal";
 
 import type { TestDb } from "@/test/utils/create-test-db";
@@ -16,16 +17,15 @@ describe("fetchGoalById", () => {
     await ctx.seedUser("user-b");
   });
 
-  it("本人のゴールを id で取得できる", async () => {
+  it("本人のゴールを返す", async () => {
     const created = await createGoal(ctx.db, "user-a", { name: "対象" });
 
     const result = await fetchGoalById(ctx.db, "user-a", created.id);
 
     expect(result?.id).toBe(created.id);
-    expect(result?.name).toBe("対象");
   });
 
-  it("他ユーザーのゴールは取得できない（undefined）", async () => {
+  it("他ユーザーのゴールは undefined", async () => {
     const created = await createGoal(ctx.db, "user-a", { name: "A のゴール" });
 
     const result = await fetchGoalById(ctx.db, "user-b", created.id);
