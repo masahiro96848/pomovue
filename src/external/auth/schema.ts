@@ -10,6 +10,12 @@ export const user = sqliteTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
+  // app 固有の拡張フィールド（旧 users テーブルから移管。Better Auth additionalFields で一元化）
+  timezone: text("timezone").notNull().default("Asia/Tokyo"),
+  weeklyPomodoroGoal: integer("weekly_pomodoro_goal"),
+  usagePurpose: text("usage_purpose"),
+  onboardedAt: integer("onboarded_at", { mode: "timestamp_ms" }),
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });

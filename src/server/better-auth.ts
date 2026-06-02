@@ -27,6 +27,17 @@ export const createAuth = (env: AuthEnv) => {
       schema: { user, session, account, verification },
     }),
     emailAndPassword: { enabled: true },
+    // app 固有の拡張カラム。Better Auth に認識させ session.user に含める。
+    // input:false で sign-up からは設定不可（アプリ側 API で更新する）
+    user: {
+      additionalFields: {
+        timezone: { type: "string", required: false, input: false },
+        weeklyPomodoroGoal: { type: "number", required: false, input: false },
+        usagePurpose: { type: "string", required: false, input: false },
+        onboardedAt: { type: "date", required: false, input: false },
+        deletedAt: { type: "date", required: false, input: false },
+      },
+    },
     // Web は Cookie、Mobile（将来）は Bearer Token でセッションを扱う
     plugins: [bearer()],
   });

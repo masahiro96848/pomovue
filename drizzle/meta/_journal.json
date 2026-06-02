@@ -15,6 +15,13 @@
       "when": 1780295239916,
       "tag": "0001_better_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1780323881295,
+      "tag": "0002_domain_schema",
+      "breakpoints": true
     }
   ]
 }
