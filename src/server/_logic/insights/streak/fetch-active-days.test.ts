@@ -1,45 +1,63 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { createTestDb } from "@/test/utils/create-test-db";
+
+import { createTask } from "../../tasks/mutations";
+import { createTimeEntry } from "../../time-entries/mutations";
 
 import { fetchActiveDays } from "./fetch-active-days";
 
-const createMockPrisma = () => ({
-  $queryRaw: vi.fn(),
-});
+import type { TestDb } from "@/test/utils/create-test-db";
+import type { CreateTimeEntryInput } from "../../time-entries/types";
 
-beforeEach(() => {
-  vi.clearAllMocks();
+const entry = (
+  taskId: string,
+  startedAt: string,
+  overrides: Partial<CreateTimeEntryInput> = {},
+): CreateTimeEntryInput => ({
+  taskId,
+  startedAt,
+  endedAt: new Date(new Date(startedAt).getTime() + 25 * 60_000).toISOString(),
+  durationMinutes: 25,
+  sessionType: "pomodoro",
+  ...overrides,
 });
 
 describe("fetchActiveDays", () => {
-  it("DB から返ってきた行を day 配列に変換する", async () => {
-    const mockPrisma = createMockPrisma();
-    mockPrisma.$queryRaw.mockResolvedValue([
-      { day: "2026-05-29" },
-      { day: "2026-05-28" },
-      { day: "2026-05-27" },
-    ]);
+  let ctx: TestDb;
 
-    const result = await fetchActiveDays(mockPrisma as any, "user-1", 365);
-
-    expect(result).toEqual(["2026-05-29", "2026-05-28", "2026-05-27"]);
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    await ctx.seedUser("user-1");
   });
 
-  it("DB の結果が空のときは空配列を返す", async () => {
-    const mockPrisma = createMockPrisma();
-    mockPrisma.$queryRaw.mockResolvedValue([]);
-
-    const result = await fetchActiveDays(mockPrisma as any, "user-1", 365);
-
-    expect(result).toEqual([]);
+  it("エントリが無いとき空配列を返す", async () => {
+    expect(await fetchActiveDays(ctx.db, "user-1", 365)).toEqual([]);
   });
 
-  it("$queryRaw を 1 回だけ呼ぶ", async () => {
-    const mockPrisma = createMockPrisma();
-    mockPrisma.$queryRaw.mockResolvedValue([]);
+  it("完了ポモドーロの JST 活動日を重複なし降順で返す（中断は除外）", async () => {
+    const task = await createTask(ctx.db, "user-1", { title: "A" });
+    // UTC 16:00 / 20:00 → JST "2026-05-29"（重複）
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-28T16:00:00.000Z"));
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-28T20:00:00.000Z"));
+    // UTC 01:00 → JST "2026-05-27"
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-27T01:00:00.000Z"));
+    // 中断は除外
+    await createTimeEntry(
+      ctx.db,
+      "user-1",
+      entry(task.id, "2026-05-26T01:00:00.000Z", { completed: false }),
+    );
 
-    await fetchActiveDays(mockPrisma as any, "user-1", 365);
+    expect(await fetchActiveDays(ctx.db, "user-1", 365)).toEqual(["2026-05-29", "2026-05-27"]);
+  });
 
-    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+  it("limit で新しい日から件数を絞る", async () => {
+    const task = await createTask(ctx.db, "user-1", { title: "A" });
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-29T01:00:00.000Z"));
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-28T01:00:00.000Z"));
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-27T01:00:00.000Z"));
+
+    expect(await fetchActiveDays(ctx.db, "user-1", 1)).toEqual(["2026-05-29"]);
   });
 });
