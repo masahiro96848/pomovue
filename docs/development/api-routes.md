@@ -437,6 +437,8 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | POST | `/api/push-subscriptions` | FCM トークン登録（upsert） | 必要 |
 | DELETE | `/api/push-subscriptions` | FCM トークン削除 | 必要 |
 
+> 上記は実装済み。`POST` は `(userId, token)` をキーに upsert し（既存なら `userAgent` を更新）、常に 201 で `FcmToken` を返す。`DELETE` は本人の指定トークンを削除し（存在しなくても成功）、`{ deleted: true }` を返す。
+
 ### ポモドーロスケジュール（`/api/pomodoro-schedules`）
 
 | メソッド | パス | 説明 | 認証 |

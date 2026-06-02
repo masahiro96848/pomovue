@@ -457,6 +457,36 @@ components:
       properties:
         deletedAt: { type: string, description: "論理削除日時（ISO 8601）" }
 
+    DeletionResult:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: boolean }
+
+    FcmToken:
+      type: object
+      required: [id, userId, token, userAgent, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        token: { type: string }
+        userAgent: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    FcmTokenCreate:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1 }
+        userAgent: { type: string, default: "" }
+
+    FcmTokenDelete:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1 }
+
   responses:
     Unauthorized:
       description: 未認証
@@ -1012,3 +1042,52 @@ paths:
                   data: { $ref: "#/components/schemas/AccountDeletion" }
         "401":
           $ref: "#/components/responses/Unauthorized"
+
+  /api/push-subscriptions:
+    post:
+      operationId: createPushSubscription
+      summary: FCM トークン登録（upsert）
+      description: (userId, token) をキーに upsert する。既存なら userAgent を更新する。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FcmTokenCreate" }
+      responses:
+        "201":
+          description: 登録成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/FcmToken" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      operationId: deletePushSubscription
+      summary: FCM トークン削除
+      description: 本人の指定トークンを削除する（存在しなくても成功）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FcmTokenDelete" }
+      responses:
+        "200":
+          description: 削除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DeletionResult" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
