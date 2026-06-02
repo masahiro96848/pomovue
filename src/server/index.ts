@@ -4,34 +4,16 @@ import { createMiddleware } from "hono/factory";
 
 import openApiSpec from "../../api-spec/openapi.yaml";
 import { createAuth } from "./better-auth";
+import { authMiddleware } from "./middleware/auth";
+import { dbMiddleware } from "./middleware/db";
+import { errorHandler } from "./middleware/error";
+import goals from "./routes/goals";
 
-type Bindings = {
-  TURSO_DATABASE_URL: string;
-  TURSO_AUTH_TOKEN?: string;
-  BETTER_AUTH_SECRET: string;
-  BETTER_AUTH_URL?: string;
-  ENABLE_API_DOCS?: string;
-};
-
-type Variables = {
-  userId: string;
-};
-
-type AppEnv = { Bindings: Bindings; Variables: Variables };
+import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
 
-const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
-  const auth = createAuth(c.env);
-  const sessionData = await auth.api.getSession({ headers: c.req.raw.headers });
-
-  if (!sessionData) {
-    return c.json({ error: { code: "UNAUTHORIZED", message: "認証が必要です" } }, 401);
-  }
-
-  c.set("userId", sessionData.user.id);
-  return next();
-});
+app.onError(errorHandler);
 
 app.get("/", (c) => c.json({ ok: true, service: "pomovue" }));
 
@@ -46,13 +28,19 @@ app.get("/api-spec/openapi.yaml", requireDocsEnabled, (c) =>
 );
 app.get("/docs", requireDocsEnabled, swaggerUI({ url: "/api-spec/openapi.yaml" }));
 
-// Better Auth: sign-up / sign-in / get-session / sign-out 等を一括ハンドル
+// Better Auth: sign-up / sign-in / get-session / sign-out 等を一括ハンドル。
+// 認証必須ミドルウェアより前に登録し、認証エンドポイント自身は素通しさせる。
 app.on(["GET", "POST"], "/api/auth/*", (c) => {
   const auth = createAuth(c.env);
   return auth.handler(c.req.raw);
 });
 
+// 認証必須 API: per-request Drizzle Client + Better Auth セッション検証
+app.use("/api/*", dbMiddleware, authMiddleware);
+
 // 認証必須: 現在のセッションユーザー
-app.get("/api/me", requireAuth, (c) => c.json({ data: { userId: c.get("userId") } }));
+app.get("/api/me", (c) => c.json({ data: { userId: c.get("userId") } }));
+
+app.route("/api/goals", goals);
 
 export default app;
