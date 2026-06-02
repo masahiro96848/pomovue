@@ -1,12 +1,8 @@
 import { swaggerUI } from "@hono/swagger-ui";
-import { createClient } from "@libsql/client/web";
-import { drizzle } from "drizzle-orm/libsql";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import { uuidv7 } from "uuidv7";
 
 import openApiSpec from "../../api-spec/openapi.yaml";
-import { pocPings } from "../external/db/drizzle";
 import { createAuth } from "./better-auth";
 
 type Bindings = {
@@ -24,11 +20,6 @@ type Variables = {
 type AppEnv = { Bindings: Bindings; Variables: Variables };
 
 const app = new Hono<AppEnv>();
-
-const getDb = (env: Bindings) => {
-  const client = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN });
-  return drizzle(client);
-};
 
 const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const auth = createAuth(c.env);
@@ -63,19 +54,5 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => {
 
 // 認証必須: 現在のセッションユーザー
 app.get("/api/me", requireAuth, (c) => c.json({ data: { userId: c.get("userId") } }));
-
-app.get("/api/_poc/pings", async (c) => {
-  const db = getDb(c.env);
-  const rows = await db.select().from(pocPings);
-  return c.json({ data: rows });
-});
-
-app.post("/api/_poc/pings", async (c) => {
-  const body = await c.req.json<{ message?: string }>();
-  const db = getDb(c.env);
-  const row = { id: uuidv7(), message: body.message ?? "hello", createdAt: new Date() };
-  await db.insert(pocPings).values(row);
-  return c.json({ data: row }, 201);
-});
 
 export default app;

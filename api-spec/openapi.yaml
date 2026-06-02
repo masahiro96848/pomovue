@@ -46,14 +46,6 @@ components:
       properties:
         userId: { type: string }
 
-    Ping:
-      type: object
-      required: [id, message, createdAt]
-      properties:
-        id: { type: string, format: uuid }
-        message: { type: string }
-        createdAt: { type: string, format: date-time }
-
   responses:
     Unauthorized:
       description: 未認証
@@ -94,43 +86,3 @@ paths:
                   data: { $ref: "#/components/schemas/Me" }
         "401":
           $ref: "#/components/responses/Unauthorized"
-
-  /api/_poc/pings:
-    get:
-      operationId: listPocPings
-      summary: PoC 用 ping 一覧取得
-      security: []
-      responses:
-        "200":
-          description: 成功
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    type: array
-                    items: { $ref: "#/components/schemas/Ping" }
-    post:
-      operationId: createPocPing
-      summary: PoC 用 ping 作成
-      security: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message: { type: string }
-      responses:
-        "201":
-          description: 作成成功
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: { $ref: "#/components/schemas/Ping" }

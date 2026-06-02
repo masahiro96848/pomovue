@@ -1,8 +1,8 @@
 # Drizzle 規約
 
-**更新日**: 2026-05-31
+**更新日**: 2026-06-01
 
-Drizzle ORM のスキーマ定義・命名・migration 運用の規約をまとめる。全体方針は [database.md](./database.md) を参照。
+Drizzle ORM のスキーマ定義・命名・migration 運用の規約をまとめる。全体方針は [database.md](./database.md) を参照。実装済みのテーブル一覧は [database.md §0](./database.md) を参照。
 
 ---
 
@@ -30,6 +30,8 @@ src/external/db/
 | Drizzle カラム参照 | camelCase | `users.userId`, `users.createdAt` |
 | リレーション変数 | テーブルと同じ camelCase（複数形 / 単数形は関係に合わせる） | `goalsRelations`, `userRelations` |
 | index / unique 名 | snake_case + プレフィックス | `idx_user_id` / `uq_session` |
+
+> **例外: `user` テーブルは単数形**。認証の `user` / `session` / `account` / `verification` は Better Auth コアスキーマ（`src/external/auth/schema.ts`）で、変数・DB 名とも単数形。app 固有のドメインテーブル（`goals` / `tasks` 等）のみ複数形ルールに従う。
 
 `sqliteTable("snake_case", { fields })` のように **DB 側は snake_case で明示**、TS 変数は camelCase。Drizzle はカラム名引数も snake_case で明示する：
 
@@ -165,34 +167,37 @@ export const selectGoalSchema = createSelectSchema(goals);
 
 ## 6. インデックス・制約
 
+第2引数のコールバックは **配列を返す形式** `(t) => [...]` で統一する（実装は drizzle-orm 0.45.x のこの形）。
+
 ### 単一インデックス
 
 ```ts
 import { index } from "drizzle-orm/sqlite-core";
 
-export const goals = sqliteTable("goals", {
-  // ...
-}, (table) => ({
-  userIdx: index("idx_goals_user_id").on(table.userId),
-}));
+export const goals = sqliteTable(
+  "goals",
+  {
+    // ...
+  },
+  (t) => [index("idx_goals_user_id").on(t.userId)],
+);
 ```
 
 ### 複合インデックス
 
 ```ts
-(table) => ({
-  userScheduledIdx: index("idx_tasks_user_scheduled").on(table.userId, table.scheduledDate),
-})
+(t) => [index("idx_tasks_user_scheduled").on(t.userId, t.scheduledDate)]
 ```
 
-### ユニーク制約
+### ユニーク + 通常インデックスの併用
 
 ```ts
-import { uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-(table) => ({
-  uqSession: uniqueIndex("uq_time_entry_session").on(table.userId, table.taskId, table.startedAt),
-})
+(t) => [
+  uniqueIndex("uq_time_entry_session").on(t.userId, t.taskId, t.startedAt),
+  index("idx_time_entries_user_started").on(t.userId, t.startedAt),
+]
 ```
 
 ### CHECK 制約
@@ -200,9 +205,7 @@ import { uniqueIndex } from "drizzle-orm/sqlite-core";
 ```ts
 import { check } from "drizzle-orm/sqlite-core";
 
-(table) => ({
-  weeklyGoalCheck: check("weekly_goal_range", sql`${table.weeklyPomodoroGoal} BETWEEN 1 AND 50`),
-})
+(t) => [check("weekly_goal_range", sql`${t.weeklyPomodoroGoal} BETWEEN 1 AND 50`)]
 ```
 
 ---
@@ -269,9 +272,37 @@ npm run db:generate -- --custom --name backfill_xxx
 # → 手書きで SQL を追加
 ```
 
-### Down migration
+### ロールバック（down migration なし）
 
-Drizzle Kit は **down migration を生成しない**（unidirectional）。ロールバックが必要な場合は手動で逆方向 SQL を別 migration として書く。
+Drizzle Kit は **down migration を生成しない**（unidirectional）。`drizzle-kit rollback` も存在しない。状況別に対応する。
+
+| 状況 | コマンド / 対応 |
+|---|---|
+| 生成しただけで未適用の migration を捨てたい | `npm run db:drop`（対話式で migration ファイルを履歴から削除。DB は触らない） |
+| ローカルだけ適用済み → やり直したい | `npm run db:reset`（全テーブル削除 → 再 migrate） |
+| 共有/本番に適用済みを取り消したい | 逆操作の**新しい前進 migration** を書く（`db:generate -- --custom` で空 SQL を作り手書き）。過去の migration は編集・削除しない |
+
+```bash
+# 未適用 migration の取り消し（ファイル削除のみ）
+npm run db:drop
+
+# 適用済みを打ち消す前進 migration を作る（例: 追加カラムの DROP）
+npm run db:generate -- --custom --name revert_xxx
+# → 生成された空 SQL に逆操作を手書き
+```
+
+> 共有された migration は **イミュータブル**。巻き戻しも常に新しい前進 migration として表現する。
+
+### リセット（ローカル初期化）
+
+スキーマを大きく作り変えた直後や適用が中途半端になった時、ローカル DB を作り直す。
+
+```bash
+npm run db:reset   # 全テーブル DROP → db:migrate を 0000 から再適用
+```
+
+- 実体は `scripts/db-reset.mjs`。接続先がローカル（`http://127.0.0.1` / `localhost` / `file:` / `:memory:`）でなければ中止し、本番初期化を防ぐ
+- 破壊を伴わず履歴の整合性だけ見たい場合は `npm run db:check`
 
 ### 本番適用
 

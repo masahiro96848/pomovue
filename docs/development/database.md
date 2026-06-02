@@ -1,6 +1,6 @@
 # データベース設計
 
-**更新日**: 2026-05-31
+**更新日**: 2026-06-01
 **対象スタック**: Turso (libSQL) + Drizzle ORM + Drizzle Kit
 
 ---
@@ -10,6 +10,24 @@
 Phase 3 (#482) の新スタックでの DB 設計と運用を定義する。スキーマ定義の詳細・命名規約・migration 運用の規約は [drizzle-conventions.md](./drizzle-conventions.md) に分離。
 
 旧スタック（Supabase PostgreSQL + Prisma 7）からの段階的移行は #482 関連 Issue で進行中。
+
+### 実装状況（Phase 3c）
+
+旧 `prisma/schema.prisma` の全モデルを `src/external/db/drizzle.ts` に Drizzle スキーマとして移植済み（migration `drizzle/0002_domain_schema.sql`）。テーブル構成は以下。
+
+| テーブル | Drizzle 変数 | 用途 | 備考 |
+|---|---|---|---|
+| `user` | （`src/external/auth/schema.ts`） | ユーザー | **Better Auth コアスキーマ（単数形）を app 拡張カラムで一元化**。別途 `users` テーブルは作らない |
+| `goals` | `goals` | 目標管理の最上位単位 | `status` enum / `start_date`・`end_date` は date-only(text) |
+| `tasks` | `tasks` | 実行可能な作業単位 | `goal_id` 任意・`scheduled_*` / `today` 系 index |
+| `time_entries` | `timeEntries` | ポモドーロ / 手動の作業ログ | `uq_time_entry_session` で二重記録防止 |
+| `fcm_tokens` | `fcmTokens` | デバイス別 FCM 送信先 | `uq_fcm_tokens_user_token` |
+| `pomodoro_schedules` | `pomodoroSchedules` | Push 通知スケジュール | **`createdAt` のみ**（`updatedAt` なし）・`fcm_token_id` は `set null` |
+| `weekly_reviews` | `weeklyReviews` | 週次振り返り | `uq_weekly_reviews_user_week` |
+
+- **`user` テーブルの app 拡張カラム**（`timezone` / `weeklyPomodoroGoal` / `usagePurpose` / `onboardedAt` / `deletedAt`）は Better Auth の `additionalFields`（`input:false`）で session に載せる。旧 `users` テーブルからの移管。詳細は [auth.md](./auth.md)
+- 全ドメインテーブルは `id` を `uuidv7()`（アプリ側生成）、`user_id` FK を `onDelete: "cascade"`、`createdAt`/`updatedAt` を `timestamps` ヘルパーで持つ
+- PoC 検証用の `poc_pings` テーブルは migration `0003_drop_poc_pings` で削除済み
 
 ---
 
@@ -114,14 +132,20 @@ Turso（libSQL/SQLite）の中身を確認する手段。いずれも Docker 不
 
 ### 環境別コマンド
 
-| コマンド | 用途 |
-|---------|------|
-| `npm run db:generate` | スキーマ変更から migration SQL を生成（`drizzle-kit generate`） |
-| `npm run db:migrate` | ローカル DB にマイグレーション適用 |
-| `npm run db:push` | スキーマ → DB に直接反映（開発時の即時反映用、本番では使わない） |
-| `npm run db:studio` | Drizzle Studio で GUI 確認 |
-| `npm run db:migrate:dev` | preview 環境への適用（dev DB） |
-| `npm run db:migrate:prod` | 本番への適用 |
+| コマンド | 用途 | 状態 |
+|---------|------|------|
+| `npm run db:generate` | スキーマ変更から migration SQL を生成（`drizzle-kit generate`） | 実装済み |
+| `npm run db:migrate` | DB にマイグレーション適用（`drizzle.config.ts` の接続先＝ローカルは `http://127.0.0.1:8080`） | 実装済み |
+| `npm run db:push` | スキーマ → DB に直接反映（migration を介さない。**ローカル/プロトタイプ用、本番では使わない**） | 実装済み |
+| `npm run db:check` | migration 履歴の整合性チェック（衝突・破損検出） | 実装済み |
+| `npm run db:drop` | **未適用の** migration ファイルを履歴から削除（対話式。DB は変更しない） | 実装済み |
+| `npm run db:reset` | **ローカル DB を初期化**（全テーブル削除 → `db:migrate` 再適用）。接続先がローカルでなければ中止 | 実装済み |
+| `npm run db:studio` | Drizzle Studio で GUI 確認 | 実装済み |
+| `npm run db:migrate:dev` | preview 環境への適用（dev DB） | 予定 |
+| `npm run db:migrate:prod` | 本番への適用 | 予定 |
+| `npm run db:seed` | シードデータ投入 | 予定 |
+
+> **現状**: `db:migrate:dev` / `db:migrate:prod` は環境別デプロイ整備（Phase 3f/3g）で追加予定。`db:seed` は Better Auth でのユーザー作成設計が必要なため Phase 3d 以降に移植する（詳細は §10）。
 
 ### マイグレーションルール
 
@@ -142,6 +166,31 @@ Turso（libSQL/SQLite）の中身を確認する手段。いずれも Docker 不
 5. テストを書く / 動作確認
 6. PR を出して merge → preview / 本番デプロイ時に db:migrate:dev / db:migrate:prod
 ```
+
+### ロールバック（巻き戻し）
+
+**Drizzle Kit は down migration を生成しない**（前進方向のみ）。`drizzle-kit rollback` のようなコマンドは存在しない。状況別に以下で対応する。
+
+| 状況 | 対応 |
+|---|---|
+| migration を生成したが**まだどこにも適用していない** | `npm run db:drop` で対話的に該当 migration ファイルを履歴から削除 → スキーマを直して再 `db:generate`。DB は変更しない |
+| ローカルに適用済みだが共有/本番には未反映 | スキーマ（`drizzle.ts`）を元に戻すか修正 → `npm run db:reset`（全削除 → 再適用）でローカルを作り直す |
+| **共有/本番に適用済み**を取り消したい | 逆操作を行う**新しい前進 migration** を書く（例: 追加したカラムを `DROP COLUMN` する migration を `db:generate -- --custom` で作成）。**過去の migration ファイルを編集・削除してはいけない**（履歴がずれる） |
+
+> 原則: 一度共有された migration は **イミュータブル**。「巻き戻し」も常に新しい前進 migration として表現する。`db:drop` は未共有 migration の整理専用。
+
+### リセット（ローカル初期化）
+
+ローカル DB をまっさらにして migration を全適用し直す。スキーマを大きく作り変えた直後や、適用が中途半端になった時に使う。
+
+```bash
+npm run db:reset
+# = 全テーブル DROP → npm run db:migrate（履歴ごと再構築）
+```
+
+- `scripts/db-reset.mjs` が実体。接続先（`TURSO_DATABASE_URL`）が **ローカル（`http://127.0.0.1` / `localhost` / `file:` / `:memory:`）でなければ中止**し、本番初期化事故を防ぐ
+- `__drizzle_migrations` テーブルごと削除するため、`db:migrate` が 0000 から全て再適用する
+- 整合性だけ確認したい場合は破壊を伴わない `npm run db:check` を使う
 
 ---
 
@@ -172,10 +221,10 @@ Turso（libSQL/SQLite）の中身を確認する手段。いずれも Docker 不
 
 ### 退会フロー（新スタック）
 
-1. `db.update(users).set({ deletedAt: new Date() }).where(eq(users.id, userId))` で論理削除
+1. `db.update(user).set({ deletedAt: new Date() }).where(eq(user.id, userId))` で論理削除（`user` は Better Auth コアテーブル＝単数形）
 2. Better Auth セッション破棄
 3. Better Auth 経由で auth 系テーブルから物理削除（Drizzle adapter 経由）
-4. 関連データ（goals, tasks 等）は `users` に紐づいたまま保持
+4. 関連データ（goals, tasks 等）は `user` に紐づいたまま保持
 
 ### 再登録ブロック
 
@@ -238,11 +287,13 @@ Drizzle スキーマ定義時に `.notNull().default(sql\`(strftime('%s', 'now')
 // src/external/db/drizzle.ts (抜粋)
 import { uniqueIndex } from "drizzle-orm/sqlite-core";
 
-export const timeEntries = sqliteTable("time_entries", {
-  // ...
-}, (table) => ({
-  uqSession: uniqueIndex("uq_time_entry_session").on(table.userId, table.taskId, table.startedAt),
-}));
+export const timeEntries = sqliteTable(
+  "time_entries",
+  {
+    // ...
+  },
+  (t) => [uniqueIndex("uq_time_entry_session").on(t.userId, t.taskId, t.startedAt)],
+);
 ```
 
 **目的**: ポモドーロの二重記録防止。同一セッションの重複 INSERT を DB レベルで防止。
@@ -251,13 +302,15 @@ export const timeEntries = sqliteTable("time_entries", {
 
 ## 10. シードデータ
 
-開発用のダミーデータを `drizzle/seed.ts` で管理する。ペルソナ別にファイルを分割。
+開発用のダミーデータを `drizzle/seed.ts` で管理する想定。ペルソナ別にファイルを分割する。
 
-```bash
-npm run db:seed     # シードデータを投入
-```
+> **実装状況（Phase 3c 時点）**: 新スタックの seed は **未実装**（`db:seed` は予定）。旧 `prisma/seed/`（8ファイル・約1100行）を移植する独立タスクとして切り出す。**3c のスキーマ移行には含めない**。
+>
+> **移植の前提**: 旧 seed は Supabase Auth の `admin.createUser` でユーザーを作っていた。新スタックでは **Better Auth の `signUpEmail` 経由でユーザーを作成する必要がある**（パスワードハッシュ + `account` レコードを正しく作らないとログイン不能）。このユーザー作成設計は認証・API 実装（**Phase 3d**）と密接に絡むため、seed 移植は 3d 以降に着手する。
+>
+> スキーマ整合自体は問題ない（旧 `nextAction` の JSON 文字列は新 `text` カラムに収まり、新規 `goalSnapshot` は nullable で未使用でも可）。
 
-### ペルソナ（既存維持）
+### ペルソナ（旧スタックから維持）
 
 | ペルソナ | メール | 用途 |
 |---------|--------|------|
@@ -265,20 +318,20 @@ npm run db:seed     # シードデータを投入
 | 新規ユーザー | test002@sample.com | オンボーディング・空状態の確認 |
 | カジュアルユーザー | test003@sample.com | 機能ゲート解放の境目テスト |
 
-### ファイル構成
+### 想定ファイル構成（移植後）
 
 ```
 drizzle/
-├── seed.ts                      # エントリポイント
+├── seed.ts                      # エントリポイント + ローカル限定の環境ガード
 └── seed/
-    ├── auth.ts                  # Better Auth ユーザー作成・削除
-    ├── client.ts                # Drizzle / Better Auth クライアント
-    ├── helpers.ts               # ユーティリティ関数
-    ├── types.ts                 # 型定義
+    ├── auth.ts                  # Better Auth signUpEmail でユーザー作成 + cleanup
+    ├── client.ts                # Drizzle Client + Better Auth インスタンス
+    ├── helpers.ts               # 日付・ランダム等のユーティリティ
+    ├── types.ts                 # ペルソナ・データ定義の型
     └── personas/
-        ├── power-user.ts
-        ├── new-user.ts
-        └── casual-user.ts
+        ├── power-user.ts        # 5週分の time_entries / weekly_reviews を動的生成
+        ├── new-user.ts          # 空状態
+        └── casual-user.ts       # 機能ゲート境界
 ```
 
 ---
