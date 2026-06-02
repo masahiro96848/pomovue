@@ -7,13 +7,6 @@ import { timestamps } from "./helpers/timestamps";
 
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
 
-// PoC 検証用テーブル（旧 Prisma には存在しない）。3f の旧スタック撤去でまとめて削除予定。
-export const pocPings = sqliteTable("poc_pings", {
-  id: text("id").primaryKey(),
-  message: text("message").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-});
-
 // ゴール — 目標管理の最上位単位
 export const goals = sqliteTable(
   "goals",
@@ -177,9 +170,6 @@ export const weeklyReviews = sqliteTable(
     index("idx_weekly_reviews_user_id").on(t.userId),
   ],
 );
-
-export type PocPing = InferSelectModel<typeof pocPings>;
-export type NewPocPing = InferInsertModel<typeof pocPings>;
 
 export type Goal = InferSelectModel<typeof goals>;
 export type NewGoal = InferInsertModel<typeof goals>;

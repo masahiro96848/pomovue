@@ -193,7 +193,7 @@ npm run dev -- --env preview
 
 # 動作確認（別ターミナル）
 curl http://localhost:8787/                 # health
-curl http://localhost:8787/api/_poc/pings   # DB 経由（クラウド Turso 接続確認）
+curl http://localhost:8787/api/me           # 認証必須（Cookie / Bearer で userId 取得）
 ```
 
 ---

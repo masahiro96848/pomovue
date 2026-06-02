@@ -27,7 +27,7 @@ Phase 3 (#482) の新スタックでの DB 設計と運用を定義する。ス�
 
 - **`user` テーブルの app 拡張カラム**（`timezone` / `weeklyPomodoroGoal` / `usagePurpose` / `onboardedAt` / `deletedAt`）は Better Auth の `additionalFields`（`input:false`）で session に載せる。旧 `users` テーブルからの移管。詳細は [auth.md](./auth.md)
 - 全ドメインテーブルは `id` を `uuidv7()`（アプリ側生成）、`user_id` FK を `onDelete: "cascade"`、`createdAt`/`updatedAt` を `timestamps` ヘルパーで持つ
-- PoC 検証用の `poc_pings` テーブルが残存（旧スタック撤去フェーズ 3f でまとめて削除予定）
+- PoC 検証用の `poc_pings` テーブルは migration `0003_drop_poc_pings` で削除済み
 
 ---
 
