@@ -147,6 +147,71 @@ components:
         estimatedPomodoros: { type: [integer, "null"], minimum: 1, maximum: 20 }
         addedToTodayAt: { type: [string, "null"], format: date-time }
 
+    FocusLevel:
+      type: string
+      enum: [high, medium, low]
+
+    SessionType:
+      type: string
+      enum: [pomodoro, manual]
+
+    InterruptionReason:
+      type: string
+      enum: [external, self, meeting, other]
+
+    TimeEntry:
+      type: object
+      required:
+        [id, userId, taskId, startedAt, endedAt, durationMinutes, sessionType, completed, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        taskId: { type: string }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time }
+        durationMinutes: { type: integer }
+        focusLevel:
+          oneOf:
+            - { $ref: "#/components/schemas/FocusLevel" }
+            - { type: "null" }
+        sessionType: { $ref: "#/components/schemas/SessionType" }
+        completed: { type: boolean }
+        interruptionReason:
+          oneOf:
+            - { $ref: "#/components/schemas/InterruptionReason" }
+            - { type: "null" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    TimeEntryCreate:
+      type: object
+      required: [taskId, startedAt, endedAt, durationMinutes, sessionType]
+      properties:
+        taskId: { type: string }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time }
+        durationMinutes: { type: integer, minimum: 1 }
+        focusLevel:
+          oneOf:
+            - { $ref: "#/components/schemas/FocusLevel" }
+            - { type: "null" }
+        sessionType: { $ref: "#/components/schemas/SessionType" }
+        completed: { type: boolean, default: true }
+        interruptionReason:
+          oneOf:
+            - { $ref: "#/components/schemas/InterruptionReason" }
+            - { type: "null" }
+
+    TimeEntryUpdate:
+      type: object
+      required: [focusLevel]
+      description: 集中度のみ更新可能（値で更新、null でクリア）
+      properties:
+        focusLevel:
+          oneOf:
+            - { $ref: "#/components/schemas/FocusLevel" }
+            - { type: "null" }
+
   responses:
     Unauthorized:
       description: 未認証
@@ -411,3 +476,114 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /api/time-entries:
+    get:
+      operationId: listTimeEntries
+      summary: タイムエントリ一覧
+      parameters:
+        - name: taskId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: sessionType
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/SessionType" }
+        - name: completed
+          in: query
+          required: false
+          schema: { type: string, enum: ["true", "false"] }
+        - name: from
+          in: query
+          required: false
+          description: startedAt の下限（ISO 日時）
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: false
+          description: startedAt の上限（ISO 日時）
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/TimeEntry" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    post:
+      operationId: createTimeEntry
+      summary: タイムエントリ作成（冪等）
+      description: |
+        (userId, taskId, startedAt) が一意。同一キーで再送した場合は既存を返し 200、
+        新規作成時は 201 を返す。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimeEntryCreate" }
+      responses:
+        "200":
+          description: 既存（冪等）
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/TimeEntry" }
+        "201":
+          description: 作成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/TimeEntry" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/time-entries/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: updateTimeEntry
+      summary: タイムエントリ更新（集中度）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimeEntryUpdate" }
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/TimeEntry" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"

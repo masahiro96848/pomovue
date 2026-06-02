@@ -31,12 +31,18 @@
     "src/server/middleware/**/*.ts",
     "src/server/routes/goals.ts",
     "src/server/routes/goals.schema.ts",
+    "src/server/routes/goals.test.ts",
     "src/server/routes/tasks.ts",
     "src/server/routes/tasks.schema.ts",
+    "src/server/routes/tasks.test.ts",
+    "src/server/routes/time-entries.ts",
+    "src/server/routes/time-entries.schema.ts",
+    "src/server/routes/time-entries.test.ts",
     "src/server/_logic/goals/**/*.ts",
     "src/server/_logic/tasks/**/*.ts",
+    "src/server/_logic/time-entries/**/*.ts",
     "src/external/db/**/*.ts",
-    "src/external/auth/**/*.ts"
-  ],
-  "exclude": ["**/*.test.ts"]
+    "src/external/auth/**/*.ts",
+    "src/test/utils/create-test-db.ts"
+  ]
 }

@@ -223,6 +223,10 @@ src/server/_logic/
 │   ├── types.ts
 │   ├── queries/
 │   └── mutations/                  #   assert-goal-owned.ts 等の非公開ヘルパもここ
+├── time-entries/                   # CRUD ドメイン（タスクに紐づく作業ログ）
+│   ├── types.ts
+│   ├── queries/                    #   fetch-time-entries.ts（フィルタ付き一覧）
+│   └── mutations/                  #   create（冪等）/ update + assert-task-owned.ts
 ├── insights/                       # 集計ドメイン: 機能 / 操作ごとにファイル
 │   └── streak/
 │       ├── fetch-active-days.ts
@@ -383,9 +387,11 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/time-entries` | タイムエントリ一覧（クエリでフィルタ） | 必要 |
-| POST | `/api/time-entries` | タイムエントリ作成 | 必要 |
-| PATCH | `/api/time-entries/:id` | 集中度などの更新 | 必要 |
+| GET | `/api/time-entries` | タイムエントリ一覧（`taskId` / `sessionType` / `completed` / `from` / `to` でフィルタ） | 必要 |
+| POST | `/api/time-entries` | タイムエントリ作成（冪等） | 必要 |
+| PATCH | `/api/time-entries/:id` | 集中度（`focusLevel`）の更新 | 必要 |
+
+> 上記は実装済み。POST は `(userId, taskId, startedAt)` の一意制約で**冪等**化しており、同一キーの再送は既存を返して `200`、新規作成は `201`（`onConflictDoNothing` + 既存フェッチ）。`startedAt < endedAt` を満たさない入力は `422`、他人のタスクを指定すると `404`。GET の期間フィルタ（`from` / `to`）は `startedAt` を基準にし、タイムゾーン変換はクライアント側で行う（`tzOffset` / カーソルページネーションは持たない）。完了ポモドーロの週次レビュー集計反映（旧スタックの `ensureWeeklyReviewSnapshot`）は weekly-reviews 実装後に対応する。
 
 ### 週次レビュー（`/api/weekly-reviews/*`）
 

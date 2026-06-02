@@ -9,6 +9,7 @@ import { dbMiddleware } from "./middleware/db";
 import { errorHandler } from "./middleware/error";
 import goals from "./routes/goals";
 import tasks from "./routes/tasks";
+import timeEntries from "./routes/time-entries";
 
 import type { AppEnv } from "./types";
 
@@ -44,5 +45,6 @@ app.get("/api/me", (c) => c.json({ data: { userId: c.get("userId") } }));
 
 app.route("/api/goals", goals);
 app.route("/api/tasks", tasks);
+app.route("/api/time-entries", timeEntries);
 
 export default app;
