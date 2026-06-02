@@ -212,6 +212,138 @@ components:
             - { $ref: "#/components/schemas/FocusLevel" }
             - { type: "null" }
 
+    TimeOfDaySlot:
+      type: string
+      enum: [morning, afternoon, evening, night]
+
+    WeekSummary:
+      type: object
+      required: [pomodoroCount, totalMinutes, activeDays, avgPomodorosPerDay, avgMinutesPerDay]
+      properties:
+        pomodoroCount: { type: integer }
+        totalMinutes: { type: integer }
+        activeDays: { type: integer }
+        avgPomodorosPerDay: { type: number }
+        avgMinutesPerDay: { type: number }
+
+    WeekStats:
+      type: object
+      required: [byDayOfWeek, byGoal, byFocusLevel, interruptionStats, byTimeOfDay, maxStreak]
+      properties:
+        byDayOfWeek:
+          type: array
+          description: 曜日別の完了ポモドーロ数（日〜土の固定 7 要素）
+          items:
+            type: object
+            required: [day, count]
+            properties:
+              day: { type: string, description: "曜日ラベル（日〜土）" }
+              count: { type: integer }
+        byGoal:
+          type: array
+          description: ゴール別集計（件数降順。未分類は goalName='未分類'）
+          items:
+            type: object
+            required: [goalName, goalColor, pomodoroCount, totalMinutes]
+            properties:
+              goalName: { type: string }
+              goalColor: { type: [string, "null"] }
+              pomodoroCount: { type: integer }
+              totalMinutes: { type: integer }
+        byFocusLevel:
+          type: array
+          description: 集中度別（high/medium/low の固定 3 要素）
+          items:
+            type: object
+            required: [level, count, percentage]
+            properties:
+              level: { $ref: "#/components/schemas/FocusLevel" }
+              count: { type: integer }
+              percentage: { type: integer }
+        interruptionStats:
+          type: object
+          required: [completedCount, interruptedCount, interruptionRate, byReason]
+          properties:
+            completedCount: { type: integer }
+            interruptedCount: { type: integer }
+            interruptionRate: { type: integer, description: "中断率（%・四捨五入）" }
+            byReason:
+              type: array
+              description: 中断理由別件数（件数降順。理由なしは reason='other'）
+              items:
+                type: object
+                required: [reason, count]
+                properties:
+                  reason: { type: string }
+                  count: { type: integer }
+        byTimeOfDay:
+          type: array
+          description: 時間帯別（JST 換算。morning/afternoon/evening/night の固定 4 要素）
+          items:
+            type: object
+            required: [slot, count, percentage]
+            properties:
+              slot: { $ref: "#/components/schemas/TimeOfDaySlot" }
+              count: { type: integer }
+              percentage: { type: integer }
+        maxStreak: { type: integer, description: "最長連続稼働日数" }
+
+    ReflectionNote:
+      type: object
+      required: [nextAction, memo]
+      properties:
+        nextAction: { type: [string, "null"] }
+        memo: { type: [string, "null"] }
+
+    WeeklyReview:
+      type: object
+      required:
+        [weekStartDate, weekEndDate, pomodoroCount, totalMinutes, goalSnapshot, summary, reflectionNote]
+      properties:
+        weekStartDate: { type: string, description: "週開始日（日曜・YYYY-MM-DD）" }
+        weekEndDate: { type: string, description: "週終了日（土曜・YYYY-MM-DD）" }
+        pomodoroCount: { type: integer }
+        totalMinutes: { type: integer }
+        goalSnapshot: { type: [integer, "null"], description: "保存時点の週目標スナップショット" }
+        summary: { $ref: "#/components/schemas/WeekSummary" }
+        reflectionNote:
+          oneOf:
+            - { $ref: "#/components/schemas/ReflectionNote" }
+            - { type: "null" }
+
+    WeeklyReviewNavigation:
+      type: object
+      required: [prevWeekStart, nextWeekStart]
+      properties:
+        prevWeekStart: { type: [string, "null"], description: "前週へ（YYYY-MM-DD・無ければ null）" }
+        nextWeekStart: { type: [string, "null"], description: "次週へ（YYYY-MM-DD・無ければ null）" }
+
+    WeeklyReviewData:
+      type: object
+      required: [review, prevWeekSummary, stats, navigation]
+      properties:
+        review:
+          oneOf:
+            - { $ref: "#/components/schemas/WeeklyReview" }
+            - { type: "null" }
+        prevWeekSummary:
+          oneOf:
+            - { $ref: "#/components/schemas/WeekSummary" }
+            - { type: "null" }
+        stats:
+          oneOf:
+            - { $ref: "#/components/schemas/WeekStats" }
+            - { type: "null" }
+        navigation: { $ref: "#/components/schemas/WeeklyReviewNavigation" }
+
+    WeeklyReviewUpsert:
+      type: object
+      required: [weekStartDate]
+      properties:
+        weekStartDate: { type: string, description: "週開始日（日曜・YYYY-MM-DD）" }
+        nextAction: { type: [string, "null"], maxLength: 2000 }
+        memo: { type: [string, "null"], maxLength: 2000 }
+
   responses:
     Unauthorized:
       description: 未認証
@@ -585,5 +717,56 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/weekly-reviews:
+    get:
+      operationId: getWeeklyReview
+      summary: 週次レビュー取得
+      description: |
+        指定週（start 省略時は直前の完結週）の集計・前週サマリー・ナビゲーション・メモを返す。
+        TimeEntry が 1 件も無いユーザーは review / stats / prevWeekSummary が null。
+      parameters:
+        - name: start
+          in: query
+          required: false
+          description: 対象週の開始日（日曜・YYYY-MM-DD）。省略時は直前の完結週
+          schema: { type: string }
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/WeeklyReviewData" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    patch:
+      operationId: upsertWeeklyReview
+      summary: 週次レビューのメモ upsert
+      description: 週開始日をキーに nextAction / memo を新規作成または更新する（null でクリア）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WeeklyReviewUpsert" }
+      responses:
+        "200":
+          description: upsert 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ReflectionNote" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "422":
           $ref: "#/components/responses/ValidationError"

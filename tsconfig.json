@@ -38,9 +38,13 @@
     "src/server/routes/time-entries.ts",
     "src/server/routes/time-entries.schema.ts",
     "src/server/routes/time-entries.test.ts",
+    "src/server/routes/weekly-reviews.ts",
+    "src/server/routes/weekly-reviews.schema.ts",
+    "src/server/routes/weekly-reviews.test.ts",
     "src/server/_logic/goals/**/*.ts",
     "src/server/_logic/tasks/**/*.ts",
     "src/server/_logic/time-entries/**/*.ts",
+    "src/server/_logic/weekly-reviews/**/*.ts",
     "src/external/db/**/*.ts",
     "src/external/auth/**/*.ts",
     "src/test/utils/create-test-db.ts"

@@ -231,9 +231,14 @@ src/server/_logic/
 │   └── streak/
 │       ├── fetch-active-days.ts
 │       └── fetch-weekly-progress.ts
-└── weekly-reviews/
-    ├── aggregate-week-stats.ts
-    └── aggregate-week-summary.ts
+└── weekly-reviews/                # 集計ドメイン: 機能 / 操作ごとにファイル
+    ├── index.ts                    #   barrel 再エクスポート
+    ├── aggregate-week-stats.ts     #   曜日 / ゴール / 集中度 / 中断 / 時間帯 / 連続日数
+    ├── aggregate-week-summary.ts   #   件数 / 合計分 / 稼働日数 / 平均（純粋関数 computeWeekSummary 同梱）
+    ├── build-navigation.ts         #   前後週の開始日を算出（純粋関数）
+    ├── fetch-oldest-week-start.ts  #   最古エントリの属する週（データ有無判定）
+    ├── fetch-review-notes.ts       #   保存済みメモ取得
+    └── upsert-review.ts            #   メモ upsert
 ```
 
 **ポイント**:
@@ -397,11 +402,10 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/weekly-reviews` | レビュー一覧（今週分は自動生成） | 必要 |
-| PATCH | `/api/weekly-reviews` | レビュー upsert（`nextActions`, `memo`） | 必要 |
-| GET | `/api/weekly-reviews/:id` | レビュー詳細 | 必要 |
-| GET | `/api/weekly-reviews/:id/stats` | 週次統計 | 必要 |
-| GET | `/api/weekly-reviews/readiness` | 振り返り準備状況 | 必要 |
+| GET | `/api/weekly-reviews` | 対象週の集計（`?start=YYYY-MM-DD`、省略時は直前の完結週） | 必要 |
+| PATCH | `/api/weekly-reviews` | メモ upsert（`weekStartDate`, `nextAction`, `memo`） | 必要 |
+
+> 上記は実装済み。GET は単一週を返す設計で、レスポンスは `review`（サマリー + メモ）/ `prevWeekSummary`（前週・データ無ければ null）/ `stats`（曜日別・ゴール別・集中度・中断統計・時間帯別・最長連続日数）/ `navigation`（前後週の開始日）の 4 ブロック。TimeEntry が 1 件も無いユーザーは `review` / `stats` / `prevWeekSummary` が null。週窓は日曜（UTC）起点で、`byDayOfWeek` / `activeDays` は UTC 曜日、`byTimeOfDay` は JST 換算で集計する。PATCH は `(userId, weekStartDate)` をキーに `onConflictDoUpdate` で upsert し、`null` 指定で値をクリアする。集計は Postgres 専用 SQL（`EXTRACT(DOW)` / `AT TIME ZONE`）を廃し、対象週のエントリを Drizzle で取得して JS で整形する。
 
 ### インサイト（`/api/insights/*`）
 

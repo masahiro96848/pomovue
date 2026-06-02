@@ -1,57 +1,45 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
+import { createTestDb } from "@/test/utils/create-test-db";
+
+import { fetchReviewNotes } from "./fetch-review-notes";
 import { upsertReviewNotes } from "./upsert-review";
 
-const createMockPrisma = () => ({ weeklyReview: { upsert: vi.fn() } });
+import type { TestDb } from "@/test/utils/create-test-db";
 
-const USER_ID = "user-1";
-const WEEK_START = new Date("2026-05-17T00:00:00.000Z");
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+const WEEK = "2026-05-17";
 
 describe("upsertReviewNotes", () => {
-  it("update / create の両方に nextAction と memo を渡す", async () => {
-    const mockPrisma = createMockPrisma();
-    mockPrisma.weeklyReview.upsert.mockResolvedValue({
-      nextAction: "来週は朝活",
-      memo: "今週は集中できた",
-    });
+  let ctx: TestDb;
 
-    await upsertReviewNotes(mockPrisma as any, USER_ID, WEEK_START, {
-      nextAction: "来週は朝活",
-      memo: "今週は集中できた",
-    });
-
-    expect(mockPrisma.weeklyReview.upsert).toHaveBeenCalledWith({
-      where: {
-        userId_weekStartDate: { userId: USER_ID, weekStartDate: WEEK_START },
-      },
-      update: { nextAction: "来週は朝活", memo: "今週は集中できた" },
-      create: {
-        userId: USER_ID,
-        weekStartDate: WEEK_START,
-        nextAction: "来週は朝活",
-        memo: "今週は集中できた",
-      },
-      select: { nextAction: true, memo: true },
-    });
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    await ctx.seedUser("user-1");
   });
 
-  it("upsert の結果をそのまま返す", async () => {
-    const mockPrisma = createMockPrisma();
-    mockPrisma.weeklyReview.upsert.mockResolvedValue({
+  it("新規作成して nextAction / memo を返す", async () => {
+    const result = await upsertReviewNotes(ctx.db, "user-1", WEEK, {
+      nextAction: "来週は朝活",
+      memo: "今週は集中できた",
+    });
+    expect(result).toEqual({ nextAction: "来週は朝活", memo: "今週は集中できた" });
+  });
+
+  it("同一週の再 upsert は既存行を更新する（重複行を作らない）", async () => {
+    await upsertReviewNotes(ctx.db, "user-1", WEEK, { nextAction: "A", memo: "B" });
+    const result = await upsertReviewNotes(ctx.db, "user-1", WEEK, { nextAction: "C", memo: null });
+
+    expect(result).toEqual({ nextAction: "C", memo: null });
+    const notes = await fetchReviewNotes(ctx.db, "user-1", WEEK);
+    expect(notes).toEqual({ nextAction: "C", memo: null, goalSnapshot: null });
+  });
+
+  it("null を渡すと値をクリアする", async () => {
+    await upsertReviewNotes(ctx.db, "user-1", WEEK, { nextAction: "X", memo: "Y" });
+    const result = await upsertReviewNotes(ctx.db, "user-1", WEEK, {
       nextAction: null,
       memo: null,
     });
-
-    const result = await upsertReviewNotes(mockPrisma as any, USER_ID, WEEK_START, {
-      nextAction: null,
-      memo: null,
-    });
-
     expect(result).toEqual({ nextAction: null, memo: null });
   });
 });
