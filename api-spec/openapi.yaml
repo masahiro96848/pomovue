@@ -344,6 +344,74 @@ components:
         nextAction: { type: [string, "null"], maxLength: 2000 }
         memo: { type: [string, "null"], maxLength: 2000 }
 
+    InsightsBestDay:
+      type: object
+      required: [date, count]
+      properties:
+        date: { type: string, description: "最も完了した日（JST・YYYY-MM-DD）" }
+        count: { type: integer }
+
+    InsightsMonthlySummary:
+      type: object
+      required: [month, pomodoroCount, totalMinutes, activeDays, avgPerDay]
+      properties:
+        month: { type: string, description: "対象月（JST・YYYY-MM）" }
+        pomodoroCount: { type: integer, description: "完了ポモドーロ数" }
+        totalMinutes: { type: integer, description: "作業時間（完了 + 中断）" }
+        activeDays: { type: integer }
+        avgPerDay: { type: number }
+
+    InsightsWeeklyProgress:
+      type: object
+      required: [completed, goal]
+      properties:
+        completed: { type: integer, description: "今週の完了ポモドーロ数" }
+        goal: { type: integer, description: "週間ポモドーロ目標" }
+
+    InsightsSummary:
+      type: object
+      required:
+        [
+          totalPomodoros,
+          totalMinutes,
+          currentStreak,
+          longestStreak,
+          thisWeek,
+          thisWeekMinutes,
+          thisWeekActiveDays,
+          thisMonth,
+          bestDay,
+          avgPerDay,
+          monthlySummary,
+        ]
+      properties:
+        totalPomodoros: { type: integer, description: "全期間の完了ポモドーロ数" }
+        totalMinutes: { type: integer, description: "全期間の作業時間（完了のみ）" }
+        currentStreak: { type: integer }
+        longestStreak: { type: integer }
+        thisWeek: { type: integer, description: "今週の完了ポモドーロ数" }
+        thisWeekMinutes: { type: integer, description: "今週の作業時間（完了 + 中断）" }
+        thisWeekActiveDays: { type: integer }
+        thisMonth: { type: integer, description: "今月の完了ポモドーロ数" }
+        bestDay:
+          oneOf:
+            - { $ref: "#/components/schemas/InsightsBestDay" }
+            - { type: "null" }
+        avgPerDay: { type: number, description: "活動日あたりの平均完了数" }
+        monthlySummary:
+          type: array
+          items: { $ref: "#/components/schemas/InsightsMonthlySummary" }
+
+    InsightsStreak:
+      type: object
+      required: [currentStreak, weeklyProgress]
+      properties:
+        currentStreak: { type: integer }
+        weeklyProgress:
+          oneOf:
+            - { $ref: "#/components/schemas/InsightsWeeklyProgress" }
+            - { type: "null" }
+
   responses:
     Unauthorized:
       description: 未認証
@@ -770,3 +838,42 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "422":
           $ref: "#/components/responses/ValidationError"
+
+  /api/insights:
+    get:
+      operationId: getInsights
+      summary: インサイト集計取得
+      description: |
+        全期間・今週・今月・直近 6 ヶ月の集計と、ストリーク・ベストデイをまとめて返す。
+        ポモドーロ数は完了のみ、作業時間・活動日は完了 + 中断を含む（all-time totalMinutes は完了のみ）。
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/InsightsSummary" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/insights/streak:
+    get:
+      operationId: getInsightsStreak
+      summary: ストリーク・週間進捗取得（軽量版）
+      description: |
+        現在のストリークと今週の週間進捗を返す。週間目標が未設定の場合 weeklyProgress は null。
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/InsightsStreak" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"

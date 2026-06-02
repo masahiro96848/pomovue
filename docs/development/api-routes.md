@@ -227,8 +227,16 @@ src/server/_logic/
 │   ├── types.ts
 │   ├── queries/                    #   fetch-time-entries.ts（フィルタ付き一覧）
 │   └── mutations/                  #   create（冪等）/ update + assert-task-owned.ts
-├── insights/                       # 集計ドメイン: 機能 / 操作ごとにファイル
-│   └── streak/
+├── insights/                       # 集計ドメイン: エンドポイント単位でディレクトリ分割
+│   ├── index.ts                    #   barrel 再エクスポート（overview/ + streak/）
+│   ├── overview/                   #   GET /api/insights（全期間 / 今週 / 今月 / 月別 + ベストデイ）
+│   │   ├── fetch-completed-totals.ts
+│   │   ├── fetch-day-counts.ts
+│   │   ├── fetch-this-week-stats.ts
+│   │   ├── fetch-this-month-count.ts
+│   │   ├── fetch-monthly-summary.ts
+│   │   └── compute-best-day.ts     #   日別カウントからベストデイ算出（純粋関数）
+│   └── streak/                     #   GET /api/insights/streak（ストリーク + 週間進捗）
 │       ├── fetch-active-days.ts
 │       └── fetch-weekly-progress.ts
 └── weekly-reviews/                # 集計ドメイン: 機能 / 操作ごとにファイル
@@ -411,8 +419,10 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/insights?period=1m/3m/all` | インサイト集計データ | 必要 |
-| GET | `/api/insights/streak` | ストリーク | 必要 |
+| GET | `/api/insights` | 全期間 / 今週 / 今月 / 直近 6 ヶ月の集計 + ストリーク + ベストデイ | 必要 |
+| GET | `/api/insights/streak` | 現在のストリーク + 今週の週間進捗（軽量版） | 必要 |
+
+> 上記は実装済み。`GET /api/insights` はクエリパラメータを取らず、固定の総合サマリーを返す（`totalPomodoros` / `totalMinutes` / `currentStreak` / `longestStreak` / `thisWeek*` / `thisMonth` / `bestDay` / `avgPerDay` / `monthlySummary`）。ポモドーロ数は完了のみ、作業時間・活動日は完了 + 中断を含む（all-time `totalMinutes` は完了のみ）。日別バケットは SQLite がタイムゾーン集計できないため `startedAt` を取得して JST で JS 集計する。`GET /api/insights/streak` は週間目標が未設定なら `weeklyProgress` を `null` で返す。
 
 ### Push 通知（`/api/push-subscriptions`）
 
@@ -433,7 +443,7 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 ## 9. 設計方針（補足）
 
 - インサイト・ダイジェスト・成長レポート等の**分析データは DB に保存せず、リクエスト時にサーバーで都度計算**（既存方針を維持）
-- 計画中の API（`/api/weekly-reviews/challenge`、`/api/insights/streaks` 等）は OpenAPI 仕様に追加してから実装
+- 計画中の API（`/api/weekly-reviews/challenge` 等）は OpenAPI 仕様に追加してから実装
 - 仕様の追加・変更は **api-spec/openapi.yaml を先に編集** してから Hono ルートを実装する Spec-first フロー
 
 ---
