@@ -9,6 +9,7 @@ import { dbMiddleware } from "./middleware/db";
 import { errorHandler } from "./middleware/error";
 import goals from "./routes/goals";
 import insights from "./routes/insights";
+import settings from "./routes/settings";
 import tasks from "./routes/tasks";
 import timeEntries from "./routes/time-entries";
 import weeklyReviews from "./routes/weekly-reviews";
@@ -50,5 +51,6 @@ app.route("/api/tasks", tasks);
 app.route("/api/time-entries", timeEntries);
 app.route("/api/weekly-reviews", weeklyReviews);
 app.route("/api/insights", insights);
+app.route("/api/settings", settings);
 
 export default app;

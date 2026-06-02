@@ -22,29 +22,12 @@
       "@server/*": ["./src/server/*"]
     }
   },
+  // 新スタック（Hono API）のみを型チェック対象にする。
+  // src/server 配下は全て新スタックなので glob で一括取り込み（新規ファイル/テストの追記不要）。
+  // external / test は旧スタック（Prisma・Supabase・Next.js 依存）が同居するため、
+  // 新スタックのディレクトリ・ファイルだけを明示的に列挙して旧コードを除外する。
   "include": [
-    "src/server/index.ts",
-    "src/server/better-auth.ts",
-    "src/server/yaml.d.ts",
-    "src/server/types.ts",
-    "src/server/lib/**/*.ts",
-    "src/server/middleware/**/*.ts",
-    "src/server/routes/goals.ts",
-    "src/server/routes/goals.schema.ts",
-    "src/server/routes/goals.test.ts",
-    "src/server/routes/tasks.ts",
-    "src/server/routes/tasks.schema.ts",
-    "src/server/routes/tasks.test.ts",
-    "src/server/routes/time-entries.ts",
-    "src/server/routes/time-entries.schema.ts",
-    "src/server/routes/time-entries.test.ts",
-    "src/server/routes/weekly-reviews.ts",
-    "src/server/routes/weekly-reviews.schema.ts",
-    "src/server/routes/weekly-reviews.test.ts",
-    "src/server/_logic/goals/**/*.ts",
-    "src/server/_logic/tasks/**/*.ts",
-    "src/server/_logic/time-entries/**/*.ts",
-    "src/server/_logic/weekly-reviews/**/*.ts",
+    "src/server/**/*.ts",
     "src/external/db/**/*.ts",
     "src/external/auth/**/*.ts",
     "src/test/utils/create-test-db.ts"

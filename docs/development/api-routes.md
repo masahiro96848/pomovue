@@ -239,6 +239,10 @@ src/server/_logic/
 │   └── streak/                     #   GET /api/insights/streak（ストリーク + 週間進捗）
 │       ├── fetch-active-days.ts
 │       └── fetch-weekly-progress.ts
+├── settings/                       # 設定ドメイン: プロフィール / 週間目標 / アカウント
+│   ├── types.ts
+│   ├── queries/                    #   fetch-profile.ts
+│   └── mutations/                  #   update-profile / update-weekly-goal（batch）/ soft-delete-account
 └── weekly-reviews/                # 集計ドメイン: 機能 / 操作ごとにファイル
     ├── index.ts                    #   barrel 再エクスポート
     ├── aggregate-week-stats.ts     #   曜日 / ゴール / 集中度 / 中断 / 時間帯 / 連続日数
@@ -365,6 +369,8 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | PATCH | `/api/settings/profile` | プロフィール更新（`name` 等） | 必要 |
 | PATCH | `/api/settings/weekly-goal` | 週間ポモドーロ目標更新（`applyFrom: "this_week" / "next_week"`） | 必要 |
 | DELETE | `/api/settings/account` | アカウント削除（論理削除） | 必要 |
+
+> 上記は実装済み。`PATCH /api/settings/profile` は `name`（1〜50 文字）のみ更新する。`PATCH /api/settings/weekly-goal` は目標（1〜50）を更新し、`applyFrom=this_week`（既定）のときは `db.batch` でユーザー設定と今週の週次レビュー `goalSnapshot` を一括反映、`next_week` のときはユーザー設定のみ更新する。`DELETE /api/settings/account` は `deletedAt` をセットする論理削除で、以降のリクエストは auth middleware で弾かれる（クライアントはサインアウト処理を行う）。パスワード変更系は Google OAuth 専用のため提供しない。
 
 ### オンボーディング（`/api/onboarding`）
 

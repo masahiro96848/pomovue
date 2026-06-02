@@ -412,6 +412,51 @@ components:
             - { $ref: "#/components/schemas/InsightsWeeklyProgress" }
             - { type: "null" }
 
+    SettingsProfile:
+      type: object
+      required: [id, email, name, timezone, weeklyPomodoroGoal, createdAt]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        timezone: { type: string, description: "IANA タイムゾーン（既定 Asia/Tokyo）" }
+        weeklyPomodoroGoal: { type: [integer, "null"], description: "週間ポモドーロ目標（未設定は null）" }
+        createdAt: { type: string, description: "登録日時（ISO 8601）" }
+
+    UpdateProfile:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50 }
+
+    WeeklyGoalApplyFrom:
+      type: string
+      enum: [this_week, next_week]
+      description: "this_week は今週の週次レビュー goalSnapshot にも反映する"
+
+    UpdateWeeklyGoal:
+      type: object
+      required: [weeklyPomodoroGoal]
+      properties:
+        weeklyPomodoroGoal: { type: integer, minimum: 1, maximum: 50 }
+        applyFrom:
+          allOf:
+            - { $ref: "#/components/schemas/WeeklyGoalApplyFrom" }
+          default: this_week
+
+    WeeklyGoalResult:
+      type: object
+      required: [weeklyPomodoroGoal, applyFrom]
+      properties:
+        weeklyPomodoroGoal: { type: integer }
+        applyFrom: { $ref: "#/components/schemas/WeeklyGoalApplyFrom" }
+
+    AccountDeletion:
+      type: object
+      required: [deletedAt]
+      properties:
+        deletedAt: { type: string, description: "論理削除日時（ISO 8601）" }
+
   responses:
     Unauthorized:
       description: 未認証
@@ -875,5 +920,95 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/InsightsStreak" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/settings/profile:
+    get:
+      operationId: getSettingsProfile
+      summary: プロフィール取得
+      description: ログインユーザーのプロフィール（名前・タイムゾーン・週間目標）を返す。
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SettingsProfile" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateSettingsProfile
+      summary: プロフィール更新
+      description: 名前を更新して最新のプロフィールを返す。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateProfile" }
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SettingsProfile" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/settings/weekly-goal:
+    patch:
+      operationId: updateWeeklyGoal
+      summary: 週間ポモドーロ目標更新
+      description: |
+        週間目標（1〜50）を更新する。applyFrom=this_week のときは今週の週次レビュー
+        goalSnapshot にも即時反映し、next_week のときはユーザー設定のみ更新する。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateWeeklyGoal" }
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/WeeklyGoalResult" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/settings/account:
+    delete:
+      operationId: deleteAccount
+      summary: アカウント削除（論理削除）
+      description: |
+        ユーザーを論理削除（deletedAt をセット）する。以降のリクエストは認証 middleware で
+        弾かれる。クライアントはサインアウト処理を行うこと。
+      responses:
+        "200":
+          description: 削除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AccountDeletion" }
         "401":
           $ref: "#/components/responses/Unauthorized"
