@@ -446,6 +446,8 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | POST | `/api/pomodoro-schedules` | 通知スケジュール作成 | 必要 |
 | DELETE | `/api/pomodoro-schedules` | スケジュール削除 | 必要 |
 
+> 上記は実装済み。`POST` は `taskId` の所有を検証（他人なら 404）し、本人の**未通知**スケジュールを全削除してから新規作成する（1 ユーザー 1 件・201 で `PomodoroSchedule` を返す）。`DELETE` は本人の**未通知**スケジュールを全削除し（通知済みは残す）、`{ deleted: true }` を返す。
+
 ---
 
 ## 9. 設計方針（補足）

@@ -9,6 +9,7 @@ import { dbMiddleware } from "./middleware/db";
 import { errorHandler } from "./middleware/error";
 import goals from "./routes/goals";
 import insights from "./routes/insights";
+import pomodoroSchedules from "./routes/pomodoro-schedules";
 import pushSubscriptions from "./routes/push-subscriptions";
 import settings from "./routes/settings";
 import tasks from "./routes/tasks";
@@ -52,6 +53,7 @@ app.route("/api/tasks", tasks);
 app.route("/api/time-entries", timeEntries);
 app.route("/api/weekly-reviews", weeklyReviews);
 app.route("/api/insights", insights);
+app.route("/api/pomodoro-schedules", pomodoroSchedules);
 app.route("/api/push-subscriptions", pushSubscriptions);
 app.route("/api/settings", settings);
 

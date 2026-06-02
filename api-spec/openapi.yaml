@@ -487,6 +487,28 @@ components:
       properties:
         token: { type: string, minLength: 1 }
 
+    PomodoroSchedule:
+      type: object
+      required: [id, userId, taskId, notifyAt, sessionStart, notified, fcmTokenId, createdAt]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        taskId: { type: string }
+        notifyAt: { type: string, format: date-time }
+        sessionStart: { type: string, format: date-time }
+        notified: { type: boolean }
+        fcmTokenId: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+
+    PomodoroScheduleCreate:
+      type: object
+      required: [taskId, notifyAt, sessionStart]
+      properties:
+        taskId: { type: string }
+        notifyAt: { type: string, format: date-time }
+        sessionStart: { type: string, format: date-time }
+        fcmTokenId: { type: [string, "null"] }
+
   responses:
     Unauthorized:
       description: 未認証
@@ -1090,4 +1112,49 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "422":
           $ref: "#/components/responses/ValidationError"
+
+  /api/pomodoro-schedules:
+    post:
+      operationId: createPomodoroSchedule
+      summary: ポモドーロ通知スケジュール作成
+      description: |
+        既存の未通知スケジュールを削除してから新規作成する（1 ユーザー 1 件）。
+        taskId は本人のタスクでなければ 404。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PomodoroScheduleCreate" }
+      responses:
+        "201":
+          description: 作成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/PomodoroSchedule" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      operationId: deletePomodoroSchedules
+      summary: 未通知スケジュール削除
+      description: 本人の未通知スケジュールを全削除する。
+      responses:
+        "200":
+          description: 削除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DeletionResult" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
