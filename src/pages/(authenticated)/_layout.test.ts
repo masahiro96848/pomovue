@@ -20,12 +20,11 @@ describe("authedLoader", () => {
     expect(res.headers.get("Location")).toBe("/login");
   });
 
-  it("未オンボーディングなら /onboarding へリダイレクトする", async () => {
+  // オンボーディング画面（#435）未実装のためゲートは一時無効。未オンボでも通過する。
+  it("未オンボーディングでも通過する（null）", async () => {
     vi.mocked(fetchSession).mockResolvedValue(sessionWith(null));
 
-    const res = (await authedLoader().catch((e) => e)) as Response;
-
-    expect(res.headers.get("Location")).toBe("/onboarding");
+    expect(await authedLoader()).toBeNull();
   });
 
   it("認証済み・オンボ済みなら通過する（null）", async () => {

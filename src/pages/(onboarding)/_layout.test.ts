@@ -26,9 +26,12 @@ describe("onboardingLoader", () => {
     expect(res.headers.get("Location")).toBe("/tasks");
   });
 
-  it("未オンボーディングなら通過する（null）", async () => {
+  // 画面（#435）未実装のため、未オンボーディングでも /tasks へ一時リダイレクトする。
+  it("未オンボーディングでも /tasks へリダイレクトする", async () => {
     vi.mocked(fetchSession).mockResolvedValue(sessionWith(null));
 
-    expect(await onboardingLoader()).toBeNull();
+    const res = (await onboardingLoader().catch((e) => e)) as Response;
+
+    expect(res.headers.get("Location")).toBe("/tasks");
   });
 });
