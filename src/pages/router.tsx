@@ -4,6 +4,7 @@ import { PagePlaceholder } from "@shared/components/shared/PagePlaceholder";
 
 import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
 import { Goals } from "./(authenticated)/goals";
+import { Settings } from "./(authenticated)/settings";
 import { Tasks } from "./(authenticated)/tasks";
 import { GuestLayout, guestLoader } from "./(guest)/_layout";
 import { Login } from "./(guest)/login";
@@ -45,7 +46,7 @@ export const routes: RouteObject[] = [
           { path: "/review", element: <PagePlaceholder title="週次レビュー" /> },
           { path: "/review/:id", element: <PagePlaceholder title="週次レビュー詳細" /> },
           { path: "/insights", element: <PagePlaceholder title="インサイト" /> },
-          { path: "/settings", element: <PagePlaceholder title="設定" /> },
+          { path: "/settings", element: <Settings /> },
         ],
       },
       {
