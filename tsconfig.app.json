@@ -37,6 +37,9 @@
     "src/shared/providers/AuthContext.ts",
     "src/shared/providers/AuthProvider.tsx",
     "src/shared/providers/AuthProvider.test.tsx",
-    "src/shared/hooks/useAuth.ts"
+    "src/shared/providers/QueryProvider.tsx",
+    "src/shared/hooks/useAuth.ts",
+    "src/shared/components/shared/PagePlaceholder.tsx",
+    "src/pages/**/*.{ts,tsx}"
   ]
 }

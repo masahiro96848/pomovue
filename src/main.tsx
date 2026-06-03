@@ -1,5 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { RouterProvider } from "react-router";
+
+import { QueryProvider } from "@shared/providers/QueryProvider";
+
+import { router } from "./pages/router";
 
 import "./styles/globals.css";
 
@@ -11,8 +16,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <main className="flex min-h-dvh items-center justify-center text-lg">
-      Pomovue — フロント基盤ブートストラップ完了
-    </main>
+    <QueryProvider>
+      <RouterProvider router={router} />
+    </QueryProvider>
   </StrictMode>,
 );

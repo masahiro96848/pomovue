@@ -1,0 +1,54 @@
+import { createBrowserRouter } from "react-router";
+
+import { PagePlaceholder } from "@shared/components/shared/PagePlaceholder";
+
+import { AuthedLayout } from "./(authenticated)/_layout";
+import { GuestLayout } from "./(guest)/_layout";
+import { OnboardingLayout } from "./(onboarding)/_layout";
+import { PublicLayout } from "./(public)/_layout";
+import { AppErrorBoundary } from "./error-boundary";
+import { NotFoundPage } from "./not-found";
+import { RootLayout } from "./root";
+
+import type { RouteObject } from "react-router";
+
+// ルートツリー（screens.md の定義に対応）。
+// 各 leaf は移行が進むまで PagePlaceholder。実画面ができ次第 components/pages の薄い shell に差し替える。
+export const routes: RouteObject[] = [
+  {
+    element: <RootLayout />,
+    children: [
+      {
+        element: <PublicLayout />,
+        children: [{ path: "/", element: <PagePlaceholder title="ランディング" /> }],
+      },
+      {
+        element: <GuestLayout />,
+        children: [
+          { path: "/login", element: <PagePlaceholder title="ログイン" /> },
+          { path: "/signup", element: <PagePlaceholder title="新規登録" /> },
+        ],
+      },
+      {
+        element: <AuthedLayout />,
+        errorElement: <AppErrorBoundary />,
+        children: [
+          { path: "/tasks", element: <PagePlaceholder title="タスク" /> },
+          { path: "/goals", element: <PagePlaceholder title="ゴール" /> },
+          { path: "/goals/:id", element: <PagePlaceholder title="ゴール詳細" /> },
+          { path: "/review", element: <PagePlaceholder title="週次レビュー" /> },
+          { path: "/review/:id", element: <PagePlaceholder title="週次レビュー詳細" /> },
+          { path: "/insights", element: <PagePlaceholder title="インサイト" /> },
+          { path: "/settings", element: <PagePlaceholder title="設定" /> },
+        ],
+      },
+      {
+        element: <OnboardingLayout />,
+        children: [{ path: "/onboarding", element: <PagePlaceholder title="オンボーディング" /> }],
+      },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+];
+
+export const router = createBrowserRouter(routes);
