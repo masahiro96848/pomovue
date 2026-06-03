@@ -26,5 +26,9 @@
   // 旧スタック（Next.js / Supabase 依存）が src/ 配下に同居するため、
   // 新スタックのフロントエントリ・ファイルだけを明示的に列挙して旧コードを除外する。
   // 画面移行（src/pages・src/components/pages・刷新版 src/shared）の進行に合わせて追記する。
-  "include": ["src/main.tsx", "src/vite-env.d.ts"]
+  "include": [
+    "src/main.tsx",
+    "src/vite-env.d.ts",
+    "src/external/api-client/**/*.ts"
+  ]
 }

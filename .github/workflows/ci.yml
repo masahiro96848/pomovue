@@ -26,6 +26,7 @@ jobs:
           node-version-file: "package.json"
           cache: npm
       - run: npm ci
+      - run: npm run api:gen
       - run: npm run typecheck
 
   test:
@@ -38,6 +39,7 @@ jobs:
           node-version-file: "package.json"
           cache: npm
       - run: npm ci
+      - run: npm run api:gen
       - run: npm run test:ci
 
   build:
@@ -50,5 +52,6 @@ jobs:
           node-version-file: "package.json"
           cache: npm
       - run: npm ci
+      - run: npm run api:gen
       - name: Build
         run: npm run build
