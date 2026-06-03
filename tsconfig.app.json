@@ -29,9 +29,14 @@
   "include": [
     "src/main.tsx",
     "src/vite-env.d.ts",
+    "src/test/setup.ts",
     "src/external/api-client/**/*.ts",
     "src/external/auth/client.ts",
     "src/external/auth/session.ts",
-    "src/external/auth/session.test.ts"
+    "src/external/auth/session.test.ts",
+    "src/shared/providers/AuthContext.ts",
+    "src/shared/providers/AuthProvider.tsx",
+    "src/shared/providers/AuthProvider.test.tsx",
+    "src/shared/hooks/useAuth.ts"
   ]
 }

@@ -1,47 +1,25 @@
-"use client";
+import { useNavigate } from "react-router";
 
-import { useRouter } from "next/navigation";
-import { createContext, useEffect, useState } from "react";
+import { authClient } from "@external/auth/client";
 
-import { createClient } from "@external/client/supabase/client";
+import { AuthContext } from "./AuthContext";
 
-import type { User } from "@supabase/supabase-js";
+import type { ReactNode } from "react";
 
-export type AuthContextValue = {
-  user: User | null;
-  loading: boolean;
-  signOut: () => Promise<void>;
-};
+// Better Auth のセッションを購読し Context で配信する。
+// httpOnly Cookie は JS から読めないため useSession（= GET /api/auth/get-session）で認証状態を判定する。
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const { data, isPending } = authClient.useSession();
+  const navigate = useNavigate();
 
-export const AuthContext = createContext<AuthContextValue | null>(null);
-
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const router = useRouter();
-  const supabase = createClient();
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, [supabase.auth]);
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    router.push("/login");
-    router.refresh();
+  const signOut = async (): Promise<void> => {
+    await authClient.signOut();
+    navigate("/login");
   };
 
-  return <AuthContext.Provider value={{ user, loading, signOut }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user: data?.user ?? null, isPending, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  );
 };
