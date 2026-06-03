@@ -339,11 +339,18 @@ Today / Week の2タブ構成のタスク管理画面。
 
 ## ゴール一覧（`/goals`）— 実装済み
 
-ゴールの一覧・作成・編集・削除を行うページ。
+ゴールの一覧・作成・編集・削除を行うページ。詳細ページ（`/goals/:id`）は別フェーズ。
+
+### 構成
+
+- index/template/presenter パターン。`/api/goals`（一覧）+ 作成/更新/削除のみを使用し、統計 API には依存しない
+- フィルター pills: 進行中 / 完了 / アーカイブ / すべて（モバイルは「進行中」「完了」の2つ）。各 pill に件数バッジ
+- ゴールカード（シンプル）: カラーラベル付きゴール名 + ステータスチップ + 期間（期日の緊急度で色分け、未設定時は「期間未設定」）+ 説明（2行省略）。編集/削除ボタンのみで、カードからの遷移はなし
+- 今週/累計ポモドーロ等の集計は表示しない
+- 0 件時は EmptyState（ゴール作成 CTA）、読み込み中は PageLoading、取得失敗時は EmptyState（エラー）
 
 ### デザイン
 
-- 統計カード: `bg-card border` + `text-primary` アイコン（PiTargetDuotone / PiPlayBold / PiCheckCircleBold）
 - フィルター pills: アクティブ `bg-primary text-white` / 非アクティブ `bg-muted text-muted-foreground`
 - ステータス: `text-primary`（進行中）/ `text-muted-foreground`（完了・アーカイブ）
 

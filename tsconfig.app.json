@@ -46,10 +46,14 @@
     "src/shared/components/shared/PagePlaceholder.tsx",
     "src/shared/components/shared/BrandLogo.tsx",
     "src/shared/components/shared/BrandPanel.tsx",
+    "src/shared/components/shared/EmptyState.tsx",
+    "src/shared/components/shared/PageHeader.tsx",
+    "src/shared/components/shared/PageLoading.tsx",
     "src/shared/components/ui/Button.tsx",
     "src/shared/components/ui/Input.tsx",
     "src/shared/components/ui/Label.tsx",
     "src/shared/components/ui/SegmentControl.tsx",
+    "src/shared/components/ui/DateInput.tsx",
     "src/shared/components/ui/FormFooter.tsx",
     "src/shared/components/ui/Modal.tsx",
     "src/shared/components/ui/Select.tsx",
@@ -58,6 +62,7 @@
     "src/shared/components/layouts/**/*.{ts,tsx}",
     "src/components/pages/auth/**/*.{ts,tsx}",
     "src/components/pages/tasks/**/*.{ts,tsx}",
+    "src/components/pages/goals/**/*.{ts,tsx}",
     "src/pages/**/*.{ts,tsx}"
   ]
 }

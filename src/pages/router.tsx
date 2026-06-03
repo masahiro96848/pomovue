@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router";
 import { PagePlaceholder } from "@shared/components/shared/PagePlaceholder";
 
 import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
+import { Goals } from "./(authenticated)/goals";
 import { Tasks } from "./(authenticated)/tasks";
 import { GuestLayout, guestLoader } from "./(guest)/_layout";
 import { Login } from "./(guest)/login";
@@ -39,7 +40,7 @@ export const routes: RouteObject[] = [
         errorElement: <AppErrorBoundary />,
         children: [
           { path: "/tasks", element: <Tasks /> },
-          { path: "/goals", element: <PagePlaceholder title="ゴール" /> },
+          { path: "/goals", element: <Goals /> },
           { path: "/goals/:id", element: <PagePlaceholder title="ゴール詳細" /> },
           { path: "/review", element: <PagePlaceholder title="週次レビュー" /> },
           { path: "/review/:id", element: <PagePlaceholder title="週次レビュー詳細" /> },
