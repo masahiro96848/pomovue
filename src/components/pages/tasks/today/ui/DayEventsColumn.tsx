@@ -1,4 +1,7 @@
+import { useDroppable } from "@dnd-kit/core";
 import { useMemo } from "react";
+
+import { cn } from "@shared/lib/utils";
 
 import { HOUR_HEIGHT_PX, TOTAL_HOURS } from "../../shared/constants/time-grid";
 import { assignTaskColumns } from "../../shared/lib/overlap-layout";
@@ -19,6 +22,11 @@ type Props = {
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
 };
 
+export type DayDroppableData = {
+  kind: "day-column";
+  dateStr: string;
+};
+
 export const DayEventsColumn = ({
   dateStr,
   scheduledTasks,
@@ -30,6 +38,9 @@ export const DayEventsColumn = ({
   const hourBlocks = useMemo(() => Array.from({ length: TOTAL_HOURS }), []);
   const placedTasks = useMemo(() => assignTaskColumns(scheduledTasks), [scheduledTasks]);
 
+  const droppableData: DayDroppableData = { kind: "day-column", dateStr };
+  const { setNodeRef, isOver } = useDroppable({ id: `day-${dateStr}`, data: droppableData });
+
   const handleClick = (event: MouseEvent<HTMLDivElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect();
     const y = event.clientY - rect.top;
@@ -38,8 +49,12 @@ export const DayEventsColumn = ({
 
   return (
     <div
+      ref={setNodeRef}
       data-day-id={dateStr}
-      className="border-border relative cursor-pointer border-l"
+      className={cn(
+        "border-border relative cursor-pointer border-l transition-colors",
+        isOver && "bg-primary/5",
+      )}
       onClick={handleClick}
       role="presentation"
     >
