@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import { Toaster } from "sonner";
 
 import { AuthProvider } from "@shared/providers/AuthProvider";
 
@@ -8,5 +9,6 @@ import { AuthProvider } from "@shared/providers/AuthProvider";
 export const RootLayout = () => (
   <AuthProvider>
     <Outlet />
+    <Toaster richColors position="top-center" />
   </AuthProvider>
 );

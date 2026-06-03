@@ -4,6 +4,8 @@ import { PagePlaceholder } from "@shared/components/shared/PagePlaceholder";
 
 import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
 import { GuestLayout, guestLoader } from "./(guest)/_layout";
+import { Login } from "./(guest)/login";
+import { Signup } from "./(guest)/signup";
 import { OnboardingLayout, onboardingLoader } from "./(onboarding)/_layout";
 import { PublicLayout } from "./(public)/_layout";
 import { AppErrorBoundary } from "./error-boundary";
@@ -26,8 +28,8 @@ export const routes: RouteObject[] = [
         element: <GuestLayout />,
         loader: guestLoader,
         children: [
-          { path: "/login", element: <PagePlaceholder title="ログイン" /> },
-          { path: "/signup", element: <PagePlaceholder title="新規登録" /> },
+          { path: "/login", element: <Login /> },
+          { path: "/signup", element: <Signup /> },
         ],
       },
       {

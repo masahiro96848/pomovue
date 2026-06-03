@@ -21,12 +21,12 @@ const renderAt = (path: string) => {
 };
 
 describe("router", () => {
-  it("/login（未認証）でログインのプレースホルダを描画する", async () => {
+  it("/login（未認証）でログイン画面を描画する", async () => {
     vi.mocked(fetchSession).mockResolvedValue(null); // guestLoader を通過
 
     renderAt("/login");
 
-    expect(await screen.findByText("ログイン（準備中）")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "おかえりなさい" })).toBeInTheDocument();
   });
 
   it("/tasks（認証・オンボ済み）でタスクのプレースホルダを描画する", async () => {

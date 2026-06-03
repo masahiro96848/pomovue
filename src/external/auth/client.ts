@@ -11,10 +11,11 @@ export const authClient = createAuthClient({
   plugins: [
     inferAdditionalFields({
       user: {
-        timezone: { type: "string" },
-        weeklyPomodoroGoal: { type: "number" },
-        usagePurpose: { type: "string" },
-        onboardedAt: { type: "date" },
+        timezone: { type: "string", required: false, input: false },
+        weeklyPomodoroGoal: { type: "number", required: false, input: false },
+        usagePurpose: { type: "string", required: false, input: false },
+        onboardedAt: { type: "date", required: false, input: false },
+        deletedAt: { type: "date", required: false, input: false },
       },
     }),
   ],
