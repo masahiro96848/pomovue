@@ -39,7 +39,12 @@
     "src/shared/providers/AuthProvider.test.tsx",
     "src/shared/providers/QueryProvider.tsx",
     "src/shared/hooks/useAuth.ts",
+    "src/shared/lib/utils.ts",
+    "src/shared/lib/user.ts",
+    "src/shared/lib/user.test.ts",
     "src/shared/components/shared/PagePlaceholder.tsx",
+    "src/shared/components/shared/BrandLogo.tsx",
+    "src/shared/components/layouts/**/*.{ts,tsx}",
     "src/pages/**/*.{ts,tsx}"
   ]
 }

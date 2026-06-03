@@ -1,5 +1,3 @@
-"use client";
-
 import { PiSidebarSimpleDuotone } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";

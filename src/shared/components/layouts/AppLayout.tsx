@@ -1,16 +1,11 @@
-"use client";
-
-import { usePomodoroKeyboard } from "@features/pomodoro-timer/hooks/usePomodoroKeyboard";
-import { useServiceWorker } from "@shared/hooks/useServiceWorker";
-
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./sidebar";
 
-export const AppLayout = ({ children }: { children: React.ReactNode }) => {
-  usePomodoroKeyboard();
-  useServiceWorker();
+import type { ReactNode } from "react";
 
+// usePomodoroKeyboard / useServiceWorker は pomodoro-timer / push 通知の移行時に戻す。
+export const AppLayout = ({ children }: { children: ReactNode }) => {
   return (
     <div className="flex h-dvh overflow-hidden">
       <Sidebar />

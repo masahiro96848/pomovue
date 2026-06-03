@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { BrandIcon, BrandWordmark } from "@shared/components/shared/BrandLogo";
 import { cn } from "@shared/lib/utils";
@@ -13,7 +11,7 @@ export const SidebarBrand = ({ isCollapsed }: SidebarBrandProps) => {
   return (
     <div className="flex h-14 items-center px-3">
       <Link
-        href="/tasks"
+        to="/tasks"
         className={cn(
           "flex items-center",
           isCollapsed ? "md:w-full md:justify-center" : "",

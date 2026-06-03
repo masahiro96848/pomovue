@@ -1,8 +1,5 @@
-"use client";
-
+import { sidebarNavGroups } from "@shared/components/layouts/navigation";
 import { cn } from "@shared/lib/utils";
-
-import { sidebarNavGroups } from "@constants/navigation";
 
 import { SidebarNavItem } from "./SidebarNavItem";
 
