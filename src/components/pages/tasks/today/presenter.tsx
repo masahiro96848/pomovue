@@ -8,7 +8,7 @@ import type { RefObject } from "react";
 import type { CalendarViewMode } from "../shared/constants/time-grid";
 import type { CalendarTask } from "../shared/types";
 
-type Props = {
+export type TasksPresenterProps = {
   scrollRef: RefObject<HTMLDivElement | null>;
   viewMode: CalendarViewMode;
   isTodayView: boolean;
@@ -40,7 +40,7 @@ export const TasksPresenter = ({
   onJumpToToday,
   onTaskClick,
   onClickSlot,
-}: Props) => {
+}: TasksPresenterProps) => {
   return (
     <div className="mx-auto flex h-full w-full max-w-7xl flex-col">
       <div className="border-border flex items-center justify-between gap-3 border-b px-3 py-2 sm:px-6 sm:py-3">

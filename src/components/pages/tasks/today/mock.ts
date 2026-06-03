@@ -4,6 +4,9 @@ const GOAL_WORK: TaskGoal = { id: "goal-work", name: "仕事", color: "#3b82f6" 
 const GOAL_STUDY: TaskGoal = { id: "goal-study", name: "学習", color: "#a855f7" };
 const GOAL_HEALTH: TaskGoal = { id: "goal-health", name: "健康", color: "#22c55e" };
 
+/** Phase 3 用のモックゴール一覧（作成/編集の選択肢。API 接続時に置き換え） */
+export const MOCK_GOALS: TaskGoal[] = [GOAL_WORK, GOAL_STUDY, GOAL_HEALTH];
+
 const at = (dateStr: string, hourMinute: string): string => `${dateStr}T${hourMinute}:00`;
 
 /** Phase 1 用のモックスケジュール（API 接続時に削除） */

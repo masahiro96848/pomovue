@@ -8,9 +8,10 @@ import {
   getInitialScrollTopPx,
 } from "../shared/lib/time-grid";
 
+import { useTaskEditor } from "./hooks/useTaskEditor";
 import { useTasksDnd } from "./hooks/useTasksDnd";
-import { buildMockScheduledTasks } from "./mock";
-import { TasksPresenter } from "./presenter";
+import { buildMockScheduledTasks, MOCK_GOALS } from "./mock";
+import { TasksTemplate } from "./template";
 
 import type { CalendarViewMode } from "../shared/constants/time-grid";
 import type { CalendarTask } from "../shared/types";
@@ -77,31 +78,33 @@ export const TasksPage = () => {
     onResizeTask: handleResizeTask,
   });
 
+  const editor = useTaskEditor({ goals: MOCK_GOALS, setScheduledTasks });
+
   const handleChangeViewMode = (mode: CalendarViewMode): void => setViewMode(mode);
   const handlePrev = (): void => setAnchorDate((prev) => addDaysToDateString(prev, -1));
   const handleNext = (): void => setAnchorDate((prev) => addDaysToDateString(prev, 1));
   const handleJumpToToday = (): void => setAnchorDate(todayStr);
 
-  // Phase 3 でタスク詳細ドロワー / 作成モーダルを接続する。
-  const handleTaskClick = (_task: CalendarTask): void => {};
-  const handleClickSlot = (_dateStr: string, _startHourMinute: string): void => {};
-
   return (
-    <TasksPresenter
-      scrollRef={scrollRef}
-      viewMode={viewMode}
-      isTodayView={isTodayView}
-      anchorDate={anchorDate}
-      rangeLabel={rangeLabel}
-      scheduledTasks={scheduledTasks}
-      sensors={sensors}
-      onDragEnd={handleDragEnd}
-      onChangeViewMode={handleChangeViewMode}
-      onPrev={handlePrev}
-      onNext={handleNext}
-      onJumpToToday={handleJumpToToday}
-      onTaskClick={handleTaskClick}
-      onClickSlot={handleClickSlot}
+    <TasksTemplate
+      goals={MOCK_GOALS}
+      editor={editor}
+      calendar={{
+        scrollRef,
+        viewMode,
+        isTodayView,
+        anchorDate,
+        rangeLabel,
+        scheduledTasks,
+        sensors,
+        onDragEnd: handleDragEnd,
+        onChangeViewMode: handleChangeViewMode,
+        onPrev: handlePrev,
+        onNext: handleNext,
+        onJumpToToday: handleJumpToToday,
+        onTaskClick: editor.openDetail,
+        onClickSlot: editor.openCreate,
+      }}
     />
   );
 };
