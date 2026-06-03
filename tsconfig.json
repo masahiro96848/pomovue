@@ -29,7 +29,9 @@
   "include": [
     "src/server/**/*.ts",
     "src/external/db/**/*.ts",
-    "src/external/auth/**/*.ts",
+    // external/auth は Better Auth のサーバ用 schema のみ。
+    // client.ts / session.ts はフロント（Vite）なので tsconfig.app.json 側で型チェックする。
+    "src/external/auth/schema.ts",
     "src/test/utils/create-test-db.ts"
   ]
 }

@@ -29,6 +29,9 @@
   "include": [
     "src/main.tsx",
     "src/vite-env.d.ts",
-    "src/external/api-client/**/*.ts"
+    "src/external/api-client/**/*.ts",
+    "src/external/auth/client.ts",
+    "src/external/auth/session.ts",
+    "src/external/auth/session.test.ts"
   ]
 }
