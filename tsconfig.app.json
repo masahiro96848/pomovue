@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noImplicitAny": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitReturns": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@external/*": ["./src/external/*"]
+    }
+  },
+  // Web フロント（Vite / SPA）のみを型チェック対象にする。
+  // 旧スタック（Next.js / Supabase 依存）が src/ 配下に同居するため、
+  // 新スタックのフロントエントリ・ファイルだけを明示的に列挙して旧コードを除外する。
+  // 画面移行（src/pages・src/components/pages・刷新版 src/shared）の進行に合わせて追記する。
+  "include": ["src/main.tsx", "src/vite-env.d.ts"]
+}
