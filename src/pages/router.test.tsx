@@ -4,13 +4,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import { routes } from "./router";
 
-// RootLayout の AuthProvider が useSession を呼ぶためモックする。
+// RootLayout の AuthProvider が useSession を、各グループの loader が fetchSession を呼ぶためモックする。
 vi.mock("@external/auth/client", () => ({
   authClient: {
     useSession: vi.fn(() => ({ data: null, isPending: false })),
     signOut: vi.fn(),
   },
 }));
+vi.mock("@external/auth/session", () => ({ fetchSession: vi.fn() }));
+
+import { fetchSession } from "@external/auth/session";
 
 const renderAt = (path: string) => {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -18,18 +21,28 @@ const renderAt = (path: string) => {
 };
 
 describe("router", () => {
-  it("/login でログインのプレースホルダを描画する", () => {
+  it("/login（未認証）でログインのプレースホルダを描画する", async () => {
+    vi.mocked(fetchSession).mockResolvedValue(null); // guestLoader を通過
+
     renderAt("/login");
-    expect(screen.getByText("ログイン（準備中）")).toBeInTheDocument();
+
+    expect(await screen.findByText("ログイン（準備中）")).toBeInTheDocument();
   });
 
-  it("/tasks でタスクのプレースホルダを描画する", () => {
+  it("/tasks（認証・オンボ済み）でタスクのプレースホルダを描画する", async () => {
+    vi.mocked(fetchSession).mockResolvedValue({
+      user: { id: "u1", email: "a@b.c", onboardedAt: "2026-06-01T00:00:00.000Z" },
+      session: {},
+    } as never); // authedLoader を通過
+
     renderAt("/tasks");
-    expect(screen.getByText("タスク（準備中）")).toBeInTheDocument();
+
+    expect(await screen.findByText("タスク（準備中）")).toBeInTheDocument();
   });
 
-  it("未定義パスで NotFound を描画する", () => {
+  it("未定義パスで NotFound を描画する", async () => {
     renderAt("/does-not-exist");
-    expect(screen.getByText("ページが見つかりません")).toBeInTheDocument();
+
+    expect(await screen.findByText("ページが見つかりません")).toBeInTheDocument();
   });
 });

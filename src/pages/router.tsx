@@ -2,9 +2,9 @@ import { createBrowserRouter } from "react-router";
 
 import { PagePlaceholder } from "@shared/components/shared/PagePlaceholder";
 
-import { AuthedLayout } from "./(authenticated)/_layout";
-import { GuestLayout } from "./(guest)/_layout";
-import { OnboardingLayout } from "./(onboarding)/_layout";
+import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
+import { GuestLayout, guestLoader } from "./(guest)/_layout";
+import { OnboardingLayout, onboardingLoader } from "./(onboarding)/_layout";
 import { PublicLayout } from "./(public)/_layout";
 import { AppErrorBoundary } from "./error-boundary";
 import { NotFoundPage } from "./not-found";
@@ -24,6 +24,7 @@ export const routes: RouteObject[] = [
       },
       {
         element: <GuestLayout />,
+        loader: guestLoader,
         children: [
           { path: "/login", element: <PagePlaceholder title="ログイン" /> },
           { path: "/signup", element: <PagePlaceholder title="新規登録" /> },
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       },
       {
         element: <AuthedLayout />,
+        loader: authedLoader,
         errorElement: <AppErrorBoundary />,
         children: [
           { path: "/tasks", element: <PagePlaceholder title="タスク" /> },
@@ -44,6 +46,7 @@ export const routes: RouteObject[] = [
       },
       {
         element: <OnboardingLayout />,
+        loader: onboardingLoader,
         children: [{ path: "/onboarding", element: <PagePlaceholder title="オンボーディング" /> }],
       },
       { path: "*", element: <NotFoundPage /> },
