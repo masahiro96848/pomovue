@@ -29,7 +29,7 @@ describe("router", () => {
     expect(await screen.findByRole("heading", { name: "おかえりなさい" })).toBeInTheDocument();
   });
 
-  it("/tasks（認証・オンボ済み）でタスクのプレースホルダを描画する", async () => {
+  it("/tasks（認証・オンボ済み）でタスクのカレンダー画面を描画する", async () => {
     vi.mocked(fetchSession).mockResolvedValue({
       user: { id: "u1", email: "a@b.c", onboardedAt: "2026-06-01T00:00:00.000Z" },
       session: {},
@@ -37,7 +37,8 @@ describe("router", () => {
 
     renderAt("/tasks");
 
-    expect(await screen.findByText("タスク（準備中）")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "今日" })).toBeInTheDocument();
+    expect(screen.getByText("4:00")).toBeInTheDocument();
   });
 
   it("未定義パスで NotFound を描画する", async () => {

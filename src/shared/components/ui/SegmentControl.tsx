@@ -1,6 +1,6 @@
-"use client";
-
 import { cn } from "@shared/lib/utils";
+
+import type { ReactNode } from "react";
 
 type SegmentOption<T> = { value: T; label: string; count?: number };
 
@@ -14,7 +14,7 @@ export const SegmentControl = <T extends string>({
   value,
   onChange,
   options,
-}: Props<T>): React.ReactNode => {
+}: Props<T>): ReactNode => {
   return (
     <div className="bg-muted flex gap-1 rounded-xl p-1">
       {options.map((opt) => {
