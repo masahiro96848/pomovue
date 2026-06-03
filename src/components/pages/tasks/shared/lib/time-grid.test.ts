@@ -9,7 +9,9 @@ import {
   formatShortDayLabel,
   getHeightPxFromRange,
   getInitialScrollTopPx,
+  getNavStepDays,
   getTopPxFromStartTime,
+  getVisibleDates,
   getWeekRange,
   isNowVisible,
 } from "./time-grid";
@@ -100,6 +102,30 @@ describe("getWeekRange", () => {
 describe("formatShortDayLabel", () => {
   it("M/D（曜）形式を返す", () => {
     expect(formatShortDayLabel("2026-05-27")).toMatch(/^5\/27（.）$/);
+  });
+});
+
+describe("getVisibleDates", () => {
+  it("Today は起点日 1 日だけ", () => {
+    expect(getVisibleDates(CALENDAR_VIEW_MODE.TODAY, "2026-05-27")).toEqual(["2026-05-27"]);
+  });
+
+  it("FEW_DAYS は連続 3 日", () => {
+    expect(getVisibleDates(CALENDAR_VIEW_MODE.FEW_DAYS, "2026-05-30")).toEqual([
+      "2026-05-30",
+      "2026-05-31",
+      "2026-06-01",
+    ]);
+  });
+});
+
+describe("getNavStepDays", () => {
+  it("Today は 1 日ずつ", () => {
+    expect(getNavStepDays(CALENDAR_VIEW_MODE.TODAY)).toBe(1);
+  });
+
+  it("FEW_DAYS は 3 日まとめて", () => {
+    expect(getNavStepDays(CALENDAR_VIEW_MODE.FEW_DAYS)).toBe(3);
   });
 });
 

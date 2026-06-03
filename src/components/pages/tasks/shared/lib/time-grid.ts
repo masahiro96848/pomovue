@@ -1,4 +1,9 @@
-import { CALENDAR_VIEW_MODE, TIME_GRID, type CalendarViewMode } from "../constants/time-grid";
+import {
+  CALENDAR_VIEW_MODE,
+  FEW_DAYS_COUNT,
+  TIME_GRID,
+  type CalendarViewMode,
+} from "../constants/time-grid";
 
 /** ISO 文字列 or Date から、その日の 00:00 起点の経過分を返す */
 const minutesFromMidnight = (input: string | Date): number => {
@@ -70,6 +75,16 @@ export const getWeekRange = (today: Date): { weekStart: string; weekEnd: string 
   };
   return { weekStart: fmt(monday), weekEnd: fmt(sunday) };
 };
+
+/** 表示モードと起点日から、グリッドに並べる日付配列を返す（Today=1 日 / 3 日=連続 3 日） */
+export const getVisibleDates = (viewMode: CalendarViewMode, anchorDate: string): string[] => {
+  if (viewMode === CALENDAR_VIEW_MODE.TODAY) return [anchorDate];
+  return Array.from({ length: FEW_DAYS_COUNT }, (_, i) => addDaysToDateString(anchorDate, i));
+};
+
+/** 表示モードでの前後ナビゲーションの移動日数（Today=1 / 3 日=3 日まとめて） */
+export const getNavStepDays = (viewMode: CalendarViewMode): number =>
+  viewMode === CALENDAR_VIEW_MODE.TODAY ? 1 : FEW_DAYS_COUNT;
 
 /** "YYYY-MM-DD" → "M/D（曜）" 形式 */
 export const formatShortDayLabel = (dateStr: string): string => {

@@ -14,16 +14,16 @@ type FormState = {
 
 type Params = {
   goals: TaskGoal[];
-  setScheduledTasks: Dispatch<SetStateAction<CalendarTask[]>>;
+  setTasks: Dispatch<SetStateAction<CalendarTask[]>>;
 };
 
 const CLOSED_FORM: FormState = { open: false, mode: "create", task: null };
 
 /**
  * Today カレンダーの詳細ドロワー / 作成・編集モーダルの開閉とローカル CRUD を集約する。
- * Phase 3 は API 未接続のため、scheduledTasks（モック）の state を直接更新する。
+ * Phase 3 は API 未接続のため、tasks（モック。予定済み + インボックス）の state を直接更新する。
  */
-export const useTaskEditor = ({ goals, setScheduledTasks }: Params) => {
+export const useTaskEditor = ({ goals, setTasks }: Params) => {
   const [detailTask, setDetailTask] = useState<CalendarTask | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
   const [formState, setFormState] = useState<FormState>(CLOSED_FORM);
@@ -54,6 +54,12 @@ export const useTaskEditor = ({ goals, setScheduledTasks }: Params) => {
     });
   };
 
+  // インボックス追加: 日付/時刻の初期値なしで作成フォームを開く。
+  // 時刻を空のまま保存すると scheduledStartTime が null になりインボックスへ入る。
+  const openCreateBlank = (): void => {
+    setFormState({ open: true, mode: "create", task: null });
+  };
+
   const openEdit = (task: CalendarTask): void => {
     setIsDetailOpen(false);
     setFormState({ open: true, mode: "edit", task });
@@ -62,14 +68,14 @@ export const useTaskEditor = ({ goals, setScheduledTasks }: Params) => {
   const closeForm = (): void => setFormState((prev) => ({ ...prev, open: false }));
 
   const updateField = (taskId: string, partial: Partial<CalendarTask>): void => {
-    setScheduledTasks((prev) =>
+    setTasks((prev) =>
       prev.map((task) => (task.id === taskId ? applyPartial(task, partial) : task)),
     );
     setDetailTask((prev) => (prev && prev.id === taskId ? applyPartial(prev, partial) : prev));
   };
 
   const toggleStatus = (taskId: string): void => {
-    setScheduledTasks((prev) =>
+    setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId ? { ...task, status: task.status === "done" ? "todo" : "done" } : task,
       ),
@@ -82,7 +88,7 @@ export const useTaskEditor = ({ goals, setScheduledTasks }: Params) => {
   };
 
   const deleteTask = (taskId: string): void => {
-    setScheduledTasks((prev) => prev.filter((task) => task.id !== taskId));
+    setTasks((prev) => prev.filter((task) => task.id !== taskId));
     setIsDetailOpen(false);
   };
 
@@ -118,7 +124,7 @@ export const useTaskEditor = ({ goals, setScheduledTasks }: Params) => {
       pomodoroCount: 0,
       totalMinutes: 0,
     };
-    setScheduledTasks((prev) => [...prev, newTask]);
+    setTasks((prev) => [...prev, newTask]);
     closeForm();
   };
 
@@ -129,6 +135,7 @@ export const useTaskEditor = ({ goals, setScheduledTasks }: Params) => {
     openDetail,
     closeDetail,
     openCreate,
+    openCreateBlank,
     openEdit,
     closeForm,
     updateField,

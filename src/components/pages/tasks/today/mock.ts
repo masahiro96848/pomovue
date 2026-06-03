@@ -1,4 +1,4 @@
-import type { CalendarTask, TaskGoal } from "../shared/types";
+import type { CalendarTask, TaskGoal, WeeklyGoalProgress } from "../shared/types";
 
 const GOAL_WORK: TaskGoal = { id: "goal-work", name: "仕事", color: "#3b82f6" };
 const GOAL_STUDY: TaskGoal = { id: "goal-study", name: "学習", color: "#a855f7" };
@@ -9,10 +9,10 @@ export const MOCK_GOALS: TaskGoal[] = [GOAL_WORK, GOAL_STUDY, GOAL_HEALTH];
 
 const at = (dateStr: string, hourMinute: string): string => `${dateStr}T${hourMinute}:00`;
 
-/** Phase 1 用のモックスケジュール（API 接続時に削除） */
+/** Phase 1 用のモックスケジュール（API 接続時に削除）。3 日ビューで id が衝突しないよう日付でスコープする */
 export const buildMockScheduledTasks = (dateStr: string): CalendarTask[] => [
   {
-    id: "task-1",
+    id: `task-1-${dateStr}`,
     title: "朝のストレッチ",
     description: null,
     status: "done",
@@ -28,7 +28,7 @@ export const buildMockScheduledTasks = (dateStr: string): CalendarTask[] => [
     totalMinutes: 25,
   },
   {
-    id: "task-2",
+    id: `task-2-${dateStr}`,
     title: "設計レビュー対応",
     description: "PR コメントの反映",
     status: "todo",
@@ -44,7 +44,7 @@ export const buildMockScheduledTasks = (dateStr: string): CalendarTask[] => [
     totalMinutes: 25,
   },
   {
-    id: "task-3",
+    id: `task-3-${dateStr}`,
     title: "ミーティング",
     description: null,
     status: "todo",
@@ -60,7 +60,7 @@ export const buildMockScheduledTasks = (dateStr: string): CalendarTask[] => [
     totalMinutes: 0,
   },
   {
-    id: "task-4",
+    id: `task-4-${dateStr}`,
     title: "TypeScript 型パズル",
     description: null,
     status: "todo",
@@ -76,7 +76,7 @@ export const buildMockScheduledTasks = (dateStr: string): CalendarTask[] => [
     totalMinutes: 0,
   },
   {
-    id: "task-5",
+    id: `task-5-${dateStr}`,
     title: "メール返信",
     description: null,
     status: "todo",
@@ -90,5 +90,85 @@ export const buildMockScheduledTasks = (dateStr: string): CalendarTask[] => [
     goal: null,
     pomodoroCount: 0,
     totalMinutes: 0,
+  },
+];
+
+/** インボックス用のモック（未スケジュールタスク = scheduledStartTime が null）。API 接続時に削除 */
+export const buildMockInboxTasks = (): CalendarTask[] => [
+  {
+    id: "inbox-1",
+    title: "週次レビューを書く",
+    description: null,
+    status: "todo",
+    priority: "high",
+    goalId: GOAL_WORK.id,
+    scheduledDate: null,
+    scheduledStartTime: null,
+    scheduledEndTime: null,
+    estimatedPomodoros: 2,
+    addedToTodayAt: null,
+    goal: GOAL_WORK,
+    pomodoroCount: 0,
+    totalMinutes: 0,
+  },
+  {
+    id: "inbox-2",
+    title: "技術書を読む",
+    description: null,
+    status: "todo",
+    priority: null,
+    goalId: GOAL_STUDY.id,
+    scheduledDate: null,
+    scheduledStartTime: null,
+    scheduledEndTime: null,
+    estimatedPomodoros: null,
+    addedToTodayAt: null,
+    goal: GOAL_STUDY,
+    pomodoroCount: 0,
+    totalMinutes: 0,
+  },
+  {
+    id: "inbox-3",
+    title: "買い物リストを作る",
+    description: null,
+    status: "todo",
+    priority: null,
+    goalId: null,
+    scheduledDate: null,
+    scheduledStartTime: null,
+    scheduledEndTime: null,
+    estimatedPomodoros: null,
+    addedToTodayAt: null,
+    goal: null,
+    pomodoroCount: 0,
+    totalMinutes: 0,
+  },
+];
+
+/** 週間目標バナー（Issue #416）用のモック進捗。API 接続時に集計へ置き換え */
+export const buildMockWeeklyGoals = (): WeeklyGoalProgress[] => [
+  {
+    id: GOAL_WORK.id,
+    name: GOAL_WORK.name,
+    color: GOAL_WORK.color,
+    targetPomodoros: 10,
+    donePomodoros: 6,
+    isAchieved: false,
+  },
+  {
+    id: GOAL_STUDY.id,
+    name: GOAL_STUDY.name,
+    color: GOAL_STUDY.color,
+    targetPomodoros: 5,
+    donePomodoros: 5,
+    isAchieved: true,
+  },
+  {
+    id: GOAL_HEALTH.id,
+    name: GOAL_HEALTH.name,
+    color: GOAL_HEALTH.color,
+    targetPomodoros: null,
+    donePomodoros: 3,
+    isAchieved: false,
   },
 ];

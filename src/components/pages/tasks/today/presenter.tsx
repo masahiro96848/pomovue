@@ -1,18 +1,21 @@
 import { DndContext } from "@dnd-kit/core";
 
 import { CalendarHeader } from "./ui/CalendarHeader";
-import { TimeGrid } from "./ui/TimeGrid";
+import { DaysGrid } from "./ui/DaysGrid";
+import { InboxPanel } from "./ui/InboxPanel";
+import { WeeklyGoalBanner } from "./ui/WeeklyGoalBanner";
 
 import type { DragEndEvent, SensorDescriptor, SensorOptions } from "@dnd-kit/core";
 import type { RefObject } from "react";
 import type { CalendarViewMode } from "../shared/constants/time-grid";
-import type { CalendarTask } from "../shared/types";
+import type { CalendarTask, WeeklyGoalProgress } from "../shared/types";
 
 export type TasksPresenterProps = {
   scrollRef: RefObject<HTMLDivElement | null>;
   viewMode: CalendarViewMode;
   isTodayView: boolean;
-  anchorDate: string;
+  visibleDates: string[];
+  todayStr: string;
   rangeLabel: string;
   scheduledTasks: CalendarTask[];
   sensors: SensorDescriptor<SensorOptions>[];
@@ -23,13 +26,21 @@ export type TasksPresenterProps = {
   onJumpToToday: () => void;
   onTaskClick: (task: CalendarTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
+  inboxTasks: CalendarTask[];
+  onInboxTaskClick: (task: CalendarTask) => void;
+  onAddInboxTask: () => void;
+  weeklyGoals: WeeklyGoalProgress[];
+  weeklyAchievedCount: number;
+  isBannerOpen: boolean;
+  onToggleBanner: () => void;
 };
 
 export const TasksPresenter = ({
   scrollRef,
   viewMode,
   isTodayView,
-  anchorDate,
+  visibleDates,
+  todayStr,
   rangeLabel,
   scheduledTasks,
   sensors,
@@ -40,6 +51,13 @@ export const TasksPresenter = ({
   onJumpToToday,
   onTaskClick,
   onClickSlot,
+  inboxTasks,
+  onInboxTaskClick,
+  onAddInboxTask,
+  weeklyGoals,
+  weeklyAchievedCount,
+  isBannerOpen,
+  onToggleBanner,
 }: TasksPresenterProps) => {
   return (
     <div className="mx-auto flex h-full w-full max-w-7xl flex-col">
@@ -54,29 +72,47 @@ export const TasksPresenter = ({
         />
       </div>
 
+      <WeeklyGoalBanner
+        goals={weeklyGoals}
+        achievedCount={weeklyAchievedCount}
+        isOpen={isBannerOpen}
+        onToggle={onToggleBanner}
+      />
+
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_360px]">
           <div ref={scrollRef} className="overflow-y-auto">
-            {isTodayView ? (
-              <div className="mx-auto w-full md:max-w-3xl">
-                <TimeGrid
-                  dateStr={anchorDate}
-                  scheduledTasks={scheduledTasks}
-                  onTaskClick={onTaskClick}
-                  onClickSlot={onClickSlot}
-                />
-              </div>
-            ) : (
-              <div className="text-muted-foreground flex h-full items-center justify-center p-8 text-sm">
-                3 日表示は近日公開予定です
-              </div>
-            )}
+            <details className="border-border group border-b md:hidden">
+              <summary className="text-muted-foreground hover:bg-muted/40 flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold select-none">
+                インボックス
+                <span className="bg-muted rounded-full px-2 py-0.5 text-xs tabular-nums">
+                  {inboxTasks.length}
+                </span>
+              </summary>
+              <InboxPanel
+                tasks={inboxTasks}
+                onTaskClick={onInboxTaskClick}
+                onAddTask={onAddInboxTask}
+              />
+            </details>
+
+            <div className={isTodayView ? "mx-auto w-full md:max-w-3xl" : "w-full"}>
+              <DaysGrid
+                dates={visibleDates}
+                todayStr={todayStr}
+                scheduledTasks={scheduledTasks}
+                onTaskClick={onTaskClick}
+                onClickSlot={onClickSlot}
+              />
+            </div>
           </div>
 
           <aside className="border-border hidden border-l md:block">
-            <div className="text-muted-foreground p-4 text-sm font-medium">
-              インボックス（準備中）
-            </div>
+            <InboxPanel
+              tasks={inboxTasks}
+              onTaskClick={onInboxTaskClick}
+              onAddTask={onAddInboxTask}
+            />
           </aside>
         </div>
       </DndContext>

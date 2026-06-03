@@ -6,11 +6,18 @@ import {
   addDaysToDateString,
   buildRangeLabel,
   getInitialScrollTopPx,
+  getNavStepDays,
+  getVisibleDates,
 } from "../shared/lib/time-grid";
 
 import { useTaskEditor } from "./hooks/useTaskEditor";
 import { useTasksDnd } from "./hooks/useTasksDnd";
-import { buildMockScheduledTasks, MOCK_GOALS } from "./mock";
+import {
+  buildMockInboxTasks,
+  buildMockScheduledTasks,
+  buildMockWeeklyGoals,
+  MOCK_GOALS,
+} from "./mock";
 import { TasksTemplate } from "./template";
 
 import type { CalendarViewMode } from "../shared/constants/time-grid";
@@ -23,26 +30,47 @@ const toDateString = (date: Date): string => {
   return `${y}-${m}-${d}`;
 };
 
+// 表示範囲ぶんの予定済みタスク + インボックス（未スケジュール）をまとめて 1 つの state に持つ。
+const buildTasks = (viewMode: CalendarViewMode, anchorDate: string): CalendarTask[] => [
+  ...getVisibleDates(viewMode, anchorDate).flatMap(buildMockScheduledTasks),
+  ...buildMockInboxTasks(),
+];
+
 export const TasksPage = () => {
   const todayStr = useMemo<string>(() => toDateString(new Date()), []);
   const [viewMode, setViewMode] = useState<CalendarViewMode>(CALENDAR_VIEW_MODE.TODAY);
   const [anchorDate, setAnchorDate] = useState<string>(todayStr);
+  const [isBannerOpen, setIsBannerOpen] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const isTodayView = viewMode === CALENDAR_VIEW_MODE.TODAY;
-  const rangeLabel = useMemo<string>(
-    () => buildRangeLabel(viewMode, [anchorDate]),
+  const visibleDates = useMemo<string[]>(
+    () => getVisibleDates(viewMode, anchorDate),
     [viewMode, anchorDate],
   );
-
-  // Phase 2 はモックをローカル state に持ち、D&D の結果を楽観的に反映する。
-  // 日付を切り替えたらその日のモックへリセットする（API 接続は Phase 5）。
-  const [scheduledTasks, setScheduledTasks] = useState<CalendarTask[]>(() =>
-    buildMockScheduledTasks(anchorDate),
+  const rangeLabel = useMemo<string>(
+    () => buildRangeLabel(viewMode, visibleDates),
+    [viewMode, visibleDates],
   );
+
+  // Phase 4 はモックをローカル state に持ち、D&D の結果を楽観的に反映する。
+  // 表示モード / 日付を切り替えたらその範囲のモックへリセットする（API 接続は Phase 5）。
+  const [tasks, setTasks] = useState<CalendarTask[]>(() => buildTasks(viewMode, anchorDate));
   useEffect(() => {
-    setScheduledTasks(buildMockScheduledTasks(anchorDate));
-  }, [anchorDate]);
+    setTasks(buildTasks(viewMode, anchorDate));
+  }, [viewMode, anchorDate]);
+
+  const scheduledTasks = useMemo<CalendarTask[]>(
+    () => tasks.filter((task) => task.scheduledStartTime !== null),
+    [tasks],
+  );
+  const inboxTasks = useMemo<CalendarTask[]>(
+    () => tasks.filter((task) => task.scheduledStartTime === null),
+    [tasks],
+  );
+
+  const weeklyGoals = useMemo(() => buildMockWeeklyGoals(), []);
+  const weeklyAchievedCount = weeklyGoals.filter((goal) => goal.isAchieved).length;
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -51,7 +79,7 @@ export const TasksPage = () => {
   }, []);
 
   const handleMoveTask = (taskId: string, deltaY: number): void => {
-    setScheduledTasks((prev) =>
+    setTasks((prev) =>
       prev.map((task) => {
         if (task.id !== taskId) return task;
         const { startTime, endTime } = getMovedSchedule(task, deltaY);
@@ -66,7 +94,7 @@ export const TasksPage = () => {
   };
 
   const handleResizeTask = (taskId: string, deltaY: number): void => {
-    setScheduledTasks((prev) =>
+    setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId ? { ...task, scheduledEndTime: getResizedEndTime(task, deltaY) } : task,
       ),
@@ -78,12 +106,15 @@ export const TasksPage = () => {
     onResizeTask: handleResizeTask,
   });
 
-  const editor = useTaskEditor({ goals: MOCK_GOALS, setScheduledTasks });
+  const editor = useTaskEditor({ goals: MOCK_GOALS, setTasks });
 
   const handleChangeViewMode = (mode: CalendarViewMode): void => setViewMode(mode);
-  const handlePrev = (): void => setAnchorDate((prev) => addDaysToDateString(prev, -1));
-  const handleNext = (): void => setAnchorDate((prev) => addDaysToDateString(prev, 1));
+  const handlePrev = (): void =>
+    setAnchorDate((prev) => addDaysToDateString(prev, -getNavStepDays(viewMode)));
+  const handleNext = (): void =>
+    setAnchorDate((prev) => addDaysToDateString(prev, getNavStepDays(viewMode)));
   const handleJumpToToday = (): void => setAnchorDate(todayStr);
+  const handleToggleBanner = (): void => setIsBannerOpen((prev) => !prev);
 
   return (
     <TasksTemplate
@@ -93,7 +124,8 @@ export const TasksPage = () => {
         scrollRef,
         viewMode,
         isTodayView,
-        anchorDate,
+        visibleDates,
+        todayStr,
         rangeLabel,
         scheduledTasks,
         sensors,
@@ -104,6 +136,13 @@ export const TasksPage = () => {
         onJumpToToday: handleJumpToToday,
         onTaskClick: editor.openDetail,
         onClickSlot: editor.openCreate,
+        inboxTasks,
+        onInboxTaskClick: editor.openDetail,
+        onAddInboxTask: editor.openCreateBlank,
+        weeklyGoals,
+        weeklyAchievedCount,
+        isBannerOpen,
+        onToggleBanner: handleToggleBanner,
       }}
     />
   );
