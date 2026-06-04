@@ -11,6 +11,7 @@ import {
   fetchMonthlySummary,
   fetchThisMonthCount,
   fetchThisWeekStats,
+  fetchWeeklyGoal,
   fetchWeeklyProgress,
 } from "../_logic/insights";
 
@@ -92,6 +93,20 @@ app.get("/streak", async (c) => {
   const { currentStreak } = calculateStreaks(activeDays, todayStr);
 
   return c.json({ data: { currentStreak, weeklyProgress } });
+});
+
+// GET /api/insights/weekly-goal — Today 週間目標バナー用（週間目標 + 今週の完了数 + ゴール別内訳）。
+app.get("/weekly-goal", async (c) => {
+  const db = c.get("db");
+  const userId = c.get("userId");
+
+  const todayJST = getTodayJST();
+  const weekStart = getMondayJST(todayJST);
+  const weekEnd = addDaysUTC(weekStart, 7);
+
+  const weeklyGoal = await fetchWeeklyGoal(db, userId, weekStart, weekEnd);
+
+  return c.json({ data: weeklyGoal });
 });
 
 export default app;

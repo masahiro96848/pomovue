@@ -6,6 +6,7 @@ import { user } from "@external/auth/schema";
 
 import { createTestDb } from "@/test/utils/create-test-db";
 
+import { createGoal } from "../_logic/goals/mutations";
 import { createTask } from "../_logic/tasks/mutations";
 import { createTimeEntry } from "../_logic/time-entries/mutations";
 import { errorHandler } from "../middleware/error";
@@ -163,6 +164,56 @@ describe("insights routes", () => {
       };
       expect(json.data.currentStreak).toBe(1);
       expect(json.data.weeklyProgress).toEqual({ completed: 1, goal: 20 });
+    });
+  });
+
+  describe("GET /weekly-goal", () => {
+    it("エントリが無いとき目標 null・空内訳を返す", async () => {
+      const res = await appA.request("/weekly-goal");
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as { data: Record<string, unknown> };
+      expect(json.data).toEqual({
+        weeklyPomodoroGoal: null,
+        completedPomodoros: 0,
+        byGoal: [],
+      });
+    });
+
+    it("週間目標と今週のゴール別完了内訳を返す（件数降順）", async () => {
+      await ctx.db.update(user).set({ weeklyPomodoroGoal: 20 }).where(eq(user.id, "user-a"));
+      const workGoal = await createGoal(ctx.db, "user-a", { name: "仕事", color: "#f00" });
+      const studyGoal = await createGoal(ctx.db, "user-a", { name: "学習", color: "#0f0" });
+      const workTask = await createTask(ctx.db, "user-a", { title: "W", goalId: workGoal.id });
+      const studyTask = await createTask(ctx.db, "user-a", { title: "S", goalId: studyGoal.id });
+
+      await createTimeEntry(ctx.db, "user-a", entry(workTask.id, "2026-05-19T01:00:00.000Z"));
+      await createTimeEntry(ctx.db, "user-a", entry(workTask.id, "2026-05-20T01:00:00.000Z"));
+      await createTimeEntry(ctx.db, "user-a", entry(studyTask.id, "2026-05-20T02:00:00.000Z"));
+
+      const res = await appA.request("/weekly-goal");
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as {
+        data: {
+          weeklyPomodoroGoal: number;
+          completedPomodoros: number;
+          byGoal: { goalId: string; goalName: string; goalColor: string; donePomodoros: number }[];
+        };
+      };
+      expect(json.data.weeklyPomodoroGoal).toBe(20);
+      expect(json.data.completedPomodoros).toBe(3);
+      expect(json.data.byGoal).toEqual([
+        { goalId: workGoal.id, goalName: "仕事", goalColor: "#f00", donePomodoros: 2 },
+        { goalId: studyGoal.id, goalName: "学習", goalColor: "#0f0", donePomodoros: 1 },
+      ]);
+    });
+
+    it("他ユーザーの完了は含めない", async () => {
+      const taskB = await createTask(ctx.db, "user-b", { title: "B" });
+      await createTimeEntry(ctx.db, "user-b", entry(taskB.id, "2026-05-20T01:00:00.000Z"));
+
+      const res = await appA.request("/weekly-goal");
+      const json = (await res.json()) as { data: { completedPomodoros: number } };
+      expect(json.data.completedPomodoros).toBe(0);
     });
   });
 });

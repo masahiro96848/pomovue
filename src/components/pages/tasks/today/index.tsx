@@ -21,10 +21,10 @@ import { useCreateTask } from "./hooks/useCreateTask";
 import { useDeleteTask } from "./hooks/useDeleteTask";
 import { useGetGoals } from "./hooks/useGetGoals";
 import { useGetTasks } from "./hooks/useGetTasks";
+import { useGetWeeklyGoal } from "./hooks/useGetWeeklyGoal";
 import { useTaskEditor } from "./hooks/useTaskEditor";
 import { useTasksDnd } from "./hooks/useTasksDnd";
 import { useUpdateTask } from "./hooks/useUpdateTask";
-import { buildMockWeeklyGoals } from "./mock";
 import { TasksTemplate } from "./template";
 
 import type { components } from "@external/api-client/generated/types";
@@ -32,6 +32,7 @@ import type { CalendarViewMode } from "../shared/constants/time-grid";
 import type { CalendarTask, TaskGoal } from "../shared/types";
 
 type TaskUpdate = components["schemas"]["TaskUpdate"];
+type WeeklyGoal = components["schemas"]["InsightsWeeklyGoal"];
 
 const toDateString = (date: Date): string => {
   const y = date.getFullYear();
@@ -49,6 +50,7 @@ export const TasksPage = () => {
 
   const tasksQuery = useGetTasks();
   const goalsQuery = useGetGoals();
+  const weeklyGoalQuery = useGetWeeklyGoal();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
@@ -81,8 +83,10 @@ export const TasksPage = () => {
     [tasks],
   );
 
-  const weeklyGoals = useMemo(() => buildMockWeeklyGoals(), []);
-  const weeklyAchievedCount = weeklyGoals.filter((goal) => goal.isAchieved).length;
+  const weeklyGoal = useMemo<WeeklyGoal>(
+    () => weeklyGoalQuery.data ?? { weeklyPomodoroGoal: null, completedPomodoros: 0, byGoal: [] },
+    [weeklyGoalQuery.data],
+  );
 
   const isLoaded = !tasksQuery.isPending && !goalsQuery.isPending;
   useEffect(() => {
@@ -186,8 +190,7 @@ export const TasksPage = () => {
         inboxTasks,
         onInboxTaskClick: editor.openDetail,
         onAddInboxTask: editor.openCreateBlank,
-        weeklyGoals,
-        weeklyAchievedCount,
+        weeklyGoal,
         isBannerOpen,
         onToggleBanner: handleToggleBanner,
       }}

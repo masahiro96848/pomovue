@@ -422,6 +422,28 @@ components:
             - { $ref: "#/components/schemas/InsightsWeeklyProgress" }
             - { type: "null" }
 
+    InsightsWeeklyGoalBreakdown:
+      type: object
+      required: [goalId, goalName, goalColor, donePomodoros]
+      properties:
+        goalId: { type: [string, "null"], description: "ゴール ID（未分類は null）" }
+        goalName: { type: string, description: "ゴール名（未分類は '未分類'）" }
+        goalColor: { type: [string, "null"] }
+        donePomodoros: { type: integer, description: "今週の完了ポモドーロ数" }
+
+    InsightsWeeklyGoal:
+      type: object
+      required: [weeklyPomodoroGoal, completedPomodoros, byGoal]
+      properties:
+        weeklyPomodoroGoal:
+          type: [integer, "null"]
+          description: "ユーザー単位の週間ポモドーロ目標（未設定は null）"
+        completedPomodoros: { type: integer, description: "今週の完了ポモドーロ合計" }
+        byGoal:
+          type: array
+          description: ゴール別の完了ポモドーロ数（件数降順。未分類は goalName='未分類'）
+          items: { $ref: "#/components/schemas/InsightsWeeklyGoalBreakdown" }
+
     SettingsProfile:
       type: object
       required: [id, email, name, timezone, weeklyPomodoroGoal, createdAt]
@@ -1010,6 +1032,27 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/InsightsStreak" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/insights/weekly-goal:
+    get:
+      operationId: getInsightsWeeklyGoal
+      summary: 週間目標バナー集計取得
+      description: |
+        Today 画面の週間目標バナー用。ユーザー単位の週間ポモドーロ目標（未設定は null）、
+        今週（月曜始まり・JST）の完了ポモドーロ合計、ゴール別の完了ポモドーロ内訳を返す。
+        完了ポモドーロは sessionType='pomodoro' かつ completed=true のもの。
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/InsightsWeeklyGoal" }
         "401":
           $ref: "#/components/responses/Unauthorized"
 

@@ -2,4 +2,5 @@
 export const insightKeys = {
   all: ["insights"] as const,
   summary: () => [...insightKeys.all, "summary"] as const,
+  weeklyGoal: () => [...insightKeys.all, "weekly-goal"] as const,
 } as const;

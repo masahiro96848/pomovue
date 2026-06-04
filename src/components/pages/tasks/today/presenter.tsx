@@ -6,9 +6,12 @@ import { InboxPanel } from "./ui/InboxPanel";
 import { WeeklyGoalBanner } from "./ui/WeeklyGoalBanner";
 
 import type { DragEndEvent, SensorDescriptor, SensorOptions } from "@dnd-kit/core";
+import type { components } from "@external/api-client/generated/types";
 import type { RefObject } from "react";
 import type { CalendarViewMode } from "../shared/constants/time-grid";
-import type { CalendarTask, WeeklyGoalProgress } from "../shared/types";
+import type { CalendarTask } from "../shared/types";
+
+type WeeklyGoal = components["schemas"]["InsightsWeeklyGoal"];
 
 export type TasksPresenterProps = {
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -29,8 +32,7 @@ export type TasksPresenterProps = {
   inboxTasks: CalendarTask[];
   onInboxTaskClick: (task: CalendarTask) => void;
   onAddInboxTask: () => void;
-  weeklyGoals: WeeklyGoalProgress[];
-  weeklyAchievedCount: number;
+  weeklyGoal: WeeklyGoal;
   isBannerOpen: boolean;
   onToggleBanner: () => void;
 };
@@ -54,8 +56,7 @@ export const TasksPresenter = ({
   inboxTasks,
   onInboxTaskClick,
   onAddInboxTask,
-  weeklyGoals,
-  weeklyAchievedCount,
+  weeklyGoal,
   isBannerOpen,
   onToggleBanner,
 }: TasksPresenterProps) => {
@@ -72,12 +73,7 @@ export const TasksPresenter = ({
         />
       </div>
 
-      <WeeklyGoalBanner
-        goals={weeklyGoals}
-        achievedCount={weeklyAchievedCount}
-        isOpen={isBannerOpen}
-        onToggle={onToggleBanner}
-      />
+      <WeeklyGoalBanner weeklyGoal={weeklyGoal} isOpen={isBannerOpen} onToggle={onToggleBanner} />
 
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_360px]">
