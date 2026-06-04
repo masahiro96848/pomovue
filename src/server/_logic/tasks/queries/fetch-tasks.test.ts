@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { goals, tasks } from "@external/db/drizzle";
+import { goals, tasks, timeEntries } from "@external/db/drizzle";
 
 import { createTestDb } from "@/test/utils/create-test-db";
 
@@ -69,6 +69,93 @@ describe("fetchTasksByUser", () => {
     const result = await fetchTasksByUser(ctx.db, "user-a");
 
     expect(result.map((t) => t.title)).toEqual(["新しい", "中間", "古い"]);
+  });
+
+  it("pomodoroCount は完了ポモドーロのみ、totalMinutes は全 time_entries の合計", async () => {
+    await ctx.db.insert(tasks).values([
+      { id: "task-1", userId: "user-a", title: "集計対象" },
+      { id: "task-2", userId: "user-a", title: "エントリなし" },
+    ]);
+    await ctx.db.insert(timeEntries).values([
+      // 完了ポモドーロ ×2
+      {
+        userId: "user-a",
+        taskId: "task-1",
+        startedAt: new Date("2026-01-01T10:00:00"),
+        endedAt: new Date("2026-01-01T10:25:00"),
+        durationMinutes: 25,
+        sessionType: "pomodoro",
+        completed: true,
+      },
+      {
+        userId: "user-a",
+        taskId: "task-1",
+        startedAt: new Date("2026-01-01T11:00:00"),
+        endedAt: new Date("2026-01-01T11:25:00"),
+        durationMinutes: 25,
+        sessionType: "pomodoro",
+        completed: true,
+      },
+      // 中断ポモドーロ（completed=false）→ カウント外だが totalMinutes には含める
+      {
+        userId: "user-a",
+        taskId: "task-1",
+        startedAt: new Date("2026-01-01T12:00:00"),
+        endedAt: new Date("2026-01-01T12:10:00"),
+        durationMinutes: 10,
+        sessionType: "pomodoro",
+        completed: false,
+      },
+      // 手動計測 → カウント外だが totalMinutes には含める
+      {
+        userId: "user-a",
+        taskId: "task-1",
+        startedAt: new Date("2026-01-01T13:00:00"),
+        endedAt: new Date("2026-01-01T13:30:00"),
+        durationMinutes: 30,
+        sessionType: "manual",
+        completed: true,
+      },
+    ]);
+
+    const result = await fetchTasksByUser(ctx.db, "user-a");
+    const byId = new Map(result.map((t) => [t.id, t]));
+
+    expect(byId.get("task-1")?.pomodoroCount).toBe(2);
+    expect(byId.get("task-1")?.totalMinutes).toBe(90);
+    expect(byId.get("task-2")?.pomodoroCount).toBe(0);
+    expect(byId.get("task-2")?.totalMinutes).toBe(0);
+  });
+
+  it("他ユーザーの time_entries は集計に含めない", async () => {
+    await ctx.db.insert(tasks).values([{ id: "task-1", userId: "user-a", title: "A のタスク" }]);
+    await ctx.db.insert(timeEntries).values([
+      {
+        userId: "user-a",
+        taskId: "task-1",
+        startedAt: new Date("2026-01-01T10:00:00"),
+        endedAt: new Date("2026-01-01T10:25:00"),
+        durationMinutes: 25,
+        sessionType: "pomodoro",
+        completed: true,
+      },
+      // user-b が同じ task-1 に紐づくエントリ（userId フィルタで除外されるべき）
+      {
+        userId: "user-b",
+        taskId: "task-1",
+        startedAt: new Date("2026-01-01T11:00:00"),
+        endedAt: new Date("2026-01-01T11:25:00"),
+        durationMinutes: 25,
+        sessionType: "pomodoro",
+        completed: true,
+      },
+    ]);
+
+    const result = await fetchTasksByUser(ctx.db, "user-a");
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.pomodoroCount).toBe(1);
+    expect(result[0]?.totalMinutes).toBe(25);
   });
 
   it("タスクが無ければ空配列", async () => {

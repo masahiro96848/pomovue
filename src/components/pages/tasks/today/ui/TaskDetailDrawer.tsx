@@ -4,6 +4,8 @@ import {
   PiCheckCircleBold,
   PiClockBold,
   PiFlagBold,
+  PiPlayCircleFill,
+  PiStopCircleBold,
   PiTargetBold,
   PiTimerBold,
   PiTrashBold,
@@ -14,6 +16,7 @@ import { Select } from "@shared/components/ui/Select";
 import { useSyncedState } from "@shared/hooks/useSyncedState";
 import { formatMinutes } from "@shared/lib/date";
 import { cn } from "@shared/lib/utils";
+import { POMODORO_STATUS, usePomodoro } from "@shared/pomodoro";
 
 import {
   TIME_OPTIONS,
@@ -60,6 +63,8 @@ export const TaskDetailDrawer = ({
   const [title, setTitle] = useSyncedState<string>(displayTask?.title ?? "");
   const [description, setDescription] = useSyncedState<string>(displayTask?.description ?? "");
 
+  const { state: pomodoroState, startPomodoro, stopPomodoro } = usePomodoro();
+
   const goalOptions = useMemo(
     () => [
       { value: "", label: "なし" },
@@ -82,6 +87,23 @@ export const TaskDetailDrawer = ({
   const startHM = extractHourMinute(displayTask.scheduledStartTime);
   const endHM = extractHourMinute(displayTask.scheduledEndTime);
   const isScheduled = displayTask.scheduledStartTime !== null;
+
+  const isPomodoroRunning =
+    pomodoroState.status === POMODORO_STATUS.WORKING ||
+    pomodoroState.status === POMODORO_STATUS.BREAK;
+  const isPomodoroActiveForThis = isPomodoroRunning && pomodoroState.taskId === taskId;
+  const isOtherPomodoroRunning = isPomodoroRunning && pomodoroState.taskId !== taskId;
+
+  const handleStartPomodoro = (): void => {
+    if (isPomodoroActiveForThis || isOtherPomodoroRunning) return;
+    startPomodoro({
+      id: taskId,
+      title: displayTask.title,
+      goalId: displayTask.goalId,
+      goalColor: displayTask.goal?.color ?? null,
+    });
+    onClose();
+  };
 
   const handleTitleBlur = (): void => {
     const next = title.trim();
@@ -214,17 +236,17 @@ export const TaskDetailDrawer = ({
           </DetailPropertyRow>
 
           <DetailPropertyRow icon={<PiTimerBold className="size-3.5" />} label="ポモドーロ">
-            <div className="px-2 py-1.5 text-sm tabular-nums">
-              <span className="font-semibold">{displayTask.pomodoroCount}</span>
-              {displayTask.estimatedPomodoros ? (
-                <span className="text-muted-foreground"> / {displayTask.estimatedPomodoros}</span>
-              ) : null}
-              <span className="text-muted-foreground"> 回</span>
-              {displayTask.totalMinutes > 0 && (
-                <span className="text-muted-foreground ml-2">
-                  ({formatMinutes(displayTask.totalMinutes)})
-                </span>
-              )}
+            <div className="px-2 py-1.5 text-sm">
+              <div className="tabular-nums">
+                <span className="font-semibold">{displayTask.pomodoroCount}</span>
+                {displayTask.estimatedPomodoros ? (
+                  <span className="text-muted-foreground"> / {displayTask.estimatedPomodoros}</span>
+                ) : null}
+                <span className="text-muted-foreground"> 回</span>
+              </div>
+              <div className="text-muted-foreground mt-0.5 text-xs tabular-nums">
+                作業時間 {formatMinutes(displayTask.totalMinutes)}
+              </div>
             </div>
           </DetailPropertyRow>
 
@@ -258,6 +280,33 @@ export const TaskDetailDrawer = ({
         />
 
         <div className="border-border flex flex-col gap-2 border-t pt-4">
+          {!isDone &&
+            (isPomodoroActiveForThis ? (
+              <button
+                type="button"
+                onClick={() => stopPomodoro()}
+                className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors"
+              >
+                <PiStopCircleBold className="size-4" />
+                中止する
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartPomodoro}
+                disabled={isOtherPomodoroRunning}
+                className={cn(
+                  "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+                  isOtherPomodoroRunning
+                    ? "bg-muted text-muted-foreground cursor-not-allowed"
+                    : "bg-primary hover:bg-primary/90 text-white",
+                )}
+              >
+                <PiPlayCircleFill className="size-4" />
+                {isOtherPomodoroRunning ? "他タスク実行中" : "ポモドーロ開始"}
+              </button>
+            ))}
+
           <button
             type="button"
             onClick={() => {

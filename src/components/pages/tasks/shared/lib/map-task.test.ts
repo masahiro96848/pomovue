@@ -4,7 +4,7 @@ import { buildGoalsById, mapTaskToCalendarTask } from "./map-task";
 
 import type { components } from "@external/api-client/generated/types";
 
-type Task = components["schemas"]["Task"];
+type TaskWithStats = components["schemas"]["TaskWithStats"];
 type Goal = components["schemas"]["Goal"];
 
 const baseGoal = (over: Partial<Goal> = {}): Goal => ({
@@ -17,13 +17,15 @@ const baseGoal = (over: Partial<Goal> = {}): Goal => ({
   ...over,
 });
 
-const baseTask = (over: Partial<Task> = {}): Task => ({
+const baseTask = (over: Partial<TaskWithStats> = {}): TaskWithStats => ({
   id: "t1",
   userId: "u1",
   title: "設計レビュー",
   status: "todo",
   createdAt: "2026-06-01T00:00:00.000Z",
   updatedAt: "2026-06-01T00:00:00.000Z",
+  pomodoroCount: 0,
+  totalMinutes: 0,
   ...over,
 });
 
@@ -46,7 +48,7 @@ describe("buildGoalsById", () => {
 });
 
 describe("mapTaskToCalendarTask", () => {
-  it("goalId からゴールを結合し、pomo 集計は 0 固定", () => {
+  it("goalId からゴールを結合し、pomo 集計は API の値を引き継ぐ", () => {
     const goalsById = buildGoalsById([baseGoal({ id: "g1", name: "仕事", color: "#3b82f6" })]);
     const result = mapTaskToCalendarTask(
       baseTask({
@@ -57,6 +59,8 @@ describe("mapTaskToCalendarTask", () => {
         scheduledStartTime: "2026-06-04T09:00:00",
         scheduledEndTime: "2026-06-04T10:00:00",
         estimatedPomodoros: 2,
+        pomodoroCount: 3,
+        totalMinutes: 90,
       }),
       goalsById,
     );
@@ -64,8 +68,8 @@ describe("mapTaskToCalendarTask", () => {
     expect(result.goal).toEqual({ id: "g1", name: "仕事", color: "#3b82f6" });
     expect(result.priority).toBe("high");
     expect(result.scheduledStartTime).toBe("2026-06-04T09:00:00");
-    expect(result.pomodoroCount).toBe(0);
-    expect(result.totalMinutes).toBe(0);
+    expect(result.pomodoroCount).toBe(3);
+    expect(result.totalMinutes).toBe(90);
   });
 
   it("goalId が null の場合は goal も null", () => {

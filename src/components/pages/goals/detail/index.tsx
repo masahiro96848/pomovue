@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
+import { getActivePomodoroGoalId, getActivePomodoroTaskId } from "@shared/pomodoro";
+
 import { toGoalUpdateInput } from "@/components/pages/goals/shared/schema";
 
 import { useCreateGoalTask } from "./components/create-task/hooks/useCreateGoalTask";
@@ -79,6 +81,10 @@ export const GoalDetailPage = ({ id }: Props) => {
   };
 
   const handleDeleteTask = async (taskId: string): Promise<void> => {
+    if (getActivePomodoroTaskId() === taskId) {
+      toast.error("ポモドーロ実行中のタスクは削除できません");
+      return;
+    }
     if (!window.confirm("このタスクを削除しますか？")) return;
     try {
       await deleteTask.mutateAsync(taskId);
@@ -118,6 +124,10 @@ export const GoalDetailPage = ({ id }: Props) => {
 
   const handleDelete = async (): Promise<void> => {
     if (!goal) return;
+    if (getActivePomodoroGoalId() === goal.id) {
+      toast.error("ポモドーロ実行中のゴールは削除できません");
+      return;
+    }
     if (!window.confirm(`「${goal.name}」を削除しますか？`)) return;
     try {
       await deleteGoal.mutateAsync();

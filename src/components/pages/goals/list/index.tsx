@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { getActivePomodoroGoalId } from "@shared/pomodoro";
+
 import { toGoalCreateInput, toGoalUpdateInput } from "@/components/pages/goals/shared/schema";
 
 import { useCreateGoal } from "./components/create/hooks/useCreateGoal";
@@ -60,6 +62,10 @@ export const GoalsListPage = () => {
   };
 
   const handleDelete = async (goal: Goal): Promise<void> => {
+    if (getActivePomodoroGoalId() === goal.id) {
+      toast.error("ポモドーロ実行中のゴールは削除できません");
+      return;
+    }
     if (!window.confirm(`「${goal.name}」を削除しますか？`)) return;
     try {
       await deleteGoal.mutateAsync(goal.id);

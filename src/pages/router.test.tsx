@@ -25,6 +25,10 @@ vi.mock("@/components/pages/tasks/today/api/tasks", () => ({
 vi.mock("@/components/pages/tasks/today/api/goals", () => ({
   fetchGoals: vi.fn(() => Promise.resolve([])),
 }));
+// 認証エリアの常駐 PomodoroProvider がマウント時に今日の統計を取得するためモックする。
+vi.mock("@shared/pomodoro/api/todayStats", () => ({
+  fetchTodayPomodoroStats: vi.fn(() => Promise.resolve({ completedCount: 0, totalMinutes: 0 })),
+}));
 
 import { fetchSession } from "@external/auth/session";
 

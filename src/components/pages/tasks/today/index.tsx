@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { EmptyState } from "@shared/components/shared/EmptyState";
 import { PageLoading } from "@shared/components/shared/PageLoading";
+import { getActivePomodoroTaskId } from "@shared/pomodoro";
 
 import { CALENDAR_VIEW_MODE } from "../shared/constants/time-grid";
 import { buildGoalsById, mapTaskToCalendarTask } from "../shared/lib/map-task";
@@ -103,6 +104,10 @@ export const TasksPage = () => {
   };
 
   const handleDelete = (id: string): void => {
+    if (getActivePomodoroTaskId() === id) {
+      toast.error("ポモドーロ実行中のタスクは削除できません");
+      return;
+    }
     deleteTask.mutate(id, {
       onSuccess: () => toast.success("タスクを削除しました"),
       onError: () => toast.error("タスクの削除に失敗しました"),

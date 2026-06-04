@@ -1,5 +1,13 @@
+import type { Task } from "@external/db/drizzle";
+
 export type TaskStatus = "todo" | "done";
 export type TaskPriority = "high";
+
+// タスク + time_entries の集計値（一覧 / 詳細クエリの返却型）。
+export type TaskWithStats = Task & {
+  pomodoroCount: number;
+  totalMinutes: number;
+};
 
 export type CreateTaskInput = {
   title: string;
