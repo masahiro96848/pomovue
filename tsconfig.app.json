@@ -65,6 +65,7 @@
     "src/components/pages/goals/**/*.{ts,tsx}",
     "src/components/pages/insights/**/*.{ts,tsx}",
     "src/components/pages/onboarding/**/*.{ts,tsx}",
+    "src/components/pages/review/**/*.{ts,tsx}",
     "src/components/pages/settings/**/*.{ts,tsx}",
     "src/pages/**/*.{ts,tsx}"
   ]

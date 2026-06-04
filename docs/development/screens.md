@@ -139,14 +139,13 @@ Today（ポモドーロ実行）
 | 4 | タスク（かんばん） | `/tasks` | 実装済み |
 | 5 | ゴール一覧 | `/goals` | 実装済み |
 | 6 | ゴール詳細 | `/goals/[id]` | 実装済み |
-| 7 | 週次レビュー一覧 | `/review` | 実装済み |
-| 8 | 週次レビュー詳細 | `/review/[id]` | 実装済み |
-| 9 | インサイト | `/insights` | 実装済み |
-| 10 | 設定 | `/settings` | 実装済み |
-| 11 | カレンダー | `/calendar` | 未実装（Redesign で追加予定） |
-| 12 | 利用規約 | `/terms` | 未実装（将来予定） |
-| 13 | プライバシーポリシー | `/privacy` | 未実装（将来予定） |
-| 14 | オンボーディング | `/onboarding` | 実装済み（Issue #435） |
+| 7 | 週次レビュー | `/review` | 実装済み |
+| 8 | インサイト | `/insights` | 実装済み |
+| 9 | 設定 | `/settings` | 実装済み |
+| 10 | カレンダー | `/calendar` | 未実装（Redesign で追加予定） |
+| 11 | 利用規約 | `/terms` | 未実装（将来予定） |
+| 12 | プライバシーポリシー | `/privacy` | 未実装（将来予定） |
+| 13 | オンボーディング | `/onboarding` | 実装済み（Issue #435） |
 
 > **注**: フォーカス専用画面 (`/focus`) は設けず、グローバルタイマーを認証済みレイアウト（`AppLayout`）に常駐させて実現する。
 
@@ -183,8 +182,7 @@ export const router = createBrowserRouter([
       { path: "/tasks", element: <TasksPage /> },
       { path: "/goals", element: <GoalsPage /> },
       { path: "/goals/:id", element: <GoalDetailPage /> },
-      { path: "/review", element: <ReviewListPage /> },
-      { path: "/review/:id", element: <ReviewDetailPage /> },
+      { path: "/review", element: <ReviewPage /> },
       { path: "/insights", element: <InsightsPage /> },
       { path: "/settings", element: <SettingsPage /> },
     ],
@@ -424,66 +422,76 @@ Today / Week の2タブ構成のタスク管理画面。
 
 ## 週次レビュー（`/review`）— 実装済み
 
-ポモドーロ実績にフォーカスした週次レポートページ。一覧と詳細の2画面構成。
+ポモドーロ実績にフォーカスした週次レポートページ。**1 画面の週ナビゲーター**で、ヘッダーの週セレクタ（◀ ▶）で前後の週を行き来する。
 
-### 一覧ページ（`/review`）
-
-- 月別にグループ化されたレビューカード一覧
-- 各カードにポモドーロアイコン+件数バッジ、作業時間、前週比を表示
-- カードクリックで詳細ページに遷移
-- 今週分のレビューは一覧アクセス時に自動生成
-
-### 詳細ページ（`/review/[id]`）
+> **スコープ注記**: 新スタック（Phase 3）の `GET /api/weekly-reviews` は「対象週 1 週分」の集計（`review` / `prevWeekSummary` / `stats` / `navigation`）を返す。旧スタックにあった「月別グループ化の一覧」「`/review/[id]` 詳細」「タスク別ポモドーロランキング」「見積もり精度」は新 API が提供しないため実装しない。`start` 省略時はサーバが「直前の完結週」を返す。
 
 ```
 +---------------------------------------------+
-|  <- 戻る    4/14（月）〜 4/20（日）          |
+|  Reviews / 週次振り返り        ◀ 4/13〜4/19 ▶ |  PageHeader + WeekSelector
++---------------------------------------------+
+|  🔥 今週の最長連続稼働 3 日                     |  ストリークバッジ（maxStreak>0 のみ）
 +----------+-----------+-----------+-----------+
-|  合計     |  合計      | 1日平均   | 1日平均   |  サマリーカード
+|  合計     |  合計      | 1日平均   | 1日平均   |  SummaryCards（先週比バッジ内蔵）
 |  12 回    |  5h 00m   |  1.7 回   |  43m     |
 +----------------------+-----------------------+
-|  曜日別ポモドーロ数   |  ゴール別内訳          |  統計セクション
-|  (BarChart)          |  (アイコン+件数+時間)  |
+|  曜日別ポモドーロ数   |  ゴール別内訳          |
+|  (CSS バーグラフ)     |  (色ドット+件数+時間)  |
 +----------------------+-----------------------+
-|  集中度の分布                                 |  集中度セクション
-|  高集中: 8回(67%)  低集中: 1回(8%)           |
+|  集中度の分布         |  集中率                |
+|  (high/med/low バー)  |  (完了率 + 中断理由)   |
++----------------------+-----------------------+   ← 右カラム: ひとことメモ
+|  時間帯別の集中分布（朝/昼/夜/深夜）            |     (textarea + 保存ボタン)
 +---------------------------------------------+
-|  中断統計                                     |  中断セクション
-|  完了 12 / 中断 3（中断率 20%）               |
-|  割り込み: 2回  自己中断: 1回                 |
-+---------------------------------------------+
-|  タスク別ポモドーロランキング                   |
-|  1. タスクA  x5  2h05m  (ゴール名)           |
-|  2. タスクB  x3  1h15m  (ゴール名)           |
+|              来週の計画を立てましょう →         |  /tasks への導線
 +---------------------------------------------+
 ```
 
 ### 機能
 
-- サマリーカード（合計ポモドーロ数、合計作業時間、1日平均ポモドーロ、1日平均作業時間）
-- 曜日別ポモドーロ数（recharts BarChart、月曜始まり）
-- ゴール別ポモドーロ数+作業時間（ポモドーロアイコン+件数、色付き横バー）
+- 週セレクタ（◀ ▶）: `navigation.prevWeekStart` / `nextWeekStart` で前後の週へ。端は disabled
+- サマリーカード（合計ポモドーロ数、合計作業時間、1日平均ポモドーロ、1日平均作業時間）。各カードに先週比バッジ（前週データなし / 同じ / 増減）
+- ストリークバッジ: その週の最長連続稼働日数（`stats.maxStreak > 0` のとき表示）
+- 曜日別ポモドーロ数（CSS バーグラフ、日〜土の固定 7 要素）
+- ゴール別内訳（色ドット + ポモドーロ件数 + 作業時間。未分類は「未分類」）
 - 集中度分布（high/medium/low の割合バー）
-- 中断統計（完了/中断数、中断率、理由別内訳の横バー）
-- タスク別ポモドーロランキング（ポモドーロ数順、ゴール名・作業時間付き）
-  - 見積もりポモドーロ数 vs 実績の比較表示（例: `見積: 2 → 実績: 5  +3 超過`）
-  - 見積もり精度サマリー（平均乖離、過小/過大見積もり件数）
-  - 大きく乖離したタスク（差が3以上）をハイライト表示
+- 集中率（完了/中断数から算出した集中率 + 中断理由別バッジ）
+- 時間帯別の集中分布（朝/昼/夜/深夜・JST。最多スロットを「ゴールデンタイム」表示）
+- ひとことメモ（`reflectionNote.memo` を編集・保存。`PATCH /api/weekly-reviews` で upsert。週切替で下書きリセット）
+- Empty State: TimeEntry が 1 件も無い（`review === null`）とき「振り返りの旅はここから」
 
 ### デザイン
 
 - 全コンポーネントで "Warm Orange" デザインシステムに統一
-- サマリーカード: `bg-card border` + `text-primary` アイコン（PiLightningBold / PiClockBold / PiTrendUpBold / PiTimerBold）
-- ReviewCard バッジ: `bg-primary/15 text-primary` + `PiTimerDuotone` アイコン+件数、前週比: `text-primary` / `text-destructive`
-- SectionCard: `rounded-2xl`
+- サマリーカード: グラデ枠（`from-*/15 to-*/10`）+ アイコン（PiLightningBold / PiClockBold / PiTrendUpBold / PiTimerBold）
+- 週セレクタ: `border bg-card rounded-full` + `PiCaretLeftBold` / `PiCaretRightBold`
+- SectionCard: `rounded-2xl border bg-card`
 - 集中度分布: `bg-primary` / `bg-primary/60` / `bg-primary/30`
-- タスクランキング: `text-primary`
+
+### コンポーネント構成（index/template/presenter）
+
+```
+src/components/pages/review/
+├── index.tsx                       # Container: 週 state + useGetWeeklyReview + useUpsertReviewNote
+├── template.tsx                    # Layout: PageHeader + WeekSelector + ローディング/Empty 振り分け（React.memo）
+├── shared/queryKeys.ts             # reviewKeys（["weekly-reviews", "week", start]）
+└── components/
+    ├── week/                       # 週ビュー（取得）
+    │   ├── presenter.tsx           #   SummaryCards + 各 Section + MemoSection を集約
+    │   ├── api/weeklyReviews.ts    #   fetchWeeklyReview
+    │   ├── hooks/useGetWeeklyReview.ts  # useQuery（keepPreviousData で週切替のちらつき防止）
+    │   └── ui/                     #   WeekSelector, SummaryCards, SectionCard, DailyPomodoroSection,
+    │                               #   GoalBreakdownSection, FocusLevelSection, InterruptionStatsSection,
+    │                               #   TimeOfDaySection, MemoSection
+    └── update/                     # メモ upsert（更新）
+        ├── api/weeklyReviews.ts    #   upsertReviewNote
+        └── hooks/useUpsertReviewNote.ts  # useMutation（成功時 reviewKeys.weeks() を invalidate）
+```
 
 ### API
 
-- `GET /api/weekly-reviews` — 一覧（自動生成含む、TimeEntry からポモドーロ統計を集計）
-- `GET /api/weekly-reviews/[id]` — 詳細（サマリー + タスクランキング）
-- `GET /api/weekly-reviews/[id]/stats` — 統計（曜日別・ゴール別・集中度分布・中断統計）
+- `GET /api/weekly-reviews?start=YYYY-MM-DD` — 対象週（省略時は直前の完結週）の集計・前週サマリー・統計・前後ナビを返す
+- `PATCH /api/weekly-reviews` — `weekStartDate` をキーに `nextAction` / `memo` を upsert（現状 UI はメモのみ編集）
 
 ---
 

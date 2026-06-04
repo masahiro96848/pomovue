@@ -6,6 +6,7 @@ import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
 import { GoalDetail } from "./(authenticated)/goal-detail";
 import { Goals } from "./(authenticated)/goals";
 import { Insights } from "./(authenticated)/insights";
+import { Review } from "./(authenticated)/review";
 import { Settings } from "./(authenticated)/settings";
 import { Tasks } from "./(authenticated)/tasks";
 import { GuestLayout, guestLoader } from "./(guest)/_layout";
@@ -46,8 +47,7 @@ export const routes: RouteObject[] = [
           { path: "/tasks", element: <Tasks /> },
           { path: "/goals", element: <Goals /> },
           { path: "/goals/:id", element: <GoalDetail /> },
-          { path: "/review", element: <PagePlaceholder title="週次レビュー" /> },
-          { path: "/review/:id", element: <PagePlaceholder title="週次レビュー詳細" /> },
+          { path: "/review", element: <Review /> },
           { path: "/insights", element: <Insights /> },
           { path: "/settings", element: <Settings /> },
         ],
