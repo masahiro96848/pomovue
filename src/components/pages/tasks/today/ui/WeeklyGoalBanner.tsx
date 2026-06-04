@@ -1,79 +1,45 @@
-import { PiCaretDownBold, PiCaretUpBold, PiCheckBold, PiTargetBold } from "react-icons/pi";
+import { PiCaretDownBold, PiCaretUpBold, PiTargetBold } from "react-icons/pi";
 
-import { cn } from "@shared/lib/utils";
+import type { components } from "@external/api-client/generated/types";
 
-import type { WeeklyGoalProgress } from "../../shared/types";
+type WeeklyGoal = components["schemas"]["InsightsWeeklyGoal"];
+type WeeklyGoalBreakdown = components["schemas"]["InsightsWeeklyGoalBreakdown"];
 
 type Props = {
-  goals: WeeklyGoalProgress[];
-  achievedCount: number;
+  weeklyGoal: WeeklyGoal;
   isOpen: boolean;
   onToggle: () => void;
 };
 
-const MAX_DOTS = 10;
-
-const ProgressDots = ({ goal }: { goal: WeeklyGoalProgress }) => {
-  if (goal.targetPomodoros === null || goal.targetPomodoros > MAX_DOTS) return null;
-  const filled = Math.min(goal.donePomodoros, goal.targetPomodoros);
+const ProgressBar = ({ done, target }: { done: number; target: number }) => {
+  const ratio = target > 0 ? Math.min(done / target, 1) : 0;
   return (
-    <span className="flex items-center gap-1">
-      {Array.from({ length: goal.targetPomodoros }, (_, i) => (
-        <span
-          key={i}
-          className={cn("size-2 rounded-full", i < filled ? "" : "bg-muted")}
-          style={i < filled ? { backgroundColor: goal.color ?? "var(--color-primary)" } : undefined}
-        />
-      ))}
+    <span className="bg-muted h-1.5 w-20 overflow-hidden rounded-full">
+      <span
+        className="bg-primary block h-full rounded-full transition-[width]"
+        style={{ width: `${ratio * 100}%` }}
+      />
     </span>
   );
 };
 
-const GoalRow = ({ goal }: { goal: WeeklyGoalProgress }) => {
-  const isManual = goal.targetPomodoros === null;
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
-      <span className="flex min-w-0 items-center gap-2">
-        <span
-          className="inline-block size-2.5 flex-shrink-0 rounded-full"
-          style={{ backgroundColor: goal.color ?? "var(--color-muted-foreground)" }}
-        />
-        <span className="truncate text-sm font-semibold">{goal.name}</span>
-      </span>
+const GoalRow = ({ goal }: { goal: WeeklyGoalBreakdown }) => (
+  <div className="flex items-center gap-2 py-1.5">
+    <span
+      className="inline-block size-2.5 flex-shrink-0 rounded-full"
+      style={{ backgroundColor: goal.goalColor ?? "var(--color-muted-foreground)" }}
+    />
+    <span className="truncate text-sm font-semibold">{goal.goalName}</span>
+    <span className="text-muted-foreground ml-auto text-xs font-bold tabular-nums">
+      {goal.donePomodoros} pomo
+    </span>
+  </div>
+);
 
-      <span className="text-muted-foreground text-xs">
-        {isManual ? "数値目標なし" : `目標: 週${goal.targetPomodoros} pomo`}
-      </span>
+export const WeeklyGoalBanner = ({ weeklyGoal, isOpen, onToggle }: Props) => {
+  const { weeklyPomodoroGoal, completedPomodoros, byGoal } = weeklyGoal;
+  const hasTarget = weeklyPomodoroGoal !== null;
 
-      <span className="ml-auto flex items-center gap-2">
-        <ProgressDots goal={goal} />
-        {isManual ? (
-          <span
-            className={cn(
-              "inline-flex size-4 items-center justify-center rounded border",
-              goal.isAchieved
-                ? "border-emerald-500 bg-emerald-500 text-white"
-                : "border-border text-transparent",
-            )}
-          >
-            <PiCheckBold className="size-2.5" />
-          </span>
-        ) : (
-          <span
-            className={cn(
-              "text-xs font-bold tabular-nums",
-              goal.isAchieved ? "text-emerald-600" : "text-foreground",
-            )}
-          >
-            {goal.donePomodoros}/{goal.targetPomodoros}
-          </span>
-        )}
-      </span>
-    </div>
-  );
-};
-
-export const WeeklyGoalBanner = ({ goals, achievedCount, isOpen, onToggle }: Props) => {
   return (
     <div className="border-border bg-muted/30 border-b">
       <button
@@ -85,8 +51,15 @@ export const WeeklyGoalBanner = ({ goals, achievedCount, isOpen, onToggle }: Pro
         <PiTargetBold className="text-primary size-4 flex-shrink-0" />
         <span className="text-sm font-bold">週間目標</span>
         <span className="text-muted-foreground text-xs font-semibold tabular-nums">
-          {achievedCount}/{goals.length} 達成
+          {hasTarget
+            ? `${completedPomodoros}/${weeklyPomodoroGoal} pomo`
+            : `${completedPomodoros} pomo`}
         </span>
+        {hasTarget ? (
+          <ProgressBar done={completedPomodoros} target={weeklyPomodoroGoal} />
+        ) : (
+          <span className="text-muted-foreground text-xs">目標未設定</span>
+        )}
         {isOpen ? (
           <PiCaretUpBold className="text-muted-foreground ml-auto size-3.5" />
         ) : (
@@ -96,9 +69,12 @@ export const WeeklyGoalBanner = ({ goals, achievedCount, isOpen, onToggle }: Pro
 
       {isOpen && (
         <div className="border-border/60 flex flex-col divide-y divide-dashed border-t px-3 pb-2 sm:px-6">
-          {goals.map((goal) => (
-            <GoalRow key={goal.id} goal={goal} />
-          ))}
+          <p className="text-muted-foreground pt-2 pb-1 text-xs font-semibold">ゴール別内訳</p>
+          {byGoal.length === 0 ? (
+            <p className="text-muted-foreground py-2 text-xs">今週の記録はまだありません。</p>
+          ) : (
+            byGoal.map((goal) => <GoalRow key={goal.goalId ?? "uncategorized"} goal={goal} />)
+          )}
         </div>
       )}
     </div>
