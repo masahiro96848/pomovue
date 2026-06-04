@@ -1,4 +1,5 @@
 import { PiCalendarDotsDuotone, PiPencilSimpleBold, PiTrashBold } from "react-icons/pi";
+import { Link } from "react-router";
 
 import { Button } from "@shared/components/ui/Button";
 import { formatDate } from "@shared/lib/date";
@@ -33,7 +34,12 @@ export const GoalCard = ({ goal, onEdit, onDelete }: Props) => {
 
   return (
     <li className="border-border bg-card hover:border-foreground/15 relative overflow-hidden rounded-2xl border transition-all hover:shadow-sm">
-      <div className="flex flex-col gap-4 p-5 sm:p-6">
+      <Link
+        to={`/goals/${goal.id}`}
+        className="absolute inset-0 z-0"
+        aria-label={`${goal.name} の詳細を見る`}
+      />
+      <div className="pointer-events-none flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -79,7 +85,7 @@ export const GoalCard = ({ goal, onEdit, onDelete }: Props) => {
             ) : null}
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="pointer-events-auto relative z-10 flex shrink-0 items-center gap-0.5">
             <Button variant="ghost" size="icon-sm" onClick={() => onEdit(goal)} aria-label="編集">
               <PiPencilSimpleBold className="size-4" />
             </Button>

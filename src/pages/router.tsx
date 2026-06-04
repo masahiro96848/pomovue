@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router";
 import { PagePlaceholder } from "@shared/components/shared/PagePlaceholder";
 
 import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
+import { GoalDetail } from "./(authenticated)/goal-detail";
 import { Goals } from "./(authenticated)/goals";
 import { Insights } from "./(authenticated)/insights";
 import { Settings } from "./(authenticated)/settings";
@@ -44,7 +45,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: "/tasks", element: <Tasks /> },
           { path: "/goals", element: <Goals /> },
-          { path: "/goals/:id", element: <PagePlaceholder title="ゴール詳細" /> },
+          { path: "/goals/:id", element: <GoalDetail /> },
           { path: "/review", element: <PagePlaceholder title="週次レビュー" /> },
           { path: "/review/:id", element: <PagePlaceholder title="週次レビュー詳細" /> },
           { path: "/insights", element: <Insights /> },

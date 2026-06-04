@@ -345,7 +345,7 @@ Today / Week の2タブ構成のタスク管理画面。
 
 - index/template/presenter パターン。`/api/goals`（一覧）+ 作成/更新/削除のみを使用し、統計 API には依存しない
 - フィルター pills: 進行中 / 完了 / アーカイブ / すべて（モバイルは「進行中」「完了」の2つ）。各 pill に件数バッジ
-- ゴールカード（シンプル）: カラーラベル付きゴール名 + ステータスチップ + 期間（期日の緊急度で色分け、未設定時は「期間未設定」）+ 説明（2行省略）。編集/削除ボタンのみで、カードからの遷移はなし
+- ゴールカード（シンプル）: カラーラベル付きゴール名 + ステータスチップ + 期間（期日の緊急度で色分け、未設定時は「期間未設定」）+ 説明（2行省略）。カード全体が詳細ページ（`/goals/:id`）へのリンク（オーバーレイ `Link`）で、編集/削除ボタンはリンクより前面に出して個別に動作させる
 - 今週/累計ポモドーロ等の集計は表示しない
 - 0 件時は EmptyState（ゴール作成 CTA）、読み込み中は PageLoading、取得失敗時は EmptyState（エラー）
 
@@ -356,28 +356,44 @@ Today / Week の2タブ構成のタスク管理画面。
 
 ---
 
-## ゴール詳細（`/goals/:id`）— 実装済み
+## ゴール詳細（ページ）— 実装済み
 
-1 つのゴールの詳細と、そのゴールに紐づくタスク一覧を表示するページ。編集・削除もここで行う。
+1 つのゴールの詳細と、そのゴールに紐づくタスク一覧を表示するページ（`/goals/:id`）。ゴール一覧のカードをタップして遷移する。編集・削除・タスク追加に加え、タスクカードをタップするとタスク詳細ドロワーが開き、タスクの編集・完了切替・削除ができる。
 
 ### 構成
 
-- index/template/presenter パターン。`src/pages/(authenticated)/goal-detail.tsx`（薄い shell）が `useParams` の `id` を `GoalDetailPage` に渡す
+- `components/pages/goals/detail/` に凝集（index=Container=`GoalDetailPage` / template / detail・update・delete・create-task・task-detail 操作）
+- `src/pages/(authenticated)/goal-detail.tsx` が `useParams` で `id` を取り出し `<GoalDetailPage id={id} />` を呼ぶ薄い shell。ルートは `/goals/:id`
 - 使用 API:
   - `GET /api/goals/:id`（ゴール取得）
   - `GET /api/tasks?goalId=:id`（ゴールに紐づくタスク取得）
-  - `PATCH /api/goals/:id`（編集。一覧と共有の `GoalFormModal` を再利用）
-  - `DELETE /api/goals/:id`（削除。`window.confirm` 後に実行 → `/goals` へ遷移）
-- ヘッダー: 「ゴール一覧へ」戻りリンク + カラーラベル付きゴール名 + ステータスチップ + 期間（期日の緊急度で色分け、未設定時は「期間未設定」）+ 説明 + 編集/削除ボタン
-- タスクセクション: 完了/全体の進捗バー（`GoalTaskProgress`）+ 読み取り専用のタスク一覧（`GoalTaskList`。完了は取り消し線、`priority === "high"` は「優先」チップ、`scheduledDate` を表示）
-- ゴール取得中は PageLoading、取得失敗・不存在は EmptyState（`/goals` へ戻るリンク）。タスクは取得中/失敗/0 件をセクション内で個別表示
+  - `PATCH /api/goals/:id`（ゴール編集。一覧と共有の `GoalFormModal` を再利用）
+  - `DELETE /api/goals/:id`（ゴール削除。`window.confirm` 後に実行 → `/goals` へ遷移。一覧は `goalKeys.lists()` invalidate で更新）
+  - `POST /api/tasks`（タスク追加。`create-task/` 操作配下に凝集。成功時に `goalKeys.tasks(id)` と `taskKeys.lists()` を invalidate）
+  - `PATCH /api/tasks/:id`（タスク編集・完了切替。`task-detail/` 操作配下に凝集）
+  - `DELETE /api/tasks/:id`（タスク削除。同上）
+- ヘッダー（`GoalDetailHeader`）: ゴールカラーのグラデーションヒーロー。ステータスバッジ + ゴール名 + 説明 + 期間（期日超過時は「期日超過 ·」を前置）+ メトリクス2列（完了タスク `完了/全体`、進捗 `%`。タスク未取得時は「—」）+ 編集/削除ボタン（白半透明）
+- 先頭に「ゴール一覧」へ戻るリンク。ゴール取得失敗・不存在は EmptyState + 一覧へ戻るリンク
+- タスクセクション: タスク追加ボタン（一覧があればセクションヘッダー、0 件なら空状態内）+ タスク一覧（`GoalTaskList`。カード行＝クリック可能なボタン。完了は取り消し線 + 半透明、`priority === "high"` は `PriorityBadge`、`scheduledDate` を表示）
+- タスク追加: `TaskFormModal`（`create-task/ui/`）。タスク名（必須）+ 日付 + 説明 + 優先トグル。goalId は詳細側で固定注入するためフォームにゴール選択はない
+- ゴール取得中は PageLoading。タスクは取得中/失敗/0 件をセクション内で個別表示
+
+### タスク詳細ドロワー（task-detail）
+
+タスクカードをタップすると右（モバイルは下）からスライドして開く編集ドロワー。Container（`GoalDetailPage`）が `selectedTaskId` + `isTaskDrawerOpen` を保持し、表示中のタスクは取得済み `tasks` から id で導出する（更新後の再取得結果が即反映される）。
+
+- 構成: `task-detail/ui/TaskDetailDrawer`（presenter 兼 UI）+ `task-detail/hooks/`（`useUpdateGoalTask` / `useDeleteGoalTask`）+ `task-detail/api/tasks.ts`（`updateTask` / `deleteTask`）
+- ドロワーは `hideHeader`。バックドロップ / Esc / 下スワイプ（モバイル）で閉じる。閉じるアニメーション中も `cachedTask` で中身を保持
+- 編集項目: タスク名（blur で確定。空・変更なしは元へ戻す）/ 日付（`scheduledDate`。空でクリア）/ 優先度（`Select`。「なし」/「高」）/ 説明（blur で確定。空は `null`）
+- 完了切替: 「完了にする」/「未完了に戻す」ボタン → `status` を `done`/`todo` で `PATCH` し、ドロワーを閉じる
+- 削除: 「タスクを削除」ボタン → `window.confirm` 後に `DELETE` → ドロワーを閉じる
+- 更新・削除成功時に `goalKeys.tasks(id)` と `taskKeys.lists()` を invalidate。`GoalFormModal` / `TaskFormModal` はネイティブ `<dialog>`（top layer）なのでドロワーより前面に出る
+- **ポモドーロ・開始/終了時刻・ゴール選択は持たない**（タスク画面のタスク詳細ドロワーとの差分）
 
 ### スコープ注記
 
-- ゴール単位の集計 API（消化ポモドーロ等）は新スタックに未提供のため、詳細でも集計は表示しない
-- タスク一覧は読み取り専用（このページからのタスク作成・編集・完了操作は未実装）
+- ゴール単位の集計 API（消化ポモドーロ等）は新スタックに未提供のため、詳細でも集計は表示しない。進捗メトリクスはタスクの完了数から算出
 - ポモドーロ開始ボタンは未実装（後述「ゴール詳細ページのポモドーロ開始ボタン」参照）
-- ゴール一覧カードからの遷移リンクは未配線（現状は直接 URL でのみ到達可能）
 
 ---
 

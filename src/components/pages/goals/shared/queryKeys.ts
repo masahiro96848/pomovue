@@ -9,4 +9,5 @@ export const goalKeys = {
   list: (filters: { status?: GoalStatus }) => [...goalKeys.lists(), filters] as const,
   details: () => [...goalKeys.all, "detail"] as const,
   detail: (id: string) => [...goalKeys.details(), id] as const,
+  tasks: (goalId: string) => [...goalKeys.detail(goalId), "tasks"] as const,
 } as const;
