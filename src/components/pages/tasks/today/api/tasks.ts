@@ -4,10 +4,11 @@ import { throwApiError } from "@external/api-client/error";
 import type { components } from "@external/api-client/generated/types";
 
 type Task = components["schemas"]["Task"];
+type TaskWithStats = components["schemas"]["TaskWithStats"];
 type TaskCreate = components["schemas"]["TaskCreate"];
 type TaskUpdate = components["schemas"]["TaskUpdate"];
 
-export const fetchTasks = async (): Promise<Task[]> => {
+export const fetchTasks = async (): Promise<TaskWithStats[]> => {
   const { data, error } = await apiClient.GET("/api/tasks");
   if (error) throwApiError(error, "タスクの取得に失敗しました");
   if (!data) throw new Error("タスクの取得に失敗しました");

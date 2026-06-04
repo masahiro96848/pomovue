@@ -96,6 +96,7 @@ export const GoalDetailTemplate = memo(
         task={selectedTask}
         open={isTaskDrawerOpen}
         isDeleting={isTaskDeleting}
+        goalColor={goal?.color ?? null}
         onClose={onTaskDrawerClose}
         onUpdateField={onUpdateTaskField}
         onToggleStatus={onToggleTaskStatus}

@@ -1,10 +1,18 @@
 import { useState } from "react";
-import { PiCalendarBlankBold, PiCheckCircleBold, PiFlagBold, PiTrashBold } from "react-icons/pi";
+import {
+  PiCalendarBlankBold,
+  PiCheckCircleBold,
+  PiFlagBold,
+  PiPlayCircleFill,
+  PiStopCircleBold,
+  PiTrashBold,
+} from "react-icons/pi";
 
 import { Drawer } from "@shared/components/ui/Drawer";
 import { Select } from "@shared/components/ui/Select";
 import { useSyncedState } from "@shared/hooks/useSyncedState";
 import { cn } from "@shared/lib/utils";
+import { POMODORO_STATUS, usePomodoro } from "@shared/pomodoro";
 
 import type { components } from "@external/api-client/generated/types";
 
@@ -16,6 +24,7 @@ type Props = {
   task: Task | null;
   open: boolean;
   isDeleting: boolean;
+  goalColor: string | null;
   onClose: () => void;
   onUpdateField: (taskId: string, partial: TaskUpdate) => void;
   onToggleStatus: (taskId: string, nextStatus: TaskStatus) => void;
@@ -31,6 +40,7 @@ export const TaskDetailDrawer = ({
   task,
   open,
   isDeleting,
+  goalColor,
   onClose,
   onUpdateField,
   onToggleStatus,
@@ -46,11 +56,30 @@ export const TaskDetailDrawer = ({
   const [title, setTitle] = useSyncedState<string>(displayTask?.title ?? "");
   const [description, setDescription] = useSyncedState<string>(displayTask?.description ?? "");
 
+  const { state: pomodoroState, startPomodoro, stopPomodoro } = usePomodoro();
+
   if (!displayTask) return null;
 
   const taskId = displayTask.id;
   const isDone = displayTask.status === "done";
   const dateStr = displayTask.scheduledDate?.slice(0, 10) ?? "";
+
+  const isPomodoroRunning =
+    pomodoroState.status === POMODORO_STATUS.WORKING ||
+    pomodoroState.status === POMODORO_STATUS.BREAK;
+  const isPomodoroActiveForThis = isPomodoroRunning && pomodoroState.taskId === taskId;
+  const isOtherPomodoroRunning = isPomodoroRunning && pomodoroState.taskId !== taskId;
+
+  const handleStartPomodoro = (): void => {
+    if (isPomodoroActiveForThis || isOtherPomodoroRunning) return;
+    startPomodoro({
+      id: taskId,
+      title: displayTask.title,
+      goalId: displayTask.goalId ?? null,
+      goalColor,
+    });
+    onClose();
+  };
 
   const handleTitleBlur = (): void => {
     const next = title.trim();
@@ -131,6 +160,33 @@ export const TaskDetailDrawer = ({
         />
 
         <div className="border-border flex flex-col gap-2 border-t pt-4">
+          {!isDone &&
+            (isPomodoroActiveForThis ? (
+              <button
+                type="button"
+                onClick={() => stopPomodoro()}
+                className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors"
+              >
+                <PiStopCircleBold className="size-4" />
+                中止する
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartPomodoro}
+                disabled={isOtherPomodoroRunning}
+                className={cn(
+                  "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+                  isOtherPomodoroRunning
+                    ? "bg-muted text-muted-foreground cursor-not-allowed"
+                    : "bg-primary hover:bg-primary/90 text-white",
+                )}
+              >
+                <PiPlayCircleFill className="size-4" />
+                {isOtherPomodoroRunning ? "他タスク実行中" : "ポモドーロ開始"}
+              </button>
+            ))}
+
           <button
             type="button"
             onClick={() => {

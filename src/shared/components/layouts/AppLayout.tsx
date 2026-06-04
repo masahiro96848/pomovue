@@ -1,11 +1,20 @@
+import {
+  InterruptionModal,
+  PomodoroCompletionModal,
+  PomodoroProvider,
+  usePomodoroKeyboard,
+} from "@shared/pomodoro";
+
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./sidebar";
 
 import type { ReactNode } from "react";
 
-// usePomodoroKeyboard / useServiceWorker は pomodoro-timer / push 通知の移行時に戻す。
-export const AppLayout = ({ children }: { children: ReactNode }) => {
+// useServiceWorker は push 通知の移行（Stage2）時に戻す。
+const AppLayoutBody = ({ children }: { children: ReactNode }) => {
+  usePomodoroKeyboard();
+
   return (
     <div className="flex h-dvh overflow-hidden">
       <Sidebar />
@@ -17,5 +26,15 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
 
       <BottomNav />
     </div>
+  );
+};
+
+export const AppLayout = ({ children }: { children: ReactNode }) => {
+  return (
+    <PomodoroProvider>
+      <AppLayoutBody>{children}</AppLayoutBody>
+      <PomodoroCompletionModal />
+      <InterruptionModal />
+    </PomodoroProvider>
   );
 };
