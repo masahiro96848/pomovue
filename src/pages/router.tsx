@@ -14,6 +14,8 @@ import { OnboardingLayout, onboardingLoader } from "./(onboarding)/_layout";
 import { Onboarding } from "./(onboarding)/onboarding";
 import { PublicLayout } from "./(public)/_layout";
 import { Landing } from "./(public)/landing";
+import { Privacy } from "./(public)/privacy";
+import { Terms } from "./(public)/terms";
 import { AppErrorBoundary } from "./error-boundary";
 import { NotFoundPage } from "./not-found";
 import { RootLayout } from "./root";
@@ -28,7 +30,11 @@ export const routes: RouteObject[] = [
     children: [
       {
         element: <PublicLayout />,
-        children: [{ path: "/", element: <Landing /> }],
+        children: [
+          { path: "/", element: <Landing /> },
+          { path: "/privacy", element: <Privacy /> },
+          { path: "/terms", element: <Terms /> },
+        ],
       },
       {
         element: <GuestLayout />,

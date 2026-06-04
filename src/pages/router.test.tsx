@@ -62,6 +62,20 @@ describe("router", () => {
     expect(screen.getByText("4:00")).toBeInTheDocument();
   });
 
+  it("/privacy（公開）でプライバシーポリシーを描画する", async () => {
+    renderAt("/privacy");
+
+    expect(
+      await screen.findByRole("heading", { name: "プライバシーポリシー", level: 1 }),
+    ).toBeInTheDocument();
+  });
+
+  it("/terms（公開）で利用規約を描画する", async () => {
+    renderAt("/terms");
+
+    expect(await screen.findByRole("heading", { name: "利用規約", level: 1 })).toBeInTheDocument();
+  });
+
   it("未定義パスで NotFound を描画する", async () => {
     renderAt("/does-not-exist");
 
