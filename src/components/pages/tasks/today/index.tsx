@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PiWarningCircleBold } from "react-icons/pi";
+import { toast } from "sonner";
+
+import { EmptyState } from "@shared/components/shared/EmptyState";
+import { PageLoading } from "@shared/components/shared/PageLoading";
 
 import { CALENDAR_VIEW_MODE } from "../shared/constants/time-grid";
+import { buildGoalsById, mapTaskToCalendarTask } from "../shared/lib/map-task";
 import { getMovedSchedule, getResizedEndTime } from "../shared/lib/schedule-drag";
 import {
   addDaysToDateString,
@@ -10,18 +16,21 @@ import {
   getVisibleDates,
 } from "../shared/lib/time-grid";
 
+import { useCreateTask } from "./hooks/useCreateTask";
+import { useDeleteTask } from "./hooks/useDeleteTask";
+import { useGetGoals } from "./hooks/useGetGoals";
+import { useGetTasks } from "./hooks/useGetTasks";
 import { useTaskEditor } from "./hooks/useTaskEditor";
 import { useTasksDnd } from "./hooks/useTasksDnd";
-import {
-  buildMockInboxTasks,
-  buildMockScheduledTasks,
-  buildMockWeeklyGoals,
-  MOCK_GOALS,
-} from "./mock";
+import { useUpdateTask } from "./hooks/useUpdateTask";
+import { buildMockWeeklyGoals } from "./mock";
 import { TasksTemplate } from "./template";
 
+import type { components } from "@external/api-client/generated/types";
 import type { CalendarViewMode } from "../shared/constants/time-grid";
-import type { CalendarTask } from "../shared/types";
+import type { CalendarTask, TaskGoal } from "../shared/types";
+
+type TaskUpdate = components["schemas"]["TaskUpdate"];
 
 const toDateString = (date: Date): string => {
   const y = date.getFullYear();
@@ -30,18 +39,18 @@ const toDateString = (date: Date): string => {
   return `${y}-${m}-${d}`;
 };
 
-// 表示範囲ぶんの予定済みタスク + インボックス（未スケジュール）をまとめて 1 つの state に持つ。
-const buildTasks = (viewMode: CalendarViewMode, anchorDate: string): CalendarTask[] => [
-  ...getVisibleDates(viewMode, anchorDate).flatMap(buildMockScheduledTasks),
-  ...buildMockInboxTasks(),
-];
-
 export const TasksPage = () => {
   const todayStr = useMemo<string>(() => toDateString(new Date()), []);
   const [viewMode, setViewMode] = useState<CalendarViewMode>(CALENDAR_VIEW_MODE.TODAY);
   const [anchorDate, setAnchorDate] = useState<string>(todayStr);
   const [isBannerOpen, setIsBannerOpen] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const tasksQuery = useGetTasks();
+  const goalsQuery = useGetGoals();
+  const createTask = useCreateTask();
+  const updateTask = useUpdateTask();
+  const deleteTask = useDeleteTask();
 
   const isTodayView = viewMode === CALENDAR_VIEW_MODE.TODAY;
   const visibleDates = useMemo<string[]>(
@@ -53,13 +62,15 @@ export const TasksPage = () => {
     [viewMode, visibleDates],
   );
 
-  // Phase 4 はモックをローカル state に持ち、D&D の結果を楽観的に反映する。
-  // 表示モード / 日付を切り替えたらその範囲のモックへリセットする（API 接続は Phase 5）。
-  const [tasks, setTasks] = useState<CalendarTask[]>(() => buildTasks(viewMode, anchorDate));
-  useEffect(() => {
-    setTasks(buildTasks(viewMode, anchorDate));
-  }, [viewMode, anchorDate]);
+  const goalsById = useMemo(() => buildGoalsById(goalsQuery.data ?? []), [goalsQuery.data]);
+  const goals = useMemo<TaskGoal[]>(() => Object.values(goalsById), [goalsById]);
 
+  // API の Task をカレンダー表示用へ変換（ゴール結合 / pomo は 0 固定）。
+  const tasks = useMemo<CalendarTask[]>(
+    () => (tasksQuery.data ?? []).map((task) => mapTaskToCalendarTask(task, goalsById)),
+    [tasksQuery.data, goalsById],
+  );
+  // 全件取得 → 予定済み（DaysGrid が日付でさらに絞る）/ インボックスに振り分ける。
   const scheduledTasks = useMemo<CalendarTask[]>(
     () => tasks.filter((task) => task.scheduledStartTime !== null),
     [tasks],
@@ -72,33 +83,47 @@ export const TasksPage = () => {
   const weeklyGoals = useMemo(() => buildMockWeeklyGoals(), []);
   const weeklyAchievedCount = weeklyGoals.filter((goal) => goal.isAchieved).length;
 
+  const isLoaded = !tasksQuery.isPending && !goalsQuery.isPending;
   useEffect(() => {
+    if (!isLoaded) return;
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = getInitialScrollTopPx(new Date());
-  }, []);
+  }, [isLoaded]);
+
+  const handleCreate = (input: components["schemas"]["TaskCreate"]): void => {
+    createTask.mutate(input, {
+      onSuccess: () => toast.success("タスクを作成しました"),
+      onError: () => toast.error("タスクの作成に失敗しました"),
+    });
+  };
+
+  const handleUpdate = (id: string, input: TaskUpdate): void => {
+    updateTask.mutate({ id, input }, { onError: () => toast.error("タスクの更新に失敗しました") });
+  };
+
+  const handleDelete = (id: string): void => {
+    deleteTask.mutate(id, {
+      onSuccess: () => toast.success("タスクを削除しました"),
+      onError: () => toast.error("タスクの削除に失敗しました"),
+    });
+  };
 
   const handleMoveTask = (taskId: string, deltaY: number): void => {
-    setTasks((prev) =>
-      prev.map((task) => {
-        if (task.id !== taskId) return task;
-        const { startTime, endTime } = getMovedSchedule(task, deltaY);
-        return {
-          ...task,
-          scheduledStartTime: startTime,
-          scheduledEndTime: endTime,
-          scheduledDate: startTime?.slice(0, 10) ?? task.scheduledDate,
-        };
-      }),
-    );
+    const task = tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    const { startTime, endTime } = getMovedSchedule(task, deltaY);
+    handleUpdate(taskId, {
+      scheduledStartTime: startTime,
+      scheduledEndTime: endTime,
+      scheduledDate: startTime?.slice(0, 10) ?? task.scheduledDate,
+    });
   };
 
   const handleResizeTask = (taskId: string, deltaY: number): void => {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === taskId ? { ...task, scheduledEndTime: getResizedEndTime(task, deltaY) } : task,
-      ),
-    );
+    const task = tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    handleUpdate(taskId, { scheduledEndTime: getResizedEndTime(task, deltaY) });
   };
 
   const { sensors, handleDragEnd } = useTasksDnd({
@@ -106,7 +131,12 @@ export const TasksPage = () => {
     onResizeTask: handleResizeTask,
   });
 
-  const editor = useTaskEditor({ goals: MOCK_GOALS, setTasks });
+  const editor = useTaskEditor({
+    tasks,
+    onCreate: handleCreate,
+    onUpdate: handleUpdate,
+    onDelete: handleDelete,
+  });
 
   const handleChangeViewMode = (mode: CalendarViewMode): void => setViewMode(mode);
   const handlePrev = (): void =>
@@ -116,9 +146,21 @@ export const TasksPage = () => {
   const handleJumpToToday = (): void => setAnchorDate(todayStr);
   const handleToggleBanner = (): void => setIsBannerOpen((prev) => !prev);
 
+  if (tasksQuery.isPending || goalsQuery.isPending) return <PageLoading />;
+  if (tasksQuery.isError) {
+    return (
+      <EmptyState
+        icon={<PiWarningCircleBold className="text-destructive size-6" />}
+        title="タスクを読み込めませんでした"
+        description="時間をおいて再度お試しください。"
+        action={{ label: "再読み込み", onClick: () => tasksQuery.refetch() }}
+      />
+    );
+  }
+
   return (
     <TasksTemplate
-      goals={MOCK_GOALS}
+      goals={goals}
       editor={editor}
       calendar={{
         scrollRef,

@@ -4,7 +4,6 @@ import {
   PiCheckCircleBold,
   PiClockBold,
   PiFlagBold,
-  PiNotePencilBold,
   PiTargetBold,
   PiTimerBold,
   PiTrashBold,
@@ -35,7 +34,6 @@ type Props = {
   onUpdateField: (taskId: string, partial: Partial<CalendarTask>) => void;
   onToggleStatus: (taskId: string) => void;
   onDelete: (taskId: string) => void;
-  onEdit: (task: CalendarTask) => void;
 };
 
 const PRIORITY_OPTIONS = [
@@ -51,7 +49,6 @@ export const TaskDetailDrawer = ({
   onUpdateField,
   onToggleStatus,
   onDelete,
-  onEdit,
 }: Props) => {
   // 閉じるアニメーション中も中身を保持する
   const [cachedTask, setCachedTask] = useState<CalendarTask | null>(null);
@@ -276,15 +273,6 @@ export const TaskDetailDrawer = ({
           >
             <PiCheckCircleBold className="size-4" />
             {isDone ? "未完了に戻す" : "完了にする"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onEdit(displayTask)}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition-colors"
-          >
-            <PiNotePencilBold className="size-4" />
-            編集
           </button>
 
           <button

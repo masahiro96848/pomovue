@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
+import { QueryProvider } from "@shared/providers/QueryProvider";
+
 import { routes } from "./router";
 
 // RootLayout の AuthProvider が useSession を、各グループの loader が fetchSession を呼ぶためモックする。
@@ -13,11 +15,26 @@ vi.mock("@external/auth/client", () => ({
 }));
 vi.mock("@external/auth/session", () => ({ fetchSession: vi.fn() }));
 
+// /tasks 画面はマウント時に tasks / goals を取得する。ルーティングの検証が目的のため API はモックする。
+vi.mock("@/components/pages/tasks/today/api/tasks", () => ({
+  fetchTasks: vi.fn(() => Promise.resolve([])),
+  createTask: vi.fn(),
+  updateTask: vi.fn(),
+  deleteTask: vi.fn(),
+}));
+vi.mock("@/components/pages/tasks/today/api/goals", () => ({
+  fetchGoals: vi.fn(() => Promise.resolve([])),
+}));
+
 import { fetchSession } from "@external/auth/session";
 
 const renderAt = (path: string) => {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
+  render(
+    <QueryProvider>
+      <RouterProvider router={router} />
+    </QueryProvider>,
+  );
 };
 
 describe("router", () => {

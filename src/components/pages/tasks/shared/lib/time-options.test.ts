@@ -43,8 +43,12 @@ describe("addMinutesToHourMinute", () => {
 });
 
 describe("buildLocalIso", () => {
-  it("UTC 変換せずローカル ISO を組み立てる", () => {
-    expect(buildLocalIso("2026-06-03", "09:00")).toBe("2026-06-03T09:00:00");
+  it("ローカル時刻を TZ 付き ISO タイムスタンプへ変換し往復でズレない", () => {
+    const iso = buildLocalIso("2026-06-03", "09:00");
+    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/);
+    const d = new Date(iso ?? "");
+    expect(d.getHours()).toBe(9);
+    expect(d.getMinutes()).toBe(0);
   });
 
   it("入力が欠けると null", () => {

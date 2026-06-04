@@ -12,10 +12,9 @@ import {
   addMinutesToHourMinute,
   buildLocalIso,
   computeEstimatedPomodoros,
-  extractHourMinute,
 } from "../../shared/lib/time-options";
 
-import type { CalendarTask, TaskGoal, TaskPriority } from "../../shared/types";
+import type { TaskGoal, TaskPriority } from "../../shared/types";
 
 export type TaskFormResult = {
   title: string;
@@ -30,8 +29,6 @@ export type TaskFormResult = {
 
 type Props = {
   open: boolean;
-  mode: "create" | "edit";
-  task: CalendarTask | null;
   goals: TaskGoal[];
   defaultDate?: string;
   defaultStartHourMinute?: string;
@@ -43,16 +40,12 @@ const DEFAULT_DURATION_MINUTES = 30;
 
 export const TaskFormModal = ({
   open,
-  mode,
-  task,
   goals,
   defaultDate,
   defaultStartHourMinute,
   onClose,
   onSubmit,
 }: Props) => {
-  const isEdit = mode === "edit";
-
   const [title, setTitle] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [goalId, setGoalId] = useState<string>("");
@@ -65,18 +58,6 @@ export const TaskFormModal = ({
   useEffect(() => {
     if (!open) return;
     setTitleError(false);
-
-    if (task) {
-      setTitle(task.title);
-      setDescription(task.description ?? "");
-      setGoalId(task.goalId ?? "");
-      setIsPriority(task.priority === "high");
-      setDateStr(task.scheduledDate?.slice(0, 10) ?? "");
-      setStartHM(extractHourMinute(task.scheduledStartTime));
-      setEndHM(extractHourMinute(task.scheduledEndTime));
-      return;
-    }
-
     setTitle("");
     setDescription("");
     setGoalId("");
@@ -89,7 +70,7 @@ export const TaskFormModal = ({
       setStartHM("");
       setEndHM("");
     }
-  }, [open, task, defaultDate, defaultStartHourMinute]);
+  }, [open, defaultDate, defaultStartHourMinute]);
 
   const pomoCount = computeEstimatedPomodoros(startHM, endHM);
 
@@ -137,11 +118,11 @@ export const TaskFormModal = ({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEdit ? "タスクを編集" : "タスクを追加"}
+      title="タスクを追加"
       size="lg"
       footer={
         <FormFooter
-          isEdit={isEdit}
+          isEdit={false}
           isSubmitting={false}
           onCancel={onClose}
           onSubmit={handleSubmit}

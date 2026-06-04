@@ -27,13 +27,10 @@ export const TasksTemplate = memo(({ calendar, editor, goals }: Props) => {
         onUpdateField={editor.updateField}
         onToggleStatus={editor.toggleStatus}
         onDelete={editor.deleteTask}
-        onEdit={editor.openEdit}
       />
 
       <TaskFormModal
         open={editor.formState.open}
-        mode={editor.formState.mode}
-        task={editor.formState.task}
         goals={goals}
         defaultDate={editor.formState.defaultDate}
         defaultStartHourMinute={editor.formState.defaultStartHourMinute}

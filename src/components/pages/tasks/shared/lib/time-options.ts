@@ -37,13 +37,15 @@ export const addMinutesToHourMinute = (hm: string, minutes: number): string => {
 };
 
 /**
- * YYYY-MM-DD + HH:MM からローカル時刻の ISO ("YYYY-MM-DDTHH:MM:00") を作る。
- * モック/グリッドの時刻表現に合わせ、UTC へ変換しない（タイムゾーンずれを防ぐ）。
- * 入力が欠けていれば null。
+ * YYYY-MM-DD + HH:MM（ローカル時刻）から API 契約に合う ISO タイムスタンプ（TZ 付き）を作る。
+ * サーバの isoTimestamp 検証と timestamp_ms 保存に合わせ、ローカル時刻を絶対時刻へ変換する。
+ * 表示側は new Date(iso).getHours() でローカルへ戻すため往復でズレない。入力が欠けていれば null。
  */
 export const buildLocalIso = (dateStr: string, hourMinute: string): string | null => {
   if (!dateStr || !hourMinute) return null;
-  return `${dateStr}T${hourMinute}:00`;
+  const date = new Date(`${dateStr}T${hourMinute}:00`);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString();
 };
 
 const MINUTES_PER_POMODORO = 30;
