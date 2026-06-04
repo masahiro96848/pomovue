@@ -143,8 +143,8 @@ Today（ポモドーロ実行）
 | 8 | インサイト | `/insights` | 実装済み |
 | 9 | 設定 | `/settings` | 実装済み |
 | 10 | カレンダー | `/calendar` | 未実装（Redesign で追加予定） |
-| 11 | 利用規約 | `/terms` | 未実装（将来予定） |
-| 12 | プライバシーポリシー | `/privacy` | 未実装（将来予定） |
+| 11 | 利用規約 | `/terms` | 実装済み |
+| 12 | プライバシーポリシー | `/privacy` | 実装済み |
 | 13 | オンボーディング | `/onboarding` | 実装済み（Issue #435） |
 
 > **注**: フォーカス専用画面 (`/focus`) は設けず、グローバルタイマーを認証済みレイアウト（`AppLayout`）に常駐させて実現する。
@@ -164,7 +164,11 @@ import { createBrowserRouter } from "react-router";
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,            // pages/(public)/_layout.tsx（ガードなし）
-    children: [{ path: "/", element: <LandingPage /> }],
+    children: [
+      { path: "/", element: <LandingPage /> },
+      { path: "/privacy", element: <PrivacyPage /> },
+      { path: "/terms", element: <TermsPage /> },
+    ],
   },
   {
     element: <GuestLayout />,             // pages/(guest)/_layout.tsx（認証済 → /tasks）
@@ -287,6 +291,10 @@ landing/
 ├── landing.css      # `.lp-*` 名前空間の専用スタイル（変数は .lp-page スコープ）
 ├── hooks/
 │   └── useRevealOnScroll.ts   # IntersectionObserver でスクロール表示アニメ
+├── legal/           # 利用規約・プライバシーポリシー（LP の chrome を再利用）
+│   ├── LegalLayout.tsx        # LandingHeader / Footer + landing.css を再利用する共通 chrome
+│   ├── privacy/               # index.tsx（薄い Container）+ presenter.tsx（本文）
+│   └── terms/                 # 同上
 └── ui/              # LandingHeader / HeroSection（DashboardPreview 内包）/ PainSection /
                      # PomodoroSection / ConceptSection / FeatureSection（モック4種内包）/
                      # PhilosophySection / ComparisonSection / FaqSection /
@@ -294,7 +302,8 @@ landing/
 ```
 
 - 配色・フォントは `.lp-*` クラスで完結させ、アプリの Warm Orange トークンには影響させない
-- CTA は `<Link to="/signup">` / `<Link to="/login">`（React Router）。フッターは `/terms` / `/privacy`（ページは未実装）
+- CTA は `<Link to="/signup">` / `<Link to="/login">`（React Router）。フッターは `/terms` / `/privacy` へリンク（実装済み）
+- 利用規約・プライバシーポリシーは `landing/legal/` 配下に凝集し、`LegalLayout` で LP のヘッダー / フッター / `landing.css` を再利用する（別 domain にすると chrome の共有で画面間 import 違反になるため）
 
 ---
 
