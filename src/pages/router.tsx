@@ -1,7 +1,5 @@
 import { createBrowserRouter } from "react-router";
 
-import { PagePlaceholder } from "@shared/components/shared/PagePlaceholder";
-
 import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
 import { GoalDetail } from "./(authenticated)/goal-detail";
 import { Goals } from "./(authenticated)/goals";
@@ -15,6 +13,7 @@ import { Signup } from "./(guest)/signup";
 import { OnboardingLayout, onboardingLoader } from "./(onboarding)/_layout";
 import { Onboarding } from "./(onboarding)/onboarding";
 import { PublicLayout } from "./(public)/_layout";
+import { Landing } from "./(public)/landing";
 import { AppErrorBoundary } from "./error-boundary";
 import { NotFoundPage } from "./not-found";
 import { RootLayout } from "./root";
@@ -29,7 +28,7 @@ export const routes: RouteObject[] = [
     children: [
       {
         element: <PublicLayout />,
-        children: [{ path: "/", element: <PagePlaceholder title="ランディング" /> }],
+        children: [{ path: "/", element: <Landing /> }],
       },
       {
         element: <GuestLayout />,

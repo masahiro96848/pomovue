@@ -253,6 +253,51 @@ export const authedLoader = async (): Promise<null> => {
 
 ---
 
+## ランディング（`/`）— 実装済み
+
+未ログインユーザー向けの訴求 LP。コンセプト「毎週、少しずつ、時間の使い方がうまくなる。」を軸に、アプリ画面のモック（カレンダー型 Today 画面・タイマー・インサイト・週次レビュー）を見せて中身が伝わる構成。旧スタック（Next.js）の LP デザインを新スタックへ移植し、ヒーロー / 機能セクションのアプリモックは現行のカレンダー UI（時間軸グリッド + インボックス）に合わせて作り直した。
+
+### アートディレクション（Warm Orange）
+
+- 配色: アプリ本体と同じ Warm Orange（プライマリ `#f97316`）をクリーム背景（`#fffaf5` / `#fff7ed`）に乗せる。`lp-section--dark` / フッターは濃いブラウン系グラデーション + 白文字
+- フォント: 見出し `M PLUS Rounded 1c`（`.font-brand`）、本文 `Plus Jakarta Sans`。`index.html` で Google Fonts を読み込み
+- CSS は専用ファイル `landing.css` に `.lp-*` 名前空間で凝集。CSS 変数は `:root` ではなく `.lp-page` スコープに閉じ込め、アプリ本体のトークンへ漏らさない。ヘッダー影は常時表示（JS スクロール検知は廃止）、フッターは単独配置のため自前の暗色グラデ背景を持たせる
+- スクロール表示アニメ: `useRevealOnScroll`（IntersectionObserver で `.lp-reveal--visible` を付与）。`prefers-reduced-motion` に対応
+
+### セクション構成（上から）
+
+1. ヘッダー（ロゴ + 無料で始める） — sticky・常時影
+2. ヒーロー（見出し「毎週、少しずつ、時間の使い方がうまくなる。」+ CTA + ブラウザ風モック（カレンダー型 Today 画面 + インボックス）+ フローティングバッジ3枚）
+3. 共感パート（だらだら / 時間が見えない / 毎週同じ の課題3枚）
+4. ポモドーロ解説（SVG タイマー + シンプルな3ステップ）
+5. コアサイクル（計画 → 集中 → 積み上げ → 振り返る の4ステップ）
+6. 機能セクション（カレンダー / タイマー / インサイト / 週次レビューのアプリモック4種を交互レイアウトで）
+7. フィロソフィー（`lp-section--dark` の引用）
+8. 競合比較表（Pomovue vs タイムトラッカー A / タスク管理 B / 集中タイマー C）
+9. FAQ + 最終 CTA（「今日から、時間と向き合おう。」）+ フッター
+
+### コンポーネント構成（index/presenter）
+
+`src/components/pages/landing/`。状態・hook を持たない静的画面のため template は省略。
+
+```
+landing/
+├── index.tsx        # Container（LandingPresenter を返す + landing.css を import）
+├── presenter.tsx    # `.lp-page` ルートに全セクションを縦に配置
+├── landing.css      # `.lp-*` 名前空間の専用スタイル（変数は .lp-page スコープ）
+├── hooks/
+│   └── useRevealOnScroll.ts   # IntersectionObserver でスクロール表示アニメ
+└── ui/              # LandingHeader / HeroSection（DashboardPreview 内包）/ PainSection /
+                     # PomodoroSection / ConceptSection / FeatureSection（モック4種内包）/
+                     # PhilosophySection / ComparisonSection / FaqSection /
+                     # FinalCtaSection / LandingFooter / CalendarMock（hero と機能セクションで共有）
+```
+
+- 配色・フォントは `.lp-*` クラスで完結させ、アプリの Warm Orange トークンには影響させない
+- CTA は `<Link to="/signup">` / `<Link to="/login">`（React Router）。フッターは `/terms` / `/privacy`（ページは未実装）
+
+---
+
 ## タスク（`/tasks`）— 実装済み
 
 Today / Week の2タブ構成のタスク管理画面。
