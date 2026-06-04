@@ -376,7 +376,9 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| POST | `/api/onboarding/complete` | 初回セットアップ完了 | 必要 |
+| POST | `/api/onboarding` | 初回セットアップ完了 | 必要 |
+
+> 上記は実装済み。`onboardedAt`（完了時刻）+ `weeklyPomodoroGoal`（1〜50）+ `usagePurpose`（Step 1 の学習時間バケット `under5` / `5-10` / `10-20` / `over20`）を一括更新し、`goal`（`{ name, color? }`）指定があれば `db.batch` で同一トランザクションとして最初のゴールを作成する。レスポンスは `{ onboardedAt, weeklyPomodoroGoal, usagePurpose, goal }`（goal はスキップ時 null）。完了判定は Better Auth セッションの `onboardedAt` で行うため、状態取得用の GET は設けない。
 
 ### ゴール（`/api/goals/*`）
 
@@ -400,7 +402,7 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | DELETE | `/api/tasks/:id` | タスク削除 | 必要 |
 | GET | `/api/tasks/kanban` | カンバン用タスク取得（今週＋今日＋完了） | 必要 |
 
-> 上記 CRUD（一覧/作成/詳細/更新/削除）は実装済み。`/api/tasks/kanban` は time_entries 集計に依存するため後続ステップで実装予定（一覧の time_entries エンリッチメントも同様）。
+> 上記 CRUD（一覧/作成/詳細/更新/削除）は実装済み。一覧（`GET /api/tasks`）と詳細（`GET /api/tasks/:id`）は time_entries を集計した `TaskWithStats`（`Task` + `pomodoroCount` / `totalMinutes`）を返す。`pomodoroCount` は完了ポモドーロ（`sessionType = 'pomodoro'` かつ `completed = 1`）のみ、`totalMinutes` は全 time_entries の `durationMinutes` 合計（中断・手動計測を含む作業時間）。集計は `queries/task-stats.ts`（barrel 非公開）に集約し、作成/更新 mutation はベースの `Task` を返す。`/api/tasks/kanban` は後続ステップで実装予定。
 
 ### タイムエントリ（`/api/time-entries/*`）
 

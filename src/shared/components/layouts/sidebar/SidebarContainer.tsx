@@ -1,11 +1,8 @@
-"use client";
-
-import { usePathname } from "next/navigation";
 import { useCallback, useState, useSyncExternalStore } from "react";
+import { useLocation } from "react-router";
 
 import { useAuth } from "@shared/hooks/useAuth";
-
-import { getUserDisplayName, getUserInitial } from "@lib/auth";
+import { getUserDisplayName, getUserInitial } from "@shared/lib/user";
 
 import { SidebarPresenter } from "./SidebarPresenter";
 
@@ -23,7 +20,7 @@ const getSidebarServerSnapshot = (): boolean => false;
 
 export const SidebarContainer = () => {
   const { user } = useAuth();
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const storedCollapsed = useSyncExternalStore(
     subscribeSidebarStorage,
     getSidebarSnapshot,

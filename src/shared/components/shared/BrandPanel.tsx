@@ -2,6 +2,8 @@ import { PiCheckCircleDuotone } from "react-icons/pi";
 
 import { BrandIcon, BrandWordmark } from "./BrandLogo";
 
+import type { ReactNode } from "react";
+
 const features = [
   "かんばんでタスクを整理",
   "ポモドーロで集中して取り組む",
@@ -9,8 +11,8 @@ const features = [
 ];
 
 type Props = {
-  title: React.ReactNode;
-  subtitle: React.ReactNode;
+  title: ReactNode;
+  subtitle: ReactNode;
 };
 
 export const BrandPanel = ({ title, subtitle }: Props) => {

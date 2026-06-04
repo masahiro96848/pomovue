@@ -1,20 +1,11 @@
 {
+  // solution-style（型は各サブ project で持つ）。
+  // エディタの TS サーバーは references を辿り、各ファイルを所属 project に紐付ける:
+  //   - フロント（src/pages・src/shared・src/external/{api-client,auth} 等）→ tsconfig.app.json
+  //   - サーバ（src/server 等）→ tsconfig.server.json
+  //   - 設定ファイル（vite/drizzle.config）→ tsconfig.node.json
+  // compilerOptions.paths はここに残す（vitest の resolve.tsconfigPaths がルートを参照するため）。
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "lib": ["ES2022"],
-    "types": ["@cloudflare/workers-types"],
-    "strict": true,
-    "noImplicitAny": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitReturns": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
-    "resolveJsonModule": true,
     "paths": {
       "@/*": ["./src/*"],
       "@shared/*": ["./src/shared/*"],
@@ -22,14 +13,10 @@
       "@server/*": ["./src/server/*"]
     }
   },
-  // 新スタック（Hono API）のみを型チェック対象にする。
-  // src/server 配下は全て新スタックなので glob で一括取り込み（新規ファイル/テストの追記不要）。
-  // external / test は旧スタック（Prisma・Supabase・Next.js 依存）が同居するため、
-  // 新スタックのディレクトリ・ファイルだけを明示的に列挙して旧コードを除外する。
-  "include": [
-    "src/server/**/*.ts",
-    "src/external/db/**/*.ts",
-    "src/external/auth/**/*.ts",
-    "src/test/utils/create-test-db.ts"
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.server.json" }
   ]
 }

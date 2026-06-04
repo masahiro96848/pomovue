@@ -1,5 +1,4 @@
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 
 type Size = "sm" | "md" | "lg";
 
@@ -20,13 +19,12 @@ type BrandIconProps = {
 };
 
 export const BrandIcon = ({ size = "md" }: BrandIconProps) => (
-  <Image
+  <img
     src="/logo-icon.svg"
     alt="Pomovue"
     width={ICON_SIZE[size]}
     height={ICON_SIZE[size]}
     className="shrink-0"
-    priority
   />
 );
 
@@ -70,7 +68,7 @@ export const BrandLogo = ({
 
   if (asLink) {
     return (
-      <Link href={href} className="inline-flex items-center" aria-label="Pomovue ホーム">
+      <Link to={href} className="inline-flex items-center" aria-label="Pomovue ホーム">
         {content}
       </Link>
     );

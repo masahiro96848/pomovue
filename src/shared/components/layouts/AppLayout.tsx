@@ -1,15 +1,19 @@
-"use client";
-
-import { usePomodoroKeyboard } from "@features/pomodoro-timer/hooks/usePomodoroKeyboard";
-import { useServiceWorker } from "@shared/hooks/useServiceWorker";
+import {
+  InterruptionModal,
+  PomodoroCompletionModal,
+  PomodoroProvider,
+  usePomodoroKeyboard,
+} from "@shared/pomodoro";
 
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./sidebar";
 
-export const AppLayout = ({ children }: { children: React.ReactNode }) => {
+import type { ReactNode } from "react";
+
+// useServiceWorker は push 通知の移行（Stage2）時に戻す。
+const AppLayoutBody = ({ children }: { children: ReactNode }) => {
   usePomodoroKeyboard();
-  useServiceWorker();
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -22,5 +26,15 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
       <BottomNav />
     </div>
+  );
+};
+
+export const AppLayout = ({ children }: { children: ReactNode }) => {
+  return (
+    <PomodoroProvider>
+      <AppLayoutBody>{children}</AppLayoutBody>
+      <PomodoroCompletionModal />
+      <InterruptionModal />
+    </PomodoroProvider>
   );
 };

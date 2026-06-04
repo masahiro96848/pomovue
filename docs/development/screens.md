@@ -139,14 +139,13 @@ Today（ポモドーロ実行）
 | 4 | タスク（かんばん） | `/tasks` | 実装済み |
 | 5 | ゴール一覧 | `/goals` | 実装済み |
 | 6 | ゴール詳細 | `/goals/[id]` | 実装済み |
-| 7 | 週次レビュー一覧 | `/review` | 実装済み |
-| 8 | 週次レビュー詳細 | `/review/[id]` | 実装済み |
-| 9 | インサイト | `/insights` | 実装済み |
-| 10 | 設定 | `/settings` | 実装済み |
-| 11 | カレンダー | `/calendar` | 未実装（Redesign で追加予定） |
-| 12 | 利用規約 | `/terms` | 未実装（将来予定） |
-| 13 | プライバシーポリシー | `/privacy` | 未実装（将来予定） |
-| 14 | オンボーディング | `/onboarding` | 未実装（Issue #435） |
+| 7 | 週次レビュー | `/review` | 実装済み |
+| 8 | インサイト | `/insights` | 実装済み |
+| 9 | 設定 | `/settings` | 実装済み |
+| 10 | カレンダー | `/calendar` | 未実装（Redesign で追加予定） |
+| 11 | 利用規約 | `/terms` | 未実装（将来予定） |
+| 12 | プライバシーポリシー | `/privacy` | 未実装（将来予定） |
+| 13 | オンボーディング | `/onboarding` | 実装済み（Issue #435） |
 
 > **注**: フォーカス専用画面 (`/focus`) は設けず、グローバルタイマーを認証済みレイアウト（`AppLayout`）に常駐させて実現する。
 
@@ -183,8 +182,7 @@ export const router = createBrowserRouter([
       { path: "/tasks", element: <TasksPage /> },
       { path: "/goals", element: <GoalsPage /> },
       { path: "/goals/:id", element: <GoalDetailPage /> },
-      { path: "/review", element: <ReviewListPage /> },
-      { path: "/review/:id", element: <ReviewDetailPage /> },
+      { path: "/review", element: <ReviewPage /> },
       { path: "/insights", element: <InsightsPage /> },
       { path: "/settings", element: <SettingsPage /> },
     ],
@@ -220,11 +218,11 @@ export const router = createBrowserRouter([
 import { redirect } from "react-router";
 import { fetchSession } from "@external/auth/session";
 
-export const authedLoader = async () => {
+export const authedLoader = async (): Promise<null> => {
   const session = await fetchSession();   // Better Auth セッション確認
   if (!session) throw redirect("/login");
-  if (!session.user.onboardingCompletedAt) throw redirect("/onboarding");
-  return session;
+  if (!session.user.onboardedAt) throw redirect("/onboarding");
+  return null;
 };
 ```
 
@@ -252,6 +250,51 @@ export const authedLoader = async () => {
 ## 各画面の詳細仕様
 
 各画面の詳細仕様は本ファイルのインラインセクションを参照。
+
+---
+
+## ランディング（`/`）— 実装済み
+
+未ログインユーザー向けの訴求 LP。コンセプト「毎週、少しずつ、時間の使い方がうまくなる。」を軸に、アプリ画面のモック（カレンダー型 Today 画面・タイマー・インサイト・週次レビュー）を見せて中身が伝わる構成。旧スタック（Next.js）の LP デザインを新スタックへ移植し、ヒーロー / 機能セクションのアプリモックは現行のカレンダー UI（時間軸グリッド + インボックス）に合わせて作り直した。
+
+### アートディレクション（Warm Orange）
+
+- 配色: アプリ本体と同じ Warm Orange（プライマリ `#f97316`）をクリーム背景（`#fffaf5` / `#fff7ed`）に乗せる。`lp-section--dark` / フッターは濃いブラウン系グラデーション + 白文字
+- フォント: 見出し `M PLUS Rounded 1c`（`.font-brand`）、本文 `Plus Jakarta Sans`。`index.html` で Google Fonts を読み込み
+- CSS は専用ファイル `landing.css` に `.lp-*` 名前空間で凝集。CSS 変数は `:root` ではなく `.lp-page` スコープに閉じ込め、アプリ本体のトークンへ漏らさない。ヘッダー影は常時表示（JS スクロール検知は廃止）、フッターは単独配置のため自前の暗色グラデ背景を持たせる
+- スクロール表示アニメ: `useRevealOnScroll`（IntersectionObserver で `.lp-reveal--visible` を付与）。`prefers-reduced-motion` に対応
+
+### セクション構成（上から）
+
+1. ヘッダー（ロゴ + 無料で始める） — sticky・常時影
+2. ヒーロー（見出し「毎週、少しずつ、時間の使い方がうまくなる。」+ CTA + ブラウザ風モック（カレンダー型 Today 画面 + インボックス）+ フローティングバッジ3枚）
+3. 共感パート（だらだら / 時間が見えない / 毎週同じ の課題3枚）
+4. ポモドーロ解説（SVG タイマー + シンプルな3ステップ）
+5. コアサイクル（計画 → 集中 → 積み上げ → 振り返る の4ステップ）
+6. 機能セクション（カレンダー / タイマー / インサイト / 週次レビューのアプリモック4種を交互レイアウトで）
+7. フィロソフィー（`lp-section--dark` の引用）
+8. 競合比較表（Pomovue vs タイムトラッカー A / タスク管理 B / 集中タイマー C）
+9. FAQ + 最終 CTA（「今日から、時間と向き合おう。」）+ フッター
+
+### コンポーネント構成（index/presenter）
+
+`src/components/pages/landing/`。状態・hook を持たない静的画面のため template は省略。
+
+```
+landing/
+├── index.tsx        # Container（LandingPresenter を返す + landing.css を import）
+├── presenter.tsx    # `.lp-page` ルートに全セクションを縦に配置
+├── landing.css      # `.lp-*` 名前空間の専用スタイル（変数は .lp-page スコープ）
+├── hooks/
+│   └── useRevealOnScroll.ts   # IntersectionObserver でスクロール表示アニメ
+└── ui/              # LandingHeader / HeroSection（DashboardPreview 内包）/ PainSection /
+                     # PomodoroSection / ConceptSection / FeatureSection（モック4種内包）/
+                     # PhilosophySection / ComparisonSection / FaqSection /
+                     # FinalCtaSection / LandingFooter / CalendarMock（hero と機能セクションで共有）
+```
+
+- 配色・フォントは `.lp-*` クラスで完結させ、アプリの Warm Orange トークンには影響させない
+- CTA は `<Link to="/signup">` / `<Link to="/login">`（React Router）。フッターは `/terms` / `/privacy`（ページは未実装）
 
 ---
 
@@ -339,127 +382,210 @@ Today / Week の2タブ構成のタスク管理画面。
 
 ## ゴール一覧（`/goals`）— 実装済み
 
-ゴールの一覧・作成・編集・削除を行うページ。
+ゴールの一覧・作成・編集・削除を行うページ。各ゴールの詳細は詳細ページ（`/goals/:id`）で表示する。
+
+### 構成
+
+- index/template/presenter パターン。`/api/goals`（一覧）+ 作成/更新/削除のみを使用し、統計 API には依存しない
+- フィルター pills: 進行中 / 完了 / アーカイブ / すべて（モバイルは「進行中」「完了」の2つ）。各 pill に件数バッジ
+- ゴールカード（シンプル）: カラーラベル付きゴール名 + ステータスチップ + 期間（期日の緊急度で色分け、未設定時は「期間未設定」）+ 説明（2行省略）。カード全体が詳細ページ（`/goals/:id`）へのリンク（オーバーレイ `Link`）で、編集/削除ボタンはリンクより前面に出して個別に動作させる
+- 今週/累計ポモドーロ等の集計は表示しない
+- 0 件時は EmptyState（ゴール作成 CTA）、読み込み中は PageLoading、取得失敗時は EmptyState（エラー）
 
 ### デザイン
 
-- 統計カード: `bg-card border` + `text-primary` アイコン（PiTargetDuotone / PiPlayBold / PiCheckCircleBold）
 - フィルター pills: アクティブ `bg-primary text-white` / 非アクティブ `bg-muted text-muted-foreground`
 - ステータス: `text-primary`（進行中）/ `text-muted-foreground`（完了・アーカイブ）
 
 ---
 
+## ゴール詳細（ページ）— 実装済み
+
+1 つのゴールの詳細と、そのゴールに紐づくタスク一覧を表示するページ（`/goals/:id`）。ゴール一覧のカードをタップして遷移する。編集・削除・タスク追加に加え、タスクカードをタップするとタスク詳細ドロワーが開き、タスクの編集・完了切替・削除ができる。
+
+### 構成
+
+- `components/pages/goals/detail/` に凝集（index=Container=`GoalDetailPage` / template / detail・update・delete・create-task・task-detail 操作）
+- `src/pages/(authenticated)/goal-detail.tsx` が `useParams` で `id` を取り出し `<GoalDetailPage id={id} />` を呼ぶ薄い shell。ルートは `/goals/:id`
+- 使用 API:
+  - `GET /api/goals/:id`（ゴール取得）
+  - `GET /api/tasks?goalId=:id`（ゴールに紐づくタスク取得）
+  - `PATCH /api/goals/:id`（ゴール編集。一覧と共有の `GoalFormModal` を再利用）
+  - `DELETE /api/goals/:id`（ゴール削除。`window.confirm` 後に実行 → `/goals` へ遷移。一覧は `goalKeys.lists()` invalidate で更新）
+  - `POST /api/tasks`（タスク追加。`create-task/` 操作配下に凝集。成功時に `goalKeys.tasks(id)` と `taskKeys.lists()` を invalidate）
+  - `PATCH /api/tasks/:id`（タスク編集・完了切替。`task-detail/` 操作配下に凝集）
+  - `DELETE /api/tasks/:id`（タスク削除。同上）
+- ヘッダー（`GoalDetailHeader`）: ゴールカラーのグラデーションヒーロー。ステータスバッジ + ゴール名 + 説明 + 期間（期日超過時は「期日超過 ·」を前置）+ メトリクス2列（完了タスク `完了/全体`、進捗 `%`。タスク未取得時は「—」）+ 編集/削除ボタン（白半透明）
+- 先頭に「ゴール一覧」へ戻るリンク。ゴール取得失敗・不存在は EmptyState + 一覧へ戻るリンク
+- タスクセクション: タスク追加ボタン（一覧があればセクションヘッダー、0 件なら空状態内）+ タスク一覧（`GoalTaskList`。カード行＝クリック可能なボタン。完了は取り消し線 + 半透明、`priority === "high"` は `PriorityBadge`、`scheduledDate` を表示）
+- タスク追加: `TaskFormModal`（`create-task/ui/`）。タスク名（必須）+ 日付 + 説明 + 優先トグル。goalId は詳細側で固定注入するためフォームにゴール選択はない
+- ゴール取得中は PageLoading。タスクは取得中/失敗/0 件をセクション内で個別表示
+
+### タスク詳細ドロワー（task-detail）
+
+タスクカードをタップすると右（モバイルは下）からスライドして開く編集ドロワー。Container（`GoalDetailPage`）が `selectedTaskId` + `isTaskDrawerOpen` を保持し、表示中のタスクは取得済み `tasks` から id で導出する（更新後の再取得結果が即反映される）。
+
+- 構成: `task-detail/ui/TaskDetailDrawer`（presenter 兼 UI）+ `task-detail/hooks/`（`useUpdateGoalTask` / `useDeleteGoalTask`）+ `task-detail/api/tasks.ts`（`updateTask` / `deleteTask`）
+- ドロワーは `hideHeader`。バックドロップ / Esc / 下スワイプ（モバイル）で閉じる。閉じるアニメーション中も `cachedTask` で中身を保持
+- 編集項目: タスク名（blur で確定。空・変更なしは元へ戻す）/ 日付（`scheduledDate`。空でクリア）/ 優先度（`Select`。「なし」/「高」）/ 説明（blur で確定。空は `null`）
+- 完了切替: 「完了にする」/「未完了に戻す」ボタン → `status` を `done`/`todo` で `PATCH` し、ドロワーを閉じる
+- 削除: 「タスクを削除」ボタン → `window.confirm` 後に `DELETE` → ドロワーを閉じる
+- 更新・削除成功時に `goalKeys.tasks(id)` と `taskKeys.lists()` を invalidate。`GoalFormModal` / `TaskFormModal` はネイティブ `<dialog>`（top layer）なのでドロワーより前面に出る
+- **ポモドーロ・開始/終了時刻・ゴール選択は持たない**（タスク画面のタスク詳細ドロワーとの差分）
+
+### スコープ注記
+
+- ゴール単位の集計 API（消化ポモドーロ等）は新スタックに未提供のため、詳細でも集計は表示しない。進捗メトリクスはタスクの完了数から算出
+- ポモドーロ開始ボタンは未実装（後述「ゴール詳細ページのポモドーロ開始ボタン」参照）
+
+---
+
+## 設定（`/settings`）— 実装済み
+
+プロフィール・週間目標・アカウントを管理するタブ型ページ。
+
+### 構成
+
+- index/template/presenter パターン。タブ（profile / weekly-goal / account）を Container（`index.tsx`）の `useState` で切替え、template が PageHeader + タブナビ + アクティブセクションを配置
+- 使用 API は新スタックの設定エンドポイントのみ:
+  - `GET /api/settings/profile`（プロフィール取得）
+  - `PATCH /api/settings/profile`（名前更新）
+  - `PATCH /api/settings/weekly-goal`（週間目標更新。`applyFrom: this_week` を送信）
+  - `DELETE /api/settings/account`（論理削除 → クライアントは続けてサインアウト）
+- タブナビはモバイル横スクロール下線タブ / デスクトップ縦ナビのレスポンシブ
+- 旧スタックにあった「セキュリティ（パスワード変更）」「ポモドーロ作業時間」「通知設定」タブは新 API 未対応のため未実装
+
+### 各セクション
+
+- **プロフィール**: アバター（名前頭文字）+ 名前 / メール / 登録日を表示。名前編集フォーム（valibot + react-hook-form、1〜50文字、未変更時は保存無効）
+- **週間目標**: `GoalNumberInput`（`−`/`+` と数値入力、1〜50回）。現在の目標を表示し、変更時のみ保存可。`profile.weeklyPomodoroGoal` を参照
+- **アカウント**: ログアウト（`useAuth().signOut` → `/login`）+ アカウント削除（確認モーダル → 削除後にサインアウト）
+
+> 週途中の `applyFrom`（来週から/今週から）切替え用の確認モーダルは未実装（Issue #434 の範囲）。現状は常に今週から適用する。
+
+---
+
 ## 週次レビュー（`/review`）— 実装済み
 
-ポモドーロ実績にフォーカスした週次レポートページ。一覧と詳細の2画面構成。
+ポモドーロ実績にフォーカスした週次レポートページ。**1 画面の週ナビゲーター**で、ヘッダーの週セレクタ（◀ ▶）で前後の週を行き来する。
 
-### 一覧ページ（`/review`）
-
-- 月別にグループ化されたレビューカード一覧
-- 各カードにポモドーロアイコン+件数バッジ、作業時間、前週比を表示
-- カードクリックで詳細ページに遷移
-- 今週分のレビューは一覧アクセス時に自動生成
-
-### 詳細ページ（`/review/[id]`）
+> **スコープ注記**: 新スタック（Phase 3）の `GET /api/weekly-reviews` は「対象週 1 週分」の集計（`review` / `prevWeekSummary` / `stats` / `navigation`）を返す。旧スタックにあった「月別グループ化の一覧」「`/review/[id]` 詳細」「タスク別ポモドーロランキング」「見積もり精度」は新 API が提供しないため実装しない。`start` 省略時はサーバが「直前の完結週」を返す。
 
 ```
 +---------------------------------------------+
-|  <- 戻る    4/14（月）〜 4/20（日）          |
+|  Reviews / 週次振り返り        ◀ 4/13〜4/19 ▶ |  PageHeader + WeekSelector
++---------------------------------------------+
+|  🔥 今週の最長連続稼働 3 日                     |  ストリークバッジ（maxStreak>0 のみ）
 +----------+-----------+-----------+-----------+
-|  合計     |  合計      | 1日平均   | 1日平均   |  サマリーカード
+|  合計     |  合計      | 1日平均   | 1日平均   |  SummaryCards（先週比バッジ内蔵）
 |  12 回    |  5h 00m   |  1.7 回   |  43m     |
 +----------------------+-----------------------+
-|  曜日別ポモドーロ数   |  ゴール別内訳          |  統計セクション
-|  (BarChart)          |  (アイコン+件数+時間)  |
+|  曜日別ポモドーロ数   |  ゴール別内訳          |
+|  (CSS バーグラフ)     |  (色ドット+件数+時間)  |
 +----------------------+-----------------------+
-|  集中度の分布                                 |  集中度セクション
-|  高集中: 8回(67%)  低集中: 1回(8%)           |
+|  集中度の分布         |  集中率                |
+|  (high/med/low バー)  |  (完了率 + 中断理由)   |
++----------------------+-----------------------+   ← 右カラム: ひとことメモ
+|  時間帯別の集中分布（朝/昼/夜/深夜）            |     (textarea + 保存ボタン)
 +---------------------------------------------+
-|  中断統計                                     |  中断セクション
-|  完了 12 / 中断 3（中断率 20%）               |
-|  割り込み: 2回  自己中断: 1回                 |
-+---------------------------------------------+
-|  タスク別ポモドーロランキング                   |
-|  1. タスクA  x5  2h05m  (ゴール名)           |
-|  2. タスクB  x3  1h15m  (ゴール名)           |
+|              来週の計画を立てましょう →         |  /tasks への導線
 +---------------------------------------------+
 ```
 
 ### 機能
 
-- サマリーカード（合計ポモドーロ数、合計作業時間、1日平均ポモドーロ、1日平均作業時間）
-- 曜日別ポモドーロ数（recharts BarChart、月曜始まり）
-- ゴール別ポモドーロ数+作業時間（ポモドーロアイコン+件数、色付き横バー）
+- 週セレクタ（◀ ▶）: `navigation.prevWeekStart` / `nextWeekStart` で前後の週へ。端は disabled
+- サマリーカード（合計ポモドーロ数、合計作業時間、1日平均ポモドーロ、1日平均作業時間）。各カードに先週比バッジ（前週データなし / 同じ / 増減）
+- ストリークバッジ: その週の最長連続稼働日数（`stats.maxStreak > 0` のとき表示）
+- 曜日別ポモドーロ数（CSS バーグラフ、日〜土の固定 7 要素）
+- ゴール別内訳（色ドット + ポモドーロ件数 + 作業時間。未分類は「未分類」）
 - 集中度分布（high/medium/low の割合バー）
-- 中断統計（完了/中断数、中断率、理由別内訳の横バー）
-- タスク別ポモドーロランキング（ポモドーロ数順、ゴール名・作業時間付き）
-  - 見積もりポモドーロ数 vs 実績の比較表示（例: `見積: 2 → 実績: 5  +3 超過`）
-  - 見積もり精度サマリー（平均乖離、過小/過大見積もり件数）
-  - 大きく乖離したタスク（差が3以上）をハイライト表示
+- 集中率（完了/中断数から算出した集中率 + 中断理由別バッジ）
+- 時間帯別の集中分布（朝/昼/夜/深夜・JST。最多スロットを「ゴールデンタイム」表示）
+- ひとことメモ（`reflectionNote.memo` を編集・保存。`PATCH /api/weekly-reviews` で upsert。週切替で下書きリセット）
+- Empty State: TimeEntry が 1 件も無い（`review === null`）とき「振り返りの旅はここから」
 
 ### デザイン
 
 - 全コンポーネントで "Warm Orange" デザインシステムに統一
-- サマリーカード: `bg-card border` + `text-primary` アイコン（PiLightningBold / PiClockBold / PiTrendUpBold / PiTimerBold）
-- ReviewCard バッジ: `bg-primary/15 text-primary` + `PiTimerDuotone` アイコン+件数、前週比: `text-primary` / `text-destructive`
-- SectionCard: `rounded-2xl`
+- サマリーカード: グラデ枠（`from-*/15 to-*/10`）+ アイコン（PiLightningBold / PiClockBold / PiTrendUpBold / PiTimerBold）
+- 週セレクタ: `border bg-card rounded-full` + `PiCaretLeftBold` / `PiCaretRightBold`
+- SectionCard: `rounded-2xl border bg-card`
 - 集中度分布: `bg-primary` / `bg-primary/60` / `bg-primary/30`
-- タスクランキング: `text-primary`
+
+### コンポーネント構成（index/template/presenter）
+
+```
+src/components/pages/review/
+├── index.tsx                       # Container: 週 state + useGetWeeklyReview + useUpsertReviewNote
+├── template.tsx                    # Layout: PageHeader + WeekSelector + ローディング/Empty 振り分け（React.memo）
+├── shared/queryKeys.ts             # reviewKeys（["weekly-reviews", "week", start]）
+└── components/
+    ├── week/                       # 週ビュー（取得）
+    │   ├── presenter.tsx           #   SummaryCards + 各 Section + MemoSection を集約
+    │   ├── api/weeklyReviews.ts    #   fetchWeeklyReview
+    │   ├── hooks/useGetWeeklyReview.ts  # useQuery（keepPreviousData で週切替のちらつき防止）
+    │   └── ui/                     #   WeekSelector, SummaryCards, SectionCard, DailyPomodoroSection,
+    │                               #   GoalBreakdownSection, FocusLevelSection, InterruptionStatsSection,
+    │                               #   TimeOfDaySection, MemoSection
+    └── update/                     # メモ upsert（更新）
+        ├── api/weeklyReviews.ts    #   upsertReviewNote
+        └── hooks/useUpsertReviewNote.ts  # useMutation（成功時 reviewKeys.weeks() を invalidate）
+```
 
 ### API
 
-- `GET /api/weekly-reviews` — 一覧（自動生成含む、TimeEntry からポモドーロ統計を集計）
-- `GET /api/weekly-reviews/[id]` — 詳細（サマリー + タスクランキング）
-- `GET /api/weekly-reviews/[id]/stats` — 統計（曜日別・ゴール別・集中度分布・中断統計）
+- `GET /api/weekly-reviews?start=YYYY-MM-DD` — 対象週（省略時は直前の完結週）の集計・前週サマリー・統計・前後ナビを返す
+- `PATCH /api/weekly-reviews` — `weekStartDate` をキーに `nextAction` / `memo` を upsert（現状 UI はメモのみ編集）
 
 ---
 
 ## インサイト（`/insights`）— 実装済み
 
-ポモドーロデータから集中パターンを分析・可視化するページ。期間フィルタ（1ヶ月/3ヶ月/全期間）で表示範囲を切り替え可能。
+ポモドーロの積み重ねを振り返るダッシュボード。ストリーク（連続記録）と累計・今週の集計、月別サマリーを表示する。
+
+> **スコープ注記**: 新スタック（Phase 3）の `GET /api/insights` は期間パラメータを持たず、固定の `InsightsSummary` を返す。下記「未実装」項目（期間フィルタ・週次トレンド/集中度の recharts グラフ・ゴール別分布・エネルギーマップ）は旧スタックの構想であり、新 API がそのデータを提供しないため現状は実装しない。
 
 ### レイアウト
 
 ```
 +---------------------------------------------+
 |  Insights                                    |
-|  インサイト         [1ヶ月][3ヶ月][���期間]     |
-+----------------------+-----------------------+
-|  ポモドーロ数        |  合計作業時間           |  サマリー
-|  42                  |  17h 30m               |
+|  あなたの記録                                  |
 +---------------------------------------------+
-|  インサイトカード（自動生成）                   |
-|  [ゴールデンタイム] [成長] [弱点曜日]          |
+|  ストリーク Hero（オレンジグラデ）             |
+|  現在の連続 / 最長連続 / 累計ポモドーロ + 応援   |
 +---------------------------------------------+
-|  週次トレンド                                 |
-|  ポモドーロ数（BarChart）                      |
-|  高集中率の推移（LineChart）                    |
+|  トータルの記録                                |
+|  [累計ポモ][累計作業時間][1日平均]             |  StatCard ×3
 +---------------------------------------------+
-|  ゴール別の時間配分                            |
-|  (色付き横バー + パーセンテージ)               |
+|  今週の記録                                   |
+|  [今週ポモ][今週作業時間][稼働日数]            |  StatCard ×3
 +---------------------------------------------+
-|  エネルギーマッ���                              |
-|  曜日 x 時間帯ごとのポモドーロ回数（ヒートマップ）|
-+---------------------------------------------+
-|  集中度分析                                   |
-|  時間帯別の高集中率（BarChart）                |
-|  曜日別の高集中率（BarChart）                  |
+|  月別サマリー                                 |
+|  月 / ポモドーロ / 作業時間 / 稼働日数 / 日平均 |  テーブル
 +---------------------------------------------+
 ```
 
 ### 機能
 
-- 期間フィルタ（セグメントコントロール）: 1ヶ月/3ヶ月/全期間
-- サマリーカー���: 合計ポモドーロ数、合計作業時間
-- インサイトカード: データから自動生成（ゴールデン��イム、成長傾向、弱点曜日、集中パターン）
-- 週次トレンド: recharts BarChart（ポモド��ロ数）+ LineChart（高集中率）
-- ゴール別分布: 色付き横バー（パーセンテージ + 作業時間表示）
-- エネルギーマップ: CSS Grid ヒートマップ（曜日×時間帯、6:00〜20:00、月曜始まり）
-- ���中度分析: 時間帯別・曜日別の高���中率（recharts BarChart）
+- ストリーク Hero: 現在の連続記録・最長連続記録・累計ポモドーロ数 + 累計に応じた応援メッセージ
+- トータルの記録（StatCard ×3）: 累計ポモドーロ数、累計作業時間、1日平均
+- 今週の記録（StatCard ×3）: 今週のポモドーロ数、今週の作業時間、今週の稼働日数
+- 月別サマリー（テーブル）: 月ごとのポモドーロ数・作業時間・稼働日数・日平均（`monthlySummary` が空なら非表示）
+- Empty State: `totalPomodoros === 0` のとき「まだデータがありません」を表示
+
+### 未実装（新 API 非対応・旧スタック構想）
+
+- 期間フィルタ（1ヶ月/3ヶ月/全期間）
+- 週次トレンド（recharts BarChart / LineChart）
+- ゴール別の時間配分（色付き横バー）
+- エネルギーマップ（曜日×時間帯ヒートマップ）
+- 集中度分析（時間帯別・曜日別の高集中率）
 
 ### API
 
-- `GET /api/insights?period=1m|3m|all`
+- `GET /api/insights` → `{ data: InsightsSummary }`（期間パラメータなし）
 
 ---
 
@@ -640,55 +766,57 @@ React Router の `errorElement` / catch-all ルートで提供する（本ファ
 
 ---
 
-## オンボーディング（`/onboarding`）— 未実装（Issue #435）
+## オンボーディング（`/onboarding`）— 実装済み（Issue #435）
 
 新規登録直後に表示する初回セットアップフロー。3 ステップで完了し、ユーザーを「最初のポモドーロ」まで導く。**Time to Value 5 分以内**を目標とし、業界平均 20-30% に対して完了率 50% 以上を目指す。
+
+完了状態は `user.onboardedAt`（timestamp_ms。null = 未完了）で判定する。完了は `POST /api/onboarding` が `onboardedAt` + `weeklyPomodoroGoal` + `usagePurpose`（Step 1 の学習時間バケット）を一括更新し、ゴール指定があれば同一 batch で作成する（atomic）。
 
 ### 表示条件とリダイレクト
 
 | 条件 | アクセス先 | 結果 |
 |------|-----------|------|
 | 未認証 | `/onboarding` | `/login` にリダイレクト |
-| 認証済 + 未完了（`onboardingCompletedAt === null`） | `/tasks`, `/goals` 等 | `/onboarding` にリダイレクト |
+| 認証済 + 未完了（`onboardedAt === null`） | `/tasks`, `/goals` 等 | `/onboarding` にリダイレクト |
 | 認証済 + 未完了 | `/onboarding` | そのまま表示 |
 | 認証済 + 完了済 | `/onboarding` | `/tasks` にリダイレクト |
 | 認証済 + 完了済 | `/tasks`, `/goals` 等 | そのまま表示 |
 
 実装箇所:
-- `authedLoader`（認証済みエリア親ルートの loader）— 認証チェック + `onboardingCompletedAt` 判定 + リダイレクト（本ファイル「ルーティング構造」節参照）
+- `authedLoader`（`src/pages/(authenticated)/_layout.tsx`）— 認証チェック + `session.user.onboardedAt` 判定。未完了は `/onboarding` へ
+- `onboardingLoader`（`src/pages/(onboarding)/_layout.tsx`）— 未認証は `/login`、完了済みは `/tasks`、未完了のみ Outlet を描画
 - `/onboarding` ルート shell — `components/pages/onboarding/index.tsx`（Container）を描画するだけ
+- 完了状態は Better Auth セッション（`session.user.onboardedAt`）で判定するため、状態取得用の GET エンドポイントは設けない
 
 ### Step 1: 学習時間を聞く
 
 ポモドーロを知らないユーザーでも答えられる「時間」ベースの質問。回答に基づいて Step 2 の推奨値を計算する。
 
-質問: 「1 週間にどれくらいの時間を学習・作業に使っていますか?」
+質問: 「1 週間にどれくらい学習しますか?」
 
-| 選択肢 | サブテキスト | キー |
-|--------|-------------|------|
-| 5 時間未満 | まずは少しずつ始めたい | `under5` |
-| 5 - 10 時間 | 平日に毎日 1-2 時間ほど | `5-10` |
-| 10 - 20 時間 | しっかり時間を確保している | `10-20` |
-| 20 時間以上 | がっつり取り組んでいる | `over20` |
+| 選択肢 | サブテキスト | emoji | キー |
+|--------|-------------|-------|------|
+| 週 5 時間未満 | まずは少しずつ始めたい | 🌱 | `under5` |
+| 週 5 - 10 時間 | 平日に毎日 1 - 2 時間ほど | 🌿 | `5-10` |
+| 週 10 - 20 時間 | しっかり時間を確保している | 🌳 | `10-20` |
+| 週 20 時間以上 | がっつり取り組んでいる | 🔥 | `over20` |
 
-UI 要素: プログレスドット（1/3 active）+ 4 択ボタン + 「次へ」プライマリボタン。
+UI 要素: WizardCard（ヘッダ「STEP 1 / 3」）+ 4 択 `OptionCard`。**カードをタップすると即座に Step 2 へ進む**（「次へ」ボタンは持たない）。選択した学習時間に対応する推奨週間目標を裏で設定する。
 
 ### Step 2: 週間目標を設定する
 
-Step 1 の回答に基づいた推奨値を表示し、スライダーでカスタマイズ可能。ポモドーロの概念をここで自然に学ぶ。
+週間ポモドーロ目標を 4 つのプリセットから選ぶ。**カードをタップすると即座に Step 3 へ進む**。Step 1 の回答に対応するプリセットに「推奨」バッジを表示する。ポモドーロの概念（1 = 25 分）をここで自然に学ぶ。
 
-#### 推奨ポモドーロ数の換算ロジック
+#### プリセットと推奨ロジック
 
-| 選択肢 | 想定時間 | 計算 | 推奨値 |
-|--------|---------|------|--------|
-| `under5` | ~3h | `3h × 0.75 / 25min` | 5 回 / 週 |
-| `5-10` | ~7.5h | `7.5h × 0.75 / 25min` | 12 回 / 週 |
-| `10-20` | ~15h | `15h × 0.75 / 25min` | 25 回 / 週 |
-| `over20` | ~25h | `25h × 0.75 / 25min` | 40 回 / 週 |
+| プリセット | 換算 | emoji | Step 1 の対応（推奨） |
+|-----------|------|-------|----------------------|
+| 5 ポモドーロ | 約 2 時間 / 週 | 🌱 | `under5` |
+| 10 ポモドーロ | 約 4 時間 / 週 | 🌿 | `5-10` |
+| 15 ポモドーロ | 約 6 時間 / 週 | 🌳 | `10-20` |
+| 25 ポモドーロ | 約 10 時間 / 週 | 🔥 | `over20` |
 
-**係数 0.75**: 全学習時間がポモドーロにならないため 75% を実効時間として計算。初回は少なめにして達成感を得やすくする。
-
-UI 要素: プログレスドット（2/3 active）+ 大きな数字（推奨値）+ 換算時間（「= 約 5 時間の集中タイム」）+ スライダー（1..50）+ ヒント「1 ポモドーロ = 25 分の集中 + 5 分の休憩」+ 「次へ」「← 戻る」。
+UI 要素: WizardCard（ヘッダ「STEP 2 / 3」）+ 選択済みバッジ（学習時間）+ 4 つの `OptionCard`（プリセット。Step 1 対応分に「推奨」バッジ）+ 「← 戻る」。
 
 ### Step 3: 最初のゴールを作る（スキップ可）
 
@@ -699,14 +827,19 @@ UI 要素: プログレスドット（2/3 active）+ 大きな数字（推奨値
 | ゴール名 | 必須（スキップしない場合）。最大 100 文字 |
 | カラー | 8 色から選択。デフォルトはオレンジ (`#f97316`) |
 | サジェストチップ | 「英語学習」「プログラミング」「読書」「資格勉強」「デザイン」「ライティング」— タップでテキスト入力に反映。カスタム入力も可 |
-| 「始める」押下 | ゴール作成 + `onboardingCompletedAt` 更新 + `/tasks` に遷移 |
-| 「スキップして始める」押下 | `onboardingCompletedAt` 更新のみ + `/tasks` に遷移（ゴール未作成） |
+| 「始める」押下 | `POST /api/onboarding`（goal あり）でゴール作成 + `onboardedAt` 更新 → 直接 `/tasks` へ遷移 |
+| 「スキップして始める」押下 | `POST /api/onboarding`（goal なし）で `onboardedAt` 更新のみ → 直接 `/tasks` へ遷移（ゴール未作成） |
 
-### 完了画面
+> 専用の完了画面（達成モーダル）は設けない。Step 3 の「始める / スキップ」押下で保存に成功したら、そのまま `/tasks` へ遷移する。
 
-セットアップ完了時に一瞬だけ表示される達成画面。**2 秒後に自動で `/tasks` に遷移**。
+### デザイン・インタラクション
 
-表示要素: 「準備完了!」見出し + サブ「さあ、成長の一歩を踏み出しましょう」+ 3 つのスタッツ（週間目標 / 集中時間 / ゴール数）+ ヒントカード「まずはタスクを作成して、最初のポモドーロを始めてみましょう!」+ 「タスク画面へ」ボタン。
+旧スタックのオンボーディングデザインを踏襲する。
+
+- **tap-to-advance**: Step 1（学習時間）・Step 2（週間目標）は選択肢カードをタップした瞬間に次ステップへ進む（「次へ」ボタンを持たない）。Step 3 は名前入力が必要なため「始める / スキップ」ボタンで確定する
+- **WizardCard**: 各ステップを「STEP X / 3」ヘッダ + ボディ + フッター（← 戻る）のカードに統一。進捗は WizardCard ヘッダで表現する（独立したプログレスドットは持たない）
+- **StepTransition**: ステップ切替時にフェード + 横スライド（forward / backward）でアニメーション
+- 背景は暖色グラデーション、選択済み内容は `SelectionBadges` で上部に表示
 
 ### コンポーネント構成
 
@@ -714,18 +847,23 @@ UI 要素: プログレスドット（2/3 active）+ 大きな数字（推奨値
 
 ```
 src/components/pages/onboarding/
-├── index.tsx                       # Container（hooks を呼び presenter に渡す）
-├── presenter.tsx                   # UI 組み立て（ui/ を集約）
+├── index.tsx                       # Container（hooks を呼び presenter に渡す。step / direction 管理）
+├── presenter.tsx                   # 背景 + StepTransition で各ステップを描画
 ├── ui/
-│   ├── StepIndicator.tsx           # プログレスドット
-│   ├── TimeQuestion.tsx            # Step 1
-│   ├── GoalRecommendation.tsx      # Step 2
-│   └── FirstGoalSetup.tsx          # Step 3
-├── api/onboarding.ts               # fetchOnboardingStatus / completeOnboarding
+│   ├── WizardCard.tsx              # ヘッダ/ボディ/フッターのカード枠
+│   ├── OptionCard.tsx              # タップ即選択カード（Step 1 / 2）
+│   ├── StepHeading.tsx             # タイトル + サブタイトル
+│   ├── SelectionBadges.tsx         # 選択済み内容のバッジ
+│   ├── StepTransition.tsx          # ステップ切替アニメーション
+│   ├── TimeQuestion.tsx            # Step 1（タップ即遷移）
+│   ├── GoalRecommendation.tsx      # Step 2（週間目標プリセット・タップ即遷移）
+│   └── FirstGoalSetup.tsx          # Step 3（始める / スキップで /tasks へ）
+├── api/onboarding.ts               # completeOnboarding
 ├── hooks/
-│   ├── useGetOnboardingStatus.ts   # useQuery
 │   └── useCompleteOnboarding.ts    # useMutation
-└── constants.ts                    # onboarding-steps 等
+└── constants.ts                    # 学習時間バケット・週間目標プリセット・推奨値・カラー等
+
+> 完了状態はセッション（`onboardedAt`）で判定するため、状態取得用の useQuery / GET API は持たない。
 ```
 
 ### 業界ベストプラクティス（参考）
@@ -749,7 +887,7 @@ Stage 1（今回）の DB 設計（`onboardingMeta` JSON）は将来拡張に対
 | `/tasks` | Empty State + バナー | タスク 0 件 / 初回訪問 | タスク追加 → ポモドーロ → 記録の流れ |
 | `/goals` | Empty State | ゴール 0 件 | ゴール作成の CTA |
 | `/review` | Empty State + バナー | レビューなし / 初回 | レビュー自動生成の説明 |
-| `/insights` | Empty State | データ不足 | 「ポモドーロ 3 回以上で表示」 |
+| `/insights` | Empty State | `totalPomodoros === 0` | 「まだデータがありません」 |
 
 実装方針: 各画面の `index.tsx`（Container）に `useDismissGuide` フックを追加 → `onboardingMeta.dismissed` に含まれていなければバナー表示 → 閉じた時に localStorage 即更新 + PATCH `/api/settings/profile`（楽観的更新）。
 

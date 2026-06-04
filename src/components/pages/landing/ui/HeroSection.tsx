@@ -1,0 +1,88 @@
+import {
+  PiArrowRightBold,
+  PiCalendarDotsDuotone,
+  PiChartBarDuotone,
+  PiGearDuotone,
+  PiNotePencilDuotone,
+  PiTargetDuotone,
+} from "react-icons/pi";
+import { Link } from "react-router";
+
+import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
+
+import { CalendarMock } from "./CalendarMock";
+
+const DashboardPreview = () => (
+  <div className="lp-hero__preview">
+    <div className="lp-preview__header">
+      <span className="lp-preview__dot" style={{ backgroundColor: "#ef4444" }} />
+      <span className="lp-preview__dot" style={{ backgroundColor: "#eab308" }} />
+      <span className="lp-preview__dot" style={{ backgroundColor: "#22c55e" }} />
+      <span className="lp-preview__title-bar">Pomovue - タスク</span>
+    </div>
+
+    <div className="lp-preview__layout">
+      <div className="lp-preview__sidebar">
+        <div className="lp-preview__sidebar-brand">P</div>
+        <nav className="lp-preview__sidebar-nav">
+          <span className="lp-preview__sidebar-icon lp-preview__sidebar-icon--active">
+            <PiCalendarDotsDuotone />
+          </span>
+          <span className="lp-preview__sidebar-icon">
+            <PiTargetDuotone />
+          </span>
+          <span className="lp-preview__sidebar-icon">
+            <PiNotePencilDuotone />
+          </span>
+          <span className="lp-preview__sidebar-icon">
+            <PiChartBarDuotone />
+          </span>
+          <span className="lp-preview__sidebar-icon">
+            <PiGearDuotone />
+          </span>
+        </nav>
+      </div>
+
+      <div className="lp-preview__main">
+        <CalendarMock showInbox />
+      </div>
+    </div>
+  </div>
+);
+
+export const HeroSection = () => {
+  const ref = useRevealOnScroll(0.05);
+
+  return (
+    <section className="lp-hero">
+      <div ref={ref} className="lp-container lp-reveal" style={{ position: "relative", zIndex: 1 }}>
+        <span className="lp-hero__badge">Pomodoro + Review = Pomovue</span>
+        <h1 className="lp-hero__title">
+          毎週、少しずつ、
+          <br className="lp-br" />
+          <span className="lp-hero__title-accent">時間の使い方がうまくなる。</span>
+        </h1>
+        <p className="lp-hero__subtitle">
+          {"計画->集中->積み上げ->振り返りのサイクルで"}
+          <br className="lp-br" />
+          時間の質を高めるタイムトラッキングアプリ
+        </p>
+        <div className="lp-hero__actions">
+          <Link to="/login" className="lp-hero__cta-secondary">
+            ログイン
+          </Link>
+          <Link to="/signup" className="lp-hero__cta">
+            無料で始める
+            <PiArrowRightBold />
+          </Link>
+        </div>
+        <div className="lp-hero__preview-wrapper">
+          <DashboardPreview />
+          <div className="lp-hero__float lp-hero__float--timer">🍅 18:42 集中中...</div>
+          <div className="lp-hero__float lp-hero__float--streak">🔥 5日連続達成!</div>
+          <div className="lp-hero__float lp-hero__float--review">📝 週次レビュー完了</div>
+        </div>
+      </div>
+    </section>
+  );
+};

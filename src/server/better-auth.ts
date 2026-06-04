@@ -11,6 +11,8 @@ export type AuthEnv = {
   TURSO_AUTH_TOKEN?: string;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL?: string;
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
 };
 
 // Workers では env がリクエスト毎に渡るため、auth インスタンスもリクエスト毎に生成する。
@@ -27,6 +29,12 @@ export const createAuth = (env: AuthEnv) => {
       schema: { user, session, account, verification },
     }),
     emailAndPassword: { enabled: true },
+    socialProviders: {
+      google: {
+        clientId: env.GOOGLE_CLIENT_ID,
+        clientSecret: env.GOOGLE_CLIENT_SECRET,
+      },
+    },
     // app 固有の拡張カラム。Better Auth に認識させ session.user に含める。
     // input:false で sign-up からは設定不可（アプリ側 API で更新する）
     user: {

@@ -26,7 +26,7 @@ jobs:
           node-version-file: "package.json"
           cache: npm
       - run: npm ci
-      - run: npx prisma generate
+      - run: npm run api:gen
       - run: npm run typecheck
 
   test:
@@ -39,6 +39,7 @@ jobs:
           node-version-file: "package.json"
           cache: npm
       - run: npm ci
+      - run: npm run api:gen
       - run: npm run test:ci
 
   build:
@@ -51,8 +52,6 @@ jobs:
           node-version-file: "package.json"
           cache: npm
       - run: npm ci
+      - run: npm run api:gen
       - name: Build
         run: npm run build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder

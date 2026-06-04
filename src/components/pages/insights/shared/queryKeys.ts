@@ -1,0 +1,5 @@
+// インサイト関連 queryKey を一元管理する Factory。文字列直書きは禁止。
+export const insightKeys = {
+  all: ["insights"] as const,
+  summary: () => [...insightKeys.all, "summary"] as const,
+} as const;

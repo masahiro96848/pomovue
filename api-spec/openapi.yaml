@@ -116,6 +116,16 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
+    TaskWithStats:
+      description: タスク + time_entries の集計（一覧 / 詳細で返す）
+      allOf:
+        - $ref: "#/components/schemas/Task"
+        - type: object
+          required: [pomodoroCount, totalMinutes]
+          properties:
+            pomodoroCount: { type: integer, description: "完了ポモドーロ数" }
+            totalMinutes: { type: integer, description: "作業時間（time_entries の durationMinutes 合計・分）" }
+
     TaskCreate:
       type: object
       required: [title]
@@ -451,6 +461,34 @@ components:
         weeklyPomodoroGoal: { type: integer }
         applyFrom: { $ref: "#/components/schemas/WeeklyGoalApplyFrom" }
 
+    OnboardingComplete:
+      type: object
+      required: [weeklyPomodoroGoal]
+      properties:
+        weeklyPomodoroGoal: { type: integer, minimum: 1, maximum: 50 }
+        usagePurpose:
+          type: string
+          enum: [under5, 5-10, 10-20, over20]
+          description: "Step 1 の学習時間バケット（週間目標の推奨根拠）"
+        goal:
+          type: object
+          required: [name]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 100 }
+            color: { type: string, maxLength: 20 }
+
+    OnboardingResult:
+      type: object
+      required: [onboardedAt, weeklyPomodoroGoal, usagePurpose, goal]
+      properties:
+        onboardedAt: { type: string, format: date-time }
+        weeklyPomodoroGoal: { type: integer }
+        usagePurpose: { type: [string, "null"] }
+        goal:
+          oneOf:
+            - { $ref: "#/components/schemas/Goal" }
+            - { type: "null" }
+
     AccountDeletion:
       type: object
       required: [deletedAt]
@@ -688,7 +726,7 @@ paths:
                 properties:
                   data:
                     type: array
-                    items: { $ref: "#/components/schemas/Task" }
+                    items: { $ref: "#/components/schemas/TaskWithStats" }
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
@@ -734,7 +772,7 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { $ref: "#/components/schemas/Task" }
+                  data: { $ref: "#/components/schemas/TaskWithStats" }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -1064,6 +1102,33 @@ paths:
                   data: { $ref: "#/components/schemas/AccountDeletion" }
         "401":
           $ref: "#/components/responses/Unauthorized"
+
+  /api/onboarding:
+    post:
+      operationId: completeOnboarding
+      summary: オンボーディング完了
+      description: |
+        初回セットアップを 1 リクエストで確定する。onboardedAt・週間目標・学習時間バケットを
+        まとめて更新し、goal 指定があれば同一トランザクション（batch）で最初のゴールを作成する。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OnboardingComplete" }
+      responses:
+        "201":
+          description: 完了
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/OnboardingResult" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
 
   /api/push-subscriptions:
     post:
