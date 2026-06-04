@@ -146,7 +146,7 @@ Today（ポモドーロ実行）
 | 11 | カレンダー | `/calendar` | 未実装（Redesign で追加予定） |
 | 12 | 利用規約 | `/terms` | 未実装（将来予定） |
 | 13 | プライバシーポリシー | `/privacy` | 未実装（将来予定） |
-| 14 | オンボーディング | `/onboarding` | 未実装（Issue #435） |
+| 14 | オンボーディング | `/onboarding` | 実装済み（Issue #435） |
 
 > **注**: フォーカス専用画面 (`/focus`) は設けず、グローバルタイマーを認証済みレイアウト（`AppLayout`）に常駐させて実現する。
 
@@ -220,11 +220,11 @@ export const router = createBrowserRouter([
 import { redirect } from "react-router";
 import { fetchSession } from "@external/auth/session";
 
-export const authedLoader = async () => {
+export const authedLoader = async (): Promise<null> => {
   const session = await fetchSession();   // Better Auth セッション確認
   if (!session) throw redirect("/login");
-  if (!session.user.onboardingCompletedAt) throw redirect("/onboarding");
-  return session;
+  if (!session.user.onboardedAt) throw redirect("/onboarding");
+  return null;
 };
 ```
 
@@ -339,7 +339,7 @@ Today / Week の2タブ構成のタスク管理画面。
 
 ## ゴール一覧（`/goals`）— 実装済み
 
-ゴールの一覧・作成・編集・削除を行うページ。詳細ページ（`/goals/:id`）は別フェーズ。
+ゴールの一覧・作成・編集・削除を行うページ。各ゴールの詳細は詳細ページ（`/goals/:id`）で表示する。
 
 ### 構成
 
@@ -353,6 +353,31 @@ Today / Week の2タブ構成のタスク管理画面。
 
 - フィルター pills: アクティブ `bg-primary text-white` / 非アクティブ `bg-muted text-muted-foreground`
 - ステータス: `text-primary`（進行中）/ `text-muted-foreground`（完了・アーカイブ）
+
+---
+
+## ゴール詳細（`/goals/:id`）— 実装済み
+
+1 つのゴールの詳細と、そのゴールに紐づくタスク一覧を表示するページ。編集・削除もここで行う。
+
+### 構成
+
+- index/template/presenter パターン。`src/pages/(authenticated)/goal-detail.tsx`（薄い shell）が `useParams` の `id` を `GoalDetailPage` に渡す
+- 使用 API:
+  - `GET /api/goals/:id`（ゴール取得）
+  - `GET /api/tasks?goalId=:id`（ゴールに紐づくタスク取得）
+  - `PATCH /api/goals/:id`（編集。一覧と共有の `GoalFormModal` を再利用）
+  - `DELETE /api/goals/:id`（削除。`window.confirm` 後に実行 → `/goals` へ遷移）
+- ヘッダー: 「ゴール一覧へ」戻りリンク + カラーラベル付きゴール名 + ステータスチップ + 期間（期日の緊急度で色分け、未設定時は「期間未設定」）+ 説明 + 編集/削除ボタン
+- タスクセクション: 完了/全体の進捗バー（`GoalTaskProgress`）+ 読み取り専用のタスク一覧（`GoalTaskList`。完了は取り消し線、`priority === "high"` は「優先」チップ、`scheduledDate` を表示）
+- ゴール取得中は PageLoading、取得失敗・不存在は EmptyState（`/goals` へ戻るリンク）。タスクは取得中/失敗/0 件をセクション内で個別表示
+
+### スコープ注記
+
+- ゴール単位の集計 API（消化ポモドーロ等）は新スタックに未提供のため、詳細でも集計は表示しない
+- タスク一覧は読み取り専用（このページからのタスク作成・編集・完了操作は未実装）
+- ポモドーロ開始ボタンは未実装（後述「ゴール詳細ページのポモドーロ開始ボタン」参照）
+- ゴール一覧カードからの遷移リンクは未配線（現状は直接 URL でのみ到達可能）
 
 ---
 
@@ -672,55 +697,57 @@ React Router の `errorElement` / catch-all ルートで提供する（本ファ
 
 ---
 
-## オンボーディング（`/onboarding`）— 未実装（Issue #435）
+## オンボーディング（`/onboarding`）— 実装済み（Issue #435）
 
 新規登録直後に表示する初回セットアップフロー。3 ステップで完了し、ユーザーを「最初のポモドーロ」まで導く。**Time to Value 5 分以内**を目標とし、業界平均 20-30% に対して完了率 50% 以上を目指す。
+
+完了状態は `user.onboardedAt`（timestamp_ms。null = 未完了）で判定する。完了は `POST /api/onboarding` が `onboardedAt` + `weeklyPomodoroGoal` + `usagePurpose`（Step 1 の学習時間バケット）を一括更新し、ゴール指定があれば同一 batch で作成する（atomic）。
 
 ### 表示条件とリダイレクト
 
 | 条件 | アクセス先 | 結果 |
 |------|-----------|------|
 | 未認証 | `/onboarding` | `/login` にリダイレクト |
-| 認証済 + 未完了（`onboardingCompletedAt === null`） | `/tasks`, `/goals` 等 | `/onboarding` にリダイレクト |
+| 認証済 + 未完了（`onboardedAt === null`） | `/tasks`, `/goals` 等 | `/onboarding` にリダイレクト |
 | 認証済 + 未完了 | `/onboarding` | そのまま表示 |
 | 認証済 + 完了済 | `/onboarding` | `/tasks` にリダイレクト |
 | 認証済 + 完了済 | `/tasks`, `/goals` 等 | そのまま表示 |
 
 実装箇所:
-- `authedLoader`（認証済みエリア親ルートの loader）— 認証チェック + `onboardingCompletedAt` 判定 + リダイレクト（本ファイル「ルーティング構造」節参照）
+- `authedLoader`（`src/pages/(authenticated)/_layout.tsx`）— 認証チェック + `session.user.onboardedAt` 判定。未完了は `/onboarding` へ
+- `onboardingLoader`（`src/pages/(onboarding)/_layout.tsx`）— 未認証は `/login`、完了済みは `/tasks`、未完了のみ Outlet を描画
 - `/onboarding` ルート shell — `components/pages/onboarding/index.tsx`（Container）を描画するだけ
+- 完了状態は Better Auth セッション（`session.user.onboardedAt`）で判定するため、状態取得用の GET エンドポイントは設けない
 
 ### Step 1: 学習時間を聞く
 
 ポモドーロを知らないユーザーでも答えられる「時間」ベースの質問。回答に基づいて Step 2 の推奨値を計算する。
 
-質問: 「1 週間にどれくらいの時間を学習・作業に使っていますか?」
+質問: 「1 週間にどれくらい学習しますか?」
 
-| 選択肢 | サブテキスト | キー |
-|--------|-------------|------|
-| 5 時間未満 | まずは少しずつ始めたい | `under5` |
-| 5 - 10 時間 | 平日に毎日 1-2 時間ほど | `5-10` |
-| 10 - 20 時間 | しっかり時間を確保している | `10-20` |
-| 20 時間以上 | がっつり取り組んでいる | `over20` |
+| 選択肢 | サブテキスト | emoji | キー |
+|--------|-------------|-------|------|
+| 週 5 時間未満 | まずは少しずつ始めたい | 🌱 | `under5` |
+| 週 5 - 10 時間 | 平日に毎日 1 - 2 時間ほど | 🌿 | `5-10` |
+| 週 10 - 20 時間 | しっかり時間を確保している | 🌳 | `10-20` |
+| 週 20 時間以上 | がっつり取り組んでいる | 🔥 | `over20` |
 
-UI 要素: プログレスドット（1/3 active）+ 4 択ボタン + 「次へ」プライマリボタン。
+UI 要素: WizardCard（ヘッダ「STEP 1 / 3」）+ 4 択 `OptionCard`。**カードをタップすると即座に Step 2 へ進む**（「次へ」ボタンは持たない）。選択した学習時間に対応する推奨週間目標を裏で設定する。
 
 ### Step 2: 週間目標を設定する
 
-Step 1 の回答に基づいた推奨値を表示し、スライダーでカスタマイズ可能。ポモドーロの概念をここで自然に学ぶ。
+週間ポモドーロ目標を 4 つのプリセットから選ぶ。**カードをタップすると即座に Step 3 へ進む**。Step 1 の回答に対応するプリセットに「推奨」バッジを表示する。ポモドーロの概念（1 = 25 分）をここで自然に学ぶ。
 
-#### 推奨ポモドーロ数の換算ロジック
+#### プリセットと推奨ロジック
 
-| 選択肢 | 想定時間 | 計算 | 推奨値 |
-|--------|---------|------|--------|
-| `under5` | ~3h | `3h × 0.75 / 25min` | 5 回 / 週 |
-| `5-10` | ~7.5h | `7.5h × 0.75 / 25min` | 12 回 / 週 |
-| `10-20` | ~15h | `15h × 0.75 / 25min` | 25 回 / 週 |
-| `over20` | ~25h | `25h × 0.75 / 25min` | 40 回 / 週 |
+| プリセット | 換算 | emoji | Step 1 の対応（推奨） |
+|-----------|------|-------|----------------------|
+| 5 ポモドーロ | 約 2 時間 / 週 | 🌱 | `under5` |
+| 10 ポモドーロ | 約 4 時間 / 週 | 🌿 | `5-10` |
+| 15 ポモドーロ | 約 6 時間 / 週 | 🌳 | `10-20` |
+| 25 ポモドーロ | 約 10 時間 / 週 | 🔥 | `over20` |
 
-**係数 0.75**: 全学習時間がポモドーロにならないため 75% を実効時間として計算。初回は少なめにして達成感を得やすくする。
-
-UI 要素: プログレスドット（2/3 active）+ 大きな数字（推奨値）+ 換算時間（「= 約 5 時間の集中タイム」）+ スライダー（1..50）+ ヒント「1 ポモドーロ = 25 分の集中 + 5 分の休憩」+ 「次へ」「← 戻る」。
+UI 要素: WizardCard（ヘッダ「STEP 2 / 3」）+ 選択済みバッジ（学習時間）+ 4 つの `OptionCard`（プリセット。Step 1 対応分に「推奨」バッジ）+ 「← 戻る」。
 
 ### Step 3: 最初のゴールを作る（スキップ可）
 
@@ -731,14 +758,19 @@ UI 要素: プログレスドット（2/3 active）+ 大きな数字（推奨値
 | ゴール名 | 必須（スキップしない場合）。最大 100 文字 |
 | カラー | 8 色から選択。デフォルトはオレンジ (`#f97316`) |
 | サジェストチップ | 「英語学習」「プログラミング」「読書」「資格勉強」「デザイン」「ライティング」— タップでテキスト入力に反映。カスタム入力も可 |
-| 「始める」押下 | ゴール作成 + `onboardingCompletedAt` 更新 + `/tasks` に遷移 |
-| 「スキップして始める」押下 | `onboardingCompletedAt` 更新のみ + `/tasks` に遷移（ゴール未作成） |
+| 「始める」押下 | `POST /api/onboarding`（goal あり）でゴール作成 + `onboardedAt` 更新 → 直接 `/tasks` へ遷移 |
+| 「スキップして始める」押下 | `POST /api/onboarding`（goal なし）で `onboardedAt` 更新のみ → 直接 `/tasks` へ遷移（ゴール未作成） |
 
-### 完了画面
+> 専用の完了画面（達成モーダル）は設けない。Step 3 の「始める / スキップ」押下で保存に成功したら、そのまま `/tasks` へ遷移する。
 
-セットアップ完了時に一瞬だけ表示される達成画面。**2 秒後に自動で `/tasks` に遷移**。
+### デザイン・インタラクション
 
-表示要素: 「準備完了!」見出し + サブ「さあ、成長の一歩を踏み出しましょう」+ 3 つのスタッツ（週間目標 / 集中時間 / ゴール数）+ ヒントカード「まずはタスクを作成して、最初のポモドーロを始めてみましょう!」+ 「タスク画面へ」ボタン。
+旧スタックのオンボーディングデザインを踏襲する。
+
+- **tap-to-advance**: Step 1（学習時間）・Step 2（週間目標）は選択肢カードをタップした瞬間に次ステップへ進む（「次へ」ボタンを持たない）。Step 3 は名前入力が必要なため「始める / スキップ」ボタンで確定する
+- **WizardCard**: 各ステップを「STEP X / 3」ヘッダ + ボディ + フッター（← 戻る）のカードに統一。進捗は WizardCard ヘッダで表現する（独立したプログレスドットは持たない）
+- **StepTransition**: ステップ切替時にフェード + 横スライド（forward / backward）でアニメーション
+- 背景は暖色グラデーション、選択済み内容は `SelectionBadges` で上部に表示
 
 ### コンポーネント構成
 
@@ -746,18 +778,23 @@ UI 要素: プログレスドット（2/3 active）+ 大きな数字（推奨値
 
 ```
 src/components/pages/onboarding/
-├── index.tsx                       # Container（hooks を呼び presenter に渡す）
-├── presenter.tsx                   # UI 組み立て（ui/ を集約）
+├── index.tsx                       # Container（hooks を呼び presenter に渡す。step / direction 管理）
+├── presenter.tsx                   # 背景 + StepTransition で各ステップを描画
 ├── ui/
-│   ├── StepIndicator.tsx           # プログレスドット
-│   ├── TimeQuestion.tsx            # Step 1
-│   ├── GoalRecommendation.tsx      # Step 2
-│   └── FirstGoalSetup.tsx          # Step 3
-├── api/onboarding.ts               # fetchOnboardingStatus / completeOnboarding
+│   ├── WizardCard.tsx              # ヘッダ/ボディ/フッターのカード枠
+│   ├── OptionCard.tsx              # タップ即選択カード（Step 1 / 2）
+│   ├── StepHeading.tsx             # タイトル + サブタイトル
+│   ├── SelectionBadges.tsx         # 選択済み内容のバッジ
+│   ├── StepTransition.tsx          # ステップ切替アニメーション
+│   ├── TimeQuestion.tsx            # Step 1（タップ即遷移）
+│   ├── GoalRecommendation.tsx      # Step 2（週間目標プリセット・タップ即遷移）
+│   └── FirstGoalSetup.tsx          # Step 3（始める / スキップで /tasks へ）
+├── api/onboarding.ts               # completeOnboarding
 ├── hooks/
-│   ├── useGetOnboardingStatus.ts   # useQuery
 │   └── useCompleteOnboarding.ts    # useMutation
-└── constants.ts                    # onboarding-steps 等
+└── constants.ts                    # 学習時間バケット・週間目標プリセット・推奨値・カラー等
+
+> 完了状態はセッション（`onboardedAt`）で判定するため、状態取得用の useQuery / GET API は持たない。
 ```
 
 ### 業界ベストプラクティス（参考）

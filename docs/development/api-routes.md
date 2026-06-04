@@ -376,7 +376,9 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| POST | `/api/onboarding/complete` | 初回セットアップ完了 | 必要 |
+| POST | `/api/onboarding` | 初回セットアップ完了 | 必要 |
+
+> 上記は実装済み。`onboardedAt`（完了時刻）+ `weeklyPomodoroGoal`（1〜50）+ `usagePurpose`（Step 1 の学習時間バケット `under5` / `5-10` / `10-20` / `over20`）を一括更新し、`goal`（`{ name, color? }`）指定があれば `db.batch` で同一トランザクションとして最初のゴールを作成する。レスポンスは `{ onboardedAt, weeklyPomodoroGoal, usagePurpose, goal }`（goal はスキップ時 null）。完了判定は Better Auth セッションの `onboardedAt` で行うため、状態取得用の GET は設けない。
 
 ### ゴール（`/api/goals/*`）
 

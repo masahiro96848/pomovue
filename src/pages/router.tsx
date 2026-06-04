@@ -11,6 +11,7 @@ import { GuestLayout, guestLoader } from "./(guest)/_layout";
 import { Login } from "./(guest)/login";
 import { Signup } from "./(guest)/signup";
 import { OnboardingLayout, onboardingLoader } from "./(onboarding)/_layout";
+import { Onboarding } from "./(onboarding)/onboarding";
 import { PublicLayout } from "./(public)/_layout";
 import { AppErrorBoundary } from "./error-boundary";
 import { NotFoundPage } from "./not-found";
@@ -53,7 +54,7 @@ export const routes: RouteObject[] = [
       {
         element: <OnboardingLayout />,
         loader: onboardingLoader,
-        children: [{ path: "/onboarding", element: <PagePlaceholder title="オンボーディング" /> }],
+        children: [{ path: "/onboarding", element: <Onboarding /> }],
       },
       { path: "*", element: <NotFoundPage /> },
     ],
