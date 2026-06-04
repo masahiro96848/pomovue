@@ -63,6 +63,7 @@
     "src/components/pages/auth/**/*.{ts,tsx}",
     "src/components/pages/tasks/**/*.{ts,tsx}",
     "src/components/pages/goals/**/*.{ts,tsx}",
+    "src/components/pages/insights/**/*.{ts,tsx}",
     "src/components/pages/settings/**/*.{ts,tsx}",
     "src/pages/**/*.{ts,tsx}"
   ]
