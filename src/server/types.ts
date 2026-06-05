@@ -11,6 +11,11 @@ type Bindings = {
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
   ENABLE_API_DOCS?: string;
+  // FCM 送信用サービスアカウント（Worker のシークレット。クライアントへ公開しない）
+  // ローカル/preview は .dev.vars、本番は wrangler secret put で設定する。
+  FIREBASE_PROJECT_ID?: string;
+  FIREBASE_CLIENT_EMAIL?: string;
+  FIREBASE_PRIVATE_KEY?: string;
 };
 
 type Variables = {
