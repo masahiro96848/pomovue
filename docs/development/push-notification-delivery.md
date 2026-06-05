@@ -40,12 +40,12 @@
 
 > 配線も未復帰: `AppLayout.tsx:14`「useServiceWorker は push 通知の移行（Stage2）時に戻す」/ `PomodoroProvider.tsx:46`「FCM / pomodoro-schedules は Stage2 で追加」。
 
-### 完全に欠落しているもの（**本メモの設計対象**）
+### 完全に欠落していたもの（**本メモの設計対象** — P4/P5 で解消済み。§7 進捗表参照）
 
-1. **Worker の Cron `scheduled` ハンドラ** — `src/server/index.ts` は `export default app`（fetch のみ）。`scheduled()` が無い。
-2. **wrangler の Cron トリガー** — `wrangler.toml` に `[triggers]` 無し。
-3. **FCM 送信ロジック** — `pomodoro_schedules` を見て FCM へ送る処理が存在しない（サーバに送信コード皆無）。
-4. **サーバ用 Firebase シークレットの env バインディング** — `AppEnv.Bindings`（`src/server/types.ts`）に Firebase サービスアカウントが無い。
+1. **Worker の Cron `scheduled` ハンドラ** — `src/server/index.ts` を fetch+scheduled の複合 default export に変更（P5）。
+2. **wrangler の Cron トリガー** — `wrangler.toml` に `[triggers] crons = ["* * * * *"]`（preview にも別途定義）を追加（P5）。
+3. **FCM 送信ロジック** — `src/server/lib/fcm/`（WebCrypto JWT→access_token / `sendFcm`）+ `_logic/pomodoro-schedules/cron/`（ポーリング→送信→`notified` 更新）を追加（P4/P5）。
+4. **サーバ用 Firebase シークレットの env バインディング** — `AppEnv.Bindings`（`src/server/types.ts`）に `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` を追加（P4）。
 
 ---
 
@@ -114,21 +114,29 @@ export default handler;
 
 ```
 runPomodoroPushCron(env):
+  creds = readFcmCredentials(env)
+  if (!creds) return                                        // 未設定環境（preview/local）は何もしない
   db = createDb(env)
-  now = Date.now()
-  due = SELECT s.*, t.token, t.id AS tokenId
+  due = SELECT s.*, t.title AS taskTitle                     // タスク名は通知本文に使う
         FROM pomodoro_schedules s
-        JOIN fcm_tokens t ON t.user_id = s.user_id          // 当該ユーザーの全デバイス
+        JOIN tasks t ON t.id = s.task_id
         WHERE s.notified = 0 AND s.notify_at <= now
-        LIMIT N                                              // 1 回の上限（取りこぼしは次の分で回収）
-  accessToken = await getFcmAccessToken(env)                 // §5（メモリキャッシュ）
+        ORDER BY s.notify_at LIMIT N                         // 古い順・1 起動の上限（取りこぼしは次の分で回収）
+  if due is empty: return
+  accessToken = await getFcmAccessToken(creds)               // §5（メモリキャッシュ）
   for each schedule:
-    for each token of そのユーザーのトークン:
-      res = await sendFcm(accessToken, token, buildPayload(schedule))
-      if res.unregistered: deleteFcmToken(db, userId, token) // 404/410
+    entryId = ensurePomodoroTimeEntry(db, userId, schedule)  // 送信可否によらずサーバ側で記録（冪等）
+    target = schedule.fcm_token_id                           // ポモを開始したデバイスのみ
+             ? fetchFcmTokenById(db, userId, schedule.fcm_token_id)
+             : none
+    if target:
+      res = await sendFcm(accessToken, target.token, buildPayload(schedule, entryId))
+      if res.unregistered: deleteFcmToken(db, userId, target.token)  // 404/410
     markNotified(db, schedule.id)                            // notified = 1
 ```
 
+- **送信先は開始デバイスのみ**: `schedule.fcm_token_id`（ポモを開始した端末のトークン）1 件にだけ送る。未指定 / 削除済みなら送信せず `notified` だけ立てる。
+- **サーバ側で TimeEntry を記録**: 送信可否によらず `ensurePomodoroTimeEntry` で `(user_id, task_id, started_at)` の一意制約により冪等に記録する。タブを閉じた / 端末スリープ等のバックグラウンド完了でも記録が残り、開いたままのクライアント自動記録とは二重化しない。記録した `entryId` は payload に載せ、通知タップ時の振り返り遷移に使う。
 - **冪等性**: `notified` フラグで二重送信を防ぐ。`LIMIT` で 1 起動の負荷を抑え、未処理は次の分で回収（毎分実行のため遅延は最大 ~1 分）。
 - **失効トークン掃除**: FCM が `UNREGISTERED`（HTTP 404/410）を返したら `fcm_tokens` から削除。
 
@@ -221,8 +229,8 @@ Vite は **`VITE_` プレフィックスのみ**をクライアントへ公開�
 | P1 | **Web 半移行の解消** | `config.ts` / `useServiceWorker.ts` / `push-subscription.ts` を `VITE_*` + openapi-fetch 化、`"use client"` 除去、`.env.example` にクライアントキー追記 | Stage1 完了後 | ✅ 完了（PR #519） |
 | P2 | **登録フロー配線** | 設定画面に通知タブ（デスクトップ通知 / サウンドのトグル）、許可後 `registerPushSubscription`、`useServiceWorker` を AppLayout に復帰 | P1 | ✅ 完了（PR #519） |
 | P3 | **schedule 作成配線** | PomodoroProvider の start/resume で `POST /api/pomodoro-schedules`、pause/stop/reset で `DELETE`。`api/pomodoroSchedules.ts` + `usePomodoroSchedule` 経由（通知 ON かつ権限 granted のときのみ・best-effort） | P1 | ✅ 完了 |
-| P4 | **FCM 送信基盤（サーバ）** | `AppEnv.Bindings` に Firebase 追加、WebCrypto JWT→access_token、`sendFcm`、失効トークン掃除 + テスト | 独立（並行可） | 未着手 |
-| P5 | **Cron 配線** | `wrangler.toml [triggers]`、`index.ts` を fetch+scheduled に、`runPomodoroPushCron` + テスト | P4 | 未着手 |
+| P4 | **FCM 送信基盤（サーバ）** | `AppEnv.Bindings` に Firebase 追加、WebCrypto JWT→access_token、`sendFcm`、失効トークン掃除 + テスト | 独立（並行可） | ✅ 完了 |
+| P5 | **Cron 配線** | `wrangler.toml [triggers]`、`index.ts` を fetch+scheduled に、`runPomodoroPushCron` + テスト | P4 | ✅ 完了 |
 | P6 | **疎通確認 / 実機** | ローカル `wrangler dev --test-scheduled`、実機（モバイル含む）バックグラウンド確認、docs 更新 | P1–P5 | 未着手 |
 
 > P4/P5（サーバ送信）と P1–P3（Web）は依存が薄いので並行可能。**最大リスクの P4/P5 を先に疎通させる**と安全。
@@ -245,8 +253,8 @@ curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
 ```
 
 手動（実機）:
-- 通知許可 → タブを閉じる → ポモ終了時刻にプッシュ受信 → 通知タップで `/tasks` 復帰
-- 複数デバイス登録 → 全デバイスに届く / 1 台の許可取消（失効）後にそのトークンが掃除される
+- 通知許可 → タブを閉じる → ポモ終了時刻にプッシュ受信 → 通知タップで `/tasks` 復帰 → TimeEntry が記録されている
+- 複数デバイス登録 → ポモを開始したデバイスにのみ届く / そのデバイスの許可取消（失効）後にトークンが掃除される
 
 ---
 
