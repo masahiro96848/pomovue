@@ -1,6 +1,6 @@
 import { getToken } from "firebase/messaging";
 
-import { API_ROUTES } from "@constants/api-routes";
+import { apiClient } from "@external/api-client/client";
 import { getFirebaseMessaging } from "@external/client/firebase/config";
 
 // ────────────────────────────────────────
@@ -10,7 +10,7 @@ import { getFirebaseMessaging } from "@external/client/firebase/config";
 // サーバーに保存する。
 // ────────────────────────────────────────
 
-const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "";
+const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY ?? "";
 
 /**
  * FCM トークンを取得してサーバーに保存する。
@@ -36,19 +36,12 @@ export const registerPushSubscription = async (): Promise<string | null> => {
     });
     if (!token) return null;
 
-    const response = await fetch(API_ROUTES.pushSubscriptions.root, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        token,
-        userAgent: navigator.userAgent.slice(0, 500),
-      }),
+    const { data, error } = await apiClient.POST("/api/push-subscriptions", {
+      body: { token, userAgent: navigator.userAgent.slice(0, 500) },
     });
+    if (error || !data) return null;
 
-    if (!response.ok) return null;
-
-    const result: { data?: { id?: string } } = await response.json();
-    return result.data?.id ?? null;
+    return data.data.id ?? null;
   } catch {
     return null;
   }
