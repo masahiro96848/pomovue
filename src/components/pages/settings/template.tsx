@@ -1,11 +1,17 @@
 import { memo } from "react";
-import { PiShieldWarningDuotone, PiTargetDuotone, PiUserCircleDuotone } from "react-icons/pi";
+import {
+  PiBellDuotone,
+  PiShieldWarningDuotone,
+  PiTargetDuotone,
+  PiUserCircleDuotone,
+} from "react-icons/pi";
 
 import { PageHeader } from "@shared/components/shared/PageHeader";
 import { PageLoading } from "@shared/components/shared/PageLoading";
 
 import { AccountPresenter } from "./components/account/presenter";
 import { SettingsTabNav } from "./components/nav/ui/SettingsTabNav";
+import { NotificationPresenter } from "./components/notification/presenter";
 import { ProfilePresenter } from "./components/profile/presenter";
 import { WeeklyGoalPresenter } from "./components/weekly-goal/presenter";
 
@@ -13,6 +19,7 @@ import type { components } from "@external/api-client/generated/types";
 import type { SettingsTab, TabItem } from "./components/nav/ui/SettingsTabNav";
 
 type SettingsProfile = components["schemas"]["SettingsProfile"];
+type BrowserPermission = NotificationPermission | "unsupported";
 
 const TABS: TabItem[] = [
   {
@@ -26,6 +33,12 @@ const TABS: TabItem[] = [
     label: "週間目標",
     icon: PiTargetDuotone,
     description: "週間ポモドーロ目標の設定",
+  },
+  {
+    value: "notification",
+    label: "通知",
+    icon: PiBellDuotone,
+    description: "デスクトップ通知・サウンドの設定",
   },
   {
     value: "account",
@@ -42,9 +55,14 @@ type Props = {
   isSavingWeeklyGoal: boolean;
   isLoggingOut: boolean;
   isDeleting: boolean;
+  notificationEnabled: boolean;
+  soundEnabled: boolean;
+  browserPermission: BrowserPermission;
   onTabChange: (tab: SettingsTab) => void;
   onUpdateProfile: (values: { name: string }) => Promise<void>;
   onUpdateWeeklyGoal: (value: number) => Promise<void>;
+  onToggleNotification: (enabled: boolean) => void;
+  onToggleSound: (enabled: boolean) => void;
   onLogout: () => Promise<void>;
   onDeleteAccount: () => Promise<void>;
 };
@@ -57,9 +75,14 @@ export const SettingsTemplate = memo(
     isSavingWeeklyGoal,
     isLoggingOut,
     isDeleting,
+    notificationEnabled,
+    soundEnabled,
+    browserPermission,
     onTabChange,
     onUpdateProfile,
     onUpdateWeeklyGoal,
+    onToggleNotification,
+    onToggleSound,
     onLogout,
     onDeleteAccount,
   }: Props) => {
@@ -73,6 +96,17 @@ export const SettingsTemplate = memo(
             isDeleting={isDeleting}
             onLogout={onLogout}
             onDeleteAccount={onDeleteAccount}
+          />
+        );
+      }
+      if (activeTab === "notification") {
+        return (
+          <NotificationPresenter
+            notificationEnabled={notificationEnabled}
+            soundEnabled={soundEnabled}
+            browserPermission={browserPermission}
+            onToggleNotification={onToggleNotification}
+            onToggleSound={onToggleSound}
           />
         );
       }

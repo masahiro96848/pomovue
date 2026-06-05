@@ -76,18 +76,16 @@ describe("useNotificationSettings", () => {
       expect(localStorage.getItem(STORAGE_KEY_NOTIFICATION)).toBe("false");
     });
 
-    it("通知ONにした時、ブラウザ権限が default なら requestPermission が呼ばれる", async () => {
-      mockRequestPermission.mockResolvedValue("granted");
-
+    it("通知ONにしても requestPermission は呼ばれない（永続化のみ。許可要求は呼び出し側が制御）", () => {
       const { result } = renderHook(() => useNotificationSettings());
 
-      await act(async () => {
+      act(() => {
         result.current.setNotificationEnabled(true);
-        // requestPermission の Promise 解決による setBrowserPermission を待つ
-        await Promise.resolve();
       });
 
-      expect(mockRequestPermission).toHaveBeenCalledOnce();
+      expect(result.current.notificationEnabled).toBe(true);
+      expect(localStorage.getItem(STORAGE_KEY_NOTIFICATION)).toBe("true");
+      expect(mockRequestPermission).not.toHaveBeenCalled();
     });
   });
 
@@ -105,16 +103,32 @@ describe("useNotificationSettings", () => {
   });
 
   describe("requestPermission", () => {
-    it("requestPermission で権限状態が更新される", async () => {
+    it("granted を返し、権限状態が更新される", async () => {
       mockRequestPermission.mockResolvedValue("granted");
 
       const { result } = renderHook(() => useNotificationSettings());
 
+      let returned: NotificationPermission | "unsupported" | undefined;
       await act(async () => {
-        await result.current.requestPermission();
+        returned = await result.current.requestPermission();
       });
 
+      expect(returned).toBe("granted");
       expect(result.current.browserPermission).toBe("granted");
+    });
+
+    it("denied を返し、権限状態が更新される", async () => {
+      mockRequestPermission.mockResolvedValue("denied");
+
+      const { result } = renderHook(() => useNotificationSettings());
+
+      let returned: NotificationPermission | "unsupported" | undefined;
+      await act(async () => {
+        returned = await result.current.requestPermission();
+      });
+
+      expect(returned).toBe("denied");
+      expect(result.current.browserPermission).toBe("denied");
     });
   });
 
@@ -134,38 +148,23 @@ describe("useNotificationSettings", () => {
       expect(result.current.soundEnabled).toBe(false);
     });
 
-    it("Notification が未定義の環境で requestPermission を呼んでもエラーにならない", async () => {
+    it("Notification が未定義の環境では unsupported を返し、エラーにならない", async () => {
       const original = globalThis.Notification;
       // @ts-expect-error -- テスト用に undefined に設定
       globalThis.Notification = undefined;
 
       const { result } = renderHook(() => useNotificationSettings());
 
+      let returned: NotificationPermission | "unsupported" | undefined;
       await act(async () => {
-        await result.current.requestPermission();
+        returned = await result.current.requestPermission();
       });
 
-      // エラーが throw されないことを確認
+      // エラーが throw されず unsupported が返ることを確認
+      expect(returned).toBe("unsupported");
       expect(result.current.browserPermission).toBe("unsupported");
 
       globalThis.Notification = original;
-    });
-
-    it("ブラウザ権限が denied の場合、通知ONにしても requestPermission が呼ばれない", () => {
-      Object.defineProperty(Notification, "permission", {
-        value: "denied",
-        writable: true,
-        configurable: true,
-      });
-
-      const { result } = renderHook(() => useNotificationSettings());
-
-      act(() => {
-        result.current.setNotificationEnabled(true);
-      });
-
-      // denied の場合は requestPermission を呼ばない（default の時だけ呼ぶ）
-      expect(mockRequestPermission).not.toHaveBeenCalled();
     });
   });
 });
