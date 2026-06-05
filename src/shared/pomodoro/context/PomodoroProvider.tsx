@@ -13,6 +13,7 @@ import { usePomodoroHydration } from "../hooks/provider/usePomodoroHydration";
 import { usePomodoroInterval } from "../hooks/provider/usePomodoroInterval";
 import { usePomodoroNotification } from "../hooks/provider/usePomodoroNotification";
 import { usePomodoroRecovery } from "../hooks/provider/usePomodoroRecovery";
+import { usePomodoroSchedule } from "../hooks/provider/usePomodoroSchedule";
 import { usePomodoroSession } from "../hooks/provider/usePomodoroSession";
 import { useWakeLock } from "../hooks/provider/useWakeLock";
 
@@ -42,8 +43,7 @@ type FocusLevel = components["schemas"]["FocusLevel"];
 //   - usePomodoroHydration:     localStorage 永続化・復元・タブ間同期
 //   - useWakeLock:              画面スリープ防止（Screen Wake Lock API）
 //   - usePomodoroInterval:      1秒カウントダウン・ゼロ到達時の完了処理
-//
-// 注: バックグラウンド Push 通知（FCM / pomodoro-schedules）は Stage2 で追加する。
+//   - usePomodoroSchedule:      バックグラウンド Push 用スケジュールの作成・削除
 // ────────────────────────────────────────
 
 const WORK_DURATION = WORK_MINUTES * 60;
@@ -93,6 +93,8 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
 
   const { fireNotification } = usePomodoroNotification();
 
+  const { scheduleSessionEnd, clearSchedule } = usePomodoroSchedule();
+
   const { isHydrated } = usePomodoroHydration({
     state,
     isPaused,
@@ -128,12 +130,13 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
   const resetTimer = useCallback(() => {
     clearTimer();
     releaseWakeLock();
+    clearSchedule();
     setState(initialState);
     setIsPaused(false);
     setShowCompletionModal(false);
     setAutoRecordedEntryId(null);
     sessionStartRef.current = null;
-  }, [clearTimer, releaseWakeLock]);
+  }, [clearTimer, releaseWakeLock, clearSchedule]);
 
   const clearInterruptionState = useCallback(() => {
     interruptionStateRef.current = null;
@@ -170,8 +173,11 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
       setIsPaused(false);
       setShowCompletionModal(false);
       requestWakeLock();
+
+      const notifyAt = new Date(now.getTime() + WORK_DURATION * 1000).toISOString();
+      scheduleSessionEnd(task.id, nowIso, notifyAt);
     },
-    [requestWakeLock, resetAutoRecordRef, sessionStartRef],
+    [requestWakeLock, resetAutoRecordRef, sessionStartRef, scheduleSessionEnd],
   );
 
   // ── 一時停止 / 再開 ──
@@ -180,17 +186,26 @@ export const PomodoroProvider = ({ children }: { children: React.ReactNode }) =>
     setIsPaused(true);
     setState((prev) => ({ ...prev, startedAt: null }));
     releaseWakeLock();
-  }, [releaseWakeLock]);
+    // 一時停止中は終了時刻が不定になるため、Push スケジュールを取り消す
+    clearSchedule();
+  }, [releaseWakeLock, clearSchedule]);
 
   const resumePomodoro = useCallback(() => {
-    const { totalDuration, timeRemaining } = state;
+    const { status, taskId, totalDuration, timeRemaining } = state;
     const now = new Date();
     const elapsed = totalDuration - timeRemaining;
     const resumeAt = new Date(now.getTime() - elapsed * 1000);
     setState((prev) => ({ ...prev, startedAt: resumeAt.toISOString() }));
     setIsPaused(false);
     requestWakeLock();
-  }, [state, requestWakeLock]);
+
+    // 作業セッションの再開時のみ、残り時間から終了時刻を再計算して Push スケジュールを作り直す
+    if (status === POMODORO_STATUS.WORKING && taskId) {
+      const sessionStart = sessionStartRef.current ?? resumeAt.toISOString();
+      const notifyAt = new Date(now.getTime() + timeRemaining * 1000).toISOString();
+      scheduleSessionEnd(taskId, sessionStart, notifyAt);
+    }
+  }, [state, requestWakeLock, scheduleSessionEnd, sessionStartRef]);
 
   const dismissCompletionModal = useCallback(() => {
     setShowCompletionModal(false);
