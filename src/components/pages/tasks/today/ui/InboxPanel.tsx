@@ -1,48 +1,87 @@
+import { useDraggable } from "@dnd-kit/core";
 import { PiPlusBold, PiTrayBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
+import type { CSSProperties } from "react";
 import type { CalendarTask } from "../../shared/types";
 
 type Props = {
   tasks: CalendarTask[];
+  idPrefix: string;
   onTaskClick: (task: CalendarTask) => void;
   onAddTask: () => void;
 };
 
+export type InboxTaskDragData = {
+  kind: "inbox";
+  taskId: string;
+  estimatedPomodoros: number | null;
+};
+
 const InboxTaskCard = ({
   task,
+  idPrefix,
   onClick,
 }: {
   task: CalendarTask;
+  idPrefix: string;
   onClick: (task: CalendarTask) => void;
-}) => (
-  <button
-    type="button"
-    onClick={() => onClick(task)}
-    className="border-border bg-card hover:border-primary/50 hover:bg-muted/40 flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-colors"
-  >
-    <div className="flex items-center gap-1.5">
-      {task.priority === "high" && (
-        <span className="flex-shrink-0 rounded bg-red-600 px-1 py-px text-[9px] font-extrabold text-white">
-          高
+}) => {
+  const dragData: InboxTaskDragData = {
+    kind: "inbox",
+    taskId: task.id,
+    estimatedPomodoros: task.estimatedPomodoros,
+  };
+  const { setNodeRef, attributes, listeners, transform, isDragging } = useDraggable({
+    id: `${idPrefix}-${task.id}`,
+    data: dragData,
+  });
+
+  const dragStyle: CSSProperties = transform
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
+    : {};
+
+  const handleClick = (): void => {
+    if (isDragging) return;
+    onClick(task);
+  };
+
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      onClick={handleClick}
+      {...attributes}
+      {...listeners}
+      style={dragStyle}
+      className={cn(
+        "border-border bg-card hover:border-primary/50 hover:bg-muted/40 flex w-full cursor-grab flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-colors active:cursor-grabbing",
+        isDragging && "opacity-50 shadow-lg",
+      )}
+    >
+      <div className="flex items-center gap-1.5">
+        {task.priority === "high" && (
+          <span className="flex-shrink-0 rounded bg-red-600 px-1 py-px text-[9px] font-extrabold text-white">
+            高
+          </span>
+        )}
+        <span className={cn("min-w-0 flex-1 truncate text-sm font-semibold")}>{task.title}</span>
+      </div>
+      {task.goal && (
+        <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <span
+            className="inline-block size-2 flex-shrink-0 rounded-full"
+            style={{ backgroundColor: task.goal.color ?? "var(--color-muted-foreground)" }}
+          />
+          {task.goal.name}
         </span>
       )}
-      <span className={cn("min-w-0 flex-1 truncate text-sm font-semibold")}>{task.title}</span>
-    </div>
-    {task.goal && (
-      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-        <span
-          className="inline-block size-2 flex-shrink-0 rounded-full"
-          style={{ backgroundColor: task.goal.color ?? "var(--color-muted-foreground)" }}
-        />
-        {task.goal.name}
-      </span>
-    )}
-  </button>
-);
+    </button>
+  );
+};
 
-export const InboxPanel = ({ tasks, onTaskClick, onAddTask }: Props) => {
+export const InboxPanel = ({ tasks, idPrefix, onTaskClick, onAddTask }: Props) => {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-4 pt-4 pb-2">
@@ -61,7 +100,9 @@ export const InboxPanel = ({ tasks, onTaskClick, onAddTask }: Props) => {
             未スケジュールのタスクはありません
           </p>
         ) : (
-          tasks.map((task) => <InboxTaskCard key={task.id} task={task} onClick={onTaskClick} />)
+          tasks.map((task) => (
+            <InboxTaskCard key={task.id} task={task} idPrefix={idPrefix} onClick={onTaskClick} />
+          ))
         )}
       </div>
 

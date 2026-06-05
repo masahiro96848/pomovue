@@ -2,7 +2,7 @@ import { TIME_GRID } from "../constants/time-grid";
 
 export type TimeOption = { value: string; label: string };
 
-/** 30 分刻みの時刻選択肢 (00:00 〜 23:30) */
+/** SLOT_MINUTES 刻みの時刻選択肢 (00:00 〜 23:45) */
 const TIME_SLOTS: TimeOption[] = (() => {
   const slotsPerDay = (24 * 60) / TIME_GRID.SLOT_MINUTES;
   return Array.from({ length: slotsPerDay }, (_, i) => {

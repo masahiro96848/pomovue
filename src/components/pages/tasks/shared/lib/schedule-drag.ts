@@ -1,78 +1,75 @@
-import { TIME_GRID } from "../constants/time-grid";
-
-import { snapPxToHourMinute } from "./snap-time";
-import { getTopPxFromStartTime } from "./time-grid";
-
 import type { CalendarTask } from "../types";
 
-const DAY_START_MIN = TIME_GRID.START_HOUR * 60;
-const DAY_END_MIN = TIME_GRID.END_HOUR * 60;
-// 終端ちょうど（24:00）は Date が翌日 00:00 に巻き戻り表示が壊れるため、23:59 を上限にする
-const SERIALIZE_MAX_MIN = DAY_END_MIN - 1;
+const MINUTES_PER_POMODORO = 30;
+const MS_PER_MINUTE = 60 * 1000;
+const DEFAULT_DURATION_MS = MINUTES_PER_POMODORO * MS_PER_MINUTE;
 
-const minutesOfIso = (iso: string): number => {
-  const d = new Date(iso);
-  return d.getHours() * 60 + d.getMinutes();
-};
-
-const hourMinuteToMinutes = (hourMinute: string): number => {
-  const [hh, mm] = hourMinute.split(":");
-  return Number(hh) * 60 + Number(mm);
-};
-
-/** 0:00 起点の経過分から、その日の ISO 文字列（"YYYY-MM-DDTHH:MM:00"）を組み立てる */
-const minutesToIso = (dateStr: string, minutes: number): string => {
-  const clamped = Math.max(DAY_START_MIN, Math.min(minutes, SERIALIZE_MAX_MIN));
-  const hh = Math.floor(clamped / 60)
-    .toString()
-    .padStart(2, "0");
-  const mm = (clamped % 60).toString().padStart(2, "0");
-  return `${dateStr}T${hh}:${mm}:00`;
+export type Schedule = {
+  scheduledDate: string;
+  scheduledStartTime: string;
+  scheduledEndTime: string;
 };
 
 /**
- * ドラッグ量（px）から移動後の開始/終了時刻を再計算する。
- * - 開始は SNAP_MINUTES 単位にスナップ、長さ（duration）は維持
- * - ブロック全体がグリッド範囲内（START_HOUR〜END_HOUR）に収まるようクランプ
+ * カレンダー内移動: ドロップ先の日付・開始時刻へ移し、長さ（duration）は維持する。
+ * 終了が無いタスクには既定長（1 ポモ = 30 分）を充てる。
  */
-export const getMovedSchedule = (
+export const buildMovedSchedule = (
   task: CalendarTask,
-  deltaY: number,
-): { startTime: string | null; endTime: string | null } => {
-  if (!task.scheduledStartTime) {
-    return { startTime: task.scheduledStartTime, endTime: task.scheduledEndTime };
-  }
+  dateStr: string,
+  startHourMinute: string,
+): Schedule => {
+  const oldStart = task.scheduledStartTime ? new Date(task.scheduledStartTime) : null;
+  const oldEnd = task.scheduledEndTime ? new Date(task.scheduledEndTime) : null;
+  const durationMs =
+    oldStart && oldEnd ? oldEnd.getTime() - oldStart.getTime() : DEFAULT_DURATION_MS;
 
-  const dateStr = task.scheduledStartTime.slice(0, 10);
-  const oldStartMin = minutesOfIso(task.scheduledStartTime);
-  const oldEndMin = task.scheduledEndTime
-    ? minutesOfIso(task.scheduledEndTime)
-    : oldStartMin + TIME_GRID.SLOT_MINUTES;
-  const durationMin = Math.max(oldEndMin - oldStartMin, TIME_GRID.SLOT_MINUTES);
-
-  const oldTopPx = getTopPxFromStartTime(task.scheduledStartTime);
-  const snappedStartMin = hourMinuteToMinutes(snapPxToHourMinute(oldTopPx + deltaY));
-  const startMin = Math.min(Math.max(snappedStartMin, DAY_START_MIN), DAY_END_MIN - durationMin);
+  const start = new Date(`${dateStr}T${startHourMinute}:00`);
+  const end = new Date(start.getTime() + durationMs);
 
   return {
-    startTime: minutesToIso(dateStr, startMin),
-    endTime: task.scheduledEndTime ? minutesToIso(dateStr, startMin + durationMin) : null,
+    scheduledDate: dateStr,
+    scheduledStartTime: start.toISOString(),
+    scheduledEndTime: end.toISOString(),
   };
 };
 
 /**
- * ドラッグ量（px）からリサイズ後の終了時刻を再計算する。
- * - 終了は SNAP_MINUTES 単位にスナップ
- * - 最小でも開始 + SNAP_MINUTES を保ち、END_HOUR を超えない
+ * リサイズ: 終了時刻のみ変更する。最小でも開始 + 1 ポモ（30 分）の長さを確保する。
+ * 開始 / 日付が無い場合は変更しない。
  */
-export const getResizedEndTime = (task: CalendarTask, deltaY: number): string | null => {
-  if (!task.scheduledStartTime || !task.scheduledEndTime) return task.scheduledEndTime;
+export const buildResizedEndTime = (task: CalendarTask, endHourMinute: string): string | null => {
+  if (!task.scheduledStartTime || !task.scheduledDate) return task.scheduledEndTime;
 
-  const dateStr = task.scheduledEndTime.slice(0, 10);
-  const startMin = minutesOfIso(task.scheduledStartTime);
-  const oldEndTopPx = getTopPxFromStartTime(task.scheduledEndTime);
-  const snappedEndMin = hourMinuteToMinutes(snapPxToHourMinute(oldEndTopPx + deltaY));
-  const endMin = Math.min(Math.max(snappedEndMin, startMin + TIME_GRID.SNAP_MINUTES), DAY_END_MIN);
+  const dateStr = task.scheduledDate.slice(0, 10);
+  const start = new Date(task.scheduledStartTime);
+  const newEnd = new Date(`${dateStr}T${endHourMinute}:00`);
+  const minEnd = new Date(start.getTime() + DEFAULT_DURATION_MS);
+  const effectiveEnd = newEnd < minEnd ? minEnd : newEnd;
 
-  return minutesToIso(dateStr, endMin);
+  return effectiveEnd.toISOString();
+};
+
+/**
+ * インボックス → カレンダー: ドロップ位置から開始時刻を決め、推定ポモ数で長さを算出する。
+ * 推定が無ければ 1 ポモ（30 分）を充てる。
+ */
+export const buildScheduleFromInbox = (
+  dateStr: string,
+  startHourMinute: string,
+  estimatedPomodoros: number | null,
+): Schedule => {
+  const durationMinutes =
+    estimatedPomodoros && estimatedPomodoros > 0
+      ? estimatedPomodoros * MINUTES_PER_POMODORO
+      : MINUTES_PER_POMODORO;
+
+  const start = new Date(`${dateStr}T${startHourMinute}:00`);
+  const end = new Date(start.getTime() + durationMinutes * MS_PER_MINUTE);
+
+  return {
+    scheduledDate: dateStr,
+    scheduledStartTime: start.toISOString(),
+    scheduledEndTime: end.toISOString(),
+  };
 };
