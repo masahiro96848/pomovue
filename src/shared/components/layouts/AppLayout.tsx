@@ -1,3 +1,4 @@
+import { useServiceWorker } from "@shared/hooks/useServiceWorker";
 import {
   InterruptionModal,
   PomodoroCompletionModal,
@@ -11,9 +12,9 @@ import { Sidebar } from "./sidebar";
 
 import type { ReactNode } from "react";
 
-// useServiceWorker は push 通知の移行（Stage2）時に戻す。
 const AppLayoutBody = ({ children }: { children: ReactNode }) => {
   usePomodoroKeyboard();
+  useServiceWorker();
 
   return (
     <div className="flex h-dvh overflow-hidden">

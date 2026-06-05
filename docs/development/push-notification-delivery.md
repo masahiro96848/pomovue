@@ -216,14 +216,14 @@ Vite は **`VITE_` プレフィックスのみ**をクライアントへ公開�
 
 `pomodoro-migration-plan.md` の Stage2 を本メモで具体化。テーマごとに小さく分ける。
 
-| # | 内容 | 主な変更 | 依存 |
-|---|---|---|---|
-| P1 | **Web 半移行の解消** | `config.ts` / `useServiceWorker.ts` / `push-subscription.ts` を `VITE_*` + openapi-fetch 化、`"use client"` 除去、`.env.example` にクライアントキー追記 | Stage1 完了後 |
-| P2 | **登録フロー配線** | 通知許可 UI（旧 `Step4Notification` 相当の移植 or 設定画面トグル）、許可後 `registerPushSubscription`、`useServiceWorker` を AppLayout に復帰 | P1 |
-| P3 | **schedule 作成配線** | PomodoroProvider の start/resume で `POST /api/pomodoro-schedules`、stop/reset で `DELETE` | P1 |
-| P4 | **FCM 送信基盤（サーバ）** | `AppEnv.Bindings` に Firebase 追加、WebCrypto JWT→access_token、`sendFcm`、失効トークン掃除 + テスト | 独立（並行可） |
-| P5 | **Cron 配線** | `wrangler.toml [triggers]`、`index.ts` を fetch+scheduled に、`runPomodoroPushCron` + テスト | P4 |
-| P6 | **疎通確認 / 実機** | ローカル `wrangler dev --test-scheduled`、実機（モバイル含む）バックグラウンド確認、docs 更新 | P1–P5 |
+| # | 内容 | 主な変更 | 依存 | 状態 |
+|---|---|---|---|---|
+| P1 | **Web 半移行の解消** | `config.ts` / `useServiceWorker.ts` / `push-subscription.ts` を `VITE_*` + openapi-fetch 化、`"use client"` 除去、`.env.example` にクライアントキー追記 | Stage1 完了後 | ✅ 完了（PR #519） |
+| P2 | **登録フロー配線** | 設定画面に通知タブ（デスクトップ通知 / サウンドのトグル）、許可後 `registerPushSubscription`、`useServiceWorker` を AppLayout に復帰 | P1 | ✅ 完了（PR #519） |
+| P3 | **schedule 作成配線** | PomodoroProvider の start/resume で `POST /api/pomodoro-schedules`、pause/stop/reset で `DELETE`。`api/pomodoroSchedules.ts` + `usePomodoroSchedule` 経由（通知 ON かつ権限 granted のときのみ・best-effort） | P1 | ✅ 完了 |
+| P4 | **FCM 送信基盤（サーバ）** | `AppEnv.Bindings` に Firebase 追加、WebCrypto JWT→access_token、`sendFcm`、失効トークン掃除 + テスト | 独立（並行可） | 未着手 |
+| P5 | **Cron 配線** | `wrangler.toml [triggers]`、`index.ts` を fetch+scheduled に、`runPomodoroPushCron` + テスト | P4 | 未着手 |
+| P6 | **疎通確認 / 実機** | ローカル `wrangler dev --test-scheduled`、実機（モバイル含む）バックグラウンド確認、docs 更新 | P1–P5 | 未着手 |
 
 > P4/P5（サーバ送信）と P1–P3（Web）は依存が薄いので並行可能。**最大リスクの P4/P5 を先に疎通させる**と安全。
 

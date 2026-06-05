@@ -446,23 +446,25 @@ landing/
 
 ## 設定（`/settings`）— 実装済み
 
-プロフィール・週間目標・アカウントを管理するタブ型ページ。
+プロフィール・週間目標・通知・アカウントを管理するタブ型ページ。
 
 ### 構成
 
-- index/template/presenter パターン。タブ（profile / weekly-goal / account）を Container（`index.tsx`）の `useState` で切替え、template が PageHeader + タブナビ + アクティブセクションを配置
+- index/template/presenter パターン。タブ（profile / weekly-goal / notification / account）を Container（`index.tsx`）の `useState` で切替え、template が PageHeader + タブナビ + アクティブセクションを配置
 - 使用 API は新スタックの設定エンドポイントのみ:
   - `GET /api/settings/profile`（プロフィール取得）
   - `PATCH /api/settings/profile`（名前更新）
   - `PATCH /api/settings/weekly-goal`（週間目標更新。`applyFrom: this_week` を送信）
   - `DELETE /api/settings/account`（論理削除 → クライアントは続けてサインアウト）
+  - 通知タブの登録は `POST /api/push-subscriptions`（FCM トークン登録。`registerPushSubscription` 経由）
 - タブナビはモバイル横スクロール下線タブ / デスクトップ縦ナビのレスポンシブ
-- 旧スタックにあった「セキュリティ（パスワード変更）」「ポモドーロ作業時間」「通知設定」タブは新 API 未対応のため未実装
+- 旧スタックにあった「セキュリティ（パスワード変更）」「ポモドーロ作業時間」タブは新 API 未対応のため未実装
 
 ### 各セクション
 
 - **プロフィール**: アバター（名前頭文字）+ 名前 / メール / 登録日を表示。名前編集フォーム（valibot + react-hook-form、1〜50文字、未変更時は保存無効）
 - **週間目標**: `GoalNumberInput`（`−`/`+` と数値入力、1〜50回）。現在の目標を表示し、変更時のみ保存可。`profile.weeklyPomodoroGoal` を参照
+- **通知**: デスクトップ通知トグル + ブラウザ許可状態の表示 + サウンドトグル。設定は `useNotificationSettings`（localStorage 永続化）で管理。通知 ON 時は「永続化 → `Notification.requestPermission()` → 許可されたら `registerPushSubscription()`（FCM トークン登録）」を Container が順に制御する。granted/denied/default/unsupported に応じた状態メッセージを表示
 - **アカウント**: ログアウト（`useAuth().signOut` → `/login`）+ アカウント削除（確認モーダル → 削除後にサインアウト）
 
 > 週途中の `applyFrom`（来週から/今週から）切替え用の確認モーダルは未実装（Issue #434 の範囲）。現状は常に今週から適用する。

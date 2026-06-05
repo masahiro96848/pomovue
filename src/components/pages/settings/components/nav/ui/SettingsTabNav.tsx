@@ -1,6 +1,6 @@
 import { cn } from "@shared/lib/utils";
 
-export type SettingsTab = "profile" | "weekly-goal" | "account";
+export type SettingsTab = "profile" | "weekly-goal" | "notification" | "account";
 
 export type TabItem = {
   value: SettingsTab;

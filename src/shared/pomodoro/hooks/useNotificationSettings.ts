@@ -7,7 +7,8 @@ import { useCallback, useState } from "react";
 //
 // - localStorage で ON/OFF を永続化
 // - ブラウザの Notification 権限状態を追跡
-// - 通知 ON 時に権限が未設定なら requestPermission を呼び出す
+// - requestPermission で許可を要求し、結果（granted/denied/unsupported）を返す
+//   （永続化と許可要求は呼び出し側が順に制御する）
 // ────────────────────────────────────────
 
 const STORAGE_KEY_NOTIFICATION = "pomovue:notification:enabled";
@@ -19,7 +20,7 @@ type NotificationSettings = {
   browserPermission: NotificationPermission | "unsupported";
   setNotificationEnabled: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
-  requestPermission: () => Promise<void>;
+  requestPermission: () => Promise<NotificationPermission | "unsupported">;
 };
 
 const readBoolean = (key: string, defaultValue: boolean): boolean => {
@@ -48,14 +49,6 @@ export const useNotificationSettings = (): NotificationSettings => {
   const setNotificationEnabled = useCallback((enabled: boolean) => {
     setNotificationEnabledState(enabled);
     localStorage.setItem(STORAGE_KEY_NOTIFICATION, String(enabled));
-
-    const needsPermissionRequest =
-      enabled && typeof Notification !== "undefined" && Notification.permission === "default";
-    if (needsPermissionRequest) {
-      Notification.requestPermission().then((perm) => {
-        setBrowserPermission(perm);
-      });
-    }
   }, []);
 
   const setSoundEnabled = useCallback((enabled: boolean) => {
@@ -63,10 +56,16 @@ export const useNotificationSettings = (): NotificationSettings => {
     localStorage.setItem(STORAGE_KEY_SOUND, String(enabled));
   }, []);
 
-  const requestPermission = useCallback(async () => {
-    if (typeof Notification === "undefined") return;
+  const requestPermission = useCallback(async (): Promise<
+    NotificationPermission | "unsupported"
+  > => {
+    if (typeof Notification === "undefined") {
+      setBrowserPermission("unsupported");
+      return "unsupported";
+    }
     const perm = await Notification.requestPermission();
     setBrowserPermission(perm);
+    return perm;
   }, []);
 
   return {

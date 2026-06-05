@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   requestWakeLock: vi.fn(),
   releaseWakeLock: vi.fn(),
   fireNotification: vi.fn(),
+  scheduleSessionEnd: vi.fn(),
+  clearSchedule: vi.fn(),
   autoRecord: vi.fn().mockResolvedValue(undefined),
   updateFocusLevel: vi.fn().mockResolvedValue(undefined),
   resetAutoRecordRef: vi.fn(),
@@ -43,6 +45,13 @@ vi.mock("../hooks/provider/usePomodoroSession", () => ({
 vi.mock("../hooks/provider/usePomodoroNotification", () => ({
   usePomodoroNotification: () => ({
     fireNotification: mocks.fireNotification,
+  }),
+}));
+
+vi.mock("../hooks/provider/usePomodoroSchedule", () => ({
+  usePomodoroSchedule: () => ({
+    scheduleSessionEnd: mocks.scheduleSessionEnd,
+    clearSchedule: mocks.clearSchedule,
   }),
 }));
 
@@ -238,6 +247,22 @@ describe("PomodoroProvider", () => {
 
       expect(mocks.requestWakeLock).toHaveBeenCalledTimes(1);
     });
+
+    it("scheduleSessionEnd が taskId・開始時刻・作業終了時刻で呼ばれる", async () => {
+      const { result } = await setup();
+
+      await startAndFlush(result);
+
+      expect(mocks.scheduleSessionEnd).toHaveBeenCalledTimes(1);
+      const [taskId, sessionStart, notifyAt] = mocks.scheduleSessionEnd.mock.calls[0] as [
+        string,
+        string,
+        string,
+      ];
+      expect(taskId).toBe(task.id);
+      // notifyAt は開始時刻 + 作業時間（後ろの時刻）になる
+      expect(new Date(notifyAt).getTime()).toBeGreaterThan(new Date(sessionStart).getTime());
+    });
   });
 
   // ── pausePomodoro ──
@@ -264,6 +289,18 @@ describe("PomodoroProvider", () => {
       });
 
       expect(mocks.releaseWakeLock).toHaveBeenCalled();
+    });
+
+    it("clearSchedule が呼ばれ Push スケジュールが取り消される", async () => {
+      const { result } = await setup();
+      await startAndFlush(result);
+      mocks.clearSchedule.mockClear();
+
+      act(() => {
+        result.current.pausePomodoro();
+      });
+
+      expect(mocks.clearSchedule).toHaveBeenCalledTimes(1);
     });
   });
 

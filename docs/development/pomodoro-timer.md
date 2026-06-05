@@ -122,15 +122,19 @@ type PomodoroState = {
 - タスクカードの開始ボタンを押すとタイマーが `working` に遷移
 - `sessionCount` は 0 から開始
 - 初回開始時にブラウザ通知の権限リクエストを行う（`Notification.permission === "default"` の場合）
+- バックグラウンド Push 用のスケジュールを作成（`usePomodoroSchedule.scheduleSessionEnd`）
+  - `POST /api/pomodoro-schedules` に `notifyAt`（= 作業終了時刻）を登録 → Worker の Cron が時刻到来時に FCM Push 送信
+  - 通知 ON かつブラウザ権限 granted のときのみ実行（best-effort / fire-and-forget。失敗してもタイマーは継続）
 
 ### 2. 作業中（working）
 
 - カウントダウンタイマーが表示される
 - ヘッダーにコンパクトタイマー（`CompactTimer`）、クリックで展開パネル（`ExpandedPanel`）を表示
 - 操作可能なアクション:
-  - **一時停止** (`pausePomodoro`): `startedAt` を null にして経過時間を固定
-  - **再開** (`resumePomodoro`): 経過時間を保持したまま `startedAt` を再設定
-  - **やめる（中断）** (`stopPomodoro`): 作業を途中で終了 → 中断モーダルへ
+  - **一時停止** (`pausePomodoro`): `startedAt` を null にして経過時間を固定（Push スケジュールを削除）
+  - **再開** (`resumePomodoro`): 経過時間を保持したまま `startedAt` を再設定（残り時間で Push スケジュールを再作成）
+  - **やめる（中断）** (`stopPomodoro`): 作業を途中で終了 → 中断モーダルへ（`resetTimer` 経由で Push スケジュールを削除）
+- Push スケジュールの作成・削除（`DELETE /api/pomodoro-schedules`）はいずれも通知 ON + 権限 granted 時のみ、best-effort で行う
 
 ### 3. 作業完了（タイマーが 0 に到達）
 
