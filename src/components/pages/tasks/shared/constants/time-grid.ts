@@ -1,8 +1,8 @@
 export const TIME_GRID = {
-  START_HOUR: 4,
+  START_HOUR: 0,
   END_HOUR: 24,
-  SLOT_MINUTES: 30,
-  SLOT_HEIGHT_PX: 24,
+  SLOT_MINUTES: 15,
+  SLOT_HEIGHT_PX: 16,
   /** ドラッグ&ドロップ時の開始時刻スナップ粒度（分） */
   SNAP_MINUTES: 15,
 } as const;

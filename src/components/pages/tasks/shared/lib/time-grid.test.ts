@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CALENDAR_VIEW_MODE } from "../constants/time-grid";
+import { CALENDAR_VIEW_MODE, HOUR_HEIGHT_PX, TIME_GRID } from "../constants/time-grid";
 
 import {
   addDaysToDateString,
@@ -17,28 +17,32 @@ import {
 } from "./time-grid";
 
 describe("getTopPxFromStartTime", () => {
-  it("START_HOUR(4:00) は top=0", () => {
-    expect(getTopPxFromStartTime(new Date(2026, 4, 27, 4, 0))).toBe(0);
+  it("START_HOUR(0:00) は top=0", () => {
+    expect(getTopPxFromStartTime(new Date(2026, 4, 27, TIME_GRID.START_HOUR, 0))).toBe(0);
   });
 
-  it("5:00 は 1 時間ぶん下（48px）", () => {
-    expect(getTopPxFromStartTime(new Date(2026, 4, 27, 5, 0))).toBe(48);
+  it("1 時間ぶん下は HOUR_HEIGHT_PX", () => {
+    expect(getTopPxFromStartTime(new Date(2026, 4, 27, TIME_GRID.START_HOUR + 1, 0))).toBe(
+      HOUR_HEIGHT_PX,
+    );
   });
 });
 
 describe("getHeightPxFromRange", () => {
-  it("1 時間は 48px", () => {
+  it("1 時間は HOUR_HEIGHT_PX", () => {
     expect(getHeightPxFromRange(new Date(2026, 4, 27, 9, 0), new Date(2026, 4, 27, 10, 0))).toBe(
-      48,
+      HOUR_HEIGHT_PX,
     );
   });
 
-  it("終了なしは 1 スロット分（24px）", () => {
-    expect(getHeightPxFromRange(new Date(2026, 4, 27, 9, 0), null)).toBe(24);
+  it("終了なしは 1 スロット分（TIME_GRID.SLOT_HEIGHT_PX）", () => {
+    expect(getHeightPxFromRange(new Date(2026, 4, 27, 9, 0), null)).toBe(TIME_GRID.SLOT_HEIGHT_PX);
   });
 
   it("最小でも 1 スロット分を確保する", () => {
-    expect(getHeightPxFromRange(new Date(2026, 4, 27, 9, 0), new Date(2026, 4, 27, 9, 0))).toBe(24);
+    expect(getHeightPxFromRange(new Date(2026, 4, 27, 9, 0), new Date(2026, 4, 27, 9, 0))).toBe(
+      TIME_GRID.SLOT_HEIGHT_PX,
+    );
   });
 });
 
@@ -49,12 +53,9 @@ describe("formatHourMinute", () => {
 });
 
 describe("isNowVisible", () => {
-  it("START_HOUR 未満は false", () => {
-    expect(isNowVisible(new Date(2026, 4, 27, 3, 59))).toBe(false);
-  });
-
-  it("表示範囲内は true", () => {
-    expect(isNowVisible(new Date(2026, 4, 27, 4, 0))).toBe(true);
+  it("24 時間表示なので 0:00〜23:59 は常に true", () => {
+    expect(isNowVisible(new Date(2026, 4, 27, 0, 0))).toBe(true);
+    expect(isNowVisible(new Date(2026, 4, 27, 12, 0))).toBe(true);
     expect(isNowVisible(new Date(2026, 4, 27, 23, 59))).toBe(true);
   });
 });
@@ -62,12 +63,12 @@ describe("isNowVisible", () => {
 describe("getInitialScrollTopPx", () => {
   it("現在時刻から 4 スロット分上にオフセットする", () => {
     expect(getInitialScrollTopPx(new Date(2026, 4, 27, 9, 0))).toBe(
-      getTopPxFromStartTime(new Date(2026, 4, 27, 9, 0)) - 96,
+      getTopPxFromStartTime(new Date(2026, 4, 27, 9, 0)) - TIME_GRID.SLOT_HEIGHT_PX * 4,
     );
   });
 
   it("オフセットがマイナスになる場合は 0", () => {
-    expect(getInitialScrollTopPx(new Date(2026, 4, 27, 4, 0))).toBe(0);
+    expect(getInitialScrollTopPx(new Date(2026, 4, 27, TIME_GRID.START_HOUR, 0))).toBe(0);
   });
 });
 

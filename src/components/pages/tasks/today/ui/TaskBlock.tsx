@@ -24,7 +24,7 @@ const MIN_RESIZE_HEIGHT_PX = 12;
 
 export type TaskBlockDragData = {
   kind: "move" | "resize";
-  taskId: string;
+  task: CalendarTask;
 };
 
 const buildGoalStyle = (color: string | null): CSSProperties => {
@@ -43,8 +43,8 @@ const formatPomoBadge = (done: number, estimated: number | null): string | null 
 };
 
 export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
-  const moveData: TaskBlockDragData = { kind: "move", taskId: task.id };
-  const resizeData: TaskBlockDragData = { kind: "resize", taskId: task.id };
+  const moveData: TaskBlockDragData = { kind: "move", task };
+  const resizeData: TaskBlockDragData = { kind: "resize", task };
 
   const {
     setNodeRef: setMoveRef,

@@ -352,8 +352,12 @@ Today / Week の2タブ構成のタスク管理画面。
 
 ### 機能
 
-- ドラッグ&ドロップ（@dnd-kit）でカラム間移動（デスクトップのみ）
-- カード移動時に `scheduledDate` / `addedToTodayAt` / `status` を楽観的更新
+- カレンダーは **0:00〜24:00 の 24 時間グリッド**（Google カレンダー型）。時間スロットは **15 分刻み**（`TIME_GRID.SLOT_MINUTES = 15` / `SLOT_HEIGHT_PX = 16` / `HOUR_HEIGHT_PX = 64`）。初期スクロールは現在時刻が画面上部寄りに来る位置へ自動調整
+- ドラッグ&ドロップ（@dnd-kit）で予定を操作（`useTasksDnd`）
+  - **インボックス → カレンダー**: 未スケジュールタスクをカラムにドロップ → ドロップ位置を 15 分単位にスナップして `scheduledStartTime` を確定。長さは見積ポモ数（30 分 = 1 pomo）から算出（未設定なら 30 分 + `estimatedPomodoros = 1`）
+  - **カレンダー内移動**: ブロックを別日・別時刻へドラッグ → 元の長さを維持したまま `scheduledStartTime` / `scheduledEndTime` を更新
+  - **リサイズ**: ブロック下端ハンドルで終了時刻を変更（最小 30 分を確保）
+- 予定の保存は `scheduledStartTime` / `scheduledEndTime` を楽観的更新。出力は TZ 付き ISO（`new Date(`${date}T${hm}:00`).toISOString()`）でサーバの `v.isoTimestamp()` 検証に合わせる（naive 文字列は 400 で弾かれるため不可）
 - ゴール未紐付けタスクの作成が可能（`goalId` は任意）
 - タスクカードにゴール色ラベルと優先度バッジを表示
 - ヘッダーに連続ストリーク・今日の進捗を常時表示（PageHeader の action エリア）

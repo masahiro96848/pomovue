@@ -87,6 +87,7 @@ export const TasksPresenter = ({
               </summary>
               <InboxPanel
                 tasks={inboxTasks}
+                idPrefix="inbox-mobile"
                 onTaskClick={onInboxTaskClick}
                 onAddTask={onAddInboxTask}
               />
@@ -106,6 +107,7 @@ export const TasksPresenter = ({
           <aside className="border-border hidden border-l md:block">
             <InboxPanel
               tasks={inboxTasks}
+              idPrefix="inbox-desktop"
               onTaskClick={onInboxTaskClick}
               onAddTask={onAddInboxTask}
             />

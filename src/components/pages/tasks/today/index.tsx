@@ -8,7 +8,11 @@ import { getActivePomodoroTaskId } from "@shared/pomodoro";
 
 import { CALENDAR_VIEW_MODE } from "../shared/constants/time-grid";
 import { buildGoalsById, mapTaskToCalendarTask } from "../shared/lib/map-task";
-import { getMovedSchedule, getResizedEndTime } from "../shared/lib/schedule-drag";
+import {
+  buildMovedSchedule,
+  buildResizedEndTime,
+  buildScheduleFromInbox,
+} from "../shared/lib/schedule-drag";
 import {
   addDaysToDateString,
   buildRangeLabel,
@@ -118,26 +122,33 @@ export const TasksPage = () => {
     });
   };
 
-  const handleMoveTask = (taskId: string, deltaY: number): void => {
+  const handleMoveTask = (taskId: string, dateStr: string, startHourMinute: string): void => {
     const task = tasks.find((item) => item.id === taskId);
     if (!task) return;
-    const { startTime, endTime } = getMovedSchedule(task, deltaY);
-    handleUpdate(taskId, {
-      scheduledStartTime: startTime,
-      scheduledEndTime: endTime,
-      scheduledDate: startTime?.slice(0, 10) ?? task.scheduledDate,
-    });
+    handleUpdate(taskId, buildMovedSchedule(task, dateStr, startHourMinute));
   };
 
-  const handleResizeTask = (taskId: string, deltaY: number): void => {
+  const handleResizeTask = (taskId: string, endHourMinute: string): void => {
     const task = tasks.find((item) => item.id === taskId);
     if (!task) return;
-    handleUpdate(taskId, { scheduledEndTime: getResizedEndTime(task, deltaY) });
+    handleUpdate(taskId, { scheduledEndTime: buildResizedEndTime(task, endHourMinute) });
+  };
+
+  const handleScheduleFromInbox = (
+    taskId: string,
+    dateStr: string,
+    startHourMinute: string,
+    estimatedPomodoros: number | null,
+  ): void => {
+    const input: TaskUpdate = buildScheduleFromInbox(dateStr, startHourMinute, estimatedPomodoros);
+    if (estimatedPomodoros === null) input.estimatedPomodoros = 1;
+    handleUpdate(taskId, input);
   };
 
   const { sensors, handleDragEnd } = useTasksDnd({
     onMoveTask: handleMoveTask,
     onResizeTask: handleResizeTask,
+    onScheduleFromInbox: handleScheduleFromInbox,
   });
 
   const editor = useTaskEditor({

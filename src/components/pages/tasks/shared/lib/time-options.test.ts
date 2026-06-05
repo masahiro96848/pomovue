@@ -13,10 +13,10 @@ describe("TIME_OPTIONS", () => {
     expect(TIME_OPTIONS[0]).toEqual({ value: "", label: "—" });
   });
 
-  it("30 分刻みで 0:00〜23:30 の 48 枠 + 未設定 = 49 件", () => {
-    expect(TIME_OPTIONS).toHaveLength(49);
+  it("15 分刻みで 0:00〜23:45 の 96 枠 + 未設定 = 97 件", () => {
+    expect(TIME_OPTIONS).toHaveLength(97);
     expect(TIME_OPTIONS[1]).toEqual({ value: "00:00", label: "00:00" });
-    expect(TIME_OPTIONS.at(-1)).toEqual({ value: "23:30", label: "23:30" });
+    expect(TIME_OPTIONS.at(-1)).toEqual({ value: "23:45", label: "23:45" });
   });
 });
 
