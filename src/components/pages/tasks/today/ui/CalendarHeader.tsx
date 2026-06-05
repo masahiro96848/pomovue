@@ -4,12 +4,15 @@ import { SegmentControl } from "@shared/components/ui/SegmentControl";
 
 import { CALENDAR_VIEW_MODE } from "../../shared/constants/time-grid";
 
+import { StreakBadge } from "./StreakBadge";
+
 import type { CalendarViewMode } from "../../shared/constants/time-grid";
 
 type Props = {
   viewMode: CalendarViewMode;
   onChangeViewMode: (mode: CalendarViewMode) => void;
   rangeLabel: string;
+  currentStreak: number;
   onPrev: () => void;
   onNext: () => void;
   onJumpToToday: () => void;
@@ -24,6 +27,7 @@ export const CalendarHeader = ({
   viewMode,
   onChangeViewMode,
   rangeLabel,
+  currentStreak,
   onPrev,
   onNext,
   onJumpToToday,
@@ -57,6 +61,8 @@ export const CalendarHeader = ({
       </div>
 
       <span className="text-foreground hidden text-sm font-bold sm:inline">{rangeLabel}</span>
+
+      <StreakBadge currentStreak={currentStreak} />
 
       <div className="w-[130px] sm:w-[160px]">
         <SegmentControl value={viewMode} onChange={onChangeViewMode} options={VIEW_MODE_OPTIONS} />

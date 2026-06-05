@@ -24,6 +24,7 @@ import {
 import { useCreateTask } from "./hooks/useCreateTask";
 import { useDeleteTask } from "./hooks/useDeleteTask";
 import { useGetGoals } from "./hooks/useGetGoals";
+import { useGetStreak } from "./hooks/useGetStreak";
 import { useGetTasks } from "./hooks/useGetTasks";
 import { useGetWeeklyGoal } from "./hooks/useGetWeeklyGoal";
 import { useTaskEditor } from "./hooks/useTaskEditor";
@@ -55,6 +56,7 @@ export const TasksPage = () => {
   const tasksQuery = useGetTasks();
   const goalsQuery = useGetGoals();
   const weeklyGoalQuery = useGetWeeklyGoal();
+  const streakQuery = useGetStreak();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
@@ -91,6 +93,8 @@ export const TasksPage = () => {
     () => weeklyGoalQuery.data ?? { weeklyPomodoroGoal: null, completedPomodoros: 0, byGoal: [] },
     [weeklyGoalQuery.data],
   );
+
+  const currentStreak = streakQuery.data?.currentStreak ?? 0;
 
   const isLoaded = !tasksQuery.isPending && !goalsQuery.isPending;
   useEffect(() => {
@@ -189,6 +193,7 @@ export const TasksPage = () => {
         visibleDates,
         todayStr,
         rangeLabel,
+        currentStreak,
         scheduledTasks,
         sensors,
         onDragEnd: handleDragEnd,

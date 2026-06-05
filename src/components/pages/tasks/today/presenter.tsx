@@ -20,6 +20,7 @@ export type TasksPresenterProps = {
   visibleDates: string[];
   todayStr: string;
   rangeLabel: string;
+  currentStreak: number;
   scheduledTasks: CalendarTask[];
   sensors: SensorDescriptor<SensorOptions>[];
   onDragEnd: (event: DragEndEvent) => void;
@@ -44,6 +45,7 @@ export const TasksPresenter = ({
   visibleDates,
   todayStr,
   rangeLabel,
+  currentStreak,
   scheduledTasks,
   sensors,
   onDragEnd,
@@ -67,6 +69,7 @@ export const TasksPresenter = ({
           viewMode={viewMode}
           onChangeViewMode={onChangeViewMode}
           rangeLabel={rangeLabel}
+          currentStreak={currentStreak}
           onPrev={onPrev}
           onNext={onNext}
           onJumpToToday={onJumpToToday}
