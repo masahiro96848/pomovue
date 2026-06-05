@@ -604,17 +604,17 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 
 | アクション | 通知スケジュール |
 |-----------|----------------|
-| 開始 (`startPomodoro`) | `registerPushSubscription()` で FCM トークン取得 → `fcmTokenIdRef` に保存 → `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)` |
-| 一時停止 (`pausePomodoro`) | `deletePomodoroSchedule()` でスケジュール削除 |
-| 再開 (`resumePomodoro`) | 残り時間で `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenIdRef.current)` 再作成 |
-| **作業完了（タイマー0到達）** | **スケジュールを削除しない** — Worker handler が TimeEntry 作成 + FCM 通知を保証 |
-| 中断 / リセット (`resetTimer`) | `deletePomodoroSchedule()` + `fcmTokenIdRef.current = null` |
+| 開始 (`startPomodoro`) | `scheduleSessionEnd(taskId, sessionStart, notifyAt)` → 内部で `registerPushSubscription()` が開始デバイスのトークンを upsert → その DB ID を `createPomodoroSchedule(..., fcmTokenId)` に渡す |
+| 一時停止 (`pausePomodoro`) | `clearSchedule()` でスケジュール削除 |
+| 再開 (`resumePomodoro`) | `scheduleSessionEnd(taskId, sessionStart, notifyAt)` で再作成（毎回 `registerPushSubscription()` を呼ぶため最新トークン ID になり stale を避ける） |
+| **作業完了（タイマー0到達）** | **スケジュールを削除しない** — Cron（Worker scheduled）が TimeEntry 作成 + FCM 通知を保証 |
+| 中断 / リセット (`resetTimer`) | `clearSchedule()` |
 
 ### 関連テーブル
 
 | テーブル | 用途 |
 |---------|------|
-| `push_subscriptions` | ユーザーごとの FCM トークン（userId + token でユニーク） |
+| `fcm_tokens` | ユーザーごとの FCM トークン（userId + token でユニーク） |
 | `pomodoro_schedules` | 通知予定時刻（Cron Triggers が毎分チェック） |
 
 ### Service Worker（`public/sw.js`）
@@ -652,7 +652,7 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 | 経路 | 実行タイミング | 役割 |
 |------|-------------|------|
 | クライアント `autoRecord` | タイマー0到達（即座） | 即時記録で UX 向上（ベストエフォート） |
-| サーバー `ensureTimeEntry` | Cron Triggers → Worker handler（最大1分後） | 確実な記録保証（最終防衛線） |
+| サーバー `ensurePomodoroTimeEntry` | Cron Triggers → Worker scheduled（最大1分後） | 確実な記録保証（最終防衛線） |
 
 ### フロー図
 
@@ -674,8 +674,8 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
   └─────────────────────────────────────────────────────────┘
 
   ┌─ サーバー（保証・最大1分後）─────────────────────────────┐
-  │ Cron Triggers → Worker handler                           │
-  │   → ensureTimeEntry:                                     │
+  │ Cron Triggers → Worker scheduled                         │
+  │   → ensurePomodoroTimeEntry:                             │
   │       INSERT ... ON CONFLICT (user_id, task_id, started_at) │
   │       DO NOTHING → 既存 id を SELECT で取得              │
   │   → FCM 通知送信（entryId 付き）→ 開始デバイスへ        │
@@ -695,7 +695,7 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 
 | レイヤー | 仕組み | 役割 |
 |---|---|---|
-| **DB ユニーク制約** | `uniqueIndex("uq_time_entry").on(userId, taskId, startedAt)` | 物理的に2件目の INSERT を防止（最終防衛線） |
+| **DB ユニーク制約** | `uniqueIndex("uq_time_entry_session").on(userId, taskId, startedAt)` | 物理的に2件目の INSERT を防止（最終防衛線） |
 | クライアント Ref | `autoRecordedEntryIdRef` | 同一タブ内の重複呼び出しを防止 |
 | クライアント localStorage | `acquireAutoRecordLock`（TTL: 5秒） | 同一ブラウザの複数タブ間の重複を防止 |
 

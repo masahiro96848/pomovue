@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import openApiSpec from "../../api-spec/openapi.yaml";
+import { runPomodoroPushCron } from "./_logic/pomodoro-schedules/cron";
 import { createAuth } from "./better-auth";
 import { authMiddleware } from "./middleware/auth";
 import { dbMiddleware } from "./middleware/db";
@@ -59,4 +60,14 @@ app.route("/api/pomodoro-schedules", pomodoroSchedules);
 app.route("/api/push-subscriptions", pushSubscriptions);
 app.route("/api/settings", settings);
 
-export default app;
+// Cron（scheduled）: 毎分起動し、通知時刻が到来したポモドーロ Push を送信する。
+// HTTP ミドルウェアは通らないため runPomodoroPushCron 内で自前の DB クライアントを作る。
+const scheduled = async (
+  _controller: ScheduledController,
+  env: AppEnv["Bindings"],
+  ctx: ExecutionContext,
+): Promise<void> => {
+  ctx.waitUntil(runPomodoroPushCron(env));
+};
+
+export default { fetch: app.fetch, scheduled };
