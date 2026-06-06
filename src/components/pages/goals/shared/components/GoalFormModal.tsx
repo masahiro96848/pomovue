@@ -97,6 +97,7 @@ export const GoalFormModal = ({ open, onClose, onSubmit, goal }: Props) => {
       open={open}
       onClose={onClose}
       title={isEdit ? "ゴールを編集" : "ゴールを作成"}
+      autoFocus={false}
       footer={
         <FormFooter
           isEdit={isEdit}

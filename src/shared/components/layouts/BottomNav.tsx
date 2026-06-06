@@ -9,7 +9,10 @@ export const BottomNav = () => {
   const { pathname } = useLocation();
 
   return (
-    <nav className="border-border bg-card fixed inset-x-0 bottom-0 z-30 border-t md:hidden">
+    <nav
+      data-bottom-nav
+      className="border-border bg-card fixed inset-x-0 bottom-0 z-30 border-t md:hidden"
+    >
       <div className="flex items-center justify-around pb-[env(safe-area-inset-bottom)]">
         {bottomNavItems.map((item) => {
           const isActive =
