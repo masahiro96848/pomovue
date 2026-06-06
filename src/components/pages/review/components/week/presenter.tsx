@@ -62,7 +62,7 @@ export const ReviewWeekPresenter = ({
         )}
       </div>
 
-      <div className="w-full lg:w-[480px] lg:shrink-0 lg:self-start">
+      <div className="w-full lg:sticky lg:top-8 lg:w-[400px] lg:shrink-0 lg:self-start">
         <MemoSection
           key={review.weekStartDate}
           initialMemo={review.reflectionNote?.memo ?? ""}
