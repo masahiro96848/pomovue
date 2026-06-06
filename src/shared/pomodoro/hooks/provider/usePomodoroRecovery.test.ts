@@ -109,7 +109,7 @@ describe("usePomodoroRecovery", () => {
     });
 
     it("sessionStorage に記録済み entryId がある場合はスキップする", () => {
-      sessionStorage.setItem("pomovue:recovered-sessions", "entry-1,");
+      sessionStorage.setItem("growvie:recovered-sessions", "entry-1,");
       setupLocationAndHistory("?pomodoroEntryId=entry-1");
 
       const { setShowCompletionModal } = setup();

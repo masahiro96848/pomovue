@@ -35,10 +35,10 @@ import type { PomodoroState } from "../../context/PomodoroContext";
 //     → isRestoredZeroRef で復元ゼロかリアルタイムゼロかを区別
 // ────────────────────────────────────────
 
-const NOTIFICATION_LOCK_KEY = "pomovue:notification:lock";
+const NOTIFICATION_LOCK_KEY = "growvie:notification:lock";
 const NOTIFICATION_LOCK_TTL = 3000;
 
-const AUTO_RECORD_LOCK_KEY = "pomovue:auto-record:lock";
+const AUTO_RECORD_LOCK_KEY = "growvie:auto-record:lock";
 const AUTO_RECORD_LOCK_TTL = 5000;
 
 /**

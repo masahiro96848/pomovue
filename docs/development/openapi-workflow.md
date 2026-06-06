@@ -46,11 +46,11 @@ project root/
 ```yaml
 openapi: 3.1.0
 info:
-  title: Pomovue API
+  title: Growvie API
   version: 1.0.0
-  description: Pomovue の REST API 仕様
+  description: Growvie の REST API 仕様
 servers:
-  - url: https://api.pomovue.com
+  - url: https://api.growvie.com
     description: 本番
   - url: http://localhost:8788
     description: ローカル開発（wrangler dev）
@@ -203,7 +203,7 @@ TS なので Web と同じ `openapi-typescript` + `openapi-fetch` を使う。Be
 
 ```ts
 const mobileClient = createClient<paths>({
-  baseUrl: "https://api.pomovue.com",
+  baseUrl: "https://api.growvie.com",
   headers: () => ({ Authorization: `Bearer ${sessionStore.token}` }),
 });
 ```
@@ -250,7 +250,7 @@ npx redocly lint api-spec/openapi.yaml
 | **Hono 側で Valibot バリデータをスキーマ駆動** | リクエスト/レスポンスを Valibot で検証 → 仕様外データを検知 |
 | **Vitest + openapi-fetch** | 型エラーで実装ミスがコンパイル時に出る（型が一致しなければビルド失敗） |
 
-Pomovue 規模では「**型エラー + Vitest 統合テスト**」で十分。Schemathesis は重要 API（決済等）が出てきたら追加検討。
+Growvie 規模では「**型エラー + Vitest 統合テスト**」で十分。Schemathesis は重要 API（決済等）が出てきたら追加検討。
 
 ### C. PR チェックの推奨
 
@@ -279,7 +279,7 @@ GitHub Actions で:
 
 ### URL バージョン
 
-Pomovue は当面 `/api/*` 単一系統で運用。破壊的変更は本番ユーザーが増えてから `/api/v2/*` 等を検討。
+Growvie は当面 `/api/*` 単一系統で運用。破壊的変更は本番ユーザーが増えてから `/api/v2/*` 等を検討。
 
 ---
 

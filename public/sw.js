@@ -1,5 +1,5 @@
 // ────────────────────────────────────────
-// Pomovue Service Worker
+// Growvie Service Worker
 //
 // 役割:
 //   1. Phase 1: タイマー完了の即時通知（SW setTimeout）
@@ -26,7 +26,7 @@ self.addEventListener("message", (event) => {
 
     // バックグラウンドメッセージ受信（data-only message のみ対応）
     messaging.onBackgroundMessage((payload) => {
-      const title = payload.data?.title || "Pomovue";
+      const title = payload.data?.title || "Growvie";
       const body = payload.data?.body || "";
       const taskId = payload.data?.taskId || "";
       const sessionStart = payload.data?.sessionStart || "";
@@ -36,7 +36,7 @@ self.addEventListener("message", (event) => {
         body,
         icon: "/images/icon.svg",
         badge: "/images/icon.svg",
-        tag: "pomovue-timer",
+        tag: "growvie-timer",
         renotify: false,
         data: { taskId, sessionStart, entryId },
       });
@@ -71,7 +71,7 @@ function showNotification(title, body) {
     body,
     icon: "/images/icon.svg",
     badge: "/images/icon.svg",
-    tag: "pomovue-timer",
+    tag: "growvie-timer",
     renotify: false,
   });
 }
@@ -121,7 +121,7 @@ self.addEventListener("push", (event) => {
 
   try {
     const data = event.data.json();
-    const title = data.data?.title || "Pomovue";
+    const title = data.data?.title || "Growvie";
     const body = data.data?.body || "";
     const taskId = data.data?.taskId || "";
     const sessionStart = data.data?.sessionStart || "";
@@ -132,7 +132,7 @@ self.addEventListener("push", (event) => {
         body,
         icon: "/images/icon.svg",
         badge: "/images/icon.svg",
-        tag: "pomovue-timer",
+        tag: "growvie-timer",
         renotify: false,
         data: { taskId, sessionStart, entryId },
       }),

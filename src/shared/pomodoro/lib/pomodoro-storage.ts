@@ -5,7 +5,7 @@ import { POMODORO_STATUS } from "../context/PomodoroContext";
 
 import type { PomodoroState } from "../context/PomodoroContext";
 
-export const STORAGE_KEY = "pomovue:pomodoro";
+export const STORAGE_KEY = "growvie:pomodoro";
 
 const WORK_DURATION = WORK_MINUTES * 60;
 const SHORT_BREAK_DURATION = SHORT_BREAK_MINUTES * 60;

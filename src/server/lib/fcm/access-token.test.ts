@@ -43,8 +43,8 @@ beforeAll(async () => {
   )) as CryptoKeyPair;
   publicKey = keyPair.publicKey;
   creds = {
-    projectId: "pomovue-test",
-    clientEmail: "fcm@pomovue-test.iam.gserviceaccount.com",
+    projectId: "growvie-test",
+    clientEmail: "fcm@growvie-test.iam.gserviceaccount.com",
     privateKey: await exportPrivateKeyPem(keyPair.privateKey),
   };
 });

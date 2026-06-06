@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef } from "react";
 //   - sessionStorage で PWA 再起動後の同通知再タップを防止
 // ────────────────────────────────────────
 
-const RECOVERY_STORAGE_KEY = "pomovue:recovered-sessions";
+const RECOVERY_STORAGE_KEY = "growvie:recovered-sessions";
 
 type UsePomodoroRecoveryParams = {
   sessionStartRef: React.RefObject<string | null>;

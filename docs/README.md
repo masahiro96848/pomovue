@@ -1,4 +1,4 @@
-# Pomovue ドキュメント
+# Growvie ドキュメント
 
 ---
 
@@ -32,9 +32,9 @@ docs/
 │   ├── infrastructure/              #   環境構築・マイグレーション
 │   │   ├── environments.md          #     環境構成・環境変数
 │   │   └── migration-guide.md       #     Drizzle マイグレーション運用
-│   ├── pomovue-redesign.md          #   Redesign 仕様（コンセプト・強み・設計・課題）
-│   ├── pomovue-redesign.html        #   Redesign 仕様（HTML ビジュアル版）
-│   └── pomovue-usecase-demo.html    #   ユースケースデモ（全画面フロー）
+│   ├── growvie-redesign.md          #   Redesign 仕様（コンセプト・強み・設計・課題）
+│   ├── growvie-redesign.html        #   Redesign 仕様（HTML ビジュアル版）
+│   └── growvie-usecase-demo.html    #   ユースケースデモ（全画面フロー）
 └── marketing/                       # マーケティング
     ├── strategy.md                  #   マーケティング戦略（ターゲット・料金・KPI）
     └── channels.md                  #   集客チャネル運用計画

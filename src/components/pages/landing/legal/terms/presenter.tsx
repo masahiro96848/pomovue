@@ -6,14 +6,14 @@ export const TermsPresenter = (): ReactNode => (
   <LegalLayout title="利用規約" establishedDate="2026年4月29日">
     <h2 className="text-foreground mt-10 mb-3 text-lg font-bold">第1条 はじめに</h2>
     <ul className="text-muted-foreground list-disc space-y-1 pl-6 text-sm">
-      <li>本規約は Pomovue（以下「本サービス」）の利用条件を定めるものです。</li>
+      <li>本規約は Growvie（以下「本サービス」）の利用条件を定めるものです。</li>
       <li>本サービスを利用した時点で本規約に同意したものとみなします。</li>
       <li>本サービスは個人が運営する無料の Web サービスです。</li>
     </ul>
 
     <h2 className="text-foreground mt-10 mb-3 text-lg font-bold">第2条 定義</h2>
     <ul className="text-muted-foreground list-disc space-y-1 pl-6 text-sm">
-      <li>「本サービス」: Pomovue が提供するタイムトラッキング・振り返りサービス</li>
+      <li>「本サービス」: Growvie が提供するタイムトラッキング・振り返りサービス</li>
       <li>「ユーザー」: 本サービスに登録し利用する個人</li>
       <li>「コンテンツ」: ユーザーが本サービスに入力したタスク・記録・振り返りデータ等</li>
     </ul>

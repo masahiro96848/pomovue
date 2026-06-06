@@ -24,7 +24,7 @@ const app = new Hono<AppEnv>();
 
 app.onError(errorHandler);
 
-app.get("/", (c) => c.json({ ok: true, service: "pomovue" }));
+app.get("/", (c) => c.json({ ok: true, service: "growvie" }));
 
 // API ドキュメント（開発時のみ）。仕様は api-spec/openapi.yaml が Source of Truth
 const requireDocsEnabled = createMiddleware<AppEnv>(async (c, next) => {

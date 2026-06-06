@@ -11,8 +11,8 @@ import { useCallback, useState } from "react";
 //   （永続化と許可要求は呼び出し側が順に制御する）
 // ────────────────────────────────────────
 
-const STORAGE_KEY_NOTIFICATION = "pomovue:notification:enabled";
-const STORAGE_KEY_SOUND = "pomovue:notification:sound";
+const STORAGE_KEY_NOTIFICATION = "growvie:notification:enabled";
+const STORAGE_KEY_SOUND = "growvie:notification:sound";
 
 type NotificationSettings = {
   notificationEnabled: boolean;

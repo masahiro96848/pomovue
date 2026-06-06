@@ -2,8 +2,8 @@ import { act, renderHook } from "@testing-library/react";
 
 import { useNotificationSettings } from "./useNotificationSettings";
 
-const STORAGE_KEY_NOTIFICATION = "pomovue:notification:enabled";
-const STORAGE_KEY_SOUND = "pomovue:notification:sound";
+const STORAGE_KEY_NOTIFICATION = "growvie:notification:enabled";
+const STORAGE_KEY_SOUND = "growvie:notification:sound";
 
 // Notification API のモック
 const mockRequestPermission = vi.fn<() => Promise<NotificationPermission>>();

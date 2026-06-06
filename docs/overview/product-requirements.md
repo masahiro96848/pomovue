@@ -93,7 +93,7 @@ Google OAuth およびメール/パスワードによるユーザー認証。
 - 振り返りメモの記入
 
 > **Redesign で改修予定**: 目標設定（S3）→ 達成判定（S2）→ Today バナー連携のコアループを追加。
-> 詳細: `docs/development/pomovue-redesign.md`
+> 詳細: `docs/development/growvie-redesign.md`
 
 ### インサイト
 
@@ -109,7 +109,7 @@ Google OAuth およびメール/パスワードによるユーザー認証。
 - 連続ストリーク表示
 
 > **Redesign で改修予定**: 月別サマリーテーブルを追加。
-> 詳細: `docs/development/pomovue-redesign.md`
+> 詳細: `docs/development/growvie-redesign.md`
 
 ### 設定
 
@@ -149,27 +149,27 @@ features 間で共通利用される UI コンポーネント群。
 
 ## Redesign（計画中）
 
-Pomovue を「タスク完了ベース」から「タイムボックス × 振り返りループ」のアプリに再設計する計画。
+Growvie を「タスク完了ベース」から「タイムボックス × 振り返りループ」のアプリに再設計する計画。
 
 - **コンセプト**: 「ポモドーロで集中し、振り返りで目標に近づく」
 - **コアループ**: Today → Review（目標設定）→ Today バナー（リマインド）→ ループが閉じる
 - **新機能**: Calendar（`/calendar`）— 1週間の時間投資を俯瞰する閲覧専用ビュー
 - **改修**: Review ページ（目標設定 + 達成判定）、Insights（月別サマリー追加）、Today バナー（折りたたみリマインド）
 
-> 詳細仕様: `docs/development/pomovue-redesign.md`
-> ユースケースデモ: `docs/development/pomovue-usecase-demo.html`
+> 詳細仕様: `docs/development/growvie-redesign.md`
+> ユースケースデモ: `docs/development/growvie-usecase-demo.html`
 
 ---
 
-## Pomovue 分析×振り返り特化 機能群（計画中）
+## Growvie 分析×振り返り特化 機能群（計画中）
 
 > **「集中を助ける」ではなく「成長を見せる」** を軸に分析・振り返り機能を強化する。
 
 ### コンセプト
 
-> 他のアプリは「集中を助ける」。Pomovue は「成長を見せる」。
+> 他のアプリは「集中を助ける」。Growvie は「成長を見せる」。
 
-タイマーは手段、振り返りが本質。Pomovue は唯一「なぜうまくいったのか」「なぜうまくいかなかったのか」を分析し、次のアクションにつなげるアプリ。
+タイマーは手段、振り返りが本質。Growvie は唯一「なぜうまくいったのか」「なぜうまくいかなかったのか」を分析し、次のアクションにつなげるアプリ。
 
 ### コアループ
 
@@ -257,7 +257,7 @@ Pomovue を「タスク完了ベース」から「タイムボックス × 振�
 
 ### 競合比較
 
-| 機能 | Pomofocus | Forest | Session | Focus Keeper | **Pomovue** |
+| 機能 | Pomofocus | Forest | Session | Focus Keeper | **Growvie** |
 |------|:---------:|:------:|:-------:|:------------:|:-----------:|
 | タイマー | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 基本統計 | △ | △ | ✅ | ✅ | ✅ |

@@ -20,7 +20,7 @@ export const LandingFooter = () => {
             プライバシーポリシー
           </Link>
         </nav>
-        <p className="lp-footer__copy">&copy; {year} Pomovue. All rights reserved.</p>
+        <p className="lp-footer__copy">&copy; {year} Growvie. All rights reserved.</p>
       </div>
     </footer>
   );

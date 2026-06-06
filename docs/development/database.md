@@ -108,7 +108,7 @@ export const dbMiddleware = async (c, next) => {
 | preview | preview 用 Turso DB | Cloudflare Workers Secrets（`wrangler secret put ... --env preview`） |
 | 本番 | 本番用 Turso DB | Cloudflare Workers Secrets（`wrangler secret put ... --env production`） |
 
-- Turso は 1 アカウントで複数 DB を作成できる（`turso db create pomovue-preview`）。本番スキーマから派生する場合は `turso db create preview --from-db <prod-db>`
+- Turso は 1 アカウントで複数 DB を作成できる（`turso db create growvie-preview`）。本番スキーマから派生する場合は `turso db create preview --from-db <prod-db>`
 - Cloudflare 側は `wrangler.toml` の `[env.preview]` / `[env.production]` で環境を分け、トークン類は `wrangler secret put` で環境別に登録する
 - **`TURSO_AUTH_TOKEN` 等のシークレットは `.env` をリポジトリにコミットしない**（`.env.example` でキー名のみ共有）
 
