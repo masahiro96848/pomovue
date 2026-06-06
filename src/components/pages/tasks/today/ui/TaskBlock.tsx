@@ -103,6 +103,7 @@ export const TaskBlock = ({ task, col = 0, cols = 1, onClick }: Props) => {
       {...moveListeners}
       className={cn(
         "absolute cursor-grab overflow-hidden rounded-sm border border-transparent px-2 py-0.5 text-left leading-tight shadow-sm transition-shadow hover:z-10 hover:shadow-md active:cursor-grabbing",
+        "min-h-12 md:min-h-0",
         isNoGoal && "border-border bg-card text-foreground",
         isDone && "opacity-50",
         (isMoving || isResizing) && "shadow-lg",
