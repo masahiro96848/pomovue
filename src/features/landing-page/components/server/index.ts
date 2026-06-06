@@ -1,1 +1,0 @@
-export { LandingPageTemplate } from "./LandingPageTemplate";

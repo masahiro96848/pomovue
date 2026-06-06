@@ -1,1 +1,0 @@
-export { GoalsPageTemplate } from "./GoalsPageTemplate";

@@ -2,12 +2,10 @@
   "version": "0.2",
   "language": "en",
   "words": [
-    "supabase",
     "growvie",
     "pomodoro",
     "Pomodoro",
     "Pomodoros",
-    "prisma",
     "tailwindcss",
     "shadcn",
     "sonner",
@@ -16,14 +14,11 @@
     "vitest",
     "hookform",
     "clsx",
-    "lucide",
     "colocation"
   ],
   "ignorePaths": [
     "node_modules",
-    ".next",
-    "src/generated",
-    "package-lock.json",
-    "prisma/migrations"
+    "dist",
+    "package-lock.json"
   ]
 }

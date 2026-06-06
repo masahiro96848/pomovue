@@ -50,7 +50,7 @@ Growvie — ポモドーロ × 振り返り
 **Zenn**
 ```
 Growvie（ポモドーロ × 振り返りアプリ）開発者。
-Next.js / TypeScript / Supabase / Prisma
+TypeScript / React / Hono on Cloudflare Workers / Drizzle + Turso
 ```
 
 ---
@@ -222,7 +222,7 @@ C: 無視して25分を守る
 | 月 | 記事 | 狙うキーワード |
 |---|------|--------------|
 | 1 ヶ月目 | 「ポモドーロテクニック完全ガイド — なぜ 25 分なのか」 | ポモドーロテクニック やり方 |
-| 1 ヶ月目 | 「Next.js + Prisma + Supabase で個人開発した話」 | Next.js 個人開発 |
+| 1 ヶ月目 | 「Hono + Cloudflare Workers + Turso で個人開発した話」 | Cloudflare Workers 個人開発 |
 | 2 ヶ月目 | 「副業エンジニアが週 10 時間を捻出した時間管理術」 | 副業 時間管理 エンジニア |
 | 2 ヶ月目 | 「個人開発を 3 ヶ月続けられた振り返りの仕組み」 | 個人開発 継続 コツ |
 | 3 ヶ月目 | 「学生エンジニアの勉強時間を 2 倍にしたポモドーロ活用法」 | 学生 勉強 ポモドーロ |

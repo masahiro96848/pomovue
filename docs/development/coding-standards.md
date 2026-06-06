@@ -381,9 +381,9 @@ useSensor(PointerSensor, { activationConstraint: { distance: DRAG_SENSOR.POINTER
 
 ### import の順序
 
-ESLint の `import/order` ルールで自動整列される。手で並べる必要はないが、ルールは以下のとおり。
+以下の規約に従って手で並べる（ESLint は撤去済み）。
 
-1. 外部ライブラリ（`react` / `lucide-react` など）
+1. 外部ライブラリ（`react` / `react-icons` など）
 2. 内部モジュール（`@/` エイリアス）
 3. 相対パス（`./` / `../`）
 4. 型 import（`import type`）
@@ -836,17 +836,18 @@ const recordSessionIfEligible = (taskId: string | null, sessionCount: number): v
 
 ---
 
-## 4. Prettier / ESLint 設定
+## 4. Prettier 設定
 
 - `printWidth`: 100
 - 引用符: ダブルクォート（`"` ）
 - セミコロン: あり
 - 末尾カンマ: `"all"`
 
-コードを書いたら必ず lint を実行する。
+コードを書いたら必ず整形・チェックを実行する（ESLint は撤去済み。整形は Prettier のみ）。
 
 ```bash
-npm run lint
+npm run lint         # 整形（自動修正あり）
+npm run lint:check   # チェックのみ（CI と同じ）
 ```
 
 ---

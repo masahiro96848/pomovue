@@ -166,8 +166,8 @@ npm run dev          # Web 開発サーバー起動（Vite）
 npx wrangler dev     # API（Hono Worker）のローカル実行
 npm run build        # プロダクションビルド
 npm run typecheck    # 型チェック
-npm run lint         # ESLint 自動修正 + Prettier 整形
-npm run lint:check   # チェックのみ（CI 用）
+npm run lint         # Prettier 整形（server/external、自動修正あり）
+npm run lint:check   # Prettier チェックのみ（CI 用）
 npm run test:ci      # テスト実行（CI 用）
 npm run db:generate  # migration SQL 生成（drizzle/）
 npm run db:migrate   # ローカル DB にマイグレーション適用

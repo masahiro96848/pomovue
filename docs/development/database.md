@@ -204,7 +204,7 @@ npm run db:reset
 |---|---|
 | **API 層での認証** | Hono の `auth` middleware（Better Auth）で `userId` を `c.set("userId", ...)` |
 | **クエリ層での userId フィルタ** | server/_logic 内で必ず `where(eq(table.userId, ctx.userId))` を付ける |
-| **型レベルでの強制（将来）** | _logic 関数の引数で `userId` を必須にし、引数なしクエリを禁止する eslint ルール検討 |
+| **型レベルでの強制（将来）** | _logic 関数の引数で `userId` を必須にし、引数なしクエリを禁止する型設計を検討 |
 
 旧スタックの「Prisma + RLS による多層防御」の RLS 部分を、**Drizzle のクエリ層 + コードレビューでの徹底** に置き換える。
 
