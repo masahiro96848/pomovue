@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: Pomovue API
+  title: Growvie API
   version: 0.1.0
   description: |
-    Pomovue の REST API 仕様（Source of Truth）。
+    Growvie の REST API 仕様（Source of Truth）。
     Web / Mobile クライアントはこの仕様から型・SDK を自動生成する。
     認証は Better Auth（Web: Cookie / Mobile: Bearer Token）。
 servers:
