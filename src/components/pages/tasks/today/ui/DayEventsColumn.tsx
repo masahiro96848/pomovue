@@ -7,7 +7,6 @@ import { HOUR_HEIGHT_PX, TOTAL_HOURS } from "../../shared/constants/time-grid";
 import { assignTaskColumns } from "../../shared/lib/overlap-layout";
 import { snapPxToHourMinute } from "../../shared/lib/snap-time";
 
-import { NowLine } from "./NowLine";
 import { TaskBlock } from "./TaskBlock";
 
 import type { MouseEvent } from "react";
@@ -16,8 +15,6 @@ import type { CalendarTask } from "../../shared/types";
 type Props = {
   dateStr: string;
   scheduledTasks: CalendarTask[];
-  now: Date;
-  showNowLine: boolean;
   onTaskClick: (task: CalendarTask) => void;
   onClickSlot: (dateStr: string, startHourMinute: string) => void;
 };
@@ -27,14 +24,7 @@ export type DayDroppableData = {
   dateStr: string;
 };
 
-export const DayEventsColumn = ({
-  dateStr,
-  scheduledTasks,
-  now,
-  showNowLine,
-  onTaskClick,
-  onClickSlot,
-}: Props) => {
+export const DayEventsColumn = ({ dateStr, scheduledTasks, onTaskClick, onClickSlot }: Props) => {
   const hourBlocks = useMemo(() => Array.from({ length: TOTAL_HOURS }), []);
   const placedTasks = useMemo(() => assignTaskColumns(scheduledTasks), [scheduledTasks]);
 
@@ -69,8 +59,6 @@ export const DayEventsColumn = ({
       {placedTasks.map(({ task, col, cols }) => (
         <TaskBlock key={task.id} task={task} col={col} cols={cols} onClick={onTaskClick} />
       ))}
-
-      {showNowLine && <NowLine now={now} />}
     </div>
   );
 };

@@ -43,14 +43,12 @@ export const DaysGrid = ({ dates, todayStr, scheduledTasks, onTaskClick, onClick
       )}
 
       <div className="grid" style={{ gridTemplateColumns }}>
-        <TimeColumn />
+        <TimeColumn now={dates.includes(todayStr) ? now : null} />
         {dates.map((dateStr) => (
           <DayEventsColumn
             key={dateStr}
             dateStr={dateStr}
             scheduledTasks={tasksOfDate(scheduledTasks, dateStr)}
-            now={now}
-            showNowLine={dateStr === todayStr}
             onTaskClick={onTaskClick}
             onClickSlot={onClickSlot}
           />

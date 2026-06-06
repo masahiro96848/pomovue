@@ -183,8 +183,68 @@ export const TaskDetailDrawer = ({
     });
   };
 
+  const actions = (
+    <div className="flex flex-col gap-2">
+      {!isDone &&
+        (isPomodoroActiveForThis ? (
+          <button
+            type="button"
+            onClick={() => stopPomodoro()}
+            className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors"
+          >
+            <PiStopCircleBold className="size-4" />
+            中止する
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleStartPomodoro}
+            disabled={isOtherPomodoroRunning}
+            className={cn(
+              "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+              isOtherPomodoroRunning
+                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                : "bg-primary hover:bg-primary/90 text-white",
+            )}
+          >
+            <PiPlayCircleFill className="size-4" />
+            {isOtherPomodoroRunning ? "他タスク実行中" : "ポモドーロ開始"}
+          </button>
+        ))}
+
+      <button
+        type="button"
+        onClick={() => {
+          onToggleStatus(taskId);
+          onClose();
+        }}
+        className={cn(
+          "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+          isDone
+            ? "bg-muted text-muted-foreground hover:bg-muted/80"
+            : "bg-emerald-500 text-white hover:bg-emerald-600",
+        )}
+      >
+        <PiCheckCircleBold className="size-4" />
+        {isDone ? "未完了に戻す" : "完了にする"}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          onDelete(taskId);
+          onClose();
+        }}
+        className="text-destructive hover:bg-destructive/10 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors"
+      >
+        <PiTrashBold className="size-3.5" />
+        タスクを削除
+      </button>
+    </div>
+  );
+
   return (
-    <Drawer open={open} onClose={onClose} title="タスク詳細" hideHeader>
+    <Drawer open={open} onClose={onClose} title="タスク詳細" footer={actions} hideHeader>
       <div className="flex flex-col gap-5">
         <input
           type="text"
@@ -278,64 +338,6 @@ export const TaskDetailDrawer = ({
           placeholder="説明を追加..."
           className="placeholder:text-muted-foreground/40 hover:bg-muted/30 focus-visible:ring-ring/50 -mx-2 w-[calc(100%+1rem)] resize-y rounded-md border-none bg-transparent px-2 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2"
         />
-
-        <div className="border-border flex flex-col gap-2 border-t pt-4">
-          {!isDone &&
-            (isPomodoroActiveForThis ? (
-              <button
-                type="button"
-                onClick={() => stopPomodoro()}
-                className="bg-destructive/10 text-destructive hover:bg-destructive/20 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors"
-              >
-                <PiStopCircleBold className="size-4" />
-                中止する
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStartPomodoro}
-                disabled={isOtherPomodoroRunning}
-                className={cn(
-                  "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
-                  isOtherPomodoroRunning
-                    ? "bg-muted text-muted-foreground cursor-not-allowed"
-                    : "bg-primary hover:bg-primary/90 text-white",
-                )}
-              >
-                <PiPlayCircleFill className="size-4" />
-                {isOtherPomodoroRunning ? "他タスク実行中" : "ポモドーロ開始"}
-              </button>
-            ))}
-
-          <button
-            type="button"
-            onClick={() => {
-              onToggleStatus(taskId);
-              onClose();
-            }}
-            className={cn(
-              "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
-              isDone
-                ? "bg-muted text-muted-foreground hover:bg-muted/80"
-                : "bg-emerald-500 text-white hover:bg-emerald-600",
-            )}
-          >
-            <PiCheckCircleBold className="size-4" />
-            {isDone ? "未完了に戻す" : "完了にする"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onDelete(taskId);
-              onClose();
-            }}
-            className="text-destructive hover:bg-destructive/10 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors"
-          >
-            <PiTrashBold className="size-3.5" />
-            タスクを削除
-          </button>
-        </div>
       </div>
     </Drawer>
   );

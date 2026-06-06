@@ -120,6 +120,7 @@ export const TaskFormModal = ({
       onClose={onClose}
       title="タスクを追加"
       size="lg"
+      autoFocus={false}
       footer={
         <FormFooter
           isEdit={false}
@@ -148,7 +149,7 @@ export const TaskFormModal = ({
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <Label htmlFor="task-date">日付</Label>
             <Input
               id="task-date"
@@ -157,7 +158,7 @@ export const TaskFormModal = ({
               onChange={(e) => setDateStr(e.target.value)}
             />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <Label>開始時刻</Label>
             <Select
               value={startHM}
@@ -166,7 +167,7 @@ export const TaskFormModal = ({
               placeholder="--:--"
             />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <Label>終了時刻</Label>
             <Select value={endHM} onChange={setEndHM} options={TIME_OPTIONS} placeholder="--:--" />
           </div>

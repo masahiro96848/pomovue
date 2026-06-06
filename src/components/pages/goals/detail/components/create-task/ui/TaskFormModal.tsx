@@ -60,6 +60,7 @@ export const TaskFormModal = ({ open, isSubmitting, onClose, onSubmit }: Props) 
       onClose={onClose}
       title="タスクを追加"
       size="lg"
+      autoFocus={false}
       footer={
         <FormFooter
           isEdit={false}
