@@ -36,8 +36,12 @@ run_worker_first = ["/api/*", "/docs", "/api-spec/*"]
 
 # 本番は ENABLE_API_DOCS="false" で /docs・/api-spec を無効化する（vars は env 間で継承されないため明示）。
 # 機密値は wrangler secret put --env production で登録し、ここには書かない。
+# TURSO_DATABASE_URL は接続先エンドポイントのみ（token なしでは接続不可）なので vars に平文で置く。
 [env.production.vars]
 ENABLE_API_DOCS = "false"
+TURSO_DATABASE_URL = "libsql://growvie-prod-water-color-ai.aws-ap-northeast-1.turso.io"
+# Better Auth の baseURL（公開オリジン）。OAuth コールバックは {URL}/api/auth/callback/google。
+BETTER_AUTH_URL = "https://growvie.bluelabo9321.workers.dev"
 
 # Cron は named env に継承されないため再定義する（毎分起動）。
 [env.production.triggers]
