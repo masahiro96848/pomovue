@@ -198,9 +198,9 @@ npm run test:ci      # テスト
 | `docs/development/infrastructure/poc-results.md` | PoC（#484）検証結果・本実装判断 |
 | `docs/development/infrastructure/migration-guide.md` | マイグレーションガイド |
 | `docs/development/infrastructure/release-checklist.md` | リリース動作確認チェックリスト |
-| `docs/development/pomovue-redesign.md` | Redesign 仕様（コンセプト・強み・設計・課題） |
-| `docs/development/pomovue-redesign.html` | Redesign 仕様（HTML ビジュアル版） |
-| `docs/development/pomovue-usecase-demo.html` | ユースケースデモ（全画面フロー） |
+| `docs/development/growvie-redesign.md` | Redesign 仕様（コンセプト・強み・設計・課題） |
+| `docs/development/growvie-redesign.html` | Redesign 仕様（HTML ビジュアル版） |
+| `docs/development/growvie-usecase-demo.html` | ユースケースデモ（全画面フロー） |
 
 ---
 

@@ -52,7 +52,7 @@
 
 ### Step 5: Turso クラウド + preview 検証
 
-- preview 用クラウド Turso DB（`pomovue-preview`）に migration を適用し、テーブル作成を確認。
+- preview 用クラウド Turso DB（`growvie-preview`）に migration を適用し、テーブル作成を確認。
 - **公開 URL は作らず**、`npm run dev -- --env preview`（ローカル workerd）からクラウド Turso に接続して検証する方針に確定（[environments.md](./environments.md) 参照）。
 - 確認した挙動: health 200 / sign-up 200 / Cookie で `/api/me` → `userId` 取得 / 未認証 → 401 / Bearer → `userId`。DB 経由 `/api/_poc/pings` も 200。
 - `wrangler dev --remote` は不安定（`internal error; reference=...`）だったため不採用。CF 固有バインディング非使用ゆえローカル workerd で等価に検証できる。

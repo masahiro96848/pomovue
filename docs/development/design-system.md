@@ -3,7 +3,7 @@
 **更新日**: 2026-05-31
 **対象スタック**: shadcn/ui + Tailwind CSS v4（Phase 3 でも維持）
 
-> このドキュメントは Pomovue のデザインシステムの唯一の情報源（Single Source of Truth）です。
+> このドキュメントは Growvie のデザインシステムの唯一の情報源（Single Source of Truth）です。
 > 新しいページ・コンポーネントを実装するときは必ずここを参照し、一貫性を保ってください。
 
 ---
@@ -557,7 +557,7 @@ import { PiPencilSimpleBold, PiTrashBold } from "react-icons/pi";
 
 モバイル（md 未満）:
 ┌─────────────────────────────────────────────┐
-│ [☰]  Pomovue                                │  bg-card header h-14
+│ [☰]  Growvie                                │  bg-card header h-14
 ├─────────────────────────────────────────────┤
 │  Main (全幅)                                 │
 │  bg-background                              │
@@ -749,7 +749,7 @@ className={`rounded-xl ${isDone ? "bg-gradient-to-r" : "bg-card"} ${!hasGoal ? "
 | コンポーネント | 用途 |
 |---------------|------|
 | `BrandIcon` | アイコンマーク単体（favicon 相当） |
-| `BrandWordmark` | テキストロゴ（「Pomovue」） |
+| `BrandWordmark` | テキストロゴ（「Growvie」） |
 | `BrandLogo` | アイコン + テキスト（横並び） |
 
 ### 使用箇所

@@ -16,7 +16,7 @@ src/external/db/
     └── uuid.ts                 # UUID 生成ヘルパー
 ```
 
-`drizzle.ts` 1 ファイルに全テーブルを書く（Pomovue 規模なら分割不要）。将来テーブル数が増えたらドメイン単位で `tables/{domain}.ts` に分割を検討する。
+`drizzle.ts` 1 ファイルに全テーブルを書く（Growvie 規模なら分割不要）。将来テーブル数が増えたらドメイン単位で `tables/{domain}.ts` に分割を検討する。
 
 ---
 
