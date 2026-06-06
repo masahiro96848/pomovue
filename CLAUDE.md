@@ -34,7 +34,7 @@
 | 認証                 | Better Auth (Google OAuth)                              |
 | パッケージマネージャ | npm                                                     |
 
-> **Phase 3 (#482) で上記の新スタックへ移行中。** 現状リポジトリには旧スタック（Next.js / Prisma / Supabase）のコードが残るが、**本ドキュメントと `docs/` は新スタックを正**とする。未確定の詳細は PoC（#484）で確定。
+> **Phase 3 (#482) で上記の新スタックへ移行済み。** 旧スタック（Next.js / Prisma / Supabase / Sentry）のコードは撤去済み。**本ドキュメントと `docs/` は新スタックを正**とする。
 
 Issue は https://github.com/masahiro96848/pomovue/issues で管理する。
 
@@ -123,8 +123,8 @@ server/routes/ → server/_logic/ → external/db/ & external/auth/ & lib/
 ```bash
 npm run dev          # Web 開発サーバー起動（Vite）
 npm run build        # プロダクションビルド
-npm run lint         # ESLint + Prettier（自動修正あり）
-npm run lint:check   # ESLint + Prettier（CI と同じチェック、修正なし）
+npm run lint         # Prettier 整形（server/external、自動修正あり）
+npm run lint:check   # Prettier チェック（CI と同じ、修正なし）
 npm run typecheck    # TypeScript 型チェック
 npm run test:ci      # テスト（CI と同じ 1 回実行）
 npm run db:generate  # Drizzle migration SQL 生成

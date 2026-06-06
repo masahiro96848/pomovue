@@ -19,7 +19,7 @@
 | 認証                 | Better Auth (Google OAuth)                              |
 | パッケージマネージャ | npm                                                     |
 
-> Phase 3 (#482) で上記の新スタックへ移行中。リポジトリには旧スタック（Next.js / Prisma / Supabase）のコードが一部残るが、**`CLAUDE.md` と `docs/` は新スタックを正**とする。
+> Phase 3 (#482) で上記の新スタックへ移行済み。旧スタック（Next.js / Prisma / Supabase / Sentry）のコードは撤去済み。**`CLAUDE.md` と `docs/` は新スタックを正**とする。
 
 ## セットアップ
 
@@ -40,7 +40,7 @@ npm run db:migrate
 npm run dev          # Web 開発サーバー（Vite）
 npx wrangler dev     # API（Hono Worker）のローカル実行
 npm run build        # プロダクションビルド
-npm run lint:check   # ESLint + Prettier（CI と同じチェック）
+npm run lint:check   # Prettier チェック（CI と同じ）
 npm run typecheck    # 型チェック
 npm run test:ci      # テスト（CI と同じ 1 回実行）
 npm run db:generate  # スキーマ変更から migration SQL を生成（drizzle/）

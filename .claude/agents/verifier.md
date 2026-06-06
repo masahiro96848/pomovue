@@ -15,7 +15,7 @@ model: opus
 ## 実行するチェック
 
 1. `npm run typecheck` — TypeScript 型チェック
-2. `npm run lint` — ESLint + Prettier
+2. `npm run lint:check` — Prettier チェック（CI と同じ）
 3. `npm run build` — プロダクションビルド（必要な場合）
 4. `npm run test:ci` — テスト（テストファイルがある場合）
 

@@ -279,7 +279,7 @@ useEffect(() => {
 }, [onClose]);
 ```
 
-ESLint の `react-hooks/exhaustive-deps` は有効。依存配列に参照値を漏れなく入れ、`eslint-disable` で抑えない。クリーンアップ（購読解除・タイマー解除・`AbortController.abort()`）を忘れない。
+依存配列には参照値を漏れなく入れる（ESLint は撤去済みのため規約として手動で担保する）。クリーンアップ（購読解除・タイマー解除・`AbortController.abort()`）を忘れない。
 
 > SPA 化により、旧スタックで問題だった「`useState` 初期化関数での localStorage 読み → ハイドレーション不整合」は発生しなくなる。それでも初期化関数での副作用は避け、localStorage 読み込みは `useEffect` か TanStack Query 経由で行う。
 
