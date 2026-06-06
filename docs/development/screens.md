@@ -18,7 +18,7 @@ Phase 3 (#482) の新スタックでの画面構成・ルーティング・ユ�
 > **「ポモドーロで集中し、振り返りで目標に近づく」**
 
 ポモドーロで集中して記録し、振り返りで気づきを得て、改善を繰り返す。
-目標に向かって少しずつ前進するループが Pomovue の価値。
+目標に向かって少しずつ前進するループが Growvie の価値。
 
 ### コアループ
 
@@ -33,7 +33,7 @@ Today（ポモドーロ実行）
 
 ### 競合との違い
 
-| 機能 | Toggl | Forest | Todoist | Notion | Pomovue |
+| 機能 | Toggl | Forest | Todoist | Notion | Growvie |
 |---|---|---|---|---|---|
 | 時間を記録する | ○ | ○ | × | 手動 | ○ |
 | ゴール別に集計する | ○ | × | × | 手動 | ○ |
@@ -42,7 +42,7 @@ Today（ポモドーロ実行）
 | **目標に対する達成度を自動判定する** | × | × | × | × | **○** |
 | **改善ループが仕組みとして回る** | × | × | × | × | **○** |
 
-> 詳細: `docs/development/pomovue-redesign.md`
+> 詳細: `docs/development/growvie-redesign.md`
 
 ---
 
@@ -116,7 +116,7 @@ Today（ポモドーロ実行）
 6. S4: ひとことメモ（任意）
 ```
 
-> 詳細: `docs/development/pomovue-redesign.md` Section 6
+> 詳細: `docs/development/growvie-redesign.md` Section 6
 
 ### フロー4: 自分を知る（いつでも）
 
@@ -277,7 +277,7 @@ export const authedLoader = async (): Promise<null> => {
 5. コアサイクル（計画 → 集中 → 積み上げ → 振り返る の4ステップ）
 6. 機能セクション（カレンダー / タイマー / インサイト / 週次レビューのアプリモック4種を交互レイアウトで）
 7. フィロソフィー（`lp-section--dark` の引用）
-8. 競合比較表（Pomovue vs タイムトラッカー A / タスク管理 B / 集中タイマー C）
+8. 競合比較表（Growvie vs タイムトラッカー A / タスク管理 B / 集中タイマー C）
 9. FAQ + 最終 CTA（「今日から、時間と向き合おう。」）+ フッター
 
 ### コンポーネント構成（index/presenter）
@@ -601,7 +601,7 @@ src/components/pages/review/
 
 ```
 ┌──────────────────┐
-│  Pomovue (ロゴ)  │
+│  Growvie (ロゴ)  │
 │                  │
 │  ▶ Tasks         │  ← アクティブ時ハイライト
 │    Goals         │

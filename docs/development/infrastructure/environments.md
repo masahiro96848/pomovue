@@ -163,7 +163,7 @@ preview は **公開 URL を作らない**。ローカルの workerd を `wrangl
 - **公開デプロイ（`wrangler deploy --env preview` + GitHub Actions）は当面採用しない。** 「誰でも見れる URL を作らない」要件のため。
 - このアプリは Cloudflare 固有のバインディング（KV / D1 / R2 等）を使わず、Turso へは HTTPS で接続するだけなので、**ローカル workerd + クラウド Turso でも実運用とほぼ等価に検証できる**。
 - `wrangler dev --remote`（Cloudflare 側で実行するプレビュー）は PoC 時点で不安定（`internal error; reference=...` でクラッシュ）だったため使わない。
-- `wrangler.toml` の `[env.preview]`（`pomovue-preview`）設定は、将来 **Cloudflare Access + 独自ドメイン**で常設デプロイする時のために残してある。その段階で `wrangler secret put --env preview` による Secret 管理へ移行する。
+- `wrangler.toml` の `[env.preview]`（`growvie-preview`）設定は、将来 **Cloudflare Access + 独自ドメイン**で常設デプロイする時のために残してある。その段階で `wrangler secret put --env preview` による Secret 管理へ移行する。
 
 ### 接続先 / Secret の設定（`.dev.vars.preview`）
 

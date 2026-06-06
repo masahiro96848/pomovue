@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pomovue Redesign — 仕様書</title>
+    <title>Growvie Redesign — 仕様書</title>
     <style>
       :root {
         --primary: #f97316;
@@ -153,10 +153,10 @@
 
     <div class="hero">
       <div class="version">Redesign</div>
-      <h1>Pomovue 仕様書</h1>
+      <h1>Growvie 仕様書</h1>
       <p class="sub">
         「ポモドーロで集中し、振り返りで目標に近づく」<br/>
-        ポモドーロで集中して記録し、振り返りで気づきを得て、改善を繰り返す。目標に向かって少しずつ前進するループが Pomovue の価値。
+        ポモドーロで集中して記録し、振り返りで気づきを得て、改善を繰り返す。目標に向かって少しずつ前進するループが Growvie の価値。
       </p>
     </div>
 
@@ -204,9 +204,9 @@
         </div>
 
         <div class="note orange">
-          <strong>Pomovue の一言定義:</strong><br/>
+          <strong>Growvie の一言定義:</strong><br/>
           「ポモドーロで集中し、振り返りで目標に近づく」<br/>
-          ポモドーロで集中して記録し、振り返りで気づきを得て、改善を繰り返す。目標に向かって少しずつ前進するループが Pomovue の価値。
+          ポモドーロで集中して記録し、振り返りで気づきを得て、改善を繰り返す。目標に向かって少しずつ前進するループが Growvie の価値。
         </div>
 
         <div class="subsection">
@@ -216,7 +216,7 @@
             <tbody>
               <tr><td>Layer 1（手段）</td><td>ポモドーロで時間を記録する</td><td>どのアプリでもできる</td></tr>
               <tr><td>Layer 2（気づき）</td><td>データからサマリーと提案を自動生成する</td><td>Toggl にはない</td></tr>
-              <tr class="highlight-row"><td>Layer 3（行動変化）</td><td>提案を採用 → Today にリマインド → 達成度を自動追跡</td><td><strong>Pomovue にしかない</strong></td></tr>
+              <tr class="highlight-row"><td>Layer 3（行動変化）</td><td>提案を採用 → Today にリマインド → 達成度を自動追跡</td><td><strong>Growvie にしかない</strong></td></tr>
             </tbody>
           </table>
         </div>
@@ -228,7 +228,7 @@
            ================================================================ -->
       <div class="section" id="strengths">
         <div class="section-label">Section 2</div>
-        <div class="section-title">Pomovue の強み</div>
+        <div class="section-title">Growvie の強み</div>
 
         <div class="subsection">
           <div class="subsection-title">競合の理解</div>
@@ -272,7 +272,7 @@
             <strong>問題:</strong> どのアプリもレポートは出せる。しかしレポートを見た後「来週どうするか」を決めて、それを来週の画面に反映する仕組みがない。
           </div>
           <div style="font-size: 13px; margin-bottom: 12px">
-            <strong>Pomovue の解決:</strong><br/>
+            <strong>Growvie の解決:</strong><br/>
             1. Review S3 で「確定申告に週3 pomo」を採用（ワンタップ）<br/>
             2. 翌週の Today に折りたたみバナーで表示される（自動）<br/>
             3. バナーを開くと進捗ドット（2/3）が見える + [タスク追加] で即行動できる
@@ -286,7 +286,7 @@
             </span>
           </div>
           <div class="note blue" style="margin-bottom: 0">
-            <strong>根拠:</strong> Pomovue は ゴール・タスク・ポモドーロ・レビュー が1つのアプリ内にある。だから Review の出力（adopted な週間目標）を Today の入力（バナー表示）に自動で渡せる。これはアーキテクチャの構造的な強み。
+            <strong>根拠:</strong> Growvie は ゴール・タスク・ポモドーロ・レビュー が1つのアプリ内にある。だから Review の出力（adopted な週間目標）を Today の入力（バナー表示）に自動で渡せる。これはアーキテクチャの構造的な強み。
           </div>
         </div>
 
@@ -296,7 +296,7 @@
             <strong>問題:</strong> 時間記録アプリは「先週より減った/増えた」は分かる。しかし「自分が設定した目標に対してどうだったか」は分からない。目標の概念がないから。
           </div>
           <div style="font-size: 13px; margin-bottom: 12px">
-            <strong>Pomovue の解決:</strong><br/>
+            <strong>Growvie の解決:</strong><br/>
             1. Review S3 で「英語学習に週5 pomo」と目標を設定<br/>
             2. 翌週の Review S2 で「実績: 3/5 pomo (60%) → 惜しい」と自動判定される<br/>
             3. 3段階（達成 100%+ / 惜しい 50-99% / 未達 50%未満）でフィードバック
@@ -331,7 +331,7 @@
             <strong>問題:</strong> 目標を立てても「立てっぱなし」になる。手帳に書いた目標を翌週見返す人は少ない。
           </div>
           <div style="font-size: 13px; margin-bottom: 12px">
-            <strong>Pomovue の解決:</strong>
+            <strong>Growvie の解決:</strong>
           </div>
           <div class="code-block">Today（ポモドーロ実行）
   → データ蓄積（自動）
@@ -354,17 +354,17 @@
               ・先週の目標に対する達成判定を手動でやる必要がある<br/>
               ・来週の提案を自分で考える必要がある<br/>
               ・来週のページに目標を手動でコピーする必要がある<br/>
-              これを毎週欠かさず続けられる人はほぼいない。Pomovue はこの全てを自動化している。
+              これを毎週欠かさず続けられる人はほぼいない。Growvie はこの全てを自動化している。
             </span>
           </div>
         </div>
 
         <div class="note orange">
-          <strong>構造的な理由:</strong> Pomovue は ゴール・タスク・ポモドーロ・レビュー が1つのアプリに全部ある。<br/><br/>
+          <strong>構造的な理由:</strong> Growvie は ゴール・タスク・ポモドーロ・レビュー が1つのアプリに全部ある。<br/><br/>
           Toggl: 時間記録はあるがタスク管理がない → Review から Today に繋がらない<br/>
           Todoist: タスク管理はあるが時間データがない → 「何を増やすべきか」が分からない<br/>
           Notion: 全部あるが全部手動 → 自動で繋がらない<br/><br/>
-          <strong>Pomovue の差別化は「記録」ではなく「ループ」にある。</strong> 記録だけなら Toggl の方が高機能。タスク管理なら Todoist の方が高機能。しかし「記録 → 振り返り → 目標設定 → リマインド → 実行 → 判定」のループが自動で回るアプリは他にない。
+          <strong>Growvie の差別化は「記録」ではなく「ループ」にある。</strong> 記録だけなら Toggl の方が高機能。タスク管理なら Todoist の方が高機能。しかし「記録 → 振り返り → 目標設定 → リマインド → 実行 → 判定」のループが自動で回るアプリは他にない。
         </div>
       </div>
 
@@ -377,7 +377,7 @@
         <div class="section-title">競合比較</div>
 
         <table class="spec-table">
-          <thead><tr><th>機能</th><th>Toggl</th><th>Forest</th><th>Todoist</th><th>Notion</th><th>Pomovue</th></tr></thead>
+          <thead><tr><th>機能</th><th>Toggl</th><th>Forest</th><th>Todoist</th><th>Notion</th><th>Growvie</th></tr></thead>
           <tbody>
             <tr><td>時間を記録する</td><td>○</td><td>○</td><td>×</td><td>手動</td><td>○</td></tr>
             <tr><td>ゴール別に集計する</td><td>○</td><td>×</td><td>×</td><td>手動</td><td>○</td></tr>
@@ -389,7 +389,7 @@
         </table>
         <div class="note orange">
           上3行（記録・集計・比較）はコモディティ。あって当然。<br/>
-          <strong>下3行（自動連携・自動判定・自動ループ）が Pomovue だけの差別化ライン。</strong>
+          <strong>下3行（自動連携・自動判定・自動ループ）が Growvie だけの差別化ライン。</strong>
         </div>
       </div>
 
@@ -799,8 +799,8 @@
         <table class="spec-table">
           <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
           <tbody>
-            <tr><td><code>docs/development/pomovue-redesign.md</code></td><td>この仕様の Markdown 版</td></tr>
-            <tr><td><code>docs/development/pomovue-usecase-demo.html</code></td><td>ユースケースデモ（デモデータ入り）— Today, Review, Calendar, Insights, Goals の全フロー</td></tr>
+            <tr><td><code>docs/development/growvie-redesign.md</code></td><td>この仕様の Markdown 版</td></tr>
+            <tr><td><code>docs/development/growvie-usecase-demo.html</code></td><td>ユースケースデモ（デモデータ入り）— Today, Review, Calendar, Insights, Goals の全フロー</td></tr>
           </tbody>
         </table>
       </div>
@@ -808,7 +808,7 @@
     </div>
 
     <div style="padding: 40px 20px; text-align: center; color: var(--text-sub); font-size: 12px">
-      Pomovue Redesign / 2026-05-20
+      Growvie Redesign / 2026-05-20
     </div>
 
   </body>

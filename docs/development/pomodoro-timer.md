@@ -68,7 +68,7 @@ src/features/pomodoro-timer/
 |------|-----------|----------|
 | 作業時間 | 25分 | 固定（`pomodoro-settings.ts`） |
 | 短い休憩 | 5分 | 固定（`pomodoro-settings.ts`） |
-| 週間ポモドーロ目標 | 20 | 可（localStorage: `pomovue:pomodoro-settings`） |
+| 週間ポモドーロ目標 | 20 | 可（localStorage: `growvie:pomodoro-settings`） |
 
 ---
 
@@ -213,7 +213,7 @@ type PomodoroState = {
 経路A（即時通知）: setInterval でゼロ検知 → usePomodoroNotification → SW showNotification()
 経路B（FCM Push）: Cloudflare Cron Triggers → Worker handler → FCM v1 API → SW push イベント
 
-両経路とも通知タグ `pomovue-timer` を使用 → 同一デバイスでは1回だけ表示
+両経路とも通知タグ `growvie-timer` を使用 → 同一デバイスでは1回だけ表示
 ```
 
 ### デバイス状態別の通知動作
@@ -259,7 +259,7 @@ type PomodoroState = {
 #### 1. 通知タグによる上書き（デバイス単位）
 
 ```
-sw.js / FCM Push ともに tag: "pomovue-timer" を指定
+sw.js / FCM Push ともに tag: "growvie-timer" を指定
 → 同じタグの通知は OS レベルで上書きされる
 → 経路A と経路B が同時に届いても、ユーザーには1回だけ表示
 ```
@@ -276,8 +276,8 @@ localStorage ベースの TTL 付きロック
 
 | ロック種別 | localStorage キー | TTL | 用途 |
 |-----------|------------------|-----|------|
-| 通知ロック | `pomovue:notification:lock` | 3000ms | `fireNotification()` の実行権 |
-| 自動記録ロック | `pomovue:auto-record:lock` | 5000ms | `autoRecord()` の実行権 |
+| 通知ロック | `growvie:notification:lock` | 3000ms | `fireNotification()` の実行権 |
+| 自動記録ロック | `growvie:auto-record:lock` | 5000ms | `autoRecord()` の実行権 |
 
 #### 3. タブ内の重複防止（同一タブ内）
 
@@ -320,8 +320,8 @@ SW 未対応ブラウザではフォールバックで `new Notification()` を�
 
 | 設定項目 | localStorage キー | デフォルト |
 |---------|------------------|-----------|
-| デスクトップ通知 | `pomovue:notification:enabled` | true |
-| サウンド通知 | `pomovue:notification:sound` | true |
+| デスクトップ通知 | `growvie:notification:enabled` | true |
+| サウンド通知 | `growvie:notification:sound` | true |
 
 ---
 
@@ -329,7 +329,7 @@ SW 未対応ブラウザではフォールバックで `new Notification()` を�
 
 ### 永続化
 
-- localStorage キー: `pomovue:pomodoro`
+- localStorage キー: `growvie:pomodoro`
 - `idle` 状態では localStorage からエントリーを削除
 - ハイドレーション完了前（`isHydrated === false`）は書き込みをスキップ
 
@@ -543,12 +543,12 @@ handleZeroReached(snapshotRef.taskId, snapshotRef.sessionCount);
 
 | キー | 用途 | 値の形式 |
 |------|------|---------|
-| `pomovue:pomodoro` | タイマー状態の永続化 | JSON（PomodoroState） |
-| `pomovue:pomodoro-settings` | タイマー設定 | JSON（PomodoroSettings） |
-| `pomovue:notification:enabled` | デスクトップ通知の ON/OFF | "true" / "false" |
-| `pomovue:notification:sound` | サウンド通知の ON/OFF | "true" / "false" |
-| `pomovue:notification:lock` | タブ間通知ロック | タイムスタンプ文字列（TTL: 3000ms） |
-| `pomovue:auto-record:lock` | タブ間自動記録ロック | タイムスタンプ文字列（TTL: 5000ms） |
+| `growvie:pomodoro` | タイマー状態の永続化 | JSON（PomodoroState） |
+| `growvie:pomodoro-settings` | タイマー設定 | JSON（PomodoroSettings） |
+| `growvie:notification:enabled` | デスクトップ通知の ON/OFF | "true" / "false" |
+| `growvie:notification:sound` | サウンド通知の ON/OFF | "true" / "false" |
+| `growvie:notification:lock` | タブ間通知ロック | タイムスタンプ文字列（TTL: 3000ms） |
+| `growvie:auto-record:lock` | タブ間自動記録ロック | タイムスタンプ文字列（TTL: 5000ms） |
 
 ---
 
@@ -596,7 +596,7 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 
 通知の重複防止メカニズムの詳細は「通知システム > 通知の重複防止メカニズム」セクションを参照。
 
-- 通知タグ `pomovue-timer`（`renotify: false`）で同一デバイスの上書き
+- 通知タグ `growvie-timer`（`renotify: false`）で同一デバイスの上書き
 - タブ間ロック + Ref フラグで経路A の重複防止
 - `fcmTokenId` 指定で開始デバイスのみに Push 送信（他デバイスへの不要通知を防止）
 

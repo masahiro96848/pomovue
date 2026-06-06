@@ -293,7 +293,7 @@ ESLint の `react-hooks/exhaustive-deps` は有効。依存配列に参照値を
 |--------|--------|------|
 | セットアップ完了日時 | `DB: user.onboardingCompletedAt` | ルートガード判定に必要 |
 | dismiss / seen 状態 | `DB: user.onboardingMeta (JSON)` | デバイス横断で一貫 |
-| 上記のキャッシュ | `localStorage: pomovue:onboarding:meta` | API 待ちなしの即時 UI 判定 |
+| 上記のキャッシュ | `localStorage: growvie:onboarding:meta` | API 待ちなしの即時 UI 判定 |
 | チェックリスト進捗 | サーバーサイド計算（保存しない） | 実績から自動判定 |
 
 - `onboardingMeta` の取得は TanStack Query（`useGetOnboardingStatus`）。localStorage はフォールバックキャッシュ
