@@ -30,7 +30,7 @@ const SIZE_CLASS: Record<NonNullable<Props["size"]>, string> = {
  * 端末によってシート下端が画面最下部に届かず隙間が出る（その隙間に BottomNav が覗く）ため、
  * 画面いっぱいの箱の中で `justify-end` する形に統一して隙間をなくす。
  * `<dialog>` には display ユーティリティを付けない——付けると閉状態の UA `display:none` を
- * 上書きしてしまうため。ヘッダーは固定し、本文とフッターは一緒にスクロールさせる。
+ * 上書きしてしまうため。ヘッダーとフッター（操作ボタン）は固定し、本文だけをスクロールさせる。
  */
 export const Modal = ({
   open,
@@ -86,12 +86,12 @@ export const Modal = ({
           </div>
           <div className="flex-1 overflow-y-auto">
             <div className="px-5 py-5 sm:px-6">{children}</div>
-            {footer && (
-              <div className="border-border flex justify-end gap-3 border-t px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
-                {footer}
-              </div>
-            )}
           </div>
+          {footer && (
+            <div className="border-border bg-card flex flex-shrink-0 justify-end gap-3 border-t px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
+              {footer}
+            </div>
+          )}
         </div>
       </div>
     </dialog>

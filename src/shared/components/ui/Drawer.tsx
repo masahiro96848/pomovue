@@ -10,6 +10,7 @@ type Props = {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
   hideHeader?: boolean;
 };
 
@@ -29,7 +30,7 @@ const getServerSnapshotMobile = (): boolean => false;
 const useIsMobile = (): boolean =>
   useSyncExternalStore(subscribeMobile, getSnapshotMobile, getServerSnapshotMobile);
 
-export const Drawer = ({ open, onClose, title, children, hideHeader = false }: Props) => {
+export const Drawer = ({ open, onClose, title, children, footer, hideHeader = false }: Props) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
 
@@ -127,11 +128,18 @@ export const Drawer = ({ open, onClose, title, children, hideHeader = false }: P
         <div
           className={cn(
             "flex-1 overflow-y-auto px-5 py-5",
-            isMobile && "pb-[env(safe-area-inset-bottom)]",
+            isMobile && !footer && "pb-[env(safe-area-inset-bottom)]",
           )}
         >
           {children}
         </div>
+
+        {/* Footer（操作ボタンを固定。スクロールせず常に画面下に残す） */}
+        {footer && (
+          <div className="border-border bg-card flex-shrink-0 border-t px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {footer}
+          </div>
+        )}
       </div>
     </>
   );
