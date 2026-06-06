@@ -283,7 +283,7 @@ describe("usePomodoroHydration", () => {
       act(() => {
         window.dispatchEvent(
           new StorageEvent("storage", {
-            key: "pomovue:other-key",
+            key: "growvie:other-key",
             newValue: "some-value",
           }),
         );

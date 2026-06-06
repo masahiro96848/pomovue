@@ -29,7 +29,7 @@ export const ConceptSection = () => {
   return (
     <section className="lp-section lp-section--alt">
       <div ref={ref} className="lp-container lp-reveal">
-        <h2 className="lp-section__heading">Pomovue のコアサイクル</h2>
+        <h2 className="lp-section__heading">Growvie のコアサイクル</h2>
         <p className="lp-section__subheading">
           4つのステップを毎週回すだけ。
           <br className="lp-br" />

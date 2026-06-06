@@ -18,12 +18,12 @@ const DashboardPreview = () => (
       <span className="lp-preview__dot" style={{ backgroundColor: "#ef4444" }} />
       <span className="lp-preview__dot" style={{ backgroundColor: "#eab308" }} />
       <span className="lp-preview__dot" style={{ backgroundColor: "#22c55e" }} />
-      <span className="lp-preview__title-bar">Pomovue - タスク</span>
+      <span className="lp-preview__title-bar">Growvie - タスク</span>
     </div>
 
     <div className="lp-preview__layout">
       <div className="lp-preview__sidebar">
-        <div className="lp-preview__sidebar-brand">P</div>
+        <div className="lp-preview__sidebar-brand">G</div>
         <nav className="lp-preview__sidebar-nav">
           <span className="lp-preview__sidebar-icon lp-preview__sidebar-icon--active">
             <PiCalendarDotsDuotone />
@@ -56,7 +56,7 @@ export const HeroSection = () => {
   return (
     <section className="lp-hero">
       <div ref={ref} className="lp-container lp-reveal" style={{ position: "relative", zIndex: 1 }}>
-        <span className="lp-hero__badge">Pomodoro + Review = Pomovue</span>
+        <span className="lp-hero__badge">Grow + Vie = Growvie</span>
         <h1 className="lp-hero__title">
           毎週、少しずつ、
           <br className="lp-br" />

@@ -6,7 +6,7 @@ export const PrivacyPresenter = (): ReactNode => (
   <LegalLayout title="プライバシーポリシー" establishedDate="2026年4月29日">
     <h2 className="text-foreground mt-10 mb-3 text-lg font-bold">第1条 はじめに</h2>
     <ul className="text-muted-foreground list-disc space-y-1 pl-6 text-sm">
-      <li>Pomovue（以下「本サービス」）における個人情報の取り扱いについて定めます。</li>
+      <li>Growvie（以下「本サービス」）における個人情報の取り扱いについて定めます。</li>
       <li>本サービスは個人情報保護法を遵守します。</li>
     </ul>
 

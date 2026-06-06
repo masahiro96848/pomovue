@@ -21,7 +21,7 @@ type BrandIconProps = {
 export const BrandIcon = ({ size = "md" }: BrandIconProps) => (
   <img
     src="/logo-icon.svg"
-    alt="Pomovue"
+    alt="Growvie"
     width={ICON_SIZE[size]}
     height={ICON_SIZE[size]}
     className="shrink-0"
@@ -38,7 +38,7 @@ export const BrandWordmark = ({ size = "md", className = "" }: BrandWordmarkProp
     className={`font-brand leading-none ${WORDMARK_SIZE[size]} ${className}`}
     style={{ fontWeight: 900 }}
   >
-    Pomovue
+    Growvie
   </span>
 );
 
@@ -68,7 +68,7 @@ export const BrandLogo = ({
 
   if (asLink) {
     return (
-      <Link to={href} className="inline-flex items-center" aria-label="Pomovue ホーム">
+      <Link to={href} className="inline-flex items-center" aria-label="Growvie ホーム">
         {content}
       </Link>
     );

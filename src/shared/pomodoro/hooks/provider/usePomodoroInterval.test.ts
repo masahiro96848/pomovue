@@ -431,7 +431,7 @@ describe("usePomodoroInterval", () => {
 
     it("通知ロック取得失敗: TTL 内に他タブがロック済みなら通知がスキップされる", () => {
       // 他タブがロックを取得した状態をシミュレート
-      localStorage.setItem("pomovue:notification:lock", String(Date.now()));
+      localStorage.setItem("growvie:notification:lock", String(Date.now()));
 
       const stateWith1Second: PomodoroState = {
         ...baseWorkingState,
@@ -449,7 +449,7 @@ describe("usePomodoroInterval", () => {
 
     it("通知ロック TTL 超過: 3001ms 経過後はロックが解放され通知が発火する", () => {
       // 3001ms 前にロックを取得した状態
-      localStorage.setItem("pomovue:notification:lock", String(Date.now() - 3001));
+      localStorage.setItem("growvie:notification:lock", String(Date.now() - 3001));
 
       const stateWith1Second: PomodoroState = {
         ...baseWorkingState,
@@ -466,7 +466,7 @@ describe("usePomodoroInterval", () => {
     });
 
     it("自動記録ロック取得失敗: TTL 内なら autoRecord がスキップされる", () => {
-      localStorage.setItem("pomovue:auto-record:lock", String(Date.now()));
+      localStorage.setItem("growvie:auto-record:lock", String(Date.now()));
 
       const stateWith1Second: PomodoroState = {
         ...baseWorkingState,
@@ -495,7 +495,7 @@ describe("usePomodoroInterval", () => {
     });
 
     it("自動記録ロック TTL 超過: 5001ms 経過後はロックが解放される", () => {
-      localStorage.setItem("pomovue:auto-record:lock", String(Date.now() - 5001));
+      localStorage.setItem("growvie:auto-record:lock", String(Date.now() - 5001));
 
       const stateWith1Second: PomodoroState = {
         ...baseWorkingState,
@@ -509,7 +509,7 @@ describe("usePomodoroInterval", () => {
       });
 
       // ロックが解放されているので新しいロックが設定される
-      const lockValue = localStorage.getItem("pomovue:auto-record:lock");
+      const lockValue = localStorage.getItem("growvie:auto-record:lock");
       expect(lockValue).not.toBeNull();
     });
   });
@@ -542,7 +542,7 @@ describe("usePomodoroInterval", () => {
       setup({ state: restoredState });
 
       // interval の tick を待たずに即座に autoRecord が呼ばれる
-      const lockValue = localStorage.getItem("pomovue:auto-record:lock");
+      const lockValue = localStorage.getItem("growvie:auto-record:lock");
       expect(lockValue).not.toBeNull();
     });
 
@@ -624,7 +624,7 @@ describe("usePomodoroInterval", () => {
       });
 
       // autoRecord ロックが取得されていないことで間接確認
-      const lockValue = localStorage.getItem("pomovue:auto-record:lock");
+      const lockValue = localStorage.getItem("growvie:auto-record:lock");
       expect(lockValue).toBeNull();
     });
   });

@@ -4,7 +4,7 @@ import { sendFcm } from "./send";
 
 import type { FcmPushPayload } from "./types";
 
-const PROJECT_ID = "pomovue-test";
+const PROJECT_ID = "growvie-test";
 const ACCESS_TOKEN = "access-1";
 const TOKEN = "device-token-1";
 

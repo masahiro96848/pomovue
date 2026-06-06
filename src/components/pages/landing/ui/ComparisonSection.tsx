@@ -1,12 +1,12 @@
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 
 const ROWS = [
-  { feature: "ポモドーロタイマー", pomovue: true, a: false, b: false, c: true },
-  { feature: "タスク管理（かんばん）", pomovue: true, a: false, b: true, c: false },
-  { feature: "作業時間の自動記録", pomovue: true, a: true, b: false, c: false },
-  { feature: "週次レビュー", pomovue: true, a: false, b: false, c: false },
-  { feature: "計画 vs 実績の比較", pomovue: true, a: false, b: false, c: false },
-  { feature: "無料で利用可能", pomovue: true, a: true, b: true, c: false },
+  { feature: "ポモドーロタイマー", growvie: true, a: false, b: false, c: true },
+  { feature: "タスク管理（かんばん）", growvie: true, a: false, b: true, c: false },
+  { feature: "作業時間の自動記録", growvie: true, a: true, b: false, c: false },
+  { feature: "週次レビュー", growvie: true, a: false, b: false, c: false },
+  { feature: "計画 vs 実績の比較", growvie: true, a: false, b: false, c: false },
+  { feature: "無料で利用可能", growvie: true, a: true, b: true, c: false },
 ];
 
 const Check = () => <span className="lp-comparison__check">&#10003;</span>;
@@ -28,7 +28,7 @@ export const ComparisonSection = () => {
             <thead>
               <tr>
                 <th>機能</th>
-                <th className="lp-comparison__highlight">Pomovue</th>
+                <th className="lp-comparison__highlight">Growvie</th>
                 <th>タイムトラッカー A</th>
                 <th>タスク管理ツール B</th>
                 <th>集中タイマー C</th>
@@ -38,7 +38,7 @@ export const ComparisonSection = () => {
               {ROWS.map((row) => (
                 <tr key={row.feature}>
                   <td>{row.feature}</td>
-                  <td>{row.pomovue ? <Check /> : <Cross />}</td>
+                  <td>{row.growvie ? <Check /> : <Cross />}</td>
                   <td>{row.a ? <Check /> : <Cross />}</td>
                   <td>{row.b ? <Check /> : <Cross />}</td>
                   <td>{row.c ? <Check /> : <Cross />}</td>

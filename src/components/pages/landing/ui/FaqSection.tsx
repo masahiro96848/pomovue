@@ -2,7 +2,7 @@ import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 
 const FAQS = [
   {
-    q: "Pomovue は無料で使えますか？",
+    q: "Growvie は無料で使えますか？",
     a: "はい、基本機能はすべて無料でお使いいただけます。アカウント登録ですぐに始めることができます。",
   },
   {
