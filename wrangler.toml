@@ -1,4 +1,5 @@
-name = "growvie"
+# 既定（default）env はローカル `wrangler dev` 用の identity。公開デプロイは [env.production]（--env production）で行う。
+name = "growvie-dev"
 main = "src/server/index.ts"
 compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat"]
@@ -17,6 +18,29 @@ fallthrough = true
 # Cron（scheduled）: 毎分起動し、通知時刻が到来したポモドーロ Push を送信する。
 # Workers Cron の最小粒度は 1 分。triggers は named env に継承されないため preview にも別途定義する。
 [triggers]
+crons = ["* * * * *"]
+
+# ───────────── production 環境（本番公開）─────────────
+# 本番は Workers Static Assets で Web（Vite ビルド成果物 dist/）も配信し、API は Worker（Hono）が処理する。
+# vars / triggers / assets は env 間で継承されないため [env.production.*] に再定義する。
+# デプロイ: npm run build && npm run deploy（= wrangler deploy --env production）
+[env.production]
+name = "growvie"
+
+# Web（SPA）の静的配信。/api/*・/docs・/api-spec/* は Worker を先に通し（run_worker_first）、
+# それ以外のパスは dist/ を配信する。未知パス（クライアントルート /goals 等）は index.html へフォールバック。
+[env.production.assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/docs", "/api-spec/*"]
+
+# 本番は ENABLE_API_DOCS="false" で /docs・/api-spec を無効化する（vars は env 間で継承されないため明示）。
+# 機密値は wrangler secret put --env production で登録し、ここには書かない。
+[env.production.vars]
+ENABLE_API_DOCS = "false"
+
+# Cron は named env に継承されないため再定義する（毎分起動）。
+[env.production.triggers]
 crons = ["* * * * *"]
 
 # ───────────── preview 環境（クラウド Turso 検証用）─────────────
