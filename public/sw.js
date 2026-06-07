@@ -37,7 +37,8 @@ self.addEventListener("message", (event) => {
         icon: "/images/icon.svg",
         badge: "/images/icon.svg",
         tag: "growvie-timer",
-        renotify: false,
+        // 同一 tag の通知を置き換える際も OS のデフォルト通知音を鳴らす（背面タブ完了音）
+        renotify: true,
         data: { taskId, sessionStart, entryId },
       });
     });
@@ -72,7 +73,7 @@ function showNotification(title, body) {
     icon: "/images/icon.svg",
     badge: "/images/icon.svg",
     tag: "growvie-timer",
-    renotify: false,
+    renotify: true,
   });
 }
 
@@ -133,7 +134,7 @@ self.addEventListener("push", (event) => {
         icon: "/images/icon.svg",
         badge: "/images/icon.svg",
         tag: "growvie-timer",
-        renotify: false,
+        renotify: true,
         data: { taskId, sessionStart, entryId },
       }),
     );
