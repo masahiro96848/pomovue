@@ -55,29 +55,35 @@ export const HeroSection = () => {
 
   return (
     <section className="lp-hero">
-      <div ref={ref} className="lp-container lp-reveal" style={{ position: "relative", zIndex: 1 }}>
-        <span className="lp-hero__badge">
-          Grow + <span style={{ fontStyle: "italic" }}>Vie</span> = Grow
-          <span style={{ fontStyle: "italic" }}>vie</span>
-        </span>
-        <h1 className="lp-hero__title">
-          時間の使い方は、
-          <br className="lp-br" />
-          <span className="lp-hero__title-accent">振り返るほど育つ。</span>
-        </h1>
-        <p className="lp-hero__subtitle">
-          集中して、記録して、振り返る。
-          <br className="lp-br" />
-          その繰り返しで成長が「見える」タイムトラッキングアプリ。
-        </p>
-        <div className="lp-hero__actions">
-          <Link to="/login" className="lp-hero__cta-secondary">
-            ログイン
-          </Link>
-          <Link to="/signup" className="lp-hero__cta">
-            無料で始める
-            <PiArrowRightBold />
-          </Link>
+      <div
+        ref={ref}
+        className="lp-container lp-hero__grid lp-reveal"
+        style={{ position: "relative", zIndex: 1 }}
+      >
+        <div className="lp-hero__copy">
+          <span className="lp-hero__badge">
+            Grow + <span style={{ fontStyle: "italic" }}>Vie</span> = Grow
+            <span style={{ fontStyle: "italic" }}>vie</span>
+          </span>
+          <h1 className="lp-hero__title">
+            時間の使い方は、
+            <br className="lp-br" />
+            <span className="lp-hero__title-accent">振り返るほど育つ。</span>
+          </h1>
+          <p className="lp-hero__subtitle">
+            集中して、記録して、振り返る。
+            <br className="lp-br" />
+            その繰り返しで成長が「見える」タイムトラッキングアプリ。
+          </p>
+          <div className="lp-hero__actions">
+            <Link to="/login" className="lp-hero__cta-secondary">
+              ログイン
+            </Link>
+            <Link to="/signup" className="lp-hero__cta">
+              無料で始める
+              <PiArrowRightBold />
+            </Link>
+          </div>
         </div>
         <div className="lp-hero__preview-wrapper">
           <DashboardPreview />
