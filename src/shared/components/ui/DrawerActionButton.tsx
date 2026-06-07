@@ -1,5 +1,3 @@
-"use client";
-
 import { PiNotePencilBold, PiTrashBold } from "react-icons/pi";
 
 type Props = {

@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { PiXBold } from "react-icons/pi";
 

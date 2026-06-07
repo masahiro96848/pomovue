@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { PiCalendarDotsBold } from "react-icons/pi";
 
