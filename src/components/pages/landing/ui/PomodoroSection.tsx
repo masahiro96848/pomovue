@@ -43,7 +43,7 @@ export const PomodoroSection = () => {
               <div className="lp-pomodoro__step">
                 <span
                   className="lp-pomodoro__step-icon"
-                  style={{ background: "#fff7ed", color: "#f97316" }}
+                  style={{ background: "#fdeee2", color: "#e8722a" }}
                 >
                   🍅
                 </span>
@@ -59,7 +59,7 @@ export const PomodoroSection = () => {
               <div className="lp-pomodoro__step">
                 <span
                   className="lp-pomodoro__step-icon"
-                  style={{ background: "#ecfdf5", color: "#22c55e" }}
+                  style={{ background: "#eef6e4", color: "#6ba83a" }}
                 >
                   ☕
                 </span>
@@ -71,7 +71,7 @@ export const PomodoroSection = () => {
               <div className="lp-pomodoro__step">
                 <span
                   className="lp-pomodoro__step-icon"
-                  style={{ background: "#fef3c7", color: "#d97706" }}
+                  style={{ background: "#fdeee2", color: "#c25a1c" }}
                 >
                   🎊
                 </span>

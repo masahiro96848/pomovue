@@ -13,13 +13,13 @@ const TimerMockup = () => (
   <div className="lp-mock-timer">
     <div className="lp-mock-timer__circle">
       <svg viewBox="0 0 140 140">
-        <circle cx="70" cy="70" r="62" fill="none" stroke="#fed7aa" strokeWidth="6" />
+        <circle cx="70" cy="70" r="62" fill="none" stroke="#f6d8bf" strokeWidth="6" />
         <circle
           cx="70"
           cy="70"
           r="62"
           fill="none"
-          stroke="#f97316"
+          stroke="#e8722a"
           strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray="389.56"
@@ -57,10 +57,10 @@ const AnalyticsMockup = () => {
     [1, 2, 1, 3, 0, 1, 2, 1, 0, 3, 2, 0],
   ];
   const intensityColors = [
-    "#f5f5f4",
-    "rgba(249,115,22,0.2)",
-    "rgba(249,115,22,0.45)",
-    "rgba(249,115,22,0.8)",
+    "#f0efed",
+    "rgba(107,168,58,0.25)",
+    "rgba(107,168,58,0.5)",
+    "rgba(107,168,58,0.85)",
   ];
 
   return (
@@ -80,7 +80,7 @@ const AnalyticsMockup = () => {
           <div
             key={i}
             className="lp-mock-analytics__bar"
-            style={{ height: `${h}%`, background: `rgba(249,115,22,${0.4 + h / 200})` }}
+            style={{ height: `${h}%`, background: `rgba(107,168,58,${0.45 + h / 220})` }}
           />
         ))}
       </div>
@@ -118,7 +118,7 @@ const ReviewMockup = () => (
     </div>
     <div className="lp-mock-review__stats">
       <div className="lp-mock-review__stat">
-        <div className="lp-mock-review__stat-value" style={{ color: "#f97316" }}>
+        <div className="lp-mock-review__stat-value" style={{ color: "#e8722a" }}>
           24
         </div>
         <div className="lp-mock-review__stat-label">ポモドーロ</div>
@@ -128,7 +128,7 @@ const ReviewMockup = () => (
         <div className="lp-mock-review__stat-label">作業時間</div>
       </div>
       <div className="lp-mock-review__stat">
-        <div className="lp-mock-review__stat-value" style={{ color: "#22c55e" }}>
+        <div className="lp-mock-review__stat-value" style={{ color: "#4a7c3f" }}>
           92%
         </div>
         <div className="lp-mock-review__stat-label">達成率</div>

@@ -9,8 +9,12 @@ export const FinalCtaSection = () => {
   return (
     <section className="lp-section--dark">
       <div ref={ref} className="lp-container lp-final-cta lp-reveal">
-        <h2 className="lp-final-cta__title">今日から、時間と向き合おう。</h2>
-        <p className="lp-final-cta__subtitle">Googleアカウントですぐに始めることができます。</p>
+        <h2 className="lp-final-cta__title">今日から、少しずつ。</h2>
+        <p className="lp-final-cta__subtitle">
+          Googleアカウントで、すぐに始められます。
+          <br className="lp-br" />
+          最初の1ポモドーロが、成長の第一歩。
+        </p>
         <div className="lp-final-cta__buttons">
           <Link to="/login" className="lp-final-cta__button-secondary">
             ログイン

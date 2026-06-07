@@ -61,14 +61,14 @@ export const HeroSection = () => {
           <span style={{ fontStyle: "italic" }}>vie</span>
         </span>
         <h1 className="lp-hero__title">
-          毎週、少しずつ、
+          時間の使い方は、
           <br className="lp-br" />
-          <span className="lp-hero__title-accent">時間の使い方がうまくなる。</span>
+          <span className="lp-hero__title-accent">振り返るほど育つ。</span>
         </h1>
         <p className="lp-hero__subtitle">
-          {"計画->集中->積み上げ->振り返りのサイクルで"}
+          集中して、記録して、振り返る。
           <br className="lp-br" />
-          時間の質を高めるタイムトラッキングアプリ
+          その繰り返しで成長が「見える」タイムトラッキングアプリ。
         </p>
         <div className="lp-hero__actions">
           <Link to="/login" className="lp-hero__cta-secondary">
@@ -83,7 +83,12 @@ export const HeroSection = () => {
           <DashboardPreview />
           <div className="lp-hero__float lp-hero__float--timer">🍅 18:42 集中中...</div>
           <div className="lp-hero__float lp-hero__float--streak">🔥 5日連続達成!</div>
-          <div className="lp-hero__float lp-hero__float--review">📝 週次レビュー完了</div>
+          <div className="lp-hero__float lp-hero__float--review">
+            <span className="lp-hero__float-leaf" aria-hidden>
+              🌱
+            </span>
+            今週 +12% 成長
+          </div>
         </div>
       </div>
     </section>
