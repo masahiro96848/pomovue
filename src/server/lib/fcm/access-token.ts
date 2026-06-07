@@ -88,7 +88,8 @@ export const getFcmAccessToken = async (
     body: new URLSearchParams({ grant_type: GRANT_TYPE, assertion }),
   });
   if (!res.ok) {
-    throw new Error(`FCM access_token の取得に失敗しました (status: ${res.status})`);
+    const body = await res.text();
+    throw new Error(`FCM access_token の取得に失敗しました (status: ${res.status}): ${body}`);
   }
   const json = (await res.json()) as { access_token: string; expires_in: number };
   tokenCache.set(creds.clientEmail, {
