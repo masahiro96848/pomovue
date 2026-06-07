@@ -28,7 +28,12 @@ const exportPrivateKeyPem = async (key: CryptoKey): Promise<string> => {
 };
 
 const mockTokenResponse = (body: unknown, ok = true, status = 200) =>
-  vi.fn().mockResolvedValue({ ok, status, json: async () => body });
+  vi.fn().mockResolvedValue({
+    ok,
+    status,
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  });
 
 beforeAll(async () => {
   const keyPair = (await crypto.subtle.generateKey(
