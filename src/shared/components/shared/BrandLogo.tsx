@@ -35,10 +35,44 @@ type BrandWordmarkProps = {
 
 export const BrandWordmark = ({ size = "md", className = "" }: BrandWordmarkProps) => (
   <span
-    className={`font-brand leading-none ${WORDMARK_SIZE[size]} ${className}`}
+    role="img"
+    aria-label="Growvie"
+    className={`brand-wm font-brand leading-none ${WORDMARK_SIZE[size]} ${className}`}
     style={{ fontWeight: 700 }}
   >
-    Grow<span className="italic">vie</span>
+    <span aria-hidden>Gr</span>
+    {/* o = 年輪リング（成長の輪。アイコンの concentric ring と呼応） */}
+    <span className="brand-wm__o" aria-hidden>
+      <svg viewBox="0 0 20 20">
+        <circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" strokeWidth="3" />
+        <circle cx="10" cy="10" r="2.3" fill="currentColor" />
+      </svg>
+    </span>
+    <span aria-hidden>w</span>
+    <span className="brand-wm__vie" aria-hidden>
+      v
+    </span>
+    {/* i = ドットなしステム + 葉（ドット位置に一枚葉を載せる） */}
+    <span className="brand-wm__vie brand-wm__i" aria-hidden>
+      <span className="brand-wm__leaf">
+        <svg viewBox="0 0 16 16">
+          <g transform="rotate(-18 8 8)">
+            <path d="M8 15 C4 12 3 6 6 1 C11 3 12 10 8 15 Z" fill="#6ba83a" />
+            <path
+              d="M8 14 C7 9 6.4 5 6.4 2.4"
+              fill="none"
+              stroke="#4a7c3f"
+              strokeWidth="0.9"
+              strokeLinecap="round"
+            />
+          </g>
+        </svg>
+      </span>
+      ı
+    </span>
+    <span className="brand-wm__vie" aria-hidden>
+      e
+    </span>
   </span>
 );
 
