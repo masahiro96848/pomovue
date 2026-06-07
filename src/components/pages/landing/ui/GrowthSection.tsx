@@ -15,8 +15,42 @@ const POINTS = [
   { icon: "🪞", text: "計画 vs 実績の差から見えてくる改善点" },
 ] as const;
 
+const MILESTONES = [
+  { icon: "🌱", label: "芽生え", done: true, current: false },
+  { icon: "🌿", label: "成長", done: true, current: false },
+  { icon: "🌳", label: "大樹", done: false, current: true },
+] as const;
+
+const StreakBanner = () => (
+  <div className="lp-growth__streak">
+    <span className="lp-growth__streak-flame" aria-hidden>
+      🔥
+    </span>
+    <div className="lp-growth__streak-body">
+      <span className="lp-growth__streak-count">
+        12<small>日連続</small>
+      </span>
+      <span className="lp-growth__streak-sub">自己ベスト更新まであと6日</span>
+    </div>
+    <div className="lp-growth__milestones">
+      {MILESTONES.map((milestone) => (
+        <span
+          key={milestone.icon}
+          className={`lp-growth__milestone ${milestone.done ? "lp-growth__milestone--done" : ""} ${milestone.current ? "lp-growth__milestone--current" : ""}`}
+        >
+          <span className="lp-growth__milestone-icon" aria-hidden>
+            {milestone.icon}
+          </span>
+          <span className="lp-growth__milestone-label">{milestone.label}</span>
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
 const GrowthChart = () => (
   <div className="lp-growth__chart">
+    <StreakBanner />
     <div className="lp-growth__chart-head">
       <span className="lp-growth__chart-title">週次の集中量</span>
       <span className="lp-growth__chart-badge">+12% ↑</span>
@@ -36,8 +70,8 @@ const GrowthChart = () => (
     </div>
     <div className="lp-growth__stats">
       <div className="lp-growth__stat">
-        <span className="lp-growth__stat-value">12日</span>
-        <span className="lp-growth__stat-label">連続記録</span>
+        <span className="lp-growth__stat-value">18日</span>
+        <span className="lp-growth__stat-label">最長記録</span>
       </div>
       <div className="lp-growth__stat">
         <span className="lp-growth__stat-value">14.5h</span>

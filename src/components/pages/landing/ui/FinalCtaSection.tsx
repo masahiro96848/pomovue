@@ -1,4 +1,4 @@
-import { PiArrowRightBold } from "react-icons/pi";
+import { PiArrowRightBold, PiSealCheckFill } from "react-icons/pi";
 import { Link } from "react-router";
 
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
@@ -24,6 +24,10 @@ export const FinalCtaSection = () => {
             <PiArrowRightBold />
           </Link>
         </div>
+        <p className="lp-final-cta__note">
+          <PiSealCheckFill className="lp-final-cta__note-icon" />
+          Googleアカウントで30秒。クレジットカード不要。
+        </p>
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import {
   PiChartBarDuotone,
   PiGearDuotone,
   PiNotePencilDuotone,
+  PiSealCheckFill,
   PiTargetDuotone,
 } from "react-icons/pi";
 import { Link } from "react-router";
@@ -84,6 +85,10 @@ export const HeroSection = () => {
               <PiArrowRightBold />
             </Link>
           </div>
+          <p className="lp-hero__note">
+            <PiSealCheckFill className="lp-hero__note-icon" />
+            Googleアカウントで30秒。クレジットカード不要。
+          </p>
         </div>
         <div className="lp-hero__preview-wrapper">
           <DashboardPreview />
