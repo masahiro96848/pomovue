@@ -16,8 +16,9 @@ const TimerVisual = () => (
       <div className="lp-pomodoro__sessions">
         <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--done">&#10003;</span>
         <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--done">&#10003;</span>
-        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--active">3</span>
-        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--future">4</span>
+        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--done">&#10003;</span>
+        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--active">4</span>
+        <span className="lp-pomodoro__session-note">今日の記録</span>
       </div>
     </div>
   </div>
@@ -64,8 +65,12 @@ export const PomodoroSection = () => {
                   ☕
                 </span>
                 <div className="lp-pomodoro__step-text">
-                  <strong>5分間の休憩でリフレッシュ</strong>
-                  <span>脳を休ませることで、次の25分もフルパワーで臨める。</span>
+                  <strong>区切りがついたら5分の休憩</strong>
+                  <span>
+                    休憩も次のポモドーロも自動では始まらない。
+                    <br />
+                    リズムは自分のペースでコントロールできる。
+                  </span>
                 </div>
               </div>
               <div className="lp-pomodoro__step">

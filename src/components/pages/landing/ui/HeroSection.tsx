@@ -10,7 +10,7 @@ import { Link } from "react-router";
 
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 
-import { CalendarMock } from "./CalendarMock";
+import { ReviewGrowthMock } from "./ReviewGrowthMock";
 
 const DashboardPreview = () => (
   <div className="lp-hero__preview">
@@ -18,14 +18,14 @@ const DashboardPreview = () => (
       <span className="lp-preview__dot" style={{ backgroundColor: "#ef4444" }} />
       <span className="lp-preview__dot" style={{ backgroundColor: "#eab308" }} />
       <span className="lp-preview__dot" style={{ backgroundColor: "#22c55e" }} />
-      <span className="lp-preview__title-bar">Growvie - タスク</span>
+      <span className="lp-preview__title-bar">Growvie - 振り返り</span>
     </div>
 
     <div className="lp-preview__layout">
       <div className="lp-preview__sidebar">
         <div className="lp-preview__sidebar-brand">G</div>
         <nav className="lp-preview__sidebar-nav">
-          <span className="lp-preview__sidebar-icon lp-preview__sidebar-icon--active">
+          <span className="lp-preview__sidebar-icon">
             <PiCalendarDotsDuotone />
           </span>
           <span className="lp-preview__sidebar-icon">
@@ -34,7 +34,7 @@ const DashboardPreview = () => (
           <span className="lp-preview__sidebar-icon">
             <PiNotePencilDuotone />
           </span>
-          <span className="lp-preview__sidebar-icon">
+          <span className="lp-preview__sidebar-icon lp-preview__sidebar-icon--active">
             <PiChartBarDuotone />
           </span>
           <span className="lp-preview__sidebar-icon">
@@ -44,7 +44,7 @@ const DashboardPreview = () => (
       </div>
 
       <div className="lp-preview__main">
-        <CalendarMock showInbox />
+        <ReviewGrowthMock />
       </div>
     </div>
   </div>
@@ -93,7 +93,7 @@ export const HeroSection = () => {
             <span className="lp-hero__float-leaf" aria-hidden>
               🌱
             </span>
-            今週 +12% 成長
+            今週の振り返り完了
           </div>
         </div>
       </div>

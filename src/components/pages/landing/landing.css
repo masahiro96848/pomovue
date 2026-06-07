@@ -1086,9 +1086,11 @@
   animation: lp-pulse 2s ease-in-out infinite;
 }
 
-.lp-pomodoro__session-dot--future {
-  background: #f5f5f4;
-  color: #a8a29e;
+.lp-pomodoro__session-note {
+  margin-left: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--lp-text-muted);
 }
 
 /* Text side */
@@ -1495,6 +1497,145 @@
   color: var(--lp-text-muted);
 }
 
+/* Hero preview — review + growth mock */
+.lp-hero-rg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lp-hero-rg__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lp-hero-rg__title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.lp-hero-rg__badge {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--lp-growth);
+  background: var(--lp-growth-soft);
+  border-radius: 9999px;
+}
+
+.lp-hero-rg__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  height: 5.5rem;
+  padding-top: 1.1rem;
+}
+
+.lp-hero-rg__bar-col {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.lp-hero-rg__bar-stage {
+  position: absolute;
+  top: -1.05rem;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+
+.lp-hero-rg__bar {
+  width: 100%;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: linear-gradient(180deg, var(--lp-growth-light) 0%, var(--lp-growth-mid) 100%);
+}
+
+.lp-hero-rg__bar-col:last-child .lp-hero-rg__bar {
+  background: linear-gradient(180deg, var(--lp-growth-mid) 0%, var(--lp-growth) 100%);
+}
+
+.lp-hero-rg__bar-label {
+  margin-top: 0.25rem;
+  font-size: 0.5rem;
+  font-weight: 600;
+  color: var(--lp-text-muted);
+}
+
+.lp-hero-rg__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--lp-border);
+}
+
+.lp-hero-rg__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lp-hero-rg__stat-value {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--lp-growth);
+}
+
+.lp-hero-rg__stat-label {
+  font-size: 0.5rem;
+  font-weight: 600;
+  color: var(--lp-text-muted);
+}
+
+.lp-hero-rg__review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.625rem;
+  background: var(--lp-bg-alt);
+  border-radius: 0.625rem;
+}
+
+.lp-hero-rg__review-title {
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.lp-hero-rg__review-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.625rem;
+  color: var(--lp-text-muted);
+}
+
+.lp-hero-rg__review-tag {
+  flex-shrink: 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 0.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: var(--lp-white);
+}
+
+.lp-hero-rg__review-tag--good {
+  background: var(--lp-growth-mid);
+}
+
+.lp-hero-rg__review-tag--improve {
+  background: var(--lp-primary);
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    FEATURE SECTION — with realistic mockups
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -1654,10 +1795,6 @@
 .lp-mock-timer__dot--active {
   background: var(--lp-primary-soft);
   border: 2px solid var(--lp-primary);
-}
-
-.lp-mock-timer__dot--future {
-  background: #f5f5f4;
 }
 
 .lp-mock-timer__controls {

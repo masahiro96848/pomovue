@@ -35,8 +35,8 @@ const TimerMockup = () => (
     <div className="lp-mock-timer__sessions">
       <span className="lp-mock-timer__dot lp-mock-timer__dot--done" />
       <span className="lp-mock-timer__dot lp-mock-timer__dot--done" />
+      <span className="lp-mock-timer__dot lp-mock-timer__dot--done" />
       <span className="lp-mock-timer__dot lp-mock-timer__dot--active" />
-      <span className="lp-mock-timer__dot lp-mock-timer__dot--future" />
     </div>
     <div className="lp-mock-timer__controls">
       <span className="lp-mock-timer__btn">一時停止</span>
@@ -173,9 +173,9 @@ const FEATURES = [
     title: "タスク連動のポモドーロタイマー",
     desc: (
       <>
-        タスクを選んでタイマーを開始。25分の集中が終わると
+        タスクを選んでタイマーを開始。25分の集中が終わると自動で実績を記録。
         <br className="lp-br" />
-        自動で実績を記録します。4セット完了で長い休憩に入ります。
+        集中度を記録すれば、休憩も次のポモドーロも自分のペースで進められます。
       </>
     ),
     mockup: <TimerMockup />,
