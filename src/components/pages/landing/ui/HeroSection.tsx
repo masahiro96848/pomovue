@@ -56,7 +56,10 @@ export const HeroSection = () => {
   return (
     <section className="lp-hero">
       <div ref={ref} className="lp-container lp-reveal" style={{ position: "relative", zIndex: 1 }}>
-        <span className="lp-hero__badge">Grow + Vie = Growvie</span>
+        <span className="lp-hero__badge">
+          Grow + <span style={{ fontStyle: "italic" }}>Vie</span> = Grow
+          <span style={{ fontStyle: "italic" }}>vie</span>
+        </span>
         <h1 className="lp-hero__title">
           毎週、少しずつ、
           <br className="lp-br" />

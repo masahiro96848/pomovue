@@ -11,12 +11,15 @@
   --font-sans:
     "Plus Jakarta Sans", "M PLUS Rounded 1c", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-brand: "M PLUS Rounded 1c", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
+  --font-brand: "Comfortaa", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
 }
 
 .font-brand {
   font-family: var(--font-brand);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+  /* Comfortaa は 700 が上限のため、僅かな text-stroke で字面を太らせる */
+  -webkit-text-stroke: 0.4px currentColor;
+  paint-order: stroke fill;
 }
 
 /* ─── カラートークン（Light Mode） ─────────────────────────────────────── */
