@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { DateInput } from "@shared/components/ui/DateInput";
 import { FormFooter } from "@shared/components/ui/FormFooter";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
@@ -151,9 +152,8 @@ export const TaskFormModal = ({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex min-w-0 flex-col gap-2">
             <Label htmlFor="task-date">日付</Label>
-            <Input
+            <DateInput
               id="task-date"
-              type="date"
               value={dateStr}
               onChange={(e) => setDateStr(e.target.value)}
             />

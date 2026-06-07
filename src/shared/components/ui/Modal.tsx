@@ -72,9 +72,9 @@ export const Modal = ({
           onClick={(e) => e.stopPropagation()}
           className={cn(
             "bg-card flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl shadow-lg",
-            "animate-in fade-in-0 slide-in-from-bottom-4",
+            "animate-in fade-in-0 slide-in-from-bottom-full duration-300 ease-out",
             "md:max-h-[85dvh] md:max-w-[calc(100vw-2rem)] md:rounded-xl",
-            "md:slide-in-from-bottom-0 md:zoom-in-95",
+            "md:slide-in-from-bottom-0 md:zoom-in-95 md:duration-200",
             SIZE_CLASS[size],
           )}
         >
