@@ -9,9 +9,9 @@ const ICON_SIZE: Record<Size, number> = {
 };
 
 const WORDMARK_SIZE: Record<Size, string> = {
-  sm: "text-[1.5rem]",
-  md: "text-[1.85rem]",
-  lg: "text-[2.25rem]",
+  sm: "text-[1.65rem]",
+  md: "text-[2.05rem]",
+  lg: "text-[2.5rem]",
 };
 
 type BrandIconProps = {
@@ -36,9 +36,9 @@ type BrandWordmarkProps = {
 export const BrandWordmark = ({ size = "md", className = "" }: BrandWordmarkProps) => (
   <span
     className={`font-brand leading-none ${WORDMARK_SIZE[size]} ${className}`}
-    style={{ fontWeight: 900 }}
+    style={{ fontWeight: 700 }}
   >
-    Growvie
+    Grow<span className="italic">vie</span>
   </span>
 );
 

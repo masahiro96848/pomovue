@@ -30,7 +30,7 @@ const BLOCKS: CalBlock[] = [
     pomo: "2/2",
   },
   {
-    title: "企画書の作成",
+    title: "資格の勉強",
     color: "#3b82f6",
     top: 69,
     height: 66,
@@ -38,9 +38,9 @@ const BLOCKS: CalBlock[] = [
     pomo: "1/3",
     high: true,
   },
-  { title: "ランニング", color: "#22c55e", top: 161, height: 32, time: "11:30 – 12:15" },
-  { title: "プレゼン資料作成", color: "#3b82f6", top: 230, height: 44, time: "13:00 – 14:00" },
-  { title: "チームMTG", color: "#f59e0b", top: 288, height: 32, time: "14:15 – 15:00" },
+  { title: "読書", color: "#22c55e", top: 161, height: 32, time: "11:30 – 12:15" },
+  { title: "ブログを書く", color: "#3b82f6", top: 230, height: 44, time: "13:00 – 14:00" },
+  { title: "家計の見直し", color: "#f59e0b", top: 288, height: 32, time: "14:15 – 15:00" },
 ];
 
 const NOW_TOP = 150;
@@ -48,9 +48,9 @@ const NOW_TOP = 150;
 type InboxItem = { title: string; goal?: string; color?: string; high?: boolean };
 
 const INBOX: InboxItem[] = [
-  { title: "読書30分", goal: "学習", color: "#a855f7" },
-  { title: "家計簿の整理" },
-  { title: "資料の最終チェック", goal: "仕事", color: "#3b82f6", high: true },
+  { title: "日記を書く", goal: "習慣", color: "#22c55e" },
+  { title: "部屋の片付け" },
+  { title: "副業の作業", goal: "自己投資", color: "#3b82f6", high: true },
 ];
 
 const CalendarToolbar = () => (

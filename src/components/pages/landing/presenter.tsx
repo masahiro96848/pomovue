@@ -3,6 +3,7 @@ import { ConceptSection } from "./ui/ConceptSection";
 import { FaqSection } from "./ui/FaqSection";
 import { FeatureSection } from "./ui/FeatureSection";
 import { FinalCtaSection } from "./ui/FinalCtaSection";
+import { GrowthSection } from "./ui/GrowthSection";
 import { HeroSection } from "./ui/HeroSection";
 import { LandingFooter } from "./ui/LandingFooter";
 import { LandingHeader } from "./ui/LandingHeader";
@@ -16,11 +17,12 @@ export const LandingPresenter = () => (
     <main>
       <HeroSection />
       <PainSection />
-      <PomodoroSection />
       <ConceptSection />
       <FeatureSection />
-      <PhilosophySection />
+      <GrowthSection />
+      <PomodoroSection />
       <ComparisonSection />
+      <PhilosophySection />
       <FaqSection />
       <FinalCtaSection />
     </main>

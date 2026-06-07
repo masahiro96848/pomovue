@@ -16,8 +16,9 @@ const TimerVisual = () => (
       <div className="lp-pomodoro__sessions">
         <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--done">&#10003;</span>
         <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--done">&#10003;</span>
-        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--active">3</span>
-        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--future">4</span>
+        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--done">&#10003;</span>
+        <span className="lp-pomodoro__session-dot lp-pomodoro__session-dot--active">4</span>
+        <span className="lp-pomodoro__session-note">今日の記録</span>
       </div>
     </div>
   </div>
@@ -43,7 +44,7 @@ export const PomodoroSection = () => {
               <div className="lp-pomodoro__step">
                 <span
                   className="lp-pomodoro__step-icon"
-                  style={{ background: "#fff7ed", color: "#f97316" }}
+                  style={{ background: "#fdeee2", color: "#e8722a" }}
                 >
                   🍅
                 </span>
@@ -59,19 +60,23 @@ export const PomodoroSection = () => {
               <div className="lp-pomodoro__step">
                 <span
                   className="lp-pomodoro__step-icon"
-                  style={{ background: "#ecfdf5", color: "#22c55e" }}
+                  style={{ background: "#eef6e4", color: "#6ba83a" }}
                 >
                   ☕
                 </span>
                 <div className="lp-pomodoro__step-text">
-                  <strong>5分間の休憩でリフレッシュ</strong>
-                  <span>脳を休ませることで、次の25分もフルパワーで臨める。</span>
+                  <strong>区切りがついたら5分の休憩</strong>
+                  <span>
+                    休憩も次のポモドーロも自動では始まらない。
+                    <br />
+                    リズムは自分のペースでコントロールできる。
+                  </span>
                 </div>
               </div>
               <div className="lp-pomodoro__step">
                 <span
                   className="lp-pomodoro__step-icon"
-                  style={{ background: "#fef3c7", color: "#d97706" }}
+                  style={{ background: "#fdeee2", color: "#c25a1c" }}
                 >
                   🎊
                 </span>

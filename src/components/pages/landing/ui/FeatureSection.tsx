@@ -13,13 +13,13 @@ const TimerMockup = () => (
   <div className="lp-mock-timer">
     <div className="lp-mock-timer__circle">
       <svg viewBox="0 0 140 140">
-        <circle cx="70" cy="70" r="62" fill="none" stroke="#fed7aa" strokeWidth="6" />
+        <circle cx="70" cy="70" r="62" fill="none" stroke="#f6d8bf" strokeWidth="6" />
         <circle
           cx="70"
           cy="70"
           r="62"
           fill="none"
-          stroke="#f97316"
+          stroke="#e8722a"
           strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray="389.56"
@@ -35,8 +35,8 @@ const TimerMockup = () => (
     <div className="lp-mock-timer__sessions">
       <span className="lp-mock-timer__dot lp-mock-timer__dot--done" />
       <span className="lp-mock-timer__dot lp-mock-timer__dot--done" />
+      <span className="lp-mock-timer__dot lp-mock-timer__dot--done" />
       <span className="lp-mock-timer__dot lp-mock-timer__dot--active" />
-      <span className="lp-mock-timer__dot lp-mock-timer__dot--future" />
     </div>
     <div className="lp-mock-timer__controls">
       <span className="lp-mock-timer__btn">一時停止</span>
@@ -48,20 +48,6 @@ const TimerMockup = () => (
 const AnalyticsMockup = () => {
   const bars = [40, 65, 55, 80, 70, 45, 30];
   const days = ["月", "火", "水", "木", "金", "土", "日"];
-
-  const heatmapRows = [
-    [0, 1, 2, 0, 3, 1, 2, 0, 1, 3, 2, 1],
-    [1, 0, 3, 2, 1, 0, 1, 2, 3, 0, 1, 2],
-    [2, 3, 1, 0, 2, 1, 0, 3, 1, 2, 0, 1],
-    [0, 1, 0, 2, 3, 2, 1, 0, 2, 1, 3, 2],
-    [1, 2, 1, 3, 0, 1, 2, 1, 0, 3, 2, 0],
-  ];
-  const intensityColors = [
-    "#f5f5f4",
-    "rgba(249,115,22,0.2)",
-    "rgba(249,115,22,0.45)",
-    "rgba(249,115,22,0.8)",
-  ];
 
   return (
     <div className="lp-mock-analytics">
@@ -80,7 +66,7 @@ const AnalyticsMockup = () => {
           <div
             key={i}
             className="lp-mock-analytics__bar"
-            style={{ height: `${h}%`, background: `rgba(249,115,22,${0.4 + h / 200})` }}
+            style={{ height: `${h}%`, background: `rgba(107,168,58,${0.45 + h / 220})` }}
           />
         ))}
       </div>
@@ -90,21 +76,6 @@ const AnalyticsMockup = () => {
             {d}
           </span>
         ))}
-      </div>
-      <div style={{ marginTop: "0.75rem" }}>
-        <div className="lp-mock-analytics__heatmap">
-          {heatmapRows.map((row, ri) => (
-            <div key={ri} className="lp-mock-analytics__heatmap-row">
-              {row.map((value, ci) => (
-                <div
-                  key={ci}
-                  className="lp-mock-analytics__heatmap-cell"
-                  style={{ background: intensityColors[value] }}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -118,7 +89,7 @@ const ReviewMockup = () => (
     </div>
     <div className="lp-mock-review__stats">
       <div className="lp-mock-review__stat">
-        <div className="lp-mock-review__stat-value" style={{ color: "#f97316" }}>
+        <div className="lp-mock-review__stat-value" style={{ color: "#e8722a" }}>
           24
         </div>
         <div className="lp-mock-review__stat-label">ポモドーロ</div>
@@ -128,7 +99,7 @@ const ReviewMockup = () => (
         <div className="lp-mock-review__stat-label">作業時間</div>
       </div>
       <div className="lp-mock-review__stat">
-        <div className="lp-mock-review__stat-value" style={{ color: "#22c55e" }}>
+        <div className="lp-mock-review__stat-value" style={{ color: "#4a7c3f" }}>
           92%
         </div>
         <div className="lp-mock-review__stat-label">達成率</div>
@@ -153,6 +124,8 @@ const ReviewMockup = () => (
 
 const FEATURES = [
   {
+    step: "01",
+    stage: "計画",
     icon: <PiCalendarDotsDuotone />,
     label: "Calendar",
     title: "カレンダーで一日を時間割にする",
@@ -168,34 +141,24 @@ const FEATURES = [
     fullWidth: true,
   },
   {
+    step: "02",
+    stage: "集中",
     icon: <PiTimerDuotone />,
     label: "Pomodoro Timer",
     title: "タスク連動のポモドーロタイマー",
     desc: (
       <>
-        タスクを選んでタイマーを開始。25分の集中が終わると
+        タスクを選んでタイマーを開始。25分の集中が終わると自動で実績を記録。
         <br className="lp-br" />
-        自動で実績を記録します。4セット完了で長い休憩に入ります。
+        集中度を記録すれば、休憩も次のポモドーロも自分のペースで進められます。
       </>
     ),
     mockup: <TimerMockup />,
     reverse: true,
   },
   {
-    icon: <PiChartLineUpDuotone />,
-    label: "Insights",
-    title: "データで見える集中パターン",
-    desc: (
-      <>
-        アクティビティカレンダーで継続を可視化。
-        <br className="lp-br" />
-        曜日別の集中量や連続記録から、自分の集中パターンが見えてきます。
-      </>
-    ),
-    mockup: <AnalyticsMockup />,
-    reverse: false,
-  },
-  {
+    step: "03",
+    stage: "振り返り",
     icon: <PiNotebookDuotone />,
     label: "Weekly Review",
     title: "振り返りで、翌週はもっとうまく",
@@ -207,6 +170,22 @@ const FEATURES = [
       </>
     ),
     mockup: <ReviewMockup />,
+    reverse: false,
+  },
+  {
+    step: "04",
+    stage: "成長",
+    icon: <PiChartLineUpDuotone />,
+    label: "Insights",
+    title: "データで見える集中パターン",
+    desc: (
+      <>
+        週ごとの集中量とポモドーロ数の推移をひと目で。
+        <br className="lp-br" />
+        曜日別の集中量や連続記録から、自分の集中パターンが見えてきます。
+      </>
+    ),
+    mockup: <AnalyticsMockup />,
     reverse: true,
   },
 ];
@@ -221,9 +200,15 @@ const FeatureItem = ({ feature }: { feature: (typeof FEATURES)[number] }) => {
       className={`lp-feature__item lp-reveal ${feature.reverse ? "lp-feature__item--reverse" : ""} ${isFullWidth ? "lp-feature__item--full" : ""}`}
     >
       <div>
-        <div className="lp-feature__label">
-          {feature.icon}
-          {feature.label}
+        <div className="lp-feature__head">
+          <span className="lp-feature__stage">
+            <span className="lp-feature__stage-num">{feature.step}</span>
+            {feature.stage}
+          </span>
+          <span className="lp-feature__label">
+            {feature.icon}
+            {feature.label}
+          </span>
         </div>
         <h3 className="lp-feature__title">{feature.title}</h3>
         {"desc" in feature && feature.desc && <p className="lp-feature__desc">{feature.desc}</p>}
@@ -233,12 +218,39 @@ const FeatureItem = ({ feature }: { feature: (typeof FEATURES)[number] }) => {
   );
 };
 
-export const FeatureSection = () => (
-  <section className="lp-section lp-section--alt">
-    <div className="lp-container">
-      {FEATURES.map((feature) => (
-        <FeatureItem key={feature.label} feature={feature} />
-      ))}
-    </div>
-  </section>
-);
+export const FeatureSection = () => {
+  const headRef = useRevealOnScroll();
+
+  return (
+    <section className="lp-section lp-section--alt">
+      <div className="lp-container">
+        <div ref={headRef} className="lp-reveal lp-feature__intro">
+          <span className="lp-feature__eyebrow">成長のループ</span>
+          <h2 className="lp-section__heading lp-feature__loop">
+            <span className="lp-feature__loop-stage lp-feature__loop-stage--plan">計画</span>
+            <span className="lp-feature__loop-arrow" aria-hidden>
+              →
+            </span>
+            <span className="lp-feature__loop-stage lp-feature__loop-stage--focus">集中</span>
+            <span className="lp-feature__loop-arrow" aria-hidden>
+              →
+            </span>
+            <span className="lp-feature__loop-stage lp-feature__loop-stage--review">振り返り</span>
+            <span className="lp-feature__loop-arrow" aria-hidden>
+              →
+            </span>
+            <span className="lp-feature__loop-stage lp-feature__loop-stage--grow">成長</span>
+          </h2>
+          <p className="lp-section__subheading">
+            集中して、記録して、振り返る。その繰り返しが成長になる。
+            <br className="lp-br" />
+            Growvie は、このループを支える4つの機能でできています。
+          </p>
+        </div>
+        {FEATURES.map((feature) => (
+          <FeatureItem key={feature.label} feature={feature} />
+        ))}
+      </div>
+    </section>
+  );
+};
