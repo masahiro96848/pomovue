@@ -633,6 +633,17 @@
   margin-inline: auto;
 }
 
+/* ウインドウ枠の内側（カレンダー本体）。左右に余白を確保 */
+.lp-cal__app {
+  padding: 0.5rem 0.75rem 0.625rem;
+}
+
+/* 週間目標バーは枠いっぱいに伸ばす */
+.lp-cal__app .lp-cal__banner {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+}
+
 /* Calendar header (nav + range + segment) */
 .lp-cal__toolbar {
   display: flex;

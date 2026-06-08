@@ -20,10 +20,11 @@ type CalBlock = {
   high?: boolean;
 };
 
+// 実アプリのゴールカラーパレット（GoalFormModal の COLORS と一致）
 const BLOCKS: CalBlock[] = [
   {
     title: "朝の英語学習",
-    color: "#e8722a",
+    color: "#3b82f6",
     top: 0,
     height: 44,
     time: "8:00 – 9:00",
@@ -31,7 +32,7 @@ const BLOCKS: CalBlock[] = [
   },
   {
     title: "資格の勉強",
-    color: "#c2540f",
+    color: "#8b5cf6",
     top: 69,
     height: 66,
     time: "9:30 – 11:00",
@@ -39,8 +40,8 @@ const BLOCKS: CalBlock[] = [
     high: true,
   },
   { title: "読書", color: "#f59e0b", top: 161, height: 32, time: "11:30 – 12:15" },
-  { title: "ブログを書く", color: "#f4a06a", top: 230, height: 44, time: "13:00 – 14:00" },
-  { title: "家計の見直し", color: "#b45309", top: 288, height: 32, time: "14:15 – 15:00" },
+  { title: "ブログを書く", color: "#10b981", top: 230, height: 44, time: "13:00 – 14:00" },
+  { title: "家計の見直し", color: "#ec4899", top: 288, height: 32, time: "14:15 – 15:00" },
 ];
 
 const NOW_TOP = 150;
@@ -50,8 +51,17 @@ type InboxItem = { title: string; goal?: string; color?: string; high?: boolean 
 const INBOX: InboxItem[] = [
   { title: "日記を書く", goal: "習慣", color: "#f59e0b" },
   { title: "部屋の片付け" },
-  { title: "副業の作業", goal: "自己投資", color: "#c2540f", high: true },
+  { title: "副業の作業", goal: "自己投資", color: "#f97316", high: true },
 ];
+
+const WindowChrome = () => (
+  <div className="lp-preview__header">
+    <span className="lp-preview__dot" style={{ backgroundColor: "#ef4444" }} />
+    <span className="lp-preview__dot" style={{ backgroundColor: "#eab308" }} />
+    <span className="lp-preview__dot" style={{ backgroundColor: "#22c55e" }} />
+    <span className="lp-preview__title-bar">Growvie - カレンダー</span>
+  </div>
+);
 
 const CalendarToolbar = () => (
   <div className="lp-cal__toolbar">
@@ -155,11 +165,14 @@ const InboxPane = () => (
 
 export const CalendarMock = ({ showInbox = false }: { showInbox?: boolean }) => (
   <div className="lp-cal">
-    <CalendarToolbar />
-    <WeeklyGoalBar />
-    <div className="lp-cal__body">
-      <CalendarGrid />
-      {showInbox && <InboxPane />}
+    <WindowChrome />
+    <div className="lp-cal__app">
+      <CalendarToolbar />
+      <WeeklyGoalBar />
+      <div className="lp-cal__body">
+        <CalendarGrid />
+        {showInbox && <InboxPane />}
+      </div>
     </div>
   </div>
 );
