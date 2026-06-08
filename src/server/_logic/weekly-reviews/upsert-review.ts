@@ -1,4 +1,6 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import { weeklyReviews } from "@external/db/drizzle";
+
+import type { Db } from "@server/types";
 
 export type ReviewNoteUpdate = {
   nextAction: string | null;
@@ -10,26 +12,23 @@ export type ReviewNote = {
   memo: string | null;
 };
 
-/**
- * 週次レビューのメモ・ネクストアクションを upsert する。
- * 既存レコードがあれば update、無ければ create。
- */
+// 週次レビューのメモ・ネクストアクションを upsert する。
+// (userId, weekStartDate) が一意。weekStartDate は "YYYY-MM-DD" 文字列。
 export const upsertReviewNotes = async (
-  prisma: PrismaClient,
+  db: Db,
   userId: string,
-  weekStart: Date,
+  weekStartDate: string,
   note: ReviewNoteUpdate,
 ): Promise<ReviewNote> => {
-  return prisma.weeklyReview.upsert({
-    where: {
-      userId_weekStartDate: { userId, weekStartDate: weekStart },
-    },
-    update: note,
-    create: {
-      userId,
-      weekStartDate: weekStart,
-      ...note,
-    },
-    select: { nextAction: true, memo: true },
-  });
+  const rows = await db
+    .insert(weeklyReviews)
+    .values({ userId, weekStartDate, nextAction: note.nextAction, memo: note.memo })
+    .onConflictDoUpdate({
+      target: [weeklyReviews.userId, weeklyReviews.weekStartDate],
+      set: { nextAction: note.nextAction, memo: note.memo, updatedAt: new Date() },
+    })
+    .returning({ nextAction: weeklyReviews.nextAction, memo: weeklyReviews.memo });
+
+  // returning は常に 1 行返す
+  return rows[0] ?? { nextAction: note.nextAction, memo: note.memo };
 };

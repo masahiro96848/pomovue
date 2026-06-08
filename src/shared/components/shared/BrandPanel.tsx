@@ -1,16 +1,17 @@
-import { PiCheckCircleDuotone } from "react-icons/pi";
+import { PiSealCheckDuotone, PiTimerDuotone } from "react-icons/pi";
 
 import { BrandIcon, BrandWordmark } from "./BrandLogo";
 
-const features = [
-  "かんばんでタスクを整理",
-  "ポモドーロで集中して取り組む",
-  "週次振り返りで改善を回す",
+import type { ReactNode } from "react";
+
+const VALUE_PROPS = [
+  { icon: PiTimerDuotone, text: "集中した時間は、自動で記録" },
+  { icon: PiSealCheckDuotone, text: "続けるのは、週末5分の振り返りだけ" },
 ];
 
 type Props = {
-  title: React.ReactNode;
-  subtitle: React.ReactNode;
+  title: ReactNode;
+  subtitle: ReactNode;
 };
 
 export const BrandPanel = ({ title, subtitle }: Props) => {
@@ -26,25 +27,25 @@ export const BrandPanel = ({ title, subtitle }: Props) => {
         <BrandWordmark size="lg" className="text-white drop-shadow-sm" />
       </div>
 
-      <div className="relative z-10 space-y-10">
+      <div className="relative z-10 space-y-8">
         <div className="space-y-5">
-          <h1 className="text-6xl leading-tight font-bold tracking-tight text-white drop-shadow-sm">
+          <h1 className="text-5xl leading-tight font-bold tracking-tight text-white drop-shadow-sm xl:text-6xl">
             {title}
           </h1>
-          <p className="text-xl leading-relaxed text-white/80">{subtitle}</p>
+          <p className="text-lg leading-relaxed text-white/85 xl:text-xl">{subtitle}</p>
         </div>
 
-        <ul className="space-y-4">
-          {features.map((f) => (
-            <li key={f} className="flex items-center gap-3 text-lg text-white/90">
-              <PiCheckCircleDuotone className="size-6 shrink-0 text-white" />
-              {f}
+        <ul className="space-y-3">
+          {VALUE_PROPS.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-3 text-base text-white/90">
+              <Icon className="size-5 shrink-0 text-white" />
+              {text}
             </li>
           ))}
         </ul>
       </div>
 
-      <p className="relative z-10 text-xs text-white/30">© 2026 Pomovue. All rights reserved.</p>
+      <p className="relative z-10 text-xs text-white/40">© 2026 Growvie. All rights reserved.</p>
     </div>
   );
 };

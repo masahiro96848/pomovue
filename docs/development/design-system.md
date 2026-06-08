@@ -3,7 +3,7 @@
 **更新日**: 2026-05-31
 **対象スタック**: shadcn/ui + Tailwind CSS v4（Phase 3 でも維持）
 
-> このドキュメントは Pomovue のデザインシステムの唯一の情報源（Single Source of Truth）です。
+> このドキュメントは Growvie のデザインシステムの唯一の情報源（Single Source of Truth）です。
 > 新しいページ・コンポーネントを実装するときは必ずここを参照し、一貫性を保ってください。
 
 ---
@@ -136,13 +136,13 @@ className="bg-[#F97316]"                // NG
 
 ```css
 --font-sans: "Plus Jakarta Sans", "M PLUS Rounded 1c", ui-sans-serif, system-ui, sans-serif;
---font-brand: "M PLUS Rounded 1c", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
+--font-brand: "Comfortaa", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
 ```
 
 | 用途 | フォント |
 |------|---------|
 | 本文・UI テキスト | `font-sans`（デフォルト） |
-| ブランドロゴ | `font-brand`（`.font-brand` クラス、weight: 900） |
+| ブランドロゴ | `font-brand`（`.font-brand` クラス、weight: 700・letter-spacing -0.01em） |
 
 ---
 
@@ -557,7 +557,7 @@ import { PiPencilSimpleBold, PiTrashBold } from "react-icons/pi";
 
 モバイル（md 未満）:
 ┌─────────────────────────────────────────────┐
-│ [☰]  Pomovue                                │  bg-card header h-14
+│ [☰]  Growvie                                │  bg-card header h-14
 ├─────────────────────────────────────────────┤
 │  Main (全幅)                                 │
 │  bg-background                              │
@@ -583,6 +583,14 @@ import { PiPencilSimpleBold, PiTrashBold } from "react-icons/pi";
 
 BrandPanel: `bg-gradient-to-br from-yellow-400 via-orange-400 to-orange-500`
 （装飾的な半透明サークル overlay あり）
+
+BrandPanel の中身は「成長ストーリー」で構成する:
+
+- 上部: ブランドロゴ（`BrandIcon` + `BrandWordmark`）
+- 中央: キャッチコピー（title / subtitle は画面ごとに props で渡す）+ 価値訴求リスト（自動で記録 / 週末5分の振り返り）
+- 下部: コピーライト
+
+キャッチコピーは振り返り・成長コンセプトに統一する（ログイン「続けた分だけ、育っていく。」/ 新規登録「時間の使い方を、育てていく。」）。年輪リングはブランドの「o」リングモチーフと呼応させる。
 
 ### 9-3. ランディングページ
 
@@ -729,18 +737,16 @@ className={`rounded-xl ${isDone ? "bg-gradient-to-r" : "bg-card"} ${!hasGoal ? "
 
 ### アイコンマーク
 
-トマト（ポモドーロ）× タイマーを融合したシンボル。Warm Orange 単色で映える丸みのあるデザイン。
+Growvie の頭文字「G」を白抜きにしたオレンジ角丸（squircle, `#E8722A`）バッジ。G の上部から 2 枚の緑の芽（`#9CCC65`）が伸び、「集中（G）から成長（芽）へ」を表す。ワードマークは Comfortaa 700。
 
 ### アセット一覧
 
 | ファイル | サイズ | 用途 |
 |----------|--------|------|
-| `public/logo-icon.svg` | スケーラブル | アプリ内アイコンマーク |
-| `public/logo-full.svg` | スケーラブル | アイコン + テキスト横並び |
-| `public/favicon.ico` | 16×16, 32×32 | ブラウザタブ |
-| `public/icon.svg` | スケーラブル | モダンブラウザ向け favicon |
-| `public/apple-touch-icon.png` | 180×180 | iOS ホーム画面 |
-| `public/opengraph-image.png` | 1200×630 | OGP / Twitter Card |
+| `public/logo-icon.svg` | スケーラブル | アプリ内アイコンマーク / favicon |
+| `public/logo-full.svg` | スケーラブル | アイコン + Comfortaa ワードマーク横並び |
+| `public/images/icon.svg` | スケーラブル | PWA manifest / 通知 / sw.js |
+| `public/images/apple-icon.png` | 180×180 | iOS ホーム画面 / PWA maskable（content scale 0.85） |
 
 > Vite では Next.js の metadata ファイル規約（`src/app/icon.svg` 等の自動認識）は使わない。アセットは `public/` に置き、`index.html` の `<head>` で `<link rel="icon">` / `<link rel="apple-touch-icon">` / `<meta property="og:image">` を明示する。
 
@@ -749,7 +755,7 @@ className={`rounded-xl ${isDone ? "bg-gradient-to-r" : "bg-card"} ${!hasGoal ? "
 | コンポーネント | 用途 |
 |---------------|------|
 | `BrandIcon` | アイコンマーク単体（favicon 相当） |
-| `BrandWordmark` | テキストロゴ（「Pomovue」） |
+| `BrandWordmark` | テキストロゴ（「Growvie」） |
 | `BrandLogo` | アイコン + テキスト（横並び） |
 
 ### 使用箇所

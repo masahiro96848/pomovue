@@ -1,10 +1,8 @@
-"use client";
-
-import type { ComponentType } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { cn } from "@shared/lib/utils";
+
+import type { ComponentType } from "react";
 
 type SidebarNavItemProps = {
   href: string;
@@ -23,7 +21,7 @@ export const SidebarNavItem = ({
 }: SidebarNavItemProps) => {
   return (
     <Link
-      href={href}
+      to={href}
       title={isCollapsed ? label : undefined}
       className={cn(
         "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150",

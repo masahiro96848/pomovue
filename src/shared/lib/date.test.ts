@@ -1,4 +1,5 @@
 import {
+  addDaysUTC,
   extractDateStr,
   formatDate,
   formatDateWithDay,
@@ -12,6 +13,7 @@ import {
   getMondayUTC,
   getMonthLabel,
   getTodayJST,
+  getWeekEndUTC,
   isSameDay,
   isSunday,
   isWeekend,
@@ -352,5 +354,51 @@ describe("isSunday", () => {
 
   it("空文字列は false を返す", () => {
     expect(isSunday("")).toBe(false);
+  });
+});
+
+describe("addDaysUTC", () => {
+  it("正の日数を加算する", () => {
+    const date = new Date("2025-04-28T00:00:00Z");
+    expect(toDateStringUTC(addDaysUTC(date, 7))).toBe("2025-05-05");
+  });
+
+  it("負の日数で過去に遡る", () => {
+    const date = new Date("2025-04-28T00:00:00Z");
+    expect(toDateStringUTC(addDaysUTC(date, -7))).toBe("2025-04-21");
+  });
+
+  it("時刻成分を保持する", () => {
+    const date = new Date("2025-04-28T15:30:45.123Z");
+    const result = addDaysUTC(date, 1);
+    expect(result.getUTCHours()).toBe(15);
+    expect(result.getUTCMinutes()).toBe(30);
+    expect(result.getUTCSeconds()).toBe(45);
+    expect(result.getUTCMilliseconds()).toBe(123);
+  });
+
+  it("元の Date を破壊しない", () => {
+    const date = new Date("2025-04-28T00:00:00Z");
+    addDaysUTC(date, 5);
+    expect(toDateStringUTC(date)).toBe("2025-04-28");
+  });
+});
+
+describe("getWeekEndUTC", () => {
+  it("週開始（日曜）から土曜 23:59:59.999 UTC を返す", () => {
+    const weekStart = new Date("2025-04-27T00:00:00Z"); // 日曜
+    const end = getWeekEndUTC(weekStart);
+    expect(toDateStringUTC(end)).toBe("2025-05-03"); // 土曜
+    expect(end.getUTCHours()).toBe(23);
+    expect(end.getUTCMinutes()).toBe(59);
+    expect(end.getUTCSeconds()).toBe(59);
+    expect(end.getUTCMilliseconds()).toBe(999);
+  });
+
+  it("元の Date を破壊しない", () => {
+    const weekStart = new Date("2025-04-27T00:00:00Z");
+    getWeekEndUTC(weekStart);
+    expect(weekStart.getUTCHours()).toBe(0);
+    expect(toDateStringUTC(weekStart)).toBe("2025-04-27");
   });
 });

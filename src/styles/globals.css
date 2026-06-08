@@ -4,19 +4,73 @@
 @variant dark (&:is(.dark *));
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Pomovue Design System — "Warm Orange"
+   Growvie Design System — "Warm Orange"
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @theme {
   --font-sans:
     "Plus Jakarta Sans", "M PLUS Rounded 1c", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-brand: "M PLUS Rounded 1c", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
+  --font-brand: "Comfortaa", "Plus Jakarta Sans", ui-rounded, system-ui, sans-serif;
 }
 
 .font-brand {
   font-family: var(--font-brand);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+  /* Comfortaa は 700 が上限のため、僅かな text-stroke で字面を太らせる */
+  -webkit-text-stroke: 0.4px currentColor;
+  paint-order: stroke fill;
+}
+
+/* ─── ワードマーク（Grow + vie。o=年輪リング / i=芽） ──────────────────── */
+
+.brand-wm {
+  white-space: nowrap;
+}
+
+/* "vie" は僅かに斜体にして "Grow" と差をつける */
+.brand-wm__vie {
+  font-style: italic;
+}
+
+/* SVG パーツは字面を太らせる text-stroke を打ち消す（線が潰れるため） */
+.brand-wm__o,
+.brand-wm__leaf {
+  -webkit-text-stroke: 0;
+}
+
+/* o = concentric ring（小文字 o の位置・サイズに合わせる） */
+.brand-wm__o {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  vertical-align: -0.04em;
+  margin: 0 0.012em;
+}
+
+.brand-wm__o svg,
+.brand-wm__leaf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* i = ドットなしステム（ı）+ 一枚葉。葉はドットの位置に絶対配置する */
+.brand-wm__i {
+  position: relative;
+  display: inline-block;
+}
+
+/* 擬似イタリックで i のドット位置は大きく右上へずれる（このフォントで実測 ≒ advance の 108%）。
+   小文字 i のドットと同じ位置に葉の中心が来るよう left/bottom を合わせる。 */
+.brand-wm__leaf {
+  position: absolute;
+  left: 108%;
+  bottom: 0.68em;
+  transform: translateX(-50%);
+  width: 0.32em;
+  height: 0.4em;
+  pointer-events: none;
 }
 
 /* ─── カラートークン（Light Mode） ─────────────────────────────────────── */
@@ -180,6 +234,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ─── モーダル表示中は BottomNav を隠す ──────────────────────────────────
+   ネイティブ <dialog> のトップレイヤーは iOS Safari 等で fixed 要素を覆い
+   切れないことがあるため、モーダルが開いている間は nav を明示的に隠す。 */
+
+body:has(dialog[open]) [data-bottom-nav] {
+  display: none;
 }
 
 /* ─── スクロールバー ───────────────────────────────────────────────────── */

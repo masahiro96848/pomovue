@@ -121,6 +121,21 @@ export const toDateStringUTC = (date: Date): string => {
   return `${y}-${m}-${d}`;
 };
 
+/** 指定日数を加算した Date を返す（UTC・時刻成分は保持。負値で過去に遡れる） */
+export const addDaysUTC = (date: Date, days: number): Date => {
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result;
+};
+
+/** 週の終了境界（開始日=Sunday UTC から土曜 23:59:59.999 UTC）を返す。期間クエリの上限に使う */
+export const getWeekEndUTC = (weekStart: Date): Date => {
+  const end = new Date(weekStart);
+  end.setUTCDate(end.getUTCDate() + 6);
+  end.setUTCHours(23, 59, 59, 999);
+  return end;
+};
+
 // --- JST (UTC+9) 変換 ---
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;

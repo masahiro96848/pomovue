@@ -1,13 +1,18 @@
-"use client";
-
-import { usePomodoroKeyboard } from "@features/pomodoro-timer/hooks/usePomodoroKeyboard";
 import { useServiceWorker } from "@shared/hooks/useServiceWorker";
+import {
+  InterruptionModal,
+  PomodoroCompletionModal,
+  PomodoroProvider,
+  usePomodoroKeyboard,
+} from "@shared/pomodoro";
 
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./sidebar";
 
-export const AppLayout = ({ children }: { children: React.ReactNode }) => {
+import type { ReactNode } from "react";
+
+const AppLayoutBody = ({ children }: { children: ReactNode }) => {
   usePomodoroKeyboard();
   useServiceWorker();
 
@@ -22,5 +27,15 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
       <BottomNav />
     </div>
+  );
+};
+
+export const AppLayout = ({ children }: { children: ReactNode }) => {
+  return (
+    <PomodoroProvider>
+      <AppLayoutBody>{children}</AppLayoutBody>
+      <PomodoroCompletionModal />
+      <InterruptionModal />
+    </PomodoroProvider>
   );
 };

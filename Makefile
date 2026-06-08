@@ -1,97 +1,95 @@
 # =============================================================
-# Pomovue Makefile
+# Growvie Makefile
 # 使い方: make <コマンド名>
 # 一覧表示: make help
 # =============================================================
 
-.PHONY: dev build start lint lint-check typecheck format format-check \
-        test test-watch coverage setup help \
-        db-migrate db-migrate-create db-migrate-reset db-migrate-status \
-        db-rollback db-push db-pull db-generate db-studio db-seed
+.PHONY: dev dev-web build preview deploy \
+        lint lint-check typecheck \
+        test test-watch \
+        api-gen api-lint \
+        db-generate db-migrate db-push db-check db-drop db-reset db-studio seed \
+        setup help
 
 # -------------------------------------------------------------
 # 【開発】
 # -------------------------------------------------------------
 
-dev:          ## 開発サーバーを起動する
+dev:          ## API 開発サーバー（wrangler dev）を起動する
 	npm run dev
+
+dev-web:      ## Web 開発サーバー（Vite）を起動する
+	npm run dev:web
 
 build:        ## プロダクションビルドを実行する
 	npm run build
 
-start:        ## プロダクションサーバーを起動する
-	npm run start
+preview:      ## ビルド成果物をローカルでプレビューする
+	npm run preview
+
+deploy:       ## 本番（Cloudflare Workers）へデプロイする
+	npm run deploy
 
 # -------------------------------------------------------------
 # 【静的解析・フォーマット】
 # -------------------------------------------------------------
 
-lint:         ## ESLint 自動修正 + Prettier 整形
+lint:         ## Prettier 自動整形（server/external）
 	npm run lint
 
-lint-check:   ## ESLint + Prettier チェックのみ（CI 用）
+lint-check:   ## Prettier チェックのみ（CI 用）
 	npm run lint:check
 
 typecheck:    ## TypeScript の型チェックを実行する
 	npm run typecheck
 
-format:       ## Prettier でコードをフォーマットする
-	npm run format
-
-format-check: ## Prettier でフォーマットチェックのみ行う
-	npm run format:check
-
 # -------------------------------------------------------------
 # 【テスト】
 # -------------------------------------------------------------
 
-test:         ## Vitest を実行する
+test:         ## Vitest を1回実行する（CI 用）
 	npm run test:ci
 
 test-watch:   ## Vitest をウォッチモードで実行する
-	npm run test:watch
-
-coverage:     ## カバレッジレポートを生成する
-	npm run coverage
+	npm run test
 
 # -------------------------------------------------------------
-# 【データベース（Prisma）】
+# 【API（OpenAPI）】
 # -------------------------------------------------------------
 
-db-migrate:        ## マイグレーションを実行する（NAME= でマイグレーション名を指定）
-	npx prisma migrate dev $(if $(NAME),--name $(NAME),)
+api-gen:      ## OpenAPI から型を生成する
+	npm run api:gen
 
-db-migrate-create: ## マイグレーション SQL だけ生成する（適用しない）（NAME= 必須）
-	npx prisma migrate dev --create-only --name $(NAME)
+api-lint:     ## OpenAPI 仕様を lint する
+	npm run api:lint
 
-db-migrate-status: ## マイグレーションの適用状況を確認する
-	npx prisma migrate status
+# -------------------------------------------------------------
+# 【データベース（Drizzle + Turso）】
+# -------------------------------------------------------------
 
-db-migrate-reset:  ## DB をリセットして全マイグレーションを再適用する（⚠ データ全削除）
-	npx prisma migrate reset
+db-generate:  ## migration SQL を生成する（NAME= で名前を指定）
+	npm run db:generate $(if $(NAME),-- --name $(NAME),)
 
-db-rollback:       ## 直前のマイグレーションをロールバックする（マイグレーション SQL を編集後に再適用）
-	npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --script > prisma/rollback.sql
-	@echo "prisma/rollback.sql を確認して手動で適用してください"
-	@echo "または make db-migrate-reset で全リセットできます"
+db-migrate:   ## ローカル DB にマイグレーションを適用する
+	npm run db:migrate
 
-db-push:           ## schema.prisma を DB に直接反映する（マイグレーション不要の開発用）
-	npx prisma db push
+db-push:      ## スキーマを DB に直接反映する（開発用・本番では使わない）
+	npm run db:push
 
-db-pull:           ## 既存 DB のスキーマを schema.prisma に取り込む
-	npx prisma db pull
+db-check:     ## migration の整合性をチェックする
+	npm run db:check
 
-db-generate:       ## Prisma Client を再生成する
-	npx prisma generate
+db-drop:      ## migration を削除する
+	npm run db:drop
 
-db-studio:         ## Prisma Studio を起動する（GUI で DB を確認・編集）
-	npx prisma studio
+db-reset:     ## ローカル DB をリセットする（⚠ データ全削除）
+	npm run db:reset
 
-db-seed:           ## シードデータを投入する
-	npx prisma db seed
+db-studio:    ## Drizzle Studio で DB を閲覧する
+	npm run db:studio
 
-db-deploy:         ## マイグレーションを本番環境に適用する（CI/CD 用）
-	npx prisma migrate deploy
+seed:         ## シードデータを投入する
+	npm run seed
 
 # -------------------------------------------------------------
 # 【セットアップ】
@@ -109,16 +107,19 @@ help:         ## 使用可能なコマンド一覧を表示する
 	@echo "使い方: make <コマンド名>"
 	@echo ""
 	@echo "【開発】"
-	@grep -E '^(dev|build|start):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
+	@grep -E '^(dev|dev-web|build|preview|deploy):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
 	@echo ""
 	@echo "【静的解析・フォーマット】"
-	@grep -E '^(lint|lint-check|typecheck|format|format-check):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
+	@grep -E '^(lint|lint-check|typecheck):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
 	@echo ""
 	@echo "【テスト】"
-	@grep -E '^(test|test-watch|coverage):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
+	@grep -E '^(test|test-watch):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
 	@echo ""
-	@echo "【データベース（Prisma）】"
-	@grep -E '^db-' Makefile | sed 's/:.*## /\t/'
+	@echo "【API】"
+	@grep -E '^(api-gen|api-lint):' Makefile | sed 's/:.*## /\t/' | sed 's/://'
+	@echo ""
+	@echo "【データベース（Drizzle + Turso）】"
+	@grep -E '^(db-[a-zA-Z-]+|seed):' Makefile | sed 's/:.*## /\t/'
 	@echo ""
 	@echo "【セットアップ】"
 	@grep -E '^(setup):' Makefile | sed 's/:.*## /\t/' | sed 's/://'

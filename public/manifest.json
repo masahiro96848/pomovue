@@ -1,10 +1,10 @@
 {
-  "name": "Pomovue",
-  "short_name": "Pomovue",
+  "name": "Growvie",
+  "short_name": "Growvie",
   "description": "毎週、少しずつ、時間の使い方がうまくなる。",
   "start_url": "/tasks",
   "display": "standalone",
-  "theme_color": "#f97316",
+  "theme_color": "#E8722A",
   "background_color": "#e8841e",
   "icons": [
     {

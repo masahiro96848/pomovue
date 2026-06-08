@@ -26,12 +26,16 @@ src/server/
 │   ├── weekly-reviews.ts
 │   └── ...
 ├── _logic/                   # 純粋ロジック（Drizzle Client を第1引数で受ける）
-│   ├── goals/
-│   │   ├── fetch-goals.ts
-│   │   └── create-goal.ts
-│   └── insights/
+│   ├── goals/                #   CRUD ドメイン: queries/ + mutations/ に分離
+│   │   ├── types.ts
+│   │   ├── queries/          #     fetch-* + index.ts（barrel）
+│   │   └── mutations/        #     create/update/delete-* + index.ts（barrel）
+│   ├── tasks/                #   goals と同じ形（mutations/ に非公開ヘルパも置く）
+│   └── insights/             #   集計ドメイン: 機能/操作ごとのファイル（query/mutation に寄せない）
 └── better-auth.ts            # Better Auth インスタンス（Drizzle adapter）
 ```
+
+> **`_logic` の凝集ルール**: CRUD ドメイン（goals / tasks）は読み取りを `queries/`、書き込みを `mutations/` ディレクトリに分け、操作ごとに 1 ファイル。`index.ts`（barrel）で再エクスポートし import は `@server/_logic/{domain}/queries` / `.../mutations`。集計が主役のドメイン（insights / weekly-reviews）は機能/操作ごとのファイルで凝集させる。mutation 専用ヘルパ（`assert-goal-owned.ts` 等）は `mutations/` 内の非公開ファイルに置き barrel から出さない。
 
 ## 大原則: Spec-first
 
@@ -53,8 +57,8 @@ import { Hono } from "hono";
 import { vValidator } from "@hono/valibot-validator";
 import * as v from "valibot";
 
-import { fetchGoalsByUser } from "@server/_logic/goals/fetch-goals";
-import { createGoal } from "@server/_logic/goals/create-goal";
+import { fetchGoalsByUser } from "@server/_logic/goals/queries";
+import { createGoal } from "@server/_logic/goals/mutations";
 
 const app = new Hono<AppEnv>();
 

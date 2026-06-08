@@ -1,4 +1,4 @@
-import { addDaysUTC, toDateStringUTC } from "@lib/time-window";
+import { addDaysUTC, toDateStringUTC } from "@shared/lib/date";
 
 export type Navigation = {
   prevWeekStart: string | null;

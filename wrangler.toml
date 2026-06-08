@@ -1,4 +1,5 @@
-name = "pomovue"
+# 既定（default）env はローカル `wrangler dev` 用の identity。公開デプロイは [env.production]（--env production）で行う。
+name = "growvie-dev"
 main = "src/server/index.ts"
 compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat"]
@@ -14,6 +15,38 @@ type = "Text"
 globs = ["**/*.yaml"]
 fallthrough = true
 
+# Cron（scheduled）: 毎分起動し、通知時刻が到来したポモドーロ Push を送信する。
+# Workers Cron の最小粒度は 1 分。triggers は named env に継承されないため preview にも別途定義する。
+[triggers]
+crons = ["* * * * *"]
+
+# ───────────── production 環境（本番公開）─────────────
+# 本番は Workers Static Assets で Web（Vite ビルド成果物 dist/）も配信し、API は Worker（Hono）が処理する。
+# vars / triggers / assets は env 間で継承されないため [env.production.*] に再定義する。
+# デプロイ: npm run build && npm run deploy（= wrangler deploy --env production）
+[env.production]
+name = "growvie"
+
+# Web（SPA）の静的配信。/api/*・/docs・/api-spec/* は Worker を先に通し（run_worker_first）、
+# それ以外のパスは dist/ を配信する。未知パス（クライアントルート /goals 等）は index.html へフォールバック。
+[env.production.assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/docs", "/api-spec/*"]
+
+# 本番は ENABLE_API_DOCS="false" で /docs・/api-spec を無効化する（vars は env 間で継承されないため明示）。
+# 機密値は wrangler secret put --env production で登録し、ここには書かない。
+# TURSO_DATABASE_URL は接続先エンドポイントのみ（token なしでは接続不可）なので vars に平文で置く。
+[env.production.vars]
+ENABLE_API_DOCS = "false"
+TURSO_DATABASE_URL = "libsql://growvie-prod-water-color-ai.aws-ap-northeast-1.turso.io"
+# Better Auth の baseURL（公開オリジン）。OAuth コールバックは {URL}/api/auth/callback/google。
+BETTER_AUTH_URL = "https://growvie.bluelabo9321.workers.dev"
+
+# Cron は named env に継承されないため再定義する（毎分起動）。
+[env.production.triggers]
+crons = ["* * * * *"]
+
 # ───────────── preview 環境（クラウド Turso 検証用）─────────────
 # 公開デプロイはせず `wrangler dev --env preview` でローカル workerd をクラウド Turso に
 # 接続して検証する（公開 URL を作らない方針）。vars は env 間で継承されないため再定義する。
@@ -21,7 +54,12 @@ fallthrough = true
 # BETTER_AUTH_URL)は .dev.vars.preview（gitignore 対象）に置き、git には含めない。
 # 将来 Access + 独自ドメインで常設デプロイする場合は wrangler secret put --env preview に移行。
 [env.preview]
-name = "pomovue-preview"
+name = "growvie-preview"
 
 [env.preview.vars]
 ENABLE_API_DOCS = "true"
+
+# preview は公開デプロイしないが、`wrangler dev --env preview --test-scheduled` で
+# scheduled ハンドラを手動起動して動作確認できるよう triggers を明示する。
+[env.preview.triggers]
+crons = ["* * * * *"]

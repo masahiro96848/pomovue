@@ -111,8 +111,8 @@ import { Hono } from "hono";
 import { vValidator } from "@hono/valibot-validator";
 import * as v from "valibot";
 
-import { fetchGoalsByUser } from "@server/_logic/goals/fetch-goals";
-import { createGoal } from "@server/_logic/goals/create-goal";
+import { fetchGoalsByUser } from "@server/_logic/goals/queries";
+import { createGoal } from "@server/_logic/goals/mutations";
 
 const app = new Hono<AppEnv>();
 
@@ -208,22 +208,61 @@ export type AppEnv = {
 
 ```
 src/server/_logic/
-├── insights/
-│   └── streak/
-│       ├── fetch-active-days.ts
-│       └── fetch-weekly-progress.ts
-├── weekly-reviews/
-│   ├── aggregate-week-stats.ts
-│   └── aggregate-week-summary.ts
-└── goals/
-    ├── fetch-goals.ts
-    └── create-goal.ts
+├── goals/                          # CRUD ドメイン: 読み取り / 書き込みで分離
+│   ├── types.ts                    #   ドメイン型（CreateGoalInput 等）
+│   ├── queries/                    #   読み取り（fetch-*）
+│   │   ├── index.ts                #     barrel 再エクスポート
+│   │   ├── fetch-goals.ts
+│   │   └── fetch-goal.ts
+│   └── mutations/                  #   書き込み（create/update/delete-*）
+│       ├── index.ts                #     barrel 再エクスポート
+│       ├── create-goal.ts
+│       ├── update-goal.ts
+│       └── delete-goal.ts
+├── tasks/                          # CRUD ドメイン（goals と同じ形）
+│   ├── types.ts
+│   ├── queries/
+│   └── mutations/                  #   assert-goal-owned.ts 等の非公開ヘルパもここ
+├── time-entries/                   # CRUD ドメイン（タスクに紐づく作業ログ）
+│   ├── types.ts
+│   ├── queries/                    #   fetch-time-entries.ts（フィルタ付き一覧）
+│   └── mutations/                  #   create（冪等）/ update + assert-task-owned.ts
+├── insights/                       # 集計ドメイン: エンドポイント単位でディレクトリ分割
+│   ├── index.ts                    #   barrel 再エクスポート（overview/ + streak/ + weekly-goal/）
+│   ├── overview/                   #   GET /api/insights（全期間 / 今週 / 今月 / 月別 + ベストデイ）
+│   │   ├── fetch-completed-totals.ts
+│   │   ├── fetch-day-counts.ts
+│   │   ├── fetch-this-week-stats.ts
+│   │   ├── fetch-this-month-count.ts
+│   │   ├── fetch-monthly-summary.ts
+│   │   └── compute-best-day.ts     #   日別カウントからベストデイ算出（純粋関数）
+│   ├── streak/                     #   GET /api/insights/streak（ストリーク + 週間進捗）
+│   │   ├── fetch-active-days.ts
+│   │   └── fetch-weekly-progress.ts
+│   └── weekly-goal/                #   GET /api/insights/weekly-goal（週間目標 + ゴール別完了内訳）
+│       └── fetch-weekly-goal.ts
+├── settings/                       # 設定ドメイン: プロフィール / 週間目標 / アカウント
+│   ├── types.ts
+│   ├── queries/                    #   fetch-profile.ts
+│   └── mutations/                  #   update-profile / update-weekly-goal（batch）/ soft-delete-account
+└── weekly-reviews/                # 集計ドメイン: 機能 / 操作ごとにファイル
+    ├── index.ts                    #   barrel 再エクスポート
+    ├── aggregate-week-stats.ts     #   曜日 / ゴール / 集中度 / 中断 / 時間帯 / 連続日数
+    ├── aggregate-week-summary.ts   #   件数 / 合計分 / 稼働日数 / 平均（純粋関数 computeWeekSummary 同梱）
+    ├── build-navigation.ts         #   前後週の開始日を算出（純粋関数）
+    ├── fetch-oldest-week-start.ts  #   最古エントリの属する週（データ有無判定）
+    ├── fetch-review-notes.ts       #   保存済みメモ取得
+    └── upsert-review.ts            #   メモ upsert
 ```
 
 **ポイント**:
 - HTTP 層（Hono）から分離されているため、テスト時に Hono Context なしで呼び出せる
 - 第 1 引数で `db: LibSQLDatabase` を受ける（インポートではなく注入）
 - 命名: `fetch-*` / `aggregate-*` / `upsert-*` / `compute-*` のように動詞接頭辞で意図を明示
+- **CRUD ドメイン（goals / tasks）は `queries/`・`mutations/` ディレクトリに分け、操作ごとに 1 ファイル**。`index.ts`（barrel）で再エクスポートするため import は `@server/_logic/{domain}/queries` / `.../mutations`
+- **集計が主役のドメイン（insights / weekly-reviews）は無理に query/mutation に寄せず、機能 / 操作ごとのファイルで凝集**させる
+- 検索・カンバン等の重い読み取りが増えたら `queries/` 配下にファイルを足して育てる
+- mutation 専用ヘルパ（例: goal 所有チェック `assert-goal-owned.ts`）は `mutations/` 内の非公開ファイルに置き、barrel からは再エクスポートしない
 
 ### レスポンス形式
 
@@ -333,11 +372,15 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | PATCH | `/api/settings/weekly-goal` | 週間ポモドーロ目標更新（`applyFrom: "this_week" / "next_week"`） | 必要 |
 | DELETE | `/api/settings/account` | アカウント削除（論理削除） | 必要 |
 
+> 上記は実装済み。`PATCH /api/settings/profile` は `name`（1〜50 文字）のみ更新する。`PATCH /api/settings/weekly-goal` は目標（1〜50）を更新し、`applyFrom=this_week`（既定）のときは `db.batch` でユーザー設定と今週の週次レビュー `goalSnapshot` を一括反映、`next_week` のときはユーザー設定のみ更新する。`DELETE /api/settings/account` は `deletedAt` をセットする論理削除で、以降のリクエストは auth middleware で弾かれる（クライアントはサインアウト処理を行う）。パスワード変更系は Google OAuth 専用のため提供しない。
+
 ### オンボーディング（`/api/onboarding`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| POST | `/api/onboarding/complete` | 初回セットアップ完了 | 必要 |
+| POST | `/api/onboarding` | 初回セットアップ完了 | 必要 |
+
+> 上記は実装済み。`onboardedAt`（完了時刻）+ `weeklyPomodoroGoal`（1〜50）+ `usagePurpose`（Step 1 の学習時間バケット `under5` / `5-10` / `10-20` / `over20`）を一括更新し、`goal`（`{ name, color? }`）指定があれば `db.batch` で同一トランザクションとして最初のゴールを作成する。レスポンスは `{ onboardedAt, weeklyPomodoroGoal, usagePurpose, goal }`（goal はスキップ時 null）。完了判定は Better Auth セッションの `onboardedAt` で行うため、状態取得用の GET は設けない。
 
 ### ゴール（`/api/goals/*`）
 
@@ -354,37 +397,43 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/tasks?goalId=xxx` | タスク一覧 | 必要 |
+| GET | `/api/tasks?goalId=xxx&status=xxx` | タスク一覧 | 必要 |
 | POST | `/api/tasks` | タスク作成 | 必要 |
 | GET | `/api/tasks/:id` | タスク詳細 | 必要 |
 | PATCH | `/api/tasks/:id` | タスク更新 | 必要 |
 | DELETE | `/api/tasks/:id` | タスク削除 | 必要 |
 | GET | `/api/tasks/kanban` | カンバン用タスク取得（今週＋今日＋完了） | 必要 |
 
+> 上記 CRUD（一覧/作成/詳細/更新/削除）は実装済み。一覧（`GET /api/tasks`）と詳細（`GET /api/tasks/:id`）は time_entries を集計した `TaskWithStats`（`Task` + `pomodoroCount` / `totalMinutes`）を返す。`pomodoroCount` は完了ポモドーロ（`sessionType = 'pomodoro'` かつ `completed = 1`）のみ、`totalMinutes` は全 time_entries の `durationMinutes` 合計（中断・手動計測を含む作業時間）。集計は `queries/task-stats.ts`（barrel 非公開）に集約し、作成/更新 mutation はベースの `Task` を返す。`/api/tasks/kanban` は後続ステップで実装予定。
+
 ### タイムエントリ（`/api/time-entries/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/time-entries` | タイムエントリ一覧（クエリでフィルタ） | 必要 |
-| POST | `/api/time-entries` | タイムエントリ作成 | 必要 |
-| PATCH | `/api/time-entries/:id` | 集中度などの更新 | 必要 |
+| GET | `/api/time-entries` | タイムエントリ一覧（`taskId` / `sessionType` / `completed` / `from` / `to` でフィルタ） | 必要 |
+| POST | `/api/time-entries` | タイムエントリ作成（冪等） | 必要 |
+| PATCH | `/api/time-entries/:id` | 集中度（`focusLevel`）の更新 | 必要 |
+
+> 上記は実装済み。POST は `(userId, taskId, startedAt)` の一意制約で**冪等**化しており、同一キーの再送は既存を返して `200`、新規作成は `201`（`onConflictDoNothing` + 既存フェッチ）。`startedAt < endedAt` を満たさない入力は `422`、他人のタスクを指定すると `404`。GET の期間フィルタ（`from` / `to`）は `startedAt` を基準にし、タイムゾーン変換はクライアント側で行う（`tzOffset` / カーソルページネーションは持たない）。完了ポモドーロの週次レビュー集計反映（旧スタックの `ensureWeeklyReviewSnapshot`）は weekly-reviews 実装後に対応する。
 
 ### 週次レビュー（`/api/weekly-reviews/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/weekly-reviews` | レビュー一覧（今週分は自動生成） | 必要 |
-| PATCH | `/api/weekly-reviews` | レビュー upsert（`nextActions`, `memo`） | 必要 |
-| GET | `/api/weekly-reviews/:id` | レビュー詳細 | 必要 |
-| GET | `/api/weekly-reviews/:id/stats` | 週次統計 | 必要 |
-| GET | `/api/weekly-reviews/readiness` | 振り返り準備状況 | 必要 |
+| GET | `/api/weekly-reviews` | 対象週の集計（`?start=YYYY-MM-DD`、省略時は直前の完結週） | 必要 |
+| PATCH | `/api/weekly-reviews` | メモ upsert（`weekStartDate`, `nextAction`, `memo`） | 必要 |
+
+> 上記は実装済み。GET は単一週を返す設計で、レスポンスは `review`（サマリー + メモ）/ `prevWeekSummary`（前週・データ無ければ null）/ `stats`（曜日別・ゴール別・集中度・中断統計・時間帯別・最長連続日数）/ `navigation`（前後週の開始日）の 4 ブロック。TimeEntry が 1 件も無いユーザーは `review` / `stats` / `prevWeekSummary` が null。週窓は日曜（UTC）起点で、`byDayOfWeek` / `activeDays` は UTC 曜日、`byTimeOfDay` は JST 換算で集計する。PATCH は `(userId, weekStartDate)` をキーに `onConflictDoUpdate` で upsert し、`null` 指定で値をクリアする。集計は Postgres 専用 SQL（`EXTRACT(DOW)` / `AT TIME ZONE`）を廃し、対象週のエントリを Drizzle で取得して JS で整形する。
 
 ### インサイト（`/api/insights/*`）
 
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
-| GET | `/api/insights?period=1m/3m/all` | インサイト集計データ | 必要 |
-| GET | `/api/insights/streak` | ストリーク | 必要 |
+| GET | `/api/insights` | 全期間 / 今週 / 今月 / 直近 6 ヶ月の集計 + ストリーク + ベストデイ | 必要 |
+| GET | `/api/insights/streak` | 現在のストリーク + 今週の週間進捗（軽量版） | 必要 |
+| GET | `/api/insights/weekly-goal` | 週間目標 + 今週の完了ポモドーロ合計 + ゴール別完了内訳（Today バナー用） | 必要 |
+
+> 上記は実装済み。`GET /api/insights` はクエリパラメータを取らず、固定の総合サマリーを返す（`totalPomodoros` / `totalMinutes` / `currentStreak` / `longestStreak` / `thisWeek*` / `thisMonth` / `bestDay` / `avgPerDay` / `monthlySummary`）。ポモドーロ数は完了のみ、作業時間・活動日は完了 + 中断を含む（all-time `totalMinutes` は完了のみ）。日別バケットは SQLite がタイムゾーン集計できないため `startedAt` を取得して JST で JS 集計する。`GET /api/insights/streak` は週間目標が未設定なら `weeklyProgress` を `null` で返す。`GET /api/insights/weekly-goal` は Today 画面の週間目標バナー用で、`weeklyPomodoroGoal`（ユーザー単位の目標・未設定は `null`）/ `completedPomodoros`（今週・月曜始まり JST の完了合計）/ `byGoal`（ゴール別の完了数・件数降順・ゴール未設定は `goalName='未分類'`）を返す。完了は `sessionType='pomodoro'` かつ `completed=true`。`time_entries.task_id` は NOT NULL のため `byGoal` の合計は `completedPomodoros` と一致する。
 
 ### Push 通知（`/api/push-subscriptions`）
 
@@ -393,6 +442,8 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | POST | `/api/push-subscriptions` | FCM トークン登録（upsert） | 必要 |
 | DELETE | `/api/push-subscriptions` | FCM トークン削除 | 必要 |
 
+> 上記は実装済み。`POST` は `(userId, token)` をキーに upsert し（既存なら `userAgent` を更新）、常に 201 で `FcmToken` を返す。`DELETE` は本人の指定トークンを削除し（存在しなくても成功）、`{ deleted: true }` を返す。
+
 ### ポモドーロスケジュール（`/api/pomodoro-schedules`）
 
 | メソッド | パス | 説明 | 認証 |
@@ -400,12 +451,14 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | POST | `/api/pomodoro-schedules` | 通知スケジュール作成 | 必要 |
 | DELETE | `/api/pomodoro-schedules` | スケジュール削除 | 必要 |
 
+> 上記は実装済み。`POST` は `taskId` の所有を検証（他人なら 404）し、本人の**未通知**スケジュールを全削除してから新規作成する（1 ユーザー 1 件・201 で `PomodoroSchedule` を返す）。`DELETE` は本人の**未通知**スケジュールを全削除し（通知済みは残す）、`{ deleted: true }` を返す。
+
 ---
 
 ## 9. 設計方針（補足）
 
 - インサイト・ダイジェスト・成長レポート等の**分析データは DB に保存せず、リクエスト時にサーバーで都度計算**（既存方針を維持）
-- 計画中の API（`/api/weekly-reviews/challenge`、`/api/insights/streaks` 等）は OpenAPI 仕様に追加してから実装
+- 計画中の API（`/api/weekly-reviews/challenge` 等）は OpenAPI 仕様に追加してから実装
 - 仕様の追加・変更は **api-spec/openapi.yaml を先に編集** してから Hono ルートを実装する Spec-first フロー
 
 ---

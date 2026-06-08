@@ -68,7 +68,7 @@ src/features/pomodoro-timer/
 |------|-----------|----------|
 | 作業時間 | 25分 | 固定（`pomodoro-settings.ts`） |
 | 短い休憩 | 5分 | 固定（`pomodoro-settings.ts`） |
-| 週間ポモドーロ目標 | 20 | 可（localStorage: `pomovue:pomodoro-settings`） |
+| 週間ポモドーロ目標 | 20 | 可（localStorage: `growvie:pomodoro-settings`） |
 
 ---
 
@@ -122,15 +122,19 @@ type PomodoroState = {
 - タスクカードの開始ボタンを押すとタイマーが `working` に遷移
 - `sessionCount` は 0 から開始
 - 初回開始時にブラウザ通知の権限リクエストを行う（`Notification.permission === "default"` の場合）
+- バックグラウンド Push 用のスケジュールを作成（`usePomodoroSchedule.scheduleSessionEnd`）
+  - `POST /api/pomodoro-schedules` に `notifyAt`（= 作業終了時刻）を登録 → Worker の Cron が時刻到来時に FCM Push 送信
+  - 通知 ON かつブラウザ権限 granted のときのみ実行（best-effort / fire-and-forget。失敗してもタイマーは継続）
 
 ### 2. 作業中（working）
 
 - カウントダウンタイマーが表示される
 - ヘッダーにコンパクトタイマー（`CompactTimer`）、クリックで展開パネル（`ExpandedPanel`）を表示
 - 操作可能なアクション:
-  - **一時停止** (`pausePomodoro`): `startedAt` を null にして経過時間を固定
-  - **再開** (`resumePomodoro`): 経過時間を保持したまま `startedAt` を再設定
-  - **やめる（中断）** (`stopPomodoro`): 作業を途中で終了 → 中断モーダルへ
+  - **一時停止** (`pausePomodoro`): `startedAt` を null にして経過時間を固定（Push スケジュールを削除）
+  - **再開** (`resumePomodoro`): 経過時間を保持したまま `startedAt` を再設定（残り時間で Push スケジュールを再作成）
+  - **やめる（中断）** (`stopPomodoro`): 作業を途中で終了 → 中断モーダルへ（`resetTimer` 経由で Push スケジュールを削除）
+- Push スケジュールの作成・削除（`DELETE /api/pomodoro-schedules`）はいずれも通知 ON + 権限 granted 時のみ、best-effort で行う
 
 ### 3. 作業完了（タイマーが 0 に到達）
 
@@ -209,7 +213,7 @@ type PomodoroState = {
 経路A（即時通知）: setInterval でゼロ検知 → usePomodoroNotification → SW showNotification()
 経路B（FCM Push）: Cloudflare Cron Triggers → Worker handler → FCM v1 API → SW push イベント
 
-両経路とも通知タグ `pomovue-timer` を使用 → 同一デバイスでは1回だけ表示
+両経路とも通知タグ `growvie-timer` を使用 → 同一デバイスでは1回だけ表示
 ```
 
 ### デバイス状態別の通知動作
@@ -255,7 +259,7 @@ type PomodoroState = {
 #### 1. 通知タグによる上書き（デバイス単位）
 
 ```
-sw.js / FCM Push ともに tag: "pomovue-timer" を指定
+sw.js / FCM Push ともに tag: "growvie-timer" を指定
 → 同じタグの通知は OS レベルで上書きされる
 → 経路A と経路B が同時に届いても、ユーザーには1回だけ表示
 ```
@@ -272,8 +276,8 @@ localStorage ベースの TTL 付きロック
 
 | ロック種別 | localStorage キー | TTL | 用途 |
 |-----------|------------------|-----|------|
-| 通知ロック | `pomovue:notification:lock` | 3000ms | `fireNotification()` の実行権 |
-| 自動記録ロック | `pomovue:auto-record:lock` | 5000ms | `autoRecord()` の実行権 |
+| 通知ロック | `growvie:notification:lock` | 3000ms | `fireNotification()` の実行権 |
+| 自動記録ロック | `growvie:auto-record:lock` | 5000ms | `autoRecord()` の実行権 |
 
 #### 3. タブ内の重複防止（同一タブ内）
 
@@ -316,8 +320,8 @@ SW 未対応ブラウザではフォールバックで `new Notification()` を�
 
 | 設定項目 | localStorage キー | デフォルト |
 |---------|------------------|-----------|
-| デスクトップ通知 | `pomovue:notification:enabled` | true |
-| サウンド通知 | `pomovue:notification:sound` | true |
+| デスクトップ通知 | `growvie:notification:enabled` | true |
+| サウンド通知 | `growvie:notification:sound` | true |
 
 ---
 
@@ -325,7 +329,7 @@ SW 未対応ブラウザではフォールバックで `new Notification()` を�
 
 ### 永続化
 
-- localStorage キー: `pomovue:pomodoro`
+- localStorage キー: `growvie:pomodoro`
 - `idle` 状態では localStorage からエントリーを削除
 - ハイドレーション完了前（`isHydrated === false`）は書き込みをスキップ
 
@@ -539,12 +543,12 @@ handleZeroReached(snapshotRef.taskId, snapshotRef.sessionCount);
 
 | キー | 用途 | 値の形式 |
 |------|------|---------|
-| `pomovue:pomodoro` | タイマー状態の永続化 | JSON（PomodoroState） |
-| `pomovue:pomodoro-settings` | タイマー設定 | JSON（PomodoroSettings） |
-| `pomovue:notification:enabled` | デスクトップ通知の ON/OFF | "true" / "false" |
-| `pomovue:notification:sound` | サウンド通知の ON/OFF | "true" / "false" |
-| `pomovue:notification:lock` | タブ間通知ロック | タイムスタンプ文字列（TTL: 3000ms） |
-| `pomovue:auto-record:lock` | タブ間自動記録ロック | タイムスタンプ文字列（TTL: 5000ms） |
+| `growvie:pomodoro` | タイマー状態の永続化 | JSON（PomodoroState） |
+| `growvie:pomodoro-settings` | タイマー設定 | JSON（PomodoroSettings） |
+| `growvie:notification:enabled` | デスクトップ通知の ON/OFF | "true" / "false" |
+| `growvie:notification:sound` | サウンド通知の ON/OFF | "true" / "false" |
+| `growvie:notification:lock` | タブ間通知ロック | タイムスタンプ文字列（TTL: 3000ms） |
+| `growvie:auto-record:lock` | タブ間自動記録ロック | タイムスタンプ文字列（TTL: 5000ms） |
 
 ---
 
@@ -592,7 +596,7 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 
 通知の重複防止メカニズムの詳細は「通知システム > 通知の重複防止メカニズム」セクションを参照。
 
-- 通知タグ `pomovue-timer`（`renotify: false`）で同一デバイスの上書き
+- 通知タグ `growvie-timer`（`renotify: false`）で同一デバイスの上書き
 - タブ間ロック + Ref フラグで経路A の重複防止
 - `fcmTokenId` 指定で開始デバイスのみに Push 送信（他デバイスへの不要通知を防止）
 
@@ -600,17 +604,17 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 
 | アクション | 通知スケジュール |
 |-----------|----------------|
-| 開始 (`startPomodoro`) | `registerPushSubscription()` で FCM トークン取得 → `fcmTokenIdRef` に保存 → `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenId)` |
-| 一時停止 (`pausePomodoro`) | `deletePomodoroSchedule()` でスケジュール削除 |
-| 再開 (`resumePomodoro`) | 残り時間で `createPomodoroSchedule(taskId, notifyAt, sessionStart, fcmTokenIdRef.current)` 再作成 |
-| **作業完了（タイマー0到達）** | **スケジュールを削除しない** — Worker handler が TimeEntry 作成 + FCM 通知を保証 |
-| 中断 / リセット (`resetTimer`) | `deletePomodoroSchedule()` + `fcmTokenIdRef.current = null` |
+| 開始 (`startPomodoro`) | `scheduleSessionEnd(taskId, sessionStart, notifyAt)` → 内部で `registerPushSubscription()` が開始デバイスのトークンを upsert → その DB ID を `createPomodoroSchedule(..., fcmTokenId)` に渡す |
+| 一時停止 (`pausePomodoro`) | `clearSchedule()` でスケジュール削除 |
+| 再開 (`resumePomodoro`) | `scheduleSessionEnd(taskId, sessionStart, notifyAt)` で再作成（毎回 `registerPushSubscription()` を呼ぶため最新トークン ID になり stale を避ける） |
+| **作業完了（タイマー0到達）** | **スケジュールを削除しない** — Cron（Worker scheduled）が TimeEntry 作成 + FCM 通知を保証 |
+| 中断 / リセット (`resetTimer`) | `clearSchedule()` |
 
 ### 関連テーブル
 
 | テーブル | 用途 |
 |---------|------|
-| `push_subscriptions` | ユーザーごとの FCM トークン（userId + token でユニーク） |
+| `fcm_tokens` | ユーザーごとの FCM トークン（userId + token でユニーク） |
 | `pomodoro_schedules` | 通知予定時刻（Cron Triggers が毎分チェック） |
 
 ### Service Worker（`public/sw.js`）
@@ -648,7 +652,7 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 | 経路 | 実行タイミング | 役割 |
 |------|-------------|------|
 | クライアント `autoRecord` | タイマー0到達（即座） | 即時記録で UX 向上（ベストエフォート） |
-| サーバー `ensureTimeEntry` | Cron Triggers → Worker handler（最大1分後） | 確実な記録保証（最終防衛線） |
+| サーバー `ensurePomodoroTimeEntry` | Cron Triggers → Worker scheduled（最大1分後） | 確実な記録保証（最終防衛線） |
 
 ### フロー図
 
@@ -670,8 +674,8 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
   └─────────────────────────────────────────────────────────┘
 
   ┌─ サーバー（保証・最大1分後）─────────────────────────────┐
-  │ Cron Triggers → Worker handler                           │
-  │   → ensureTimeEntry:                                     │
+  │ Cron Triggers → Worker scheduled                         │
+  │   → ensurePomodoroTimeEntry:                             │
   │       INSERT ... ON CONFLICT (user_id, task_id, started_at) │
   │       DO NOTHING → 既存 id を SELECT で取得              │
   │   → FCM 通知送信（entryId 付き）→ 開始デバイスへ        │
@@ -691,7 +695,7 @@ Cloudflare Cron Triggers（毎分） → Worker handler → FCM v1 API → ブ�
 
 | レイヤー | 仕組み | 役割 |
 |---|---|---|
-| **DB ユニーク制約** | `uniqueIndex("uq_time_entry").on(userId, taskId, startedAt)` | 物理的に2件目の INSERT を防止（最終防衛線） |
+| **DB ユニーク制約** | `uniqueIndex("uq_time_entry_session").on(userId, taskId, startedAt)` | 物理的に2件目の INSERT を防止（最終防衛線） |
 | クライアント Ref | `autoRecordedEntryIdRef` | 同一タブ内の重複呼び出しを防止 |
 | クライアント localStorage | `acquireAutoRecordLock`（TTL: 5秒） | 同一ブラウザの複数タブ間の重複を防止 |
 

@@ -1,190 +1,183 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
-vi.mock("./aggregate-week-summary");
+import { createTestDb } from "@/test/utils/create-test-db";
+
+import { createGoal } from "../goals/mutations";
+import { createTask } from "../tasks/mutations";
+import { createTimeEntry } from "../time-entries/mutations";
 
 import { aggregateWeekStats } from "./aggregate-week-stats";
-import { aggregateWeekSummary } from "./aggregate-week-summary";
 
-const createMockPrisma = () => ({
-  timeEntry: { count: vi.fn(), groupBy: vi.fn() },
-  $queryRaw: vi.fn(),
-});
+import type { TestDb } from "@/test/utils/create-test-db";
+import type { CreateTimeEntryInput } from "../time-entries/types";
 
-const USER_ID = "user-1";
 const WEEK_START = new Date("2026-05-17T00:00:00.000Z");
 const WEEK_END = new Date("2026-05-23T23:59:59.999Z");
 
-const baseSummary = {
-  pomodoroCount: 10,
-  totalMinutes: 250,
-  activeDays: 4,
-  avgPomodorosPerDay: 2.5,
-  avgMinutesPerDay: 62,
-};
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(aggregateWeekSummary).mockResolvedValue(baseSummary);
+const entry = (
+  taskId: string,
+  startedAt: string,
+  overrides: Partial<CreateTimeEntryInput> = {},
+): CreateTimeEntryInput => ({
+  taskId,
+  startedAt,
+  endedAt: new Date(new Date(startedAt).getTime() + 25 * 60_000).toISOString(),
+  durationMinutes: 25,
+  sessionType: "pomodoro",
+  ...overrides,
 });
 
+// WEEK_START は 2026-05-17（日）。曜日（UTC）と JST 時刻帯を意図して並べたデータセット。
+// 完了ポモドーロ:
+//   1. Mon 05-18 01:00Z (JST 10:00 morning) 英語 high
+//   2. Mon 05-18 05:00Z (JST 14:00 afternoon) 英語 high
+//   3. Tue 05-19 05:00Z (JST 14:00 afternoon) 英語 medium
+//   4. Wed 05-20 10:00Z (JST 19:00 evening) 数学 low
+//   5. Fri 05-22 01:00Z (JST 10:00 morning) 未分類 focus なし
+// 中断ポモドーロ:
+//   6. Mon 05-18 03:00Z external
+//   7. Wed 05-20 06:00Z 理由なし → other
+const seedWeek = async (ctx: TestDb): Promise<void> => {
+  const goalEng = await createGoal(ctx.db, "user-1", { name: "英語", color: "#f97316" });
+  const goalMath = await createGoal(ctx.db, "user-1", { name: "数学", color: "#3b82f6" });
+  const taskEng = await createTask(ctx.db, "user-1", { title: "英語", goalId: goalEng.id });
+  const taskMath = await createTask(ctx.db, "user-1", { title: "数学", goalId: goalMath.id });
+  const taskNone = await createTask(ctx.db, "user-1", { title: "未分類" });
+
+  await createTimeEntry(
+    ctx.db,
+    "user-1",
+    entry(taskEng.id, "2026-05-18T01:00:00.000Z", { focusLevel: "high" }),
+  );
+  await createTimeEntry(
+    ctx.db,
+    "user-1",
+    entry(taskEng.id, "2026-05-18T05:00:00.000Z", { focusLevel: "high" }),
+  );
+  await createTimeEntry(
+    ctx.db,
+    "user-1",
+    entry(taskEng.id, "2026-05-19T05:00:00.000Z", { focusLevel: "medium" }),
+  );
+  await createTimeEntry(
+    ctx.db,
+    "user-1",
+    entry(taskMath.id, "2026-05-20T10:00:00.000Z", { focusLevel: "low" }),
+  );
+  await createTimeEntry(ctx.db, "user-1", entry(taskNone.id, "2026-05-22T01:00:00.000Z"));
+  await createTimeEntry(
+    ctx.db,
+    "user-1",
+    entry(taskEng.id, "2026-05-18T03:00:00.000Z", {
+      completed: false,
+      interruptionReason: "external",
+    }),
+  );
+  await createTimeEntry(
+    ctx.db,
+    "user-1",
+    entry(taskMath.id, "2026-05-20T06:00:00.000Z", { completed: false }),
+  );
+};
+
 describe("aggregateWeekStats", () => {
-  const setupMocks = (mockPrisma: ReturnType<typeof createMockPrisma>) => {
-    // count: 中断ポモドーロ
-    mockPrisma.timeEntry.count.mockResolvedValue(2);
+  let ctx: TestDb;
 
-    // 7 つの $queryRaw を順番に返す（aggregate-week-summary の queryRaw は mock 済の summary から復元される）
-    let queryRawCallIndex = 0;
-    const queryResults = [
-      // byDay: DOW (0=日, 1=月, ...) と count
-      [
-        { day: 1, count: BigInt(3) },
-        { day: 3, count: BigInt(4) },
-      ],
-      // byGoal
-      [{ goal_name: "英語", goal_color: "#f97316", count: BigInt(7), minutes: BigInt(175) }],
-      // byTimeOfDay
-      [
-        { slot: "morning", count: BigInt(2) },
-        { slot: "afternoon", count: BigInt(8) },
-      ],
-    ];
-    mockPrisma.$queryRaw.mockImplementation(() => {
-      const result = queryResults[queryRawCallIndex] ?? [];
-      queryRawCallIndex += 1;
-      return Promise.resolve(result);
-    });
-
-    // groupBy: focusLevel, interruptionReason の順に呼ばれる
-    let groupByCallIndex = 0;
-    const groupByResults: any[][] = [
-      // focusLevel
-      [
-        { focusLevel: "high", _count: { _all: 6 } },
-        { focusLevel: "medium", _count: { _all: 4 } },
-      ],
-      // interruptionReason
-      [
-        { interruptionReason: "external", _count: { _all: 1 } },
-        { interruptionReason: null, _count: { _all: 1 } },
-      ],
-    ];
-    mockPrisma.timeEntry.groupBy.mockImplementation(() => {
-      const result = groupByResults[groupByCallIndex] ?? [];
-      groupByCallIndex += 1;
-      return Promise.resolve(result);
-    });
-  };
-
-  it("曜日別カウントが日〜土の固定順で返される", async () => {
-    const mockPrisma = createMockPrisma();
-    setupMocks(mockPrisma);
-
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-
-    expect(result.byDayOfWeek).toHaveLength(7);
-    expect(result.byDayOfWeek.map((d) => d.count)).toEqual([0, 3, 0, 4, 0, 0, 0]);
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    await ctx.seedUser("user-1");
+    await ctx.seedUser("user-2");
+    await seedWeek(ctx);
   });
 
-  it("ゴール別の集計が降順（count desc）で返される", async () => {
-    const mockPrisma = createMockPrisma();
-    setupMocks(mockPrisma);
-
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-
-    expect(result.byGoal).toEqual([
-      { goalName: "英語", goalColor: "#f97316", pomodoroCount: 7, totalMinutes: 175 },
+  it("曜日別カウントが日〜土の固定順で返される（完了のみ）", async () => {
+    const result = await aggregateWeekStats(ctx.db, "user-1", WEEK_START, WEEK_END);
+    expect(result.byDayOfWeek).toHaveLength(7);
+    expect(result.byDayOfWeek.map((d) => d.count)).toEqual([0, 2, 1, 1, 0, 1, 0]);
+    expect(result.byDayOfWeek.map((d) => d.day)).toEqual([
+      "日",
+      "月",
+      "火",
+      "水",
+      "木",
+      "金",
+      "土",
     ]);
   });
 
-  it("goal_name が null のとき '未分類' になる", async () => {
-    const mockPrisma = createMockPrisma();
-    setupMocks(mockPrisma);
-    let queryCallIndex = 0;
-    mockPrisma.$queryRaw.mockImplementation(() => {
-      queryCallIndex += 1;
-      if (queryCallIndex === 2) {
-        // byGoal の応答
-        return Promise.resolve([
-          { goal_name: null, goal_color: null, count: BigInt(3), minutes: BigInt(75) },
-        ]);
-      }
-      return Promise.resolve([]);
+  it("ゴール別が件数降順で返り、未分類は goalName='未分類'", async () => {
+    const result = await aggregateWeekStats(ctx.db, "user-1", WEEK_START, WEEK_END);
+    expect(result.byGoal).toHaveLength(3);
+    expect(result.byGoal[0]).toEqual({
+      goalName: "英語",
+      goalColor: "#f97316",
+      pomodoroCount: 3,
+      totalMinutes: 75,
     });
-
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-
-    expect(result.byGoal[0]!.goalName).toBe("未分類");
+    expect(result.byGoal).toEqual(
+      expect.arrayContaining([
+        { goalName: "数学", goalColor: "#3b82f6", pomodoroCount: 1, totalMinutes: 25 },
+        { goalName: "未分類", goalColor: null, pomodoroCount: 1, totalMinutes: 25 },
+      ]),
+    );
   });
 
-  it("集中度が high/medium/low の固定順で percentage 込みで返される", async () => {
-    const mockPrisma = createMockPrisma();
-    setupMocks(mockPrisma);
-
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-
+  it("集中度が high/medium/low の固定順で percentage 込み", async () => {
+    const result = await aggregateWeekStats(ctx.db, "user-1", WEEK_START, WEEK_END);
     expect(result.byFocusLevel).toEqual([
-      { level: "high", count: 6, percentage: 60 },
-      { level: "medium", count: 4, percentage: 40 },
-      { level: "low", count: 0, percentage: 0 },
+      { level: "high", count: 2, percentage: 50 },
+      { level: "medium", count: 1, percentage: 25 },
+      { level: "low", count: 1, percentage: 25 },
     ]);
   });
 
   it("中断統計が completedCount/interruptedCount/rate/byReason を含む", async () => {
-    const mockPrisma = createMockPrisma();
-    setupMocks(mockPrisma);
-
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-
-    expect(result.interruptionStats.completedCount).toBe(10); // summary から
+    const result = await aggregateWeekStats(ctx.db, "user-1", WEEK_START, WEEK_END);
+    expect(result.interruptionStats.completedCount).toBe(5);
     expect(result.interruptionStats.interruptedCount).toBe(2);
-    expect(result.interruptionStats.interruptionRate).toBe(17); // 2/12 = 16.67 → 17
-    expect(result.interruptionStats.byReason).toEqual([
-      { reason: "external", count: 1 },
-      { reason: "other", count: 1 },
-    ]);
+    expect(result.interruptionStats.interruptionRate).toBe(29); // 2/7 = 28.57 → 29
+    expect(result.interruptionStats.byReason).toHaveLength(2);
+    expect(result.interruptionStats.byReason).toEqual(
+      expect.arrayContaining([
+        { reason: "external", count: 1 },
+        { reason: "other", count: 1 },
+      ]),
+    );
   });
 
-  it("時間帯別が 4 スロット固定順で percentage 込みで返される", async () => {
-    const mockPrisma = createMockPrisma();
-    setupMocks(mockPrisma);
-
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-
+  it("時間帯別が 4 スロット固定順で percentage 込み（JST 換算）", async () => {
+    const result = await aggregateWeekStats(ctx.db, "user-1", WEEK_START, WEEK_END);
     expect(result.byTimeOfDay).toEqual([
-      { slot: "morning", count: 2, percentage: 20 },
-      { slot: "afternoon", count: 8, percentage: 80 },
-      { slot: "evening", count: 0, percentage: 0 },
+      { slot: "morning", count: 2, percentage: 40 },
+      { slot: "afternoon", count: 2, percentage: 40 },
+      { slot: "evening", count: 1, percentage: 20 },
       { slot: "night", count: 0, percentage: 0 },
     ]);
   });
 
-  it("maxStreak は連続稼働日の最大値", async () => {
-    const mockPrisma = createMockPrisma();
-    setupMocks(mockPrisma);
-    // 日,月,火,水,木,金,土 → 0,3,0,4,0,0,0 → 連続最大 1
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-    expect(result.maxStreak).toBe(1);
+  it("maxStreak は連続稼働日の最大値（月火水 → 3）", async () => {
+    const result = await aggregateWeekStats(ctx.db, "user-1", WEEK_START, WEEK_END);
+    expect(result.maxStreak).toBe(3);
   });
 
-  it("空データの場合に percentage はすべて 0", async () => {
-    const mockPrisma = createMockPrisma();
-    mockPrisma.timeEntry.count.mockResolvedValue(0);
-    mockPrisma.$queryRaw.mockResolvedValue([]);
-    mockPrisma.timeEntry.groupBy.mockResolvedValue([]);
-    vi.mocked(aggregateWeekSummary).mockResolvedValue({
-      pomodoroCount: 0,
-      totalMinutes: 0,
-      activeDays: 0,
-      avgPomodorosPerDay: 0,
-      avgMinutesPerDay: 0,
+  it("summary を含む", async () => {
+    const result = await aggregateWeekStats(ctx.db, "user-1", WEEK_START, WEEK_END);
+    expect(result.summary).toEqual({
+      pomodoroCount: 5,
+      totalMinutes: 125,
+      activeDays: 4,
+      avgPomodorosPerDay: 1.3, // 5/4 = 1.25 → 1.3
+      avgMinutesPerDay: 31, // 125/4 = 31.25 → 31
     });
+  });
 
-    const result = await aggregateWeekStats(mockPrisma as any, USER_ID, WEEK_START, WEEK_END);
-
+  it("データが無いユーザーは percentage / maxStreak がすべて 0", async () => {
+    const result = await aggregateWeekStats(ctx.db, "user-2", WEEK_START, WEEK_END);
     expect(result.byFocusLevel.every((f) => f.percentage === 0)).toBe(true);
     expect(result.byTimeOfDay.every((t) => t.percentage === 0)).toBe(true);
+    expect(result.byGoal).toEqual([]);
     expect(result.interruptionStats.interruptionRate).toBe(0);
     expect(result.maxStreak).toBe(0);
+    expect(result.summary.pomodoroCount).toBe(0);
   });
 });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // モック定義（import 前に宣言）
 const mockGetToken = vi.fn();
 const mockGetFirebaseMessaging = vi.fn();
+const mockPost = vi.fn();
 
 vi.mock("firebase/messaging", () => ({
   getToken: (...args: unknown[]) => mockGetToken(...args),
@@ -12,32 +13,36 @@ vi.mock("@external/client/firebase/config", () => ({
   getFirebaseMessaging: () => mockGetFirebaseMessaging(),
 }));
 
+vi.mock("@external/api-client/client", () => ({
+  apiClient: { POST: (...args: unknown[]) => mockPost(...args) },
+}));
+
 // VAPID_KEY を制御するために動的 import を使用
 const loadModule = async (vapidKey: string) => {
-  vi.stubEnv("NEXT_PUBLIC_FIREBASE_VAPID_KEY", vapidKey);
+  vi.stubEnv("VITE_FIREBASE_VAPID_KEY", vapidKey);
   vi.resetModules();
   const mod = await import("./push-subscription");
   return mod;
 };
 
 describe("registerPushSubscription", () => {
-  const originalNotification = global.Notification;
+  const originalNotification = globalThis.Notification;
 
   beforeEach(() => {
     vi.restoreAllMocks();
     mockGetToken.mockReset();
     mockGetFirebaseMessaging.mockReset();
-    global.fetch = vi.fn();
+    mockPost.mockReset();
 
     // Notification のデフォルトモック
-    Object.defineProperty(global, "Notification", {
+    Object.defineProperty(globalThis, "Notification", {
       value: { permission: "granted" },
       writable: true,
       configurable: true,
     });
 
     // navigator.serviceWorker のモック
-    Object.defineProperty(global.navigator, "serviceWorker", {
+    Object.defineProperty(globalThis.navigator, "serviceWorker", {
       value: {
         getRegistration: vi.fn().mockResolvedValue({ scope: "/" }),
       },
@@ -48,7 +53,7 @@ describe("registerPushSubscription", () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    Object.defineProperty(global, "Notification", {
+    Object.defineProperty(globalThis, "Notification", {
       value: originalNotification,
       writable: true,
       configurable: true,
@@ -60,20 +65,14 @@ describe("registerPushSubscription", () => {
 
     mockGetFirebaseMessaging.mockResolvedValue({});
     mockGetToken.mockResolvedValue("fcm-token-123");
-    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ data: { id: "db-id-456" } }),
-    });
+    mockPost.mockResolvedValue({ data: { data: { id: "db-id-456" } }, error: undefined });
 
     const result = await registerPushSubscription();
 
     expect(result).toBe("db-id-456");
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/push-subscriptions"),
-      expect.objectContaining({
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      }),
+    expect(mockPost).toHaveBeenCalledWith(
+      "/api/push-subscriptions",
+      expect.objectContaining({ body: expect.objectContaining({ token: "fcm-token-123" }) }),
     );
   });
 
@@ -82,20 +81,13 @@ describe("registerPushSubscription", () => {
 
     mockGetFirebaseMessaging.mockResolvedValue({});
     mockGetToken.mockResolvedValue("fcm-token-123");
-    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ data: { id: "db-id" } }),
-    });
+    mockPost.mockResolvedValue({ data: { data: { id: "db-id" } }, error: undefined });
 
     await registerPushSubscription();
 
-    const fetchCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
-    const body = JSON.parse(fetchCall[1].body as string);
-    expect(body).toHaveProperty("token", "fcm-token-123");
-    expect(body).toHaveProperty("userAgent");
+    const call = mockPost.mock.calls[0] as [string, { body: { token: string; userAgent: string } }];
+    expect(call[1].body).toHaveProperty("token", "fcm-token-123");
+    expect(call[1].body).toHaveProperty("userAgent");
   });
 
   it("VAPID_KEY が空の場合 null を返す", async () => {
@@ -108,7 +100,7 @@ describe("registerPushSubscription", () => {
   });
 
   it("Notification が undefined の場合 null を返す", async () => {
-    Object.defineProperty(global, "Notification", {
+    Object.defineProperty(globalThis, "Notification", {
       value: undefined,
       writable: true,
       configurable: true,
@@ -121,7 +113,7 @@ describe("registerPushSubscription", () => {
   });
 
   it("Notification の権限が granted 以外の場合 null を返す", async () => {
-    Object.defineProperty(global, "Notification", {
+    Object.defineProperty(globalThis, "Notification", {
       value: { permission: "denied" },
       writable: true,
       configurable: true,
@@ -147,7 +139,7 @@ describe("registerPushSubscription", () => {
     const { registerPushSubscription } = await loadModule("test-vapid-key");
 
     mockGetFirebaseMessaging.mockResolvedValue({});
-    Object.defineProperty(global.navigator, "serviceWorker", {
+    Object.defineProperty(globalThis.navigator, "serviceWorker", {
       value: {
         getRegistration: vi.fn().mockResolvedValue(undefined),
       },
@@ -171,14 +163,14 @@ describe("registerPushSubscription", () => {
     expect(result).toBeNull();
   });
 
-  it("API が 500 エラーを返した場合 null を返す", async () => {
+  it("API がエラーを返した場合 null を返す", async () => {
     const { registerPushSubscription } = await loadModule("test-vapid-key");
 
     mockGetFirebaseMessaging.mockResolvedValue({});
     mockGetToken.mockResolvedValue("fcm-token-123");
-    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
-      ok: false,
-      status: 500,
+    mockPost.mockResolvedValue({
+      data: undefined,
+      error: { error: { code: "INTERNAL", message: "失敗" } },
     });
 
     const result = await registerPushSubscription();
@@ -186,12 +178,12 @@ describe("registerPushSubscription", () => {
     expect(result).toBeNull();
   });
 
-  it("fetch がネットワークエラーの場合 null を返す", async () => {
+  it("POST がネットワークエラーの場合 null を返す", async () => {
     const { registerPushSubscription } = await loadModule("test-vapid-key");
 
     mockGetFirebaseMessaging.mockResolvedValue({});
     mockGetToken.mockResolvedValue("fcm-token-123");
-    (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Network error"));
+    mockPost.mockRejectedValue(new Error("Network error"));
 
     const result = await registerPushSubscription();
 

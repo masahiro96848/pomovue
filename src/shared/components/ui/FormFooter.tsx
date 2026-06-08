@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@shared/components/ui/Button";
 
 type Props = {

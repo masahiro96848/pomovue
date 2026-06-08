@@ -1,4 +1,4 @@
-# CLAUDE.md — Pomovue
+# CLAUDE.md — Growvie
 
 必ず日本語で回答してください。
 
@@ -16,8 +16,8 @@
 
 ## プロジェクト概要
 
-個人向けタイムトラッキング × 振り返りアプリ「Pomovue」。
-ポモドーロで集中して振り返る — Pomodoro + Review(Vue) の造語。
+個人向けタイムトラッキング × 振り返りアプリ「Growvie」。
+集中して振り返り、成長する — Grow（成長）+ Vie（仏語: 人生）の造語。ポモドーロで集中 → 振り返り → 成長のループを回す。
 
 | 項目                 | 内容                                                    |
 | -------------------- | ------------------------------------------------------- |
@@ -34,7 +34,7 @@
 | 認証                 | Better Auth (Google OAuth)                              |
 | パッケージマネージャ | npm                                                     |
 
-> **Phase 3 (#482) で上記の新スタックへ移行中。** 現状リポジトリには旧スタック（Next.js / Prisma / Supabase）のコードが残るが、**本ドキュメントと `docs/` は新スタックを正**とする。未確定の詳細は PoC（#484）で確定。
+> **Phase 3 (#482) で上記の新スタックへ移行済み。** 旧スタック（Next.js / Prisma / Supabase / Sentry）のコードは撤去済み。**本ドキュメントと `docs/` は新スタックを正**とする。
 
 Issue は https://github.com/masahiro96848/pomovue/issues で管理する。
 
@@ -123,8 +123,8 @@ server/routes/ → server/_logic/ → external/db/ & external/auth/ & lib/
 ```bash
 npm run dev          # Web 開発サーバー起動（Vite）
 npm run build        # プロダクションビルド
-npm run lint         # ESLint + Prettier（自動修正あり）
-npm run lint:check   # ESLint + Prettier（CI と同じチェック、修正なし）
+npm run lint         # Prettier 整形（server/external、自動修正あり）
+npm run lint:check   # Prettier チェック（CI と同じ、修正なし）
 npm run typecheck    # TypeScript 型チェック
 npm run test:ci      # テスト（CI と同じ 1 回実行）
 npm run db:generate  # Drizzle migration SQL 生成
@@ -198,9 +198,9 @@ npm run test:ci      # テスト
 | `docs/development/infrastructure/poc-results.md` | PoC（#484）検証結果・本実装判断 |
 | `docs/development/infrastructure/migration-guide.md` | マイグレーションガイド |
 | `docs/development/infrastructure/release-checklist.md` | リリース動作確認チェックリスト |
-| `docs/development/pomovue-redesign.md` | Redesign 仕様（コンセプト・強み・設計・課題） |
-| `docs/development/pomovue-redesign.html` | Redesign 仕様（HTML ビジュアル版） |
-| `docs/development/pomovue-usecase-demo.html` | ユースケースデモ（全画面フロー） |
+| `docs/development/growvie-redesign.md` | Redesign 仕様（コンセプト・強み・設計・課題） |
+| `docs/development/growvie-redesign.html` | Redesign 仕様（HTML ビジュアル版） |
+| `docs/development/growvie-usecase-demo.html` | ユースケースデモ（全画面フロー） |
 
 ---
 

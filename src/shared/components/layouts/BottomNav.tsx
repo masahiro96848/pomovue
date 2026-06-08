@@ -1,19 +1,18 @@
-"use client";
+import { Link, useLocation } from "react-router";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-
+import { sidebarNavGroups } from "@shared/components/layouts/navigation";
 import { cn } from "@shared/lib/utils";
-
-import { sidebarNavGroups } from "@constants/navigation";
 
 const bottomNavItems = sidebarNavGroups[0]?.items ?? [];
 
 export const BottomNav = () => {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
 
   return (
-    <nav className="border-border bg-card fixed inset-x-0 bottom-0 z-30 border-t md:hidden">
+    <nav
+      data-bottom-nav
+      className="border-border bg-card fixed inset-x-0 bottom-0 z-30 border-t md:hidden"
+    >
       <div className="flex items-center justify-around pb-[env(safe-area-inset-bottom)]">
         {bottomNavItems.map((item) => {
           const isActive =
@@ -23,7 +22,7 @@ export const BottomNav = () => {
           return (
             <Link
               key={item.href}
-              href={item.href}
+              to={item.href}
               className={cn(
                 "flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium transition-colors",
                 isActive ? "text-primary" : "text-muted-foreground",

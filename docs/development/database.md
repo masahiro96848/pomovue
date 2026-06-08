@@ -108,7 +108,7 @@ export const dbMiddleware = async (c, next) => {
 | preview | preview 用 Turso DB | Cloudflare Workers Secrets（`wrangler secret put ... --env preview`） |
 | 本番 | 本番用 Turso DB | Cloudflare Workers Secrets（`wrangler secret put ... --env production`） |
 
-- Turso は 1 アカウントで複数 DB を作成できる（`turso db create pomovue-preview`）。本番スキーマから派生する場合は `turso db create preview --from-db <prod-db>`
+- Turso は 1 アカウントで複数 DB を作成できる（`turso db create growvie-preview`）。本番スキーマから派生する場合は `turso db create preview --from-db <prod-db>`
 - Cloudflare 側は `wrangler.toml` の `[env.preview]` / `[env.production]` で環境を分け、トークン類は `wrangler secret put` で環境別に登録する
 - **`TURSO_AUTH_TOKEN` 等のシークレットは `.env` をリポジトリにコミットしない**（`.env.example` でキー名のみ共有）
 
@@ -204,7 +204,7 @@ npm run db:reset
 |---|---|
 | **API 層での認証** | Hono の `auth` middleware（Better Auth）で `userId` を `c.set("userId", ...)` |
 | **クエリ層での userId フィルタ** | server/_logic 内で必ず `where(eq(table.userId, ctx.userId))` を付ける |
-| **型レベルでの強制（将来）** | _logic 関数の引数で `userId` を必須にし、引数なしクエリを禁止する eslint ルール検討 |
+| **型レベルでの強制（将来）** | _logic 関数の引数で `userId` を必須にし、引数なしクエリを禁止する型設計を検討 |
 
 旧スタックの「Prisma + RLS による多層防御」の RLS 部分を、**Drizzle のクエリ層 + コードレビューでの徹底** に置き換える。
 
