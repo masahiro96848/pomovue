@@ -6,6 +6,8 @@ import { Button } from "@shared/components/ui/Button";
 import { Input } from "@shared/components/ui/Input";
 import { Label } from "@shared/components/ui/Label";
 
+import { GoogleAuthButton } from "../shared/GoogleAuthButton";
+
 import type { FormEventHandler } from "react";
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import type { SignupFormData } from "./schema";
@@ -15,9 +17,18 @@ type Props = {
   errors: FieldErrors<SignupFormData>;
   isSubmitting: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
+  isGoogleLoading: boolean;
+  onGoogleSignIn: () => void;
 };
 
-export const SignupPresenter = ({ register, errors, isSubmitting, onSubmit }: Props) => {
+export const SignupPresenter = ({
+  register,
+  errors,
+  isSubmitting,
+  onSubmit,
+  isGoogleLoading,
+  onGoogleSignIn,
+}: Props) => {
   return (
     <div className="flex min-h-dvh">
       <BrandPanel
@@ -121,6 +132,12 @@ export const SignupPresenter = ({ register, errors, isSubmitting, onSubmit }: Pr
               アカウントを作成
             </Button>
           </form>
+
+          <GoogleAuthButton
+            isLoading={isGoogleLoading}
+            onClick={onGoogleSignIn}
+            label="Google で登録"
+          />
 
           <p className="text-muted-foreground text-center text-sm">
             すでにアカウントをお持ちの方は{" "}
