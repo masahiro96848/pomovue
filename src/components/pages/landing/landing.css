@@ -455,9 +455,45 @@
     display: none;
   }
 
+  /* スマホではブランドロゴを控えめなサイズに */
+  .lp-hero__brand {
+    margin-bottom: 1.25rem;
+  }
+
+  .lp-hero__brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lp-hero__brand .brand-wm {
+    font-size: 1.9rem;
+  }
+
   /* スマホでは特徴チップを省略してファーストビューを締める */
   .lp-hero__features {
     display: none;
+  }
+
+  /* コピーとプレビューの間隔を詰めてファーストビューに収める */
+  .lp-hero__grid {
+    gap: 2rem;
+  }
+
+  .lp-hero__subtitle {
+    margin-bottom: 1.75rem;
+  }
+
+  /* CTA を横幅いっぱいに広げてタップ領域を確保する */
+  .lp-hero__actions {
+    gap: 0.75rem;
+  }
+
+  .lp-hero__cta,
+  .lp-hero__cta-secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 1rem;
+    white-space: nowrap;
   }
 
   /* スマホではコンテナ余白を相殺してプレビューを画面端近くまで広げる */
