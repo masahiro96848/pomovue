@@ -71,9 +71,9 @@ export const HeroSection = () => {
             <span className="lp-hero__title-accent">振り返るほど育つ</span>
           </h1>
           <p className="lp-hero__subtitle">
-            ポモドーロで集中した時間は、自動で記録。
+            集中した時間は自動で記録。続けることは、週末5分の振り返りだけ。
             <br className="lp-br" />
-            週末に5分だけ振り返ると、時間の使い方が少しずつ変わっていきます。
+            小さな振り返りを重ねるほど、時間の使い方は少しずつ変わっていきます。
           </p>
           <div className="lp-hero__actions">
             <Link to="/signup" className="lp-hero__cta">
