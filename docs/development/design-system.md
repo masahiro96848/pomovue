@@ -584,6 +584,14 @@ import { PiPencilSimpleBold, PiTrashBold } from "react-icons/pi";
 BrandPanel: `bg-gradient-to-br from-yellow-400 via-orange-400 to-orange-500`
 （装飾的な半透明サークル overlay あり）
 
+BrandPanel の中身は「成長ストーリー」で構成する:
+
+- 上部: ブランドロゴ（`BrandIcon` + `BrandWordmark`）
+- 中央: キャッチコピー（title / subtitle は画面ごとに props で渡す）+ 価値訴求リスト（自動で記録 / 週末5分の振り返り）
+- 下部: コピーライト
+
+キャッチコピーは振り返り・成長コンセプトに統一する（ログイン「続けた分だけ、育っていく。」/ 新規登録「時間の使い方を、育てていく。」）。年輪リングはブランドの「o」リングモチーフと呼応させる。
+
 ### 9-3. ランディングページ
 
 現在はプレースホルダー。今後実装時は以下に準拠:
