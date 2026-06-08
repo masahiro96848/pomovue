@@ -5,7 +5,6 @@ import {
   PiFireDuotone,
   PiGearDuotone,
   PiNotePencilDuotone,
-  PiRepeatBold,
   PiSealCheckDuotone,
   PiTargetDuotone,
   PiTimerDuotone,
@@ -112,19 +111,6 @@ export const HeroSection = () => {
           <div className="lp-hero__float lp-hero__float--timer">🍅 18:42 集中中</div>
           <div className="lp-hero__float lp-hero__float--streak">🔥 5日連続</div>
           <div className="lp-hero__float lp-hero__float--review">✓ 今週の振り返り 完了</div>
-        </div>
-      </div>
-
-      <div className="lp-hero__loop-wrap">
-        <div className="lp-hero__loop">
-          <span className="lp-hero__loop-step lp-hero__loop-step--focus">集中</span>
-          <PiArrowRightBold className="lp-hero__loop-arrow" aria-hidden />
-          <span className="lp-hero__loop-step lp-hero__loop-step--review">振り返り</span>
-          <PiArrowRightBold className="lp-hero__loop-arrow" aria-hidden />
-          <span className="lp-hero__loop-step lp-hero__loop-step--grow">成長</span>
-          <span className="lp-hero__loop-repeat" aria-hidden>
-            <PiRepeatBold />
-          </span>
         </div>
       </div>
     </section>

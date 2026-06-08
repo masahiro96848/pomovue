@@ -480,83 +480,6 @@
   }
 }
 
-/* Hero loop stepper（集中 → 振り返り → 成長 を Hero 下部に再配置） */
-.lp-hero__loop-wrap {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: center;
-  margin-top: 3rem;
-  animation: lp-fadeInUp 0.6s 0.55s ease-out both;
-}
-
-@media (min-width: 768px) {
-  .lp-hero__loop-wrap {
-    margin-top: 3.5rem;
-  }
-}
-
-.lp-hero__loop {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.85rem;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid var(--lp-border);
-  border-radius: 9999px;
-  box-shadow: 0 8px 24px rgba(46, 24, 8, 0.08);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.lp-hero__loop-step {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.4rem 1rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--lp-white);
-  border-radius: 9999px;
-}
-
-.lp-hero__loop-step--focus {
-  background: var(--lp-primary-light);
-}
-
-.lp-hero__loop-step--review {
-  background: var(--lp-primary);
-}
-
-.lp-hero__loop-step--grow {
-  background: var(--lp-growth);
-}
-
-.lp-hero__loop-arrow {
-  font-size: 0.9rem;
-  color: var(--lp-primary);
-}
-
-.lp-hero__loop-repeat {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  margin-left: 0.15rem;
-  border-radius: 9999px;
-  background: var(--lp-primary-soft);
-  color: var(--lp-primary);
-  font-size: 1rem;
-  animation: lp-spin 9s linear infinite;
-}
-
-@media (max-width: 380px) {
-  .lp-hero__loop-step {
-    padding: 0.35rem 0.7rem;
-    font-size: 0.8125rem;
-  }
-}
-
 /* ─── Dashboard Preview (in Hero) ─────────────────────────────────────── */
 
 .lp-preview__header {
@@ -1243,71 +1166,190 @@
    CONCEPT SECTION (Core Loop)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.lp-concept__grid {
+/* Cycle diagram（中央ハブ放射型: 4ステップが中央「成長」を時計回りに囲む） */
+.lp-cycle {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
 }
 
 @media (min-width: 768px) {
-  .lp-concept__grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.5rem;
+  .lp-cycle {
+    max-width: 56rem;
+    margin-inline: auto;
+    grid-template-columns: 1fr minmax(15rem, 1.05fr) 1fr;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "n1 hub n2"
+      "n4 hub n3";
+    gap: 1.5rem 2.25rem;
+    align-items: center;
   }
 }
 
-.lp-concept__step {
-  position: relative;
-  padding: 1.25rem 1rem;
+.lp-cycle__node {
+  display: flex;
+  gap: 0.875rem;
+  align-items: flex-start;
+  padding: 1.125rem 1.25rem;
   background-color: var(--lp-white);
   border: 1px solid var(--lp-border);
   border-radius: 1rem;
-  text-align: center;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(46, 24, 8, 0.05);
   transition:
     transform 0.3s ease,
     box-shadow 0.3s ease;
 }
 
+.lp-cycle__node:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(46, 24, 8, 0.09);
+}
+
 @media (min-width: 768px) {
-  .lp-concept__step {
-    padding: 1.5rem;
+  .lp-cycle__node--tl {
+    grid-area: n1;
+  }
+  .lp-cycle__node--tr {
+    grid-area: n2;
+  }
+  .lp-cycle__node--br {
+    grid-area: n3;
+  }
+  .lp-cycle__node--bl {
+    grid-area: n4;
+  }
+
+  /* 右列カードは中央を向くようにミラー配置 */
+  .lp-cycle__node--tr,
+  .lp-cycle__node--br {
+    flex-direction: row-reverse;
+    text-align: right;
   }
 }
 
-.lp-concept__step:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
-}
-
-.lp-concept__number {
+.lp-cycle__node-num {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  margin-inline: auto;
-  margin-bottom: 0.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--lp-white);
   font-family: var(--lp-font-heading);
   font-size: 1.375rem;
   font-weight: 800;
   background: linear-gradient(135deg, var(--lp-primary) 0%, var(--lp-primary-dark) 100%);
-  border-radius: 1rem;
+  border-radius: 0.875rem;
   box-shadow: 0 6px 16px var(--lp-primary-glow);
 }
 
-.lp-concept__step--grow .lp-concept__number {
+.lp-cycle__node--grow .lp-cycle__node-num {
   background: linear-gradient(135deg, var(--lp-growth-mid) 0%, var(--lp-growth) 100%);
   box-shadow: 0 6px 16px var(--lp-growth-glow);
 }
 
+.lp-cycle__node-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.lp-cycle__node-desc {
+  font-size: 0.875rem;
+  color: var(--lp-text);
+  opacity: 0.7;
+  line-height: 1.65;
+}
+
+/* 中央ハブ + 回転リング */
+.lp-cycle__center {
+  display: grid;
+  place-items: center;
+  margin-block: 0.5rem;
+}
+
 @media (min-width: 768px) {
-  .lp-concept__number {
-    width: 3.25rem;
-    height: 3.25rem;
-    margin-bottom: 1rem;
-    font-size: 1.5rem;
+  .lp-cycle__center {
+    grid-area: hub;
   }
+}
+
+.lp-cycle__svg,
+.lp-cycle__hub {
+  grid-area: 1 / 1;
+}
+
+.lp-cycle__svg {
+  width: 100%;
+  max-width: 16rem;
+  aspect-ratio: 1;
+}
+
+@media (min-width: 768px) {
+  .lp-cycle__svg {
+    max-width: 17.5rem;
+  }
+}
+
+.lp-cycle__track {
+  fill: none;
+  stroke: var(--lp-border);
+  stroke-width: 2;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+}
+
+.lp-cycle__sweep {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: lp-cycle-spin 9s linear infinite;
+}
+
+.lp-cycle__sweep-arc {
+  fill: none;
+  stroke: var(--lp-primary);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.lp-cycle__sweep-head {
+  fill: var(--lp-primary);
+}
+
+.lp-cycle__hub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 35%, var(--lp-white) 0%, var(--lp-growth-soft) 100%);
+  box-shadow:
+    0 10px 30px rgba(46, 24, 8, 0.08),
+    inset 0 0 0 1px var(--lp-border);
+  text-align: center;
+}
+
+.lp-cycle__hub-icon {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.lp-cycle__hub-title {
+  font-family: var(--lp-font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--lp-growth);
+}
+
+.lp-cycle__hub-sub {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--lp-text-muted);
 }
 
 .lp-concept__loop-note {
@@ -1321,53 +1363,6 @@
   font-weight: 600;
   color: var(--lp-growth);
   text-align: center;
-}
-
-.lp-concept__step-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 0.375rem;
-}
-
-@media (min-width: 768px) {
-  .lp-concept__step-title {
-    font-size: 1.0625rem;
-  }
-}
-
-.lp-concept__step-desc {
-  font-size: 0.8125rem;
-  color: var(--lp-text);
-  opacity: 0.7;
-  line-height: 1.7;
-}
-
-@media (min-width: 768px) {
-  .lp-concept__step-desc {
-    font-size: 0.9375rem;
-  }
-}
-
-/* Arrow between steps (desktop) */
-.lp-concept__arrow {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .lp-concept__arrow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    right: -1.125rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1.5rem;
-    height: 1.5rem;
-    color: var(--lp-primary-light);
-    font-size: 1.25rem;
-    z-index: 1;
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2644,21 +2639,18 @@
   }
 }
 
-@keyframes lp-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes lp-shine {
   from {
     background-position: 200% 0;
   }
   to {
     background-position: 0% 0;
+  }
+}
+
+@keyframes lp-cycle-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -2721,13 +2713,12 @@
   .lp-hero__subtitle,
   .lp-hero__actions,
   .lp-hero__features,
-  .lp-hero__loop-wrap,
   .lp-hero__preview-wrapper {
     animation: none;
   }
 
   .lp-hero__float,
-  .lp-hero__loop-repeat,
+  .lp-cycle__sweep,
   .lp-growth__brand,
   .lp-pomodoro__session-dot--active,
   .lp-pomodoro__timer-progress,
