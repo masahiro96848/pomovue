@@ -1420,6 +1420,27 @@
   color: var(--lp-growth);
 }
 
+/* ブランド名「Growvie」を流れるグラデーションのシャインで強調 */
+.lp-growth__brand {
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: linear-gradient(
+    100deg,
+    var(--lp-primary) 0%,
+    var(--lp-primary-dark) 22%,
+    #ffcf93 50%,
+    var(--lp-primary-dark) 78%,
+    var(--lp-primary) 100%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px var(--lp-growth-glow));
+  animation: lp-shine 3.2s linear infinite;
+}
+
 .lp-growth__desc {
   font-size: 1rem;
   line-height: 1.8;
@@ -2632,6 +2653,15 @@
   }
 }
 
+@keyframes lp-shine {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
 @keyframes lp-pulse {
   0%,
   100% {
@@ -2698,6 +2728,7 @@
 
   .lp-hero__float,
   .lp-hero__loop-repeat,
+  .lp-growth__brand,
   .lp-pomodoro__session-dot--active,
   .lp-pomodoro__timer-progress,
   .lp-growth__streak-flame,

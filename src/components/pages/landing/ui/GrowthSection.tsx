@@ -99,7 +99,8 @@ export const GrowthSection = () => {
             <h2 className="lp-growth__heading">
               集中を助けるアプリは多い。
               <br className="lp-br" />
-              <span className="lp-growth__heading-accent">成長を見せる</span>のは、Growvie。
+              <span className="lp-growth__heading-accent">成長を見せる</span>のは、
+              <span className="lp-growth__brand">Growvie</span>。
             </h2>
             <p className="lp-growth__desc">
               タイマーやタスク管理は「今」を助けてくれる。Growvie
