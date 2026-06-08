@@ -3,14 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { showSwNotification } from "./sw-notification";
 
 describe("showSwNotification", () => {
-  const originalNavigator = global.navigator;
+  const originalNavigator = globalThis.navigator;
 
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
   afterEach(() => {
-    Object.defineProperty(global, "navigator", {
+    Object.defineProperty(globalThis, "navigator", {
       value: originalNavigator,
       writable: true,
       configurable: true,
@@ -19,7 +19,7 @@ describe("showSwNotification", () => {
 
   it("SW controller が存在する場合 postMessage を呼び true を返す", () => {
     const postMessage = vi.fn();
-    Object.defineProperty(global, "navigator", {
+    Object.defineProperty(globalThis, "navigator", {
       value: {
         serviceWorker: {
           controller: { postMessage },
@@ -39,7 +39,7 @@ describe("showSwNotification", () => {
   });
 
   it("SW controller が null の場合 false を返す", () => {
-    Object.defineProperty(global, "navigator", {
+    Object.defineProperty(globalThis, "navigator", {
       value: {
         serviceWorker: {
           controller: null,
@@ -53,7 +53,7 @@ describe("showSwNotification", () => {
   });
 
   it("serviceWorker がサポートされていない場合 false を返す", () => {
-    Object.defineProperty(global, "navigator", {
+    Object.defineProperty(globalThis, "navigator", {
       value: {},
       writable: true,
       configurable: true,
@@ -63,7 +63,7 @@ describe("showSwNotification", () => {
   });
 
   it("navigator が undefined の場合 false を返す", () => {
-    Object.defineProperty(global, "navigator", {
+    Object.defineProperty(globalThis, "navigator", {
       value: undefined,
       writable: true,
       configurable: true,

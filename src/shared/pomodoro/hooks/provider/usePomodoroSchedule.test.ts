@@ -3,8 +3,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { usePomodoroSchedule } from "./usePomodoroSchedule";
 
 // api ラッパーをモック
-const mockCreate = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
-const mockDelete = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+const mockCreate = vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);
+const mockDelete = vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);
 
 vi.mock("../../api/pomodoroSchedules", () => ({
   createPomodoroSchedule: (...args: unknown[]) => mockCreate(...args),
@@ -12,7 +12,9 @@ vi.mock("../../api/pomodoroSchedules", () => ({
 }));
 
 // この端末のトークン登録をモック（DB ID を返す）
-const mockRegister = vi.fn<() => Promise<string | null>>().mockResolvedValue("token-1");
+const mockRegister = vi
+  .fn<(...args: unknown[]) => Promise<string | null>>()
+  .mockResolvedValue("token-1");
 
 vi.mock("@shared/lib/push-subscription", () => ({
   registerPushSubscription: (...args: unknown[]) => mockRegister(...args),

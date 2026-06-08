@@ -50,7 +50,7 @@ describe("fetchTodayPomodoroStats", () => {
 
     await fetchTodayPomodoroStats();
 
-    const [path, options] = mockGet.mock.calls[0];
+    const [path, options] = mockGet.mock.calls[0]!;
     expect(path).toBe("/api/time-entries");
     expect(options.params.query.sessionType).toBe("pomodoro");
     expect(typeof options.params.query.from).toBe("string");
