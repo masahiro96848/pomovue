@@ -68,7 +68,7 @@ export const HeroSection = () => {
           <h1 className="lp-hero__title">
             時間の使い方は、
             <br className="lp-br" />
-            <span className="lp-hero__title-accent">振り返るほど育つ。</span>
+            <span className="lp-hero__title-accent">振り返るほど育つ</span>
           </h1>
           <p className="lp-hero__subtitle">
             ポモドーロで集中した時間は、自動で記録。

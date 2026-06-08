@@ -155,7 +155,7 @@
   min-height: 100svh;
   padding-top: 2rem;
   padding-bottom: 3rem;
-  text-align: center;
+  text-align: left;
   overflow: hidden;
   color: var(--lp-text);
   background:
@@ -192,14 +192,13 @@
 /* ブランドロゴ（ヘッダー廃止に伴い Hero コピー上部へ） */
 .lp-hero__brand {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   margin-bottom: 1.75rem;
   animation: lp-fadeInUp 0.6s ease-out both;
 }
 
 @media (min-width: 1024px) {
   .lp-hero__brand {
-    justify-content: flex-start;
     margin-bottom: 2rem;
   }
 }
@@ -214,21 +213,9 @@
 }
 
 @media (min-width: 1024px) {
-  .lp-hero {
-    text-align: left;
-  }
-
   .lp-hero__grid {
     grid-template-columns: 1.05fr 1.15fr;
     gap: 4rem;
-  }
-
-  .lp-hero__copy .lp-hero__subtitle {
-    margin-inline: 0;
-  }
-
-  .lp-hero__copy .lp-hero__actions {
-    justify-content: flex-start;
   }
 
   .lp-hero__grid .lp-hero__preview-wrapper {
@@ -274,7 +261,7 @@
   font-size: 1.0625rem;
   color: var(--lp-text-muted);
   max-width: 34rem;
-  margin-inline: auto;
+  margin-inline: 0;
   margin-bottom: 2rem;
   line-height: 1.75;
   animation: lp-fadeInUp 0.6s 0.2s ease-out both;
@@ -289,7 +276,7 @@
 .lp-hero__actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
   animation: lp-fadeInUp 0.6s 0.3s ease-out both;
@@ -349,18 +336,12 @@
 .lp-hero__features {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.75rem;
   margin-top: 2rem;
   padding: 0;
   list-style: none;
   animation: lp-fadeInUp 0.6s 0.4s ease-out both;
-}
-
-@media (min-width: 1024px) {
-  .lp-hero__features {
-    justify-content: flex-start;
-  }
 }
 
 .lp-hero__feature {
@@ -471,6 +452,11 @@
 
 @media (max-width: 767px) {
   .lp-hero__float {
+    display: none;
+  }
+
+  /* スマホでは特徴チップを省略してファーストビューを締める */
+  .lp-hero__features {
     display: none;
   }
 
@@ -1173,10 +1159,24 @@
   gap: 0.875rem;
 }
 
-@media (min-width: 768px) {
+/* タブレット: 4ステップを2×2、ハブは全幅で下に */
+@media (min-width: 640px) {
+  .lp-cycle {
+    max-width: 40rem;
+    margin-inline: auto;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+
+  .lp-cycle__center {
+    grid-column: 1 / -1;
+  }
+}
+
+/* デスクトップ: 中央ハブを4ステップが時計回りに囲む放射レイアウト */
+@media (min-width: 1024px) {
   .lp-cycle {
     max-width: 56rem;
-    margin-inline: auto;
     grid-template-columns: 1fr minmax(15rem, 1.05fr) 1fr;
     grid-template-rows: auto auto;
     grid-template-areas:
@@ -1207,7 +1207,7 @@
   box-shadow: 0 14px 32px rgba(46, 24, 8, 0.09);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .lp-cycle__node--tl {
     grid-area: n1;
   }
@@ -1270,7 +1270,7 @@
   margin-block: 0.5rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .lp-cycle__center {
     grid-area: hub;
   }
@@ -1945,6 +1945,16 @@
   justify-content: center;
 }
 
+@media (max-width: 767px) {
+  .lp-feature__item--full {
+    text-align: left;
+  }
+
+  .lp-feature__item--full .lp-feature__head {
+    justify-content: flex-start;
+  }
+}
+
 .lp-feature__stage {
   display: inline-flex;
   align-items: center;
@@ -2362,6 +2372,27 @@
 
 .lp-comparison__cross {
   color: #d6d3d1;
+}
+
+@media (max-width: 767px) {
+  .lp-comparison__table {
+    min-width: 0;
+  }
+
+  .lp-comparison__table th,
+  .lp-comparison__table td {
+    padding: 0.625rem 0.375rem;
+    font-size: 0.75rem;
+  }
+
+  .lp-comparison__table th {
+    font-size: 0.6875rem;
+  }
+
+  .lp-comparison__table th:not(:first-child),
+  .lp-comparison__table td:not(:first-child) {
+    text-align: center;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
