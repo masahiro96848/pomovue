@@ -28,7 +28,7 @@ export const PomodoroSection = () => {
   const ref = useRevealOnScroll();
 
   return (
-    <section className="lp-section">
+    <section className="lp-section lp-section--white">
       <div ref={ref} className="lp-container lp-reveal">
         <h2 className="lp-section__heading">ポモドーロ・テクニックとは？</h2>
         <p className="lp-section__subheading">
@@ -60,7 +60,7 @@ export const PomodoroSection = () => {
               <div className="lp-pomodoro__step">
                 <span
                   className="lp-pomodoro__step-icon"
-                  style={{ background: "#eef6e4", color: "#6ba83a" }}
+                  style={{ background: "#fdf0df", color: "#d2691e" }}
                 >
                   ☕
                 </span>

@@ -2,11 +2,17 @@ import {
   PiArrowRightBold,
   PiCalendarDotsDuotone,
   PiChartBarDuotone,
+  PiFireDuotone,
   PiGearDuotone,
   PiNotePencilDuotone,
+  PiRepeatBold,
+  PiSealCheckDuotone,
   PiTargetDuotone,
+  PiTimerDuotone,
 } from "react-icons/pi";
 import { Link } from "react-router";
+
+import { BrandLogo } from "@shared/components/shared/BrandLogo";
 
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 
@@ -55,46 +61,70 @@ export const HeroSection = () => {
 
   return (
     <section className="lp-hero">
-      <div
-        ref={ref}
-        className="lp-container lp-hero__grid lp-reveal"
-        style={{ position: "relative", zIndex: 1 }}
-      >
+      <div ref={ref} className="lp-container lp-hero__grid lp-reveal">
         <div className="lp-hero__copy">
-          <span className="lp-hero__badge">
-            Grow + <span style={{ fontStyle: "italic" }}>Vie</span> = Grow
-            <span style={{ fontStyle: "italic" }}>vie</span>
-          </span>
+          <div className="lp-hero__brand">
+            <BrandLogo size="lg" />
+          </div>
           <h1 className="lp-hero__title">
             時間の使い方は、
             <br className="lp-br" />
             <span className="lp-hero__title-accent">振り返るほど育つ。</span>
           </h1>
           <p className="lp-hero__subtitle">
-            集中して、記録して、振り返る。
+            ポモドーロで集中した時間は、自動で記録。
             <br className="lp-br" />
-            その繰り返しで成長が「見える」タイムトラッキングアプリ。
+            週末に5分だけ振り返ると、時間の使い方が少しずつ変わっていきます。
           </p>
           <div className="lp-hero__actions">
-            <Link to="/login" className="lp-hero__cta-secondary">
-              ログイン
-            </Link>
             <Link to="/signup" className="lp-hero__cta">
               無料で始める
               <PiArrowRightBold />
             </Link>
+            <Link to="/login" className="lp-hero__cta-secondary">
+              ログイン
+            </Link>
           </div>
+          <ul className="lp-hero__features">
+            <li className="lp-hero__feature">
+              <span className="lp-hero__feature-icon">
+                <PiTimerDuotone />
+              </span>
+              自動で記録
+            </li>
+            <li className="lp-hero__feature">
+              <span className="lp-hero__feature-icon">
+                <PiFireDuotone />
+              </span>
+              連続記録で続く
+            </li>
+            <li className="lp-hero__feature">
+              <span className="lp-hero__feature-icon">
+                <PiSealCheckDuotone />
+              </span>
+              週末5分の振り返り
+            </li>
+          </ul>
         </div>
         <div className="lp-hero__preview-wrapper">
+          <div className="lp-hero__preview-glow" aria-hidden />
           <DashboardPreview />
-          <div className="lp-hero__float lp-hero__float--timer">🍅 18:42 集中中...</div>
-          <div className="lp-hero__float lp-hero__float--streak">🔥 5日連続達成!</div>
-          <div className="lp-hero__float lp-hero__float--review">
-            <span className="lp-hero__float-leaf" aria-hidden>
-              🌱
-            </span>
-            今週の振り返り完了
-          </div>
+          <div className="lp-hero__float lp-hero__float--timer">🍅 18:42 集中中</div>
+          <div className="lp-hero__float lp-hero__float--streak">🔥 5日連続</div>
+          <div className="lp-hero__float lp-hero__float--review">✓ 今週の振り返り 完了</div>
+        </div>
+      </div>
+
+      <div className="lp-hero__loop-wrap">
+        <div className="lp-hero__loop">
+          <span className="lp-hero__loop-step lp-hero__loop-step--focus">集中</span>
+          <PiArrowRightBold className="lp-hero__loop-arrow" aria-hidden />
+          <span className="lp-hero__loop-step lp-hero__loop-step--review">振り返り</span>
+          <PiArrowRightBold className="lp-hero__loop-arrow" aria-hidden />
+          <span className="lp-hero__loop-step lp-hero__loop-step--grow">成長</span>
+          <span className="lp-hero__loop-repeat" aria-hidden>
+            <PiRepeatBold />
+          </span>
         </div>
       </div>
     </section>

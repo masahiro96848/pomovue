@@ -1,17 +1,19 @@
 import { Link } from "react-router";
 
-type Size = "sm" | "md" | "lg";
+type Size = "sm" | "md" | "lg" | "xl";
 
 const ICON_SIZE: Record<Size, number> = {
   sm: 28,
   md: 36,
   lg: 48,
+  xl: 64,
 };
 
 const WORDMARK_SIZE: Record<Size, string> = {
   sm: "text-[1.65rem]",
   md: "text-[2.05rem]",
   lg: "text-[2.5rem]",
+  xl: "text-[3.5rem]",
 };
 
 type BrandIconProps = {

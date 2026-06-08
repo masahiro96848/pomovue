@@ -27,7 +27,7 @@ export const FaqSection = () => {
   const ref = useRevealOnScroll();
 
   return (
-    <section className="lp-section lp-section--alt">
+    <section className="lp-section lp-section--white">
       <div ref={ref} className="lp-container lp-reveal">
         <h2 className="lp-section__heading">よくある質問</h2>
         <div className="lp-faq__list">
