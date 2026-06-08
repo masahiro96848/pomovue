@@ -1,14 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Growvie">
+  <defs>
+    <linearGradient id="gv-bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F9AB52" />
+      <stop offset="1" stop-color="#EC8836" />
+    </linearGradient>
+  </defs>
+
   <!-- Squircle background -->
-  <rect width="64" height="64" rx="15" fill="#E8722A"/>
-  <!-- G mark + sprout (scaled 0.9 about center for safe margin) -->
-  <g transform="translate(32 32) scale(0.9) translate(-32 -32)">
-    <!-- G arc -->
-    <path d="M44.72 39.95 A15 15 0 1 1 44.72 24.05" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
-    <!-- G spur -->
-    <path d="M44.72 39.95 L44.72 31 L34.5 31" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- Two leaves sprouting from top -->
-    <path d="M32 17 C 27.5 13, 25.5 7, 27.5 2.5 C 31 6.5, 32 12, 32 17 Z" fill="#9CCC65"/>
-    <path d="M32 17 C 36.5 13, 38.5 7, 36.5 2.5 C 33 6.5, 32 12, 32 17 Z" fill="#9CCC65"/>
+  <rect width="64" height="64" rx="16" fill="url(#gv-bg)" />
+
+  <!-- Sprout（新芽。2枚の葉が v=Vie を形づくる。葉脈つき） -->
+  <g transform="translate(32 47) scale(1.6)">
+    <!-- stem -->
+    <path d="M0 2 L0 -12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+    <!-- left leaf -->
+    <g transform="scale(-1 1)">
+      <path d="M0 -1 C2 -11 6 -18 15 -22 C16 -11 9 -3 0 -1 Z" fill="#9CCC65" />
+      <path d="M2 -4 C6 -10 10 -15 14 -19" fill="none" stroke="#6ba83a" stroke-width="1.3" stroke-linecap="round" />
+    </g>
+    <!-- right leaf -->
+    <path d="M0 -1 C2 -11 6 -18 15 -22 C16 -11 9 -3 0 -1 Z" fill="#9CCC65" />
+    <path d="M2 -4 C6 -10 10 -15 14 -19" fill="none" stroke="#6ba83a" stroke-width="1.3" stroke-linecap="round" />
   </g>
+
+  <!-- seed dot（根元の種） -->
+  <circle cx="32" cy="49.5" r="2.4" fill="#ffffff" fill-opacity="0.85" />
 </svg>

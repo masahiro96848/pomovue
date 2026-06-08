@@ -14,12 +14,12 @@
   --lp-primary-glow: rgba(232, 114, 42, 0.25);
   --lp-primary-soft: #fdeee2;
 
-  /* Growth green（成長・達成・継続） */
-  --lp-growth: #4a7c3f;
-  --lp-growth-mid: #6ba83a;
-  --lp-growth-light: #9ccc65;
-  --lp-growth-glow: rgba(156, 204, 101, 0.35);
-  --lp-growth-soft: #eef6e4;
+  /* Growth amber（成長・達成・継続）— 薄い→こいオレンジで「育つ」を表現 */
+  --lp-growth: #c2540f;
+  --lp-growth-mid: #f0902f;
+  --lp-growth-light: #f9c179;
+  --lp-growth-glow: rgba(240, 144, 47, 0.35);
+  --lp-growth-soft: #fdf0df;
 
   --lp-text: #1c1917;
   --lp-text-muted: #78716c;
@@ -28,7 +28,7 @@
   --lp-bg-dark: #1c1917;
   --lp-border: #ece6df;
   --lp-white: #ffffff;
-  --lp-success: #4a7c3f;
+  --lp-success: #c2540f;
   --lp-section-gap: 5rem;
   --lp-container: 72rem;
 
@@ -65,10 +65,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background-color: rgba(255, 250, 245, 0.85);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--lp-border);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background-color: var(--lp-bg);
 }
 
 .lp-header__inner {
@@ -84,45 +81,6 @@
   }
 }
 
-.lp-header__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.lp-header__login {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--lp-text);
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.lp-header__login:hover {
-  color: var(--lp-primary);
-}
-
-.lp-header__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--lp-white);
-  background-color: var(--lp-primary);
-  border-radius: 0.5rem;
-  transition:
-    background-color 0.2s ease,
-    transform 0.15s ease;
-  text-decoration: none;
-}
-
-.lp-header__cta:hover {
-  background-color: var(--lp-primary-dark);
-  transform: translateY(-1px);
-}
-
 /* ─── Section Common ──────────────────────────────────────────────────── */
 
 .lp-section {
@@ -131,6 +89,10 @@
 
 .lp-section--alt {
   background-color: var(--lp-bg-alt);
+}
+
+.lp-section--white {
+  background-color: var(--lp-white);
 }
 
 .lp-section--dark {
@@ -186,54 +148,74 @@
 
 .lp-hero {
   position: relative;
-  padding-top: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: 2rem;
   padding-bottom: 3rem;
-  text-align: center;
-  background: linear-gradient(
-    180deg,
-    var(--lp-bg) 0%,
-    var(--lp-primary-soft) 35%,
-    var(--lp-growth-soft) 78%,
-    var(--lp-bg) 100%
-  );
+  text-align: left;
+  overflow: hidden;
+  color: var(--lp-text);
+  background:
+    radial-gradient(125% 90% at 8% 0%, rgba(255, 214, 168, 0.9) 0%, transparent 55%),
+    radial-gradient(120% 100% at 100% 100%, rgba(244, 160, 106, 0.55) 0%, transparent 55%),
+    linear-gradient(155deg, #fffaf4 0%, #ffeede 42%, #ffe2c8 100%);
+}
+
+/* 下端をページ背景へなじませる */
+.lp-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 12%;
+  background: linear-gradient(180deg, transparent 0%, var(--lp-bg) 100%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 @media (min-width: 768px) {
   .lp-hero {
-    padding-top: 5rem;
-    padding-bottom: 5rem;
+    padding-top: 3rem;
+    padding-bottom: 4rem;
   }
 }
 
-/* Hero two-column layout（テキスト左 / カレンダー右） */
+/* PC では Hero の横幅を少し広げる */
+@media (min-width: 1024px) {
+  .lp-hero .lp-container {
+    max-width: 80rem;
+  }
+}
+
+/* ブランドロゴ（ヘッダー廃止に伴い Hero コピー上部へ） */
+.lp-hero__brand {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 1.75rem;
+  animation: lp-fadeInUp 0.6s ease-out both;
+}
+
+@media (min-width: 1024px) {
+  .lp-hero__brand {
+    margin-bottom: 2rem;
+  }
+}
+
+/* Hero two-column layout（テキスト左 / プレビュー右） */
 .lp-hero__grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 3rem;
   align-items: center;
 }
 
 @media (min-width: 1024px) {
-  .lp-hero {
-    text-align: left;
-  }
-
   .lp-hero__grid {
-    grid-template-columns: 1.05fr 1fr;
-    gap: 3.5rem;
-  }
-
-  .lp-hero__copy .lp-hero__subtitle {
-    margin-inline: 0;
-  }
-
-  .lp-hero__copy .lp-hero__actions {
-    justify-content: flex-start;
-    margin-bottom: 1.25rem;
-  }
-
-  .lp-hero__copy .lp-hero__note {
-    justify-content: flex-start;
-    margin-bottom: 0;
+    grid-template-columns: 1.05fr 1.15fr;
+    gap: 4rem;
   }
 
   .lp-hero__grid .lp-hero__preview-wrapper {
@@ -242,58 +224,14 @@
   }
 }
 
-/* Decorative orbs */
-.lp-hero::before,
-.lp-hero::after {
-  content: "";
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(80px);
-  opacity: 0.4;
-  pointer-events: none;
-}
-
-.lp-hero::before {
-  width: 400px;
-  height: 400px;
-  background: var(--lp-primary);
-  top: -100px;
-  left: -100px;
-  opacity: 0.08;
-}
-
-.lp-hero::after {
-  width: 300px;
-  height: 300px;
-  background: var(--lp-growth-light);
-  bottom: -50px;
-  right: -50px;
-  opacity: 0.06;
-}
-
-.lp-hero__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 1rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--lp-primary-dark);
-  background-color: var(--lp-white);
-  border: 1px solid var(--lp-primary-light);
-  border-radius: 9999px;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 8px rgba(232, 114, 42, 0.1);
-  animation: lp-fadeInUp 0.6s ease-out both;
-}
-
 .lp-hero__title {
   font-family: var(--lp-font-heading);
-  font-size: 2.25rem;
+  font-size: 2.5rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.18;
   letter-spacing: -0.03em;
   margin-bottom: 1.25rem;
+  color: var(--lp-text);
   animation: lp-fadeInUp 0.6s 0.1s ease-out both;
 }
 
@@ -305,13 +243,14 @@
 
 @media (min-width: 1024px) {
   .lp-hero__title {
-    font-size: 3.5rem;
+    font-size: 3.75rem;
+    line-height: 1.14;
   }
 }
 
 .lp-hero__title-accent {
   display: inline-block;
-  margin-top: 0.25em;
+  margin-top: 0.1em;
   background: linear-gradient(135deg, var(--lp-primary) 0%, var(--lp-primary-dark) 100%);
   background-clip: text;
   -webkit-background-clip: text;
@@ -319,54 +258,36 @@
 }
 
 .lp-hero__subtitle {
-  font-size: 1rem;
+  font-size: 1.0625rem;
   color: var(--lp-text-muted);
-  max-width: 36rem;
-  margin-inline: auto;
+  max-width: 34rem;
+  margin-inline: 0;
   margin-bottom: 2rem;
-  line-height: 1.7;
+  line-height: 1.75;
   animation: lp-fadeInUp 0.6s 0.2s ease-out both;
 }
 
 @media (min-width: 768px) {
   .lp-hero__subtitle {
-    font-size: 1.25rem;
+    font-size: 1.1875rem;
   }
 }
 
 .lp-hero__actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
   animation: lp-fadeInUp 0.6s 0.3s ease-out both;
-}
-
-.lp-hero__note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  margin-bottom: 3rem;
-  font-size: 0.8125rem;
-  color: var(--lp-text-muted);
-  animation: lp-fadeInUp 0.6s 0.4s ease-out both;
-}
-
-.lp-hero__note-icon {
-  flex-shrink: 0;
-  color: var(--lp-growth-mid);
-  font-size: 0.95rem;
 }
 
 .lp-hero__cta {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.875rem 2rem;
-  font-size: 1rem;
+  padding: 0.95rem 2.1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--lp-white);
   background: linear-gradient(135deg, var(--lp-primary) 0%, var(--lp-primary-dark) 100%);
@@ -376,23 +297,23 @@
     box-shadow 0.2s ease;
   text-decoration: none;
   box-shadow:
-    0 4px 14px var(--lp-primary-glow),
-    0 1px 3px rgba(0, 0, 0, 0.1);
+    0 10px 28px rgba(232, 114, 42, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .lp-hero__cta:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 8px 24px var(--lp-primary-glow),
-    0 2px 6px rgba(0, 0, 0, 0.1);
+    0 16px 38px rgba(232, 114, 42, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .lp-hero__cta-secondary {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.875rem 2rem;
-  font-size: 1rem;
+  padding: 0.95rem 2.1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--lp-text);
   background: var(--lp-white);
@@ -411,20 +332,69 @@
   border-color: var(--lp-primary-light);
 }
 
+/* Hero feature pills（強調した特徴チップ） */
+.lp-hero__features {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding: 0;
+  list-style: none;
+  animation: lp-fadeInUp 0.6s 0.4s ease-out both;
+}
+
+.lp-hero__feature {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1rem 0.55rem 0.55rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--lp-text);
+  background: var(--lp-white);
+  border: 1px solid var(--lp-border);
+  border-radius: 9999px;
+  box-shadow: 0 6px 18px rgba(46, 24, 8, 0.08);
+}
+
+.lp-hero__feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 9999px;
+  background: var(--lp-primary-soft);
+  color: var(--lp-primary);
+  font-size: 1.15rem;
+}
+
 /* Hero preview — browser frame */
 .lp-hero__preview-wrapper {
   position: relative;
-  max-width: 46rem;
+  max-width: 50rem;
   margin-inline: auto;
-  animation: lp-fadeInUp 0.8s 0.4s ease-out both;
+  animation: lp-fadeInUp 0.8s 0.45s ease-out both;
+}
+
+.lp-hero__preview-glow {
+  position: absolute;
+  inset: -16% -12%;
+  background: radial-gradient(58% 58% at 52% 42%, rgba(244, 160, 106, 0.4) 0%, transparent 72%);
+  filter: blur(46px);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .lp-hero__preview {
+  position: relative;
+  z-index: 1;
   border-radius: 1rem;
   border: 1px solid var(--lp-border);
   background-color: var(--lp-white);
   box-shadow:
-    0 25px 60px rgba(0, 0, 0, 0.08),
+    0 30px 70px rgba(46, 24, 8, 0.18),
     0 0 0 1px rgba(0, 0, 0, 0.03);
   overflow: hidden;
   transition: transform 0.4s ease;
@@ -441,52 +411,89 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 1rem;
-  background: rgba(255, 255, 255, 0.72);
+  color: var(--lp-text);
+  background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 0.75rem;
   font-size: 0.8125rem;
   font-weight: 600;
   box-shadow:
-    0 12px 32px rgba(46, 24, 8, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    0 12px 32px rgba(46, 24, 8, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
   white-space: nowrap;
   z-index: 2;
 }
 
 .lp-hero__float--timer {
-  top: 15%;
+  top: 12%;
   right: -1rem;
   animation: lp-float 3s ease-in-out infinite;
   animation-delay: 0s;
 }
 
 .lp-hero__float--streak {
-  bottom: 20%;
+  bottom: 22%;
   left: -1rem;
   animation: lp-float 3.6s ease-in-out infinite;
   animation-delay: 0.8s;
 }
 
 .lp-hero__float--review {
-  bottom: 5%;
-  right: 10%;
+  bottom: 4%;
+  right: 8%;
   color: var(--lp-growth);
-  border-color: rgba(156, 204, 101, 0.5);
-  background: rgba(238, 246, 228, 0.78);
+  border-color: rgba(240, 144, 47, 0.5);
+  background: rgba(255, 247, 237, 0.95);
   animation: lp-float 4.2s ease-in-out infinite;
   animation-delay: 1.6s;
-}
-
-.lp-hero__float-leaf {
-  font-size: 0.9375rem;
-  line-height: 1;
 }
 
 @media (max-width: 767px) {
   .lp-hero__float {
     display: none;
+  }
+
+  /* スマホではブランドロゴを控えめなサイズに */
+  .lp-hero__brand {
+    margin-bottom: 1.25rem;
+  }
+
+  .lp-hero__brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .lp-hero__brand .brand-wm {
+    font-size: 1.9rem;
+  }
+
+  /* スマホでは特徴チップを省略してファーストビューを締める */
+  .lp-hero__features {
+    display: none;
+  }
+
+  /* コピーとプレビューの間隔を詰めてファーストビューに収める */
+  .lp-hero__grid {
+    gap: 2rem;
+  }
+
+  .lp-hero__subtitle {
+    margin-bottom: 1.75rem;
+  }
+
+  /* CTA を横幅いっぱいに広げてタップ領域を確保する */
+  .lp-hero__actions {
+    gap: 0.75rem;
+  }
+
+  .lp-hero__cta,
+  .lp-hero__cta-secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 1rem;
+    white-space: nowrap;
   }
 
   /* スマホではコンテナ余白を相殺してプレビューを画面端近くまで広げる */
@@ -624,6 +631,17 @@
   width: 100%;
   max-width: 40rem;
   margin-inline: auto;
+}
+
+/* ウインドウ枠の内側（カレンダー本体）。左右に余白を確保 */
+.lp-cal__app {
+  padding: 0.5rem 0.75rem 0.625rem;
+}
+
+/* 週間目標バーは枠いっぱいに伸ばす */
+.lp-cal__app .lp-cal__banner {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
 }
 
 /* Calendar header (nav + range + segment) */
@@ -1181,98 +1199,204 @@
    CONCEPT SECTION (Core Loop)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.lp-concept__grid {
+/* Cycle diagram（中央ハブ放射型: 4ステップが中央「成長」を時計回りに囲む） */
+.lp-cycle {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
 }
 
-@media (min-width: 768px) {
-  .lp-concept__grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.5rem;
+/* タブレット: 4ステップを2×2、ハブは全幅で下に */
+@media (min-width: 640px) {
+  .lp-cycle {
+    max-width: 40rem;
+    margin-inline: auto;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+
+  .lp-cycle__center {
+    grid-column: 1 / -1;
   }
 }
 
-.lp-concept__step {
-  position: relative;
-  padding: 1.25rem 1rem;
+/* デスクトップ: 中央ハブを4ステップが時計回りに囲む放射レイアウト */
+@media (min-width: 1024px) {
+  .lp-cycle {
+    max-width: 56rem;
+    grid-template-columns: 1fr minmax(15rem, 1.05fr) 1fr;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "n1 hub n2"
+      "n4 hub n3";
+    gap: 1.5rem 2.25rem;
+    align-items: center;
+  }
+}
+
+.lp-cycle__node {
+  display: flex;
+  gap: 0.875rem;
+  align-items: flex-start;
+  padding: 1.125rem 1.25rem;
   background-color: var(--lp-white);
   border: 1px solid var(--lp-border);
   border-radius: 1rem;
-  text-align: center;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(46, 24, 8, 0.05);
   transition:
     transform 0.3s ease,
     box-shadow 0.3s ease;
 }
 
-@media (min-width: 768px) {
-  .lp-concept__step {
-    padding: 1.5rem;
+.lp-cycle__node:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(46, 24, 8, 0.09);
+}
+
+@media (min-width: 1024px) {
+  .lp-cycle__node--tl {
+    grid-area: n1;
+  }
+  .lp-cycle__node--tr {
+    grid-area: n2;
+  }
+  .lp-cycle__node--br {
+    grid-area: n3;
+  }
+  .lp-cycle__node--bl {
+    grid-area: n4;
+  }
+
+  /* 右列カードは中央を向くようにミラー配置 */
+  .lp-cycle__node--tr,
+  .lp-cycle__node--br {
+    flex-direction: row-reverse;
+    text-align: right;
   }
 }
 
-.lp-concept__step:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
-}
-
-.lp-concept__number {
-  position: relative;
+.lp-cycle__node-num {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  margin-inline: auto;
-  margin-bottom: 0.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--lp-white);
+  font-family: var(--lp-font-heading);
+  font-size: 1.375rem;
+  font-weight: 800;
   background: linear-gradient(135deg, var(--lp-primary) 0%, var(--lp-primary-dark) 100%);
-  border-radius: 1rem;
+  border-radius: 0.875rem;
   box-shadow: 0 6px 16px var(--lp-primary-glow);
 }
 
-.lp-concept__step--grow .lp-concept__number {
+.lp-cycle__node--grow .lp-cycle__node-num {
   background: linear-gradient(135deg, var(--lp-growth-mid) 0%, var(--lp-growth) 100%);
   box-shadow: 0 6px 16px var(--lp-growth-glow);
 }
 
-.lp-concept__emoji {
-  font-size: 1.375rem;
-  line-height: 1;
+.lp-cycle__node-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
 }
 
-.lp-concept__num {
-  position: absolute;
-  top: -0.4rem;
-  right: -0.4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 9999px;
-  background: var(--lp-white);
-  color: var(--lp-primary);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+.lp-cycle__node-desc {
+  font-size: 0.875rem;
+  color: var(--lp-text);
+  opacity: 0.7;
+  line-height: 1.65;
 }
 
-.lp-concept__step--grow .lp-concept__num {
-  color: var(--lp-growth);
+/* 中央ハブ + 回転リング */
+.lp-cycle__center {
+  display: grid;
+  place-items: center;
+  margin-block: 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .lp-cycle__center {
+    grid-area: hub;
+  }
+}
+
+.lp-cycle__svg,
+.lp-cycle__hub {
+  grid-area: 1 / 1;
+}
+
+.lp-cycle__svg {
+  width: 100%;
+  max-width: 16rem;
+  aspect-ratio: 1;
 }
 
 @media (min-width: 768px) {
-  .lp-concept__number {
-    width: 3.25rem;
-    height: 3.25rem;
-    margin-bottom: 1rem;
+  .lp-cycle__svg {
+    max-width: 17.5rem;
   }
+}
 
-  .lp-concept__emoji {
-    font-size: 1.5rem;
-  }
+.lp-cycle__track {
+  fill: none;
+  stroke: var(--lp-border);
+  stroke-width: 2;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+}
+
+.lp-cycle__sweep {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: lp-cycle-spin 9s linear infinite;
+}
+
+.lp-cycle__sweep-arc {
+  fill: none;
+  stroke: var(--lp-primary);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.lp-cycle__sweep-head {
+  fill: var(--lp-primary);
+}
+
+.lp-cycle__hub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 35%, var(--lp-white) 0%, var(--lp-growth-soft) 100%);
+  box-shadow:
+    0 10px 30px rgba(46, 24, 8, 0.08),
+    inset 0 0 0 1px var(--lp-border);
+  text-align: center;
+}
+
+.lp-cycle__hub-icon {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.lp-cycle__hub-title {
+  font-family: var(--lp-font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--lp-growth);
+}
+
+.lp-cycle__hub-sub {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--lp-text-muted);
 }
 
 .lp-concept__loop-note {
@@ -1286,57 +1410,6 @@
   font-weight: 600;
   color: var(--lp-growth);
   text-align: center;
-}
-
-.lp-concept__loop-note span {
-  letter-spacing: 0.1em;
-}
-
-.lp-concept__step-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 0.375rem;
-}
-
-@media (min-width: 768px) {
-  .lp-concept__step-title {
-    font-size: 1.0625rem;
-  }
-}
-
-.lp-concept__step-desc {
-  font-size: 0.8125rem;
-  color: var(--lp-text);
-  opacity: 0.7;
-  line-height: 1.7;
-}
-
-@media (min-width: 768px) {
-  .lp-concept__step-desc {
-    font-size: 0.9375rem;
-  }
-}
-
-/* Arrow between steps (desktop) */
-.lp-concept__arrow {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .lp-concept__arrow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    right: -1.125rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1.5rem;
-    height: 1.5rem;
-    color: var(--lp-primary-light);
-    font-size: 1.25rem;
-    z-index: 1;
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1387,6 +1460,27 @@
 
 .lp-growth__heading-accent {
   color: var(--lp-growth);
+}
+
+/* ブランド名「Growvie」を流れるグラデーションのシャインで強調 */
+.lp-growth__brand {
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: linear-gradient(
+    100deg,
+    var(--lp-primary) 0%,
+    var(--lp-primary-dark) 22%,
+    #ffcf93 50%,
+    var(--lp-primary-dark) 78%,
+    var(--lp-primary) 100%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px var(--lp-growth-glow));
+  animation: lp-shine 3.2s linear infinite;
 }
 
 .lp-growth__desc {
@@ -1580,12 +1674,27 @@
 .lp-growth__bar {
   width: 100%;
   border-radius: 0.375rem 0.375rem 0 0;
-  background: linear-gradient(180deg, var(--lp-growth-light) 0%, var(--lp-growth-mid) 100%);
   transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.lp-growth__bar-col:last-child .lp-growth__bar {
-  background: linear-gradient(180deg, var(--lp-growth-mid) 0%, var(--lp-growth) 100%);
+/* 週を追うごとに薄い→こいオレンジへ。成長の積み上がりを色で見せる */
+.lp-growth__bar-col:nth-child(1) .lp-growth__bar {
+  background: linear-gradient(180deg, #ffe6c4 0%, #fcd093 100%);
+}
+.lp-growth__bar-col:nth-child(2) .lp-growth__bar {
+  background: linear-gradient(180deg, #fcd093 0%, #f9b264 100%);
+}
+.lp-growth__bar-col:nth-child(3) .lp-growth__bar {
+  background: linear-gradient(180deg, #f9b264 0%, #f5972f 100%);
+}
+.lp-growth__bar-col:nth-child(4) .lp-growth__bar {
+  background: linear-gradient(180deg, #f5972f 0%, #ec7d1a 100%);
+}
+.lp-growth__bar-col:nth-child(5) .lp-growth__bar {
+  background: linear-gradient(180deg, #ec7d1a 0%, #d96a10 100%);
+}
+.lp-growth__bar-col:nth-child(6) .lp-growth__bar {
+  background: linear-gradient(180deg, #d96a10 0%, #c2540f 100%);
 }
 
 .lp-growth__bar-label {
@@ -1678,11 +1787,26 @@
 .lp-hero-rg__bar {
   width: 100%;
   border-radius: 0.25rem 0.25rem 0 0;
-  background: linear-gradient(180deg, var(--lp-growth-light) 0%, var(--lp-growth-mid) 100%);
 }
 
-.lp-hero-rg__bar-col:last-child .lp-hero-rg__bar {
-  background: linear-gradient(180deg, var(--lp-growth-mid) 0%, var(--lp-growth) 100%);
+/* 週を追うごとに薄い→こいオレンジへ。成長の積み上がりを色で見せる */
+.lp-hero-rg__bar-col:nth-child(1) .lp-hero-rg__bar {
+  background: linear-gradient(180deg, #ffe6c4 0%, #fcd093 100%);
+}
+.lp-hero-rg__bar-col:nth-child(2) .lp-hero-rg__bar {
+  background: linear-gradient(180deg, #fcd093 0%, #f9b264 100%);
+}
+.lp-hero-rg__bar-col:nth-child(3) .lp-hero-rg__bar {
+  background: linear-gradient(180deg, #f9b264 0%, #f5972f 100%);
+}
+.lp-hero-rg__bar-col:nth-child(4) .lp-hero-rg__bar {
+  background: linear-gradient(180deg, #f5972f 0%, #ec7d1a 100%);
+}
+.lp-hero-rg__bar-col:nth-child(5) .lp-hero-rg__bar {
+  background: linear-gradient(180deg, #ec7d1a 0%, #d96a10 100%);
+}
+.lp-hero-rg__bar-col:nth-child(6) .lp-hero-rg__bar {
+  background: linear-gradient(180deg, #d96a10 0%, #c2540f 100%);
 }
 
 .lp-hero-rg__bar-label {
@@ -1866,6 +1990,16 @@
 
 .lp-feature__item--full .lp-feature__head {
   justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .lp-feature__item--full {
+    text-align: left;
+  }
+
+  .lp-feature__item--full .lp-feature__head {
+    justify-content: flex-start;
+  }
 }
 
 .lp-feature__stage {
@@ -2287,6 +2421,27 @@
   color: #d6d3d1;
 }
 
+@media (max-width: 767px) {
+  .lp-comparison__table {
+    min-width: 0;
+  }
+
+  .lp-comparison__table th,
+  .lp-comparison__table td {
+    padding: 0.625rem 0.375rem;
+    font-size: 0.75rem;
+  }
+
+  .lp-comparison__table th {
+    font-size: 0.6875rem;
+  }
+
+  .lp-comparison__table th:not(:first-child),
+  .lp-comparison__table td:not(:first-child) {
+    text-align: center;
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    FAQ
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -2465,22 +2620,6 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
-.lp-final-cta__note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  margin-top: 1.25rem;
-  font-size: 0.8125rem;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.lp-final-cta__note-icon {
-  flex-shrink: 0;
-  color: var(--lp-growth-light);
-  font-size: 0.95rem;
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    FOOTER
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -2578,6 +2717,21 @@
   }
 }
 
+@keyframes lp-shine {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes lp-cycle-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @keyframes lp-pulse {
   0%,
   100% {
@@ -2632,15 +2786,18 @@
     animation: none;
   }
 
-  .lp-hero__badge,
+  .lp-hero__brand,
   .lp-hero__title,
   .lp-hero__subtitle,
   .lp-hero__actions,
+  .lp-hero__features,
   .lp-hero__preview-wrapper {
     animation: none;
   }
 
   .lp-hero__float,
+  .lp-cycle__sweep,
+  .lp-growth__brand,
   .lp-pomodoro__session-dot--active,
   .lp-pomodoro__timer-progress,
   .lp-growth__streak-flame,

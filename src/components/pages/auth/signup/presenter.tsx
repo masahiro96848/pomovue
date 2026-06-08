@@ -23,15 +23,16 @@ export const SignupPresenter = ({ register, errors, isSubmitting, onSubmit }: Pr
       <BrandPanel
         title={
           <>
-            来週の自分が、
+            時間の使い方を、
             <br />
-            振り返れる場所へ。
+            育てていく。
           </>
         }
         subtitle={
           <>
-            1 週間後、やったことが勝手にまとまります。
-            <br />3 日坊主でも、また戻ってこれる場所です。
+            集中した時間は、自動で記録。
+            <br />
+            週末5分の振り返りを重ねるほど、少しずつ変わっていきます。
           </>
         }
       />
@@ -44,7 +45,7 @@ export const SignupPresenter = ({ register, errors, isSubmitting, onSubmit }: Pr
         <div className="w-full max-w-sm space-y-8">
           <div className="space-y-2">
             <h2 className="text-3xl font-bold tracking-tight">アカウント作成</h2>
-            <p className="text-muted-foreground text-base">30 秒で、振り返りが始まります。</p>
+            <p className="text-muted-foreground text-base">30 秒で、振り返りの習慣が始まります。</p>
           </div>
 
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">

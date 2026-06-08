@@ -1,3 +1,5 @@
+import { PiChartLineUpDuotone, PiFlameDuotone, PiTargetDuotone } from "react-icons/pi";
+
 import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
 
 const WEEKS = [
@@ -10,9 +12,9 @@ const WEEKS = [
 ] as const;
 
 const POINTS = [
-  { icon: "📈", text: "週ごとの集中量とポモドーロ数の推移" },
-  { icon: "🔥", text: "続けるほど伸びる、連続記録のストリーク" },
-  { icon: "🪞", text: "計画 vs 実績の差から見えてくる改善点" },
+  { icon: <PiChartLineUpDuotone />, text: "週ごとの集中量とポモドーロ数の推移" },
+  { icon: <PiFlameDuotone />, text: "続けるほど伸びる、連続記録のストリーク" },
+  { icon: <PiTargetDuotone />, text: "計画と実績の差から見えてくる改善点" },
 ] as const;
 
 const MILESTONES = [
@@ -93,11 +95,12 @@ export const GrowthSection = () => {
       <div ref={ref} className="lp-container lp-reveal">
         <div className="lp-growth">
           <div className="lp-growth__content">
-            <span className="lp-growth__eyebrow">🌱 Growvie の違い</span>
+            <span className="lp-growth__eyebrow">Growvie の違い</span>
             <h2 className="lp-growth__heading">
               集中を助けるアプリは多い。
               <br className="lp-br" />
-              <span className="lp-growth__heading-accent">成長を見せる</span>のは、Growvie。
+              <span className="lp-growth__heading-accent">成長を見せる</span>のは、
+              <span className="lp-growth__brand">Growvie</span>。
             </h2>
             <p className="lp-growth__desc">
               タイマーやタスク管理は「今」を助けてくれる。Growvie

@@ -23,16 +23,16 @@ export const LoginPresenter = ({ register, errors, isSubmitting, onSubmit }: Pro
       <BrandPanel
         title={
           <>
-            毎週、少しずつ、
+            続けた分だけ、
             <br />
-            うまくなる。
+            育っていく。
           </>
         }
         subtitle={
           <>
-            やった自分は、ちゃんと残っています。
+            積み重ねた時間は、ちゃんとここに残っています。
             <br />
-            おかえりなさい、また積み上げていきましょう。
+            また今日から、一緒に育てていきましょう。
           </>
         }
       />
@@ -46,7 +46,7 @@ export const LoginPresenter = ({ register, errors, isSubmitting, onSubmit }: Pro
           <div className="space-y-2">
             <h2 className="text-3xl font-bold tracking-tight">おかえりなさい</h2>
             <p className="text-muted-foreground text-base">
-              先週のあなたが、ちゃんとここに残っています。
+              あなたの積み重ねは、ここに残っています。
             </p>
           </div>
 

@@ -66,7 +66,7 @@ const AnalyticsMockup = () => {
           <div
             key={i}
             className="lp-mock-analytics__bar"
-            style={{ height: `${h}%`, background: `rgba(107,168,58,${0.45 + h / 220})` }}
+            style={{ height: `${h}%`, background: `rgba(232,114,42,${0.45 + h / 220})` }}
           />
         ))}
       </div>
@@ -84,7 +84,7 @@ const AnalyticsMockup = () => {
 const ReviewMockup = () => (
   <div className="lp-mock-review">
     <div className="lp-mock-review__header">
-      <span className="lp-mock-review__title">📝 週次レビュー</span>
+      <span className="lp-mock-review__title">週次レビュー</span>
       <span className="lp-mock-review__date">4/21(月) 〜 4/27(日)</span>
     </div>
     <div className="lp-mock-review__stats">
@@ -99,7 +99,7 @@ const ReviewMockup = () => (
         <div className="lp-mock-review__stat-label">作業時間</div>
       </div>
       <div className="lp-mock-review__stat">
-        <div className="lp-mock-review__stat-value" style={{ color: "#4a7c3f" }}>
+        <div className="lp-mock-review__stat-value" style={{ color: "#c2540f" }}>
           92%
         </div>
         <div className="lp-mock-review__stat-label">達成率</div>
