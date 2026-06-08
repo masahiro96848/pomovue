@@ -1,6 +1,7 @@
 import { Outlet } from "react-router";
 import { Toaster } from "sonner";
 
+import { AuthRedirectToast } from "@/components/pages/auth/shared/AuthRedirectToast";
 import { AuthProvider } from "@shared/providers/AuthProvider";
 
 // 全ルートの最上位レイアウト。
@@ -9,6 +10,7 @@ import { AuthProvider } from "@shared/providers/AuthProvider";
 export const RootLayout = () => (
   <AuthProvider>
     <Outlet />
+    <AuthRedirectToast />
     <Toaster richColors position="top-center" />
   </AuthProvider>
 );
