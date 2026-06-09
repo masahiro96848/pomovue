@@ -142,10 +142,12 @@ Turso（libSQL/SQLite）の中身を確認する手段。いずれも Docker 不
 | `npm run db:reset` | **ローカル DB を初期化**（全テーブル削除 → `db:migrate` 再適用）。接続先がローカルでなければ中止 | 実装済み |
 | `npm run db:studio` | Drizzle Studio で GUI 確認 | 実装済み |
 | `npm run db:migrate:dev` | preview 環境への適用（dev DB） | 予定 |
-| `npm run db:migrate:prod` | **本番への適用**（`dotenv -e .env.production` で本番 Turso 認証情報を読み込み `drizzle-kit migrate`） | 実装済み |
+| `npm run db:migrate:prod` | **本番への適用**（`DB_TARGET=production` + `dotenv -e .env.production` で本番 Turso 認証情報を読み込み `drizzle-kit migrate`） | 実装済み |
 | `npm run db:seed` | シードデータ投入 | 予定 |
 
-> **現状**: `db:migrate:prod` は `dotenv-cli` で `.env.production` の `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` を読み込み本番 DB に適用する。`db:migrate:dev`（preview）は環境別デプロイ整備（Phase 3g）で追加予定。`db:seed` は Better Auth でのユーザー作成設計が必要なため Phase 3d 以降に移植する（詳細は §10）。
+> **現状**: `db:migrate:prod` は `dotenv-cli` で `.env.production` の `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` を読み込み本番 DB に適用する。**前提条件として `.env.production`（gitignore 対象）にこの 2 キーを設定しておくこと**（本番接続先・トークンの実体）。`db:migrate:dev`（preview）は環境別デプロイ整備（Phase 3g）で追加予定。`db:seed` は Better Auth でのユーザー作成設計が必要なため Phase 3d 以降に移植する（詳細は §10）。
+>
+> **安全ガード（無言フォールバック禁止）**: `db:migrate:prod` は `DB_TARGET=production` を付けて起動する。`drizzle.config.ts` はこのとき `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` が未設定、または接続先がローカル（`127.0.0.1` / `localhost`）の場合は**即エラーで停止**する。これにより「本番のつもりでローカル dev DB（`http://127.0.0.1:8080`）に適用してしまう」事故を防ぐ。
 > 本番デプロイ時は **migration 適用 → `npm run build` → `npm run deploy`** の順で行う（migration はコード反映前後どちらでも安全な追加変更を基本とする）。
 
 ### マイグレーションルール
