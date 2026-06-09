@@ -17,7 +17,8 @@ import {
 import type { AppEnv } from "../types";
 
 const MONTHLY_SUMMARY_LIMIT = 6;
-const STREAK_DAYS_LIMIT = 365;
+// 現在のストリーク判定に十分な遡及窓（日数）。これより前の活動日は読み込まない。
+const STREAK_LOOKBACK_DAYS = 365;
 
 /** JST 月初を UTC Date で返す（JST 00:00 = UTC 前日 15:00 = UTC オフセット -9 時間） */
 const getJSTMonthStartAsUTC = (year: number, monthZeroBased: number): Date =>
@@ -83,9 +84,11 @@ app.get("/streak", async (c) => {
   const todayStr = toDateStringJST(todayJST);
   const weekStart = getMondayJST(todayJST);
   const weekEnd = addDaysUTC(weekStart, 7);
+  // 直近 STREAK_LOOKBACK_DAYS 日（今日を含む）に限定して活動日を読む。
+  const streakFrom = addDaysUTC(todayJST, -(STREAK_LOOKBACK_DAYS - 1));
 
   const [activeDays, weeklyProgress] = await Promise.all([
-    fetchActiveDays(db, userId, STREAK_DAYS_LIMIT),
+    fetchActiveDays(db, userId, streakFrom),
     fetchWeeklyProgress(db, userId, weekStart, weekEnd),
   ]);
 

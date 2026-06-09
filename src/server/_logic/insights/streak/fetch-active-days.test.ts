@@ -31,8 +31,11 @@ describe("fetchActiveDays", () => {
     await ctx.seedUser("user-1");
   });
 
+  // 全期間を含むだけ過去の下限（テスト用）
+  const FROM_EPOCH = new Date("2000-01-01T00:00:00.000Z");
+
   it("エントリが無いとき空配列を返す", async () => {
-    expect(await fetchActiveDays(ctx.db, "user-1", 365)).toEqual([]);
+    expect(await fetchActiveDays(ctx.db, "user-1", FROM_EPOCH)).toEqual([]);
   });
 
   it("完了ポモドーロの JST 活動日を重複なし降順で返す（中断は除外）", async () => {
@@ -49,15 +52,21 @@ describe("fetchActiveDays", () => {
       entry(task.id, "2026-05-26T01:00:00.000Z", { completed: false }),
     );
 
-    expect(await fetchActiveDays(ctx.db, "user-1", 365)).toEqual(["2026-05-29", "2026-05-27"]);
+    expect(await fetchActiveDays(ctx.db, "user-1", FROM_EPOCH)).toEqual([
+      "2026-05-29",
+      "2026-05-27",
+    ]);
   });
 
-  it("limit で新しい日から件数を絞る", async () => {
+  it("from より前の活動日は集計しない（下限は包含）", async () => {
     const task = await createTask(ctx.db, "user-1", { title: "A" });
-    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-29T01:00:00.000Z"));
-    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-28T01:00:00.000Z"));
+    // 下限より前 → 除外
     await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-27T01:00:00.000Z"));
+    // 下限以降 → 含む
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-28T01:00:00.000Z"));
+    await createTimeEntry(ctx.db, "user-1", entry(task.id, "2026-05-29T01:00:00.000Z"));
 
-    expect(await fetchActiveDays(ctx.db, "user-1", 1)).toEqual(["2026-05-29"]);
+    const from = new Date("2026-05-28T00:00:00.000Z");
+    expect(await fetchActiveDays(ctx.db, "user-1", from)).toEqual(["2026-05-29", "2026-05-28"]);
   });
 });
