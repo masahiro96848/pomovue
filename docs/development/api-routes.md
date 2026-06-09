@@ -398,6 +398,7 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | メソッド | パス | 説明 | 認証 |
 |---------|------|------|------|
 | GET | `/api/tasks?goalId=xxx&status=xxx` | タスク一覧 | 必要 |
+| GET | `/api/tasks/calendar?from=&to=` | Today カレンダー用タスク取得（範囲スコープ） | 必要 |
 | POST | `/api/tasks` | タスク作成 | 必要 |
 | GET | `/api/tasks/:id` | タスク詳細 | 必要 |
 | PATCH | `/api/tasks/:id` | タスク更新 | 必要 |
@@ -405,6 +406,8 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | GET | `/api/tasks/kanban` | カンバン用タスク取得（今週＋今日＋完了） | 必要 |
 
 > 上記 CRUD（一覧/作成/詳細/更新/削除）は実装済み。一覧（`GET /api/tasks`）と詳細（`GET /api/tasks/:id`）は time_entries を集計した `TaskWithStats`（`Task` + `pomodoroCount` / `totalMinutes`）を返す。`pomodoroCount` は完了ポモドーロ（`sessionType = 'pomodoro'` かつ `completed = 1`）のみ、`totalMinutes` は全 time_entries の `durationMinutes` 合計（中断・手動計測を含む作業時間）。集計は `queries/task-stats.ts`（barrel 非公開）に集約し、作成/更新 mutation はベースの `Task` を返す。`/api/tasks/kanban` は後続ステップで実装予定。
+>
+> `GET /api/tasks/calendar`（`from`/`to` は必須・ISO `YYYY-MM-DD`）は Today カレンダー専用で、`scheduledDate` が `from..to`（包含）の予定タスク（全ステータス）と、未スケジュール（`scheduledStartTime IS NULL`）かつ `status=todo` のインボックスタスクのみを `TaskWithStats[]` で返す。統計は返却タスクの time_entries だけを集計するため、全タスク＋全履歴の読み取りを避けられる（`queries/fetch-tasks-for-calendar.ts`）。ルートは `/:id` より前に登録する。
 
 ### タイムエントリ（`/api/time-entries/*`）
 

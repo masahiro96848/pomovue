@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@external/api-client/client";
 
-import { createTask, deleteTask, fetchTasks, updateTask } from "./tasks";
+import { createTask, deleteTask, fetchCalendarTasks, updateTask } from "./tasks";
 
 import type { Mock } from "vitest";
 
@@ -24,14 +24,16 @@ const sampleTask = {
   updatedAt: "2026-06-01T00:00:00.000Z",
 };
 
-describe("fetchTasks", () => {
+describe("fetchCalendarTasks", () => {
   beforeEach(() => mockGet.mockReset());
 
-  it("成功時に data.data を返す", async () => {
+  it("成功時に data.data を返し from/to を query で渡す", async () => {
     mockGet.mockResolvedValue({ data: { data: [sampleTask] }, error: undefined });
 
-    await expect(fetchTasks()).resolves.toEqual([sampleTask]);
-    expect(mockGet).toHaveBeenCalledWith("/api/tasks");
+    await expect(fetchCalendarTasks("2026-06-09", "2026-06-09")).resolves.toEqual([sampleTask]);
+    expect(mockGet).toHaveBeenCalledWith("/api/tasks/calendar", {
+      params: { query: { from: "2026-06-09", to: "2026-06-09" } },
+    });
   });
 
   it("error 時に message を持つ Error を投げる", async () => {
@@ -40,7 +42,7 @@ describe("fetchTasks", () => {
       error: { error: { code: "internal_error", message: "取得失敗" } },
     });
 
-    await expect(fetchTasks()).rejects.toThrow("取得失敗");
+    await expect(fetchCalendarTasks("2026-06-09", "2026-06-09")).rejects.toThrow("取得失敗");
   });
 });
 

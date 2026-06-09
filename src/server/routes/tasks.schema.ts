@@ -18,6 +18,17 @@ export const listTasksQuerySchema = v.object({
   status: v.optional(taskStatus),
 });
 
+export const calendarTasksQuerySchema = v.pipe(
+  v.object({
+    from: dateOnly,
+    to: dateOnly,
+  }),
+  v.forward(
+    v.check((input) => input.from <= input.to, "from は to 以前にしてください"),
+    ["to"],
+  ),
+);
+
 export const createTaskSchema = v.pipe(
   v.object({
     title: v.pipe(

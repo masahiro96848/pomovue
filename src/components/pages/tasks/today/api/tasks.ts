@@ -8,8 +8,12 @@ type TaskWithStats = components["schemas"]["TaskWithStats"];
 type TaskCreate = components["schemas"]["TaskCreate"];
 type TaskUpdate = components["schemas"]["TaskUpdate"];
 
-export const fetchTasks = async (): Promise<TaskWithStats[]> => {
-  const { data, error } = await apiClient.GET("/api/tasks");
+// Today カレンダーの表示範囲（from..to）に限定したタスクを取得する。
+// サーバ側で予定（範囲内・全status）+ インボックス todo に絞られ、統計も対象タスクのみ集計される。
+export const fetchCalendarTasks = async (from: string, to: string): Promise<TaskWithStats[]> => {
+  const { data, error } = await apiClient.GET("/api/tasks/calendar", {
+    params: { query: { from, to } },
+  });
   if (error) throwApiError(error, "タスクの取得に失敗しました");
   if (!data) throw new Error("タスクの取得に失敗しました");
   return data.data;
