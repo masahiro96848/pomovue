@@ -6,8 +6,7 @@ import { calculateStreaks } from "@shared/lib/streak";
 import {
   computeBestDay,
   fetchActiveDays,
-  fetchCompletedTotals,
-  fetchDayCounts,
+  fetchDailyPomodoroStats,
   fetchMonthlySummary,
   fetchThisMonthCount,
   fetchThisWeekStats,
@@ -42,16 +41,16 @@ app.get("/", async (c) => {
   const monthlyFromUTC = new Date(monthStartUTC);
   monthlyFromUTC.setUTCMonth(monthlyFromUTC.getUTCMonth() - (MONTHLY_SUMMARY_LIMIT - 1));
 
-  const [totals, dayCounts, thisWeek, thisMonth, monthlySummary] = await Promise.all([
-    fetchCompletedTotals(db, userId),
-    fetchDayCounts(db, userId),
+  const [dailyStats, thisWeek, thisMonth, monthlySummary] = await Promise.all([
+    fetchDailyPomodoroStats(db, userId),
     fetchThisWeekStats(db, userId, thisMonday, nextMonday),
     fetchThisMonthCount(db, userId, monthStartUTC),
     fetchMonthlySummary(db, userId, monthlyFromUTC, MONTHLY_SUMMARY_LIMIT),
   ]);
 
+  const { days: dayCounts, totalPomodoros, totalMinutes } = dailyStats;
   const activeDays = dayCounts.length;
-  const avgPerDay = activeDays > 0 ? Math.round((totals.totalPomodoros / activeDays) * 10) / 10 : 0;
+  const avgPerDay = activeDays > 0 ? Math.round((totalPomodoros / activeDays) * 10) / 10 : 0;
   const bestDay = computeBestDay(dayCounts);
   const { currentStreak, longestStreak } = calculateStreaks(
     dayCounts.map((d) => d.day),
@@ -60,8 +59,8 @@ app.get("/", async (c) => {
 
   return c.json({
     data: {
-      totalPomodoros: totals.totalPomodoros,
-      totalMinutes: totals.totalMinutes,
+      totalPomodoros,
+      totalMinutes,
       currentStreak,
       longestStreak,
       thisWeek: thisWeek.completedCount,

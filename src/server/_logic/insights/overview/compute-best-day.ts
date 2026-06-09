@@ -1,4 +1,4 @@
-import type { DayCount } from "./fetch-day-counts";
+import type { DayCount } from "./fetch-daily-pomodoro-stats";
 
 export type BestDay = {
   date: string; // "YYYY-MM-DD" (JST)

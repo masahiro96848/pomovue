@@ -1,0 +1,1 @@
+CREATE INDEX `idx_time_entries_user_session_completed_started` ON `time_entries` (`user_id`,`session_type`,`completed`,`started_at`);
