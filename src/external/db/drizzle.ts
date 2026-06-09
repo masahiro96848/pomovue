@@ -98,6 +98,14 @@ export const timeEntries = sqliteTable(
     index("idx_time_entries_task_id").on(t.taskId),
     index("idx_time_entries_user_started").on(t.userId, t.startedAt),
     index("idx_time_entries_user_completed").on(t.userId, t.completed),
+    // Insights 集計（userId + sessionType + completed の絞り込み + startedAt 順）専用のカバリング index。
+    // 完了ポモドーロ行へ直接シークして manual 行のスキャンを避け、読み取り行数を削減する。
+    index("idx_time_entries_user_session_completed_started").on(
+      t.userId,
+      t.sessionType,
+      t.completed,
+      t.startedAt,
+    ),
   ],
 );
 

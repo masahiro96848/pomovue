@@ -29,6 +29,13 @@
       "when": 1780368453459,
       "tag": "0003_drop_poc_pings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1780904865476,
+      "tag": "0004_add_time_entries_pomodoro_covering_index",
+      "breakpoints": true
     }
   ]
 }
