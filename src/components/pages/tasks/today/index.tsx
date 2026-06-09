@@ -53,7 +53,20 @@ export const TasksPage = () => {
   const [isBannerOpen, setIsBannerOpen] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const tasksQuery = useGetTasks();
+  const visibleDates = useMemo<string[]>(
+    () => getVisibleDates(viewMode, anchorDate),
+    [viewMode, anchorDate],
+  );
+  // 取得範囲は表示中の日付レンジ。ナビゲーションで変わると再取得（前データは keepPreviousData で保持）。
+  const range = useMemo<{ from: string; to: string }>(
+    () => ({
+      from: visibleDates[0] ?? todayStr,
+      to: visibleDates[visibleDates.length - 1] ?? todayStr,
+    }),
+    [visibleDates, todayStr],
+  );
+
+  const tasksQuery = useGetTasks(range);
   const goalsQuery = useGetGoals();
   const weeklyGoalQuery = useGetWeeklyGoal();
   const streakQuery = useGetStreak();
@@ -62,10 +75,6 @@ export const TasksPage = () => {
   const deleteTask = useDeleteTask();
 
   const isTodayView = viewMode === CALENDAR_VIEW_MODE.TODAY;
-  const visibleDates = useMemo<string[]>(
-    () => getVisibleDates(viewMode, anchorDate),
-    [viewMode, anchorDate],
-  );
   const rangeLabel = useMemo<string>(
     () => buildRangeLabel(viewMode, visibleDates),
     [viewMode, visibleDates],

@@ -8,6 +8,10 @@ export const taskKeys = {
   lists: () => [...taskKeys.all, "list"] as const,
   list: (filters: { goalId?: string; status?: TaskStatus } = {}) =>
     [...taskKeys.lists(), filters] as const,
+  // Today カレンダー用（表示範囲ごとにキャッシュ）。lists() 配下に置くことで
+  // 既存 mutation の invalidate / 楽観的更新（taskKeys.lists() 前方一致）がそのまま効く。
+  calendar: (range: { from: string; to: string }) =>
+    [...taskKeys.lists(), "calendar", range] as const,
   details: () => [...taskKeys.all, "detail"] as const,
   detail: (id: string) => [...taskKeys.details(), id] as const,
 } as const;

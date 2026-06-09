@@ -86,6 +86,48 @@ describe("tasks routes", () => {
     });
   });
 
+  describe("GET /calendar", () => {
+    it("表示範囲の予定（全status）+ インボックス todo を返す", async () => {
+      await createTask(ctx.db, "user-a", {
+        title: "範囲内",
+        scheduledDate: "2026-06-09",
+        scheduledStartTime: "2026-06-09T09:00:00.000Z",
+        scheduledEndTime: "2026-06-09T09:30:00.000Z",
+      });
+      await createTask(ctx.db, "user-a", {
+        title: "範囲外",
+        scheduledDate: "2026-06-01",
+        scheduledStartTime: "2026-06-01T09:00:00.000Z",
+        scheduledEndTime: "2026-06-01T09:30:00.000Z",
+      });
+      await createTask(ctx.db, "user-a", { title: "インボックス" });
+
+      const res = await appA.request("/calendar?from=2026-06-09&to=2026-06-09");
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as { data: { title: string }[] };
+      expect(json.data.map((t) => t.title).sort()).toEqual(["インボックス", "範囲内"]);
+    });
+
+    it("他ユーザーのタスクは返さない", async () => {
+      await createTask(ctx.db, "user-b", { title: "B のインボックス" });
+      const res = await appA.request("/calendar?from=2026-06-09&to=2026-06-09");
+      const json = (await res.json()) as { data: unknown[] };
+      expect(json.data).toEqual([]);
+    });
+
+    it("from / to が無いと 422", async () => {
+      const res = await appA.request("/calendar");
+      expect(res.status).toBe(422);
+      const json = (await res.json()) as { error: { code: string } };
+      expect(json.error.code).toBe("validation_error");
+    });
+
+    it("from が to より後なら 422", async () => {
+      const res = await appA.request("/calendar?from=2026-06-11&to=2026-06-09");
+      expect(res.status).toBe(422);
+    });
+  });
+
   describe("POST /", () => {
     it("正常な入力で 201 と { data } を返す", async () => {
       const res = await appA.request("/", jsonRequest({ title: "新規タスク" }));

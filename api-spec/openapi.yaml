@@ -776,6 +776,43 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
 
+  /api/tasks/calendar:
+    get:
+      operationId: listCalendarTasks
+      summary: Today カレンダー用タスク取得
+      description: |
+        Today 画面の表示範囲に限定したタスクを返す。
+        from..to に予定（scheduledDate）が含まれるタスク（全ステータス）と、
+        未スケジュール（scheduledStartTime=null）かつ status=todo のインボックスタスクを返す。
+        統計（pomodoroCount / totalMinutes）は返却タスクの time_entries のみ集計する。
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: 表示範囲の開始日（ISO "YYYY-MM-DD"・包含）
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: 表示範囲の終了日（ISO "YYYY-MM-DD"・包含）
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/TaskWithStats" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /api/tasks/{id}:
     parameters:
       - name: id

@@ -2,11 +2,16 @@ import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
 
 import { createTask, deleteTask, updateTask } from "../_logic/tasks/mutations";
-import { fetchTaskById, fetchTasksByUser } from "../_logic/tasks/queries";
+import { fetchTaskById, fetchTasksByUser, fetchTasksForCalendar } from "../_logic/tasks/queries";
 import { AppError } from "../lib/errors";
 import { validationHook } from "../lib/validation";
 
-import { createTaskSchema, listTasksQuerySchema, updateTaskSchema } from "./tasks.schema";
+import {
+  calendarTasksQuerySchema,
+  createTaskSchema,
+  listTasksQuerySchema,
+  updateTaskSchema,
+} from "./tasks.schema";
 
 import type { AppEnv } from "../types";
 
@@ -16,6 +21,13 @@ const app = new Hono<AppEnv>();
 app.get("/", vValidator("query", listTasksQuerySchema, validationHook), async (c) => {
   const { goalId, status } = c.req.valid("query");
   const data = await fetchTasksByUser(c.get("db"), c.get("userId"), { goalId, status });
+  return c.json({ data });
+});
+
+// GET /api/tasks/calendar?from=&to=（Today カレンダー用。/:id より前に登録する）
+app.get("/calendar", vValidator("query", calendarTasksQuerySchema, validationHook), async (c) => {
+  const { from, to } = c.req.valid("query");
+  const data = await fetchTasksForCalendar(c.get("db"), c.get("userId"), from, to);
   return c.json({ data });
 });
 

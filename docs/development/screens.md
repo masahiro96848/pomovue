@@ -365,11 +365,12 @@ landing/
 
 ### タスク配置ロジック（カレンダー / インボックス）
 
-全タスクを 1 回の `GET /api/tasks` で取得し、`scheduledStartTime` の有無で振り分ける（共有ステート方式）。
+表示範囲に限定した `GET /api/tasks/calendar?from=&to=` で取得し、`scheduledStartTime` の有無で振り分ける。サーバ側で「予定（`scheduledDate` が from..to・全ステータス）＋ インボックス（未スケジュール かつ `status=todo`）」だけに絞り、統計（`pomodoroCount` / `totalMinutes`）も返却タスクの `time_entries` のみ集計する（全タスク＋全履歴の読み取りを回避）。
 
 1. `scheduledStartTime !== null` → **カレンダー**に配置。`DaysGrid` が `scheduledDate`（ローカル日付）で表示中の各日カラムへさらに絞り込む
-2. `scheduledStartTime === null` → **インボックス**（未スケジュール）に表示
-3. 表示範囲は `getVisibleDates(viewMode, anchorDate)`（Today=1 日 / 3 日=連続 3 日）
+2. `scheduledStartTime === null` → **インボックス**（未スケジュール）に表示。完了（done）の未スケジュールタスクはサーバ側で除外される
+3. 表示範囲は `getVisibleDates(viewMode, anchorDate)`（Today=1 日 / 3 日=連続 3 日）。`from`/`to` はこの範囲の先頭・末尾で、ナビゲーション（前/次/今日）で範囲が変わると再取得する（`useGetTasks` は `keepPreviousData` で再取得中のちらつきを防ぐ）
+4. 「完了」は `status=done` の明示トグルのみを正とする（予定の経過やポモドーロ消化で自動完了はしない）。当日に完了した予定タスクはカレンダー上に残す
 
 ### 未移行・今後（旧スタックにあった機能）
 

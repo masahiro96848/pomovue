@@ -17,7 +17,7 @@ vi.mock("@external/auth/session", () => ({ fetchSession: vi.fn() }));
 
 // /tasks 画面はマウント時に tasks / goals を取得する。ルーティングの検証が目的のため API はモックする。
 vi.mock("@/components/pages/tasks/today/api/tasks", () => ({
-  fetchTasks: vi.fn(() => Promise.resolve([])),
+  fetchCalendarTasks: vi.fn(() => Promise.resolve([])),
   createTask: vi.fn(),
   updateTask: vi.fn(),
   deleteTask: vi.fn(),
