@@ -13,7 +13,7 @@ import { uuidv7 } from "uuidv7";
 
 import { account, session, user, verification } from "../src/external/auth/schema";
 import { goals, tasks, timeEntries } from "../src/external/db/drizzle";
-import { addDaysUTC, getSundayUTC } from "../src/shared/lib/date";
+import { addDaysUTC, getSundayUTC, toDateString } from "../src/shared/lib/date";
 
 import type { NewTask, NewTimeEntry } from "../src/external/db/drizzle";
 
@@ -60,16 +60,57 @@ const GOAL_SEED = [
   { name: "読書習慣", description: "毎月4冊読む", color: "#f59e0b", status: "completed" },
 ] satisfies { name: string; description: string; color: string; status: "active" | "completed" }[];
 
+// タスクの予定（Today カレンダーにブロック表示するための時間枠）。
+//   dayOffset: 0=今日 / 1=明日 / 2=明後日（ローカル日付基準）。startHM/endHM はローカル "HH:MM"。
+//   null は未予定（インボックス。status=todo のみカレンダーのインボックス欄に表示）。
+type TaskSchedule = { dayOffset: number; startHM: string; endHM: string } | null;
+
 // タスク（goalName で goals と紐付け。null は「未分類」として集計される）。
+// status 既定は "todo"。schedule を持つものは scheduledDate/scheduledStartTime/scheduledEndTime を設定する。
 const TASK_SEED = [
-  { title: "英単語 Anki", goalName: "英語学習", estimatedPomodoros: 2 },
-  { title: "リスニング (TED)", goalName: "英語学習", estimatedPomodoros: 2 },
-  { title: "文法 演習", goalName: "英語学習", estimatedPomodoros: 1 },
-  { title: "仕訳 練習", goalName: "簿記2級", estimatedPomodoros: 3 },
-  { title: "過去問 演習", goalName: "簿記2級", estimatedPomodoros: 2 },
-  { title: "技術書を読む", goalName: "読書習慣", estimatedPomodoros: 2 },
-  { title: "雑務・メール整理", goalName: null, estimatedPomodoros: 1 },
-] satisfies { title: string; goalName: string | null; estimatedPomodoros: number }[];
+  // 今日の予定 — デフォルトの Today ビューにブロック表示される
+  {
+    title: "英単語 Anki",
+    goalName: "英語学習",
+    estimatedPomodoros: 2,
+    status: "done",
+    schedule: { dayOffset: 0, startHM: "08:00", endHM: "08:30" },
+  },
+  {
+    title: "リスニング (TED)",
+    goalName: "英語学習",
+    estimatedPomodoros: 2,
+    schedule: { dayOffset: 0, startHM: "10:00", endHM: "11:00" },
+  },
+  {
+    title: "仕訳 練習",
+    goalName: "簿記2級",
+    estimatedPomodoros: 3,
+    schedule: { dayOffset: 0, startHM: "13:00", endHM: "14:30" },
+  },
+  // 明日・明後日の予定 — 3 日ビューで確認できる
+  {
+    title: "過去問 演習",
+    goalName: "簿記2級",
+    estimatedPomodoros: 2,
+    schedule: { dayOffset: 1, startHM: "09:00", endHM: "10:00" },
+  },
+  {
+    title: "文法 演習",
+    goalName: "英語学習",
+    estimatedPomodoros: 1,
+    schedule: { dayOffset: 2, startHM: "14:00", endHM: "14:30" },
+  },
+  // 未予定（インボックス）— カレンダーへドラッグして予定化できる
+  { title: "技術書を読む", goalName: "読書習慣", estimatedPomodoros: 2, schedule: null },
+  { title: "雑務・メール整理", goalName: null, estimatedPomodoros: 1, schedule: null },
+] satisfies {
+  title: string;
+  goalName: string | null;
+  estimatedPomodoros: number;
+  status?: "todo" | "done";
+  schedule: TaskSchedule;
+}[];
 
 type FocusLevel = "high" | "medium" | "low";
 type InterruptionReason = "external" | "self" | "meeting" | "other";
@@ -148,6 +189,18 @@ const sessionStartedAt = (weekStart: Date, dow: number, utcHour: number): Date =
   return d;
 };
 
+// 今日（ローカル）から dayOffset 日後のローカル日付文字列 "YYYY-MM-DD" を返す。
+// カレンダー側は new Date().getFullYear/Month/Date（ローカル）で「今日」を判定するため UTC ではなくローカルで揃える。
+const localDateString = (base: Date, dayOffset: number): string => {
+  const d = new Date(base);
+  d.setDate(d.getDate() + dayOffset);
+  return toDateString(d);
+};
+
+// "YYYY-MM-DD" + ローカル "HH:MM" → 絶対時刻 Date。client の buildLocalIso と同じ解釈（オフセット無し文字列＝ローカル）。
+const localTimestamp = (dateStr: string, hourMinute: string): Date =>
+  new Date(`${dateStr}T${hourMinute}:00`);
+
 const main = async (): Promise<void> => {
   let persona = await findUserByEmail(PERSONA.email);
 
@@ -176,17 +229,31 @@ const main = async (): Promise<void> => {
   console.log(`✅ goals を ${goalRows.length} 件投入`);
 
   // tasks
-  const taskRows: NewTask[] = TASK_SEED.map((t) => ({
-    id: uuidv7(),
-    userId,
-    goalId: t.goalName ? (goalIdByName.get(t.goalName) ?? null) : null,
-    title: t.title,
-    estimatedPomodoros: t.estimatedPomodoros,
-    status: "todo",
-  }));
+  const today = new Date();
+  const taskRows: NewTask[] = TASK_SEED.map((t) => {
+    const status = t.status ?? "todo";
+    const scheduledDate = t.schedule ? localDateString(today, t.schedule.dayOffset) : null;
+    return {
+      id: uuidv7(),
+      userId,
+      goalId: t.goalName ? (goalIdByName.get(t.goalName) ?? null) : null,
+      title: t.title,
+      estimatedPomodoros: t.estimatedPomodoros,
+      status,
+      scheduledDate,
+      scheduledStartTime:
+        t.schedule && scheduledDate ? localTimestamp(scheduledDate, t.schedule.startHM) : null,
+      scheduledEndTime:
+        t.schedule && scheduledDate ? localTimestamp(scheduledDate, t.schedule.endHM) : null,
+      completedAt: status === "done" ? today : null,
+    };
+  });
   await db.insert(tasks).values(taskRows);
   const taskIdByTitle = new Map(taskRows.map((t) => [t.title, t.id as string]));
-  console.log(`✅ tasks を ${taskRows.length} 件投入`);
+  const scheduledCount = taskRows.filter((t) => t.scheduledStartTime !== null).length;
+  console.log(
+    `✅ tasks を ${taskRows.length} 件投入（予定 ${scheduledCount} / インボックス ${taskRows.length - scheduledCount}）`,
+  );
 
   // time entries — 直前の完結週から過去 N 週分を生成
   const currentWeekStart = getSundayUTC(new Date());
