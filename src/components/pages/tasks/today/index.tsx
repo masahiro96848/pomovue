@@ -88,14 +88,22 @@ export const TasksPage = () => {
     () => (tasksQuery.data ?? []).map((task) => mapTaskToCalendarTask(task, goalsById)),
     [tasksQuery.data, goalsById],
   );
-  // 全件取得 → 予定済み（DaysGrid が日付でさらに絞る）/ インボックスに振り分ける。
+  // 全件取得 → 3 レーンに振り分ける（§4 インボックス再定義）。
+  // ③ カレンダー: 時刻確定済み（DaysGrid が日付でさらに絞る）。
   const scheduledTasks = useMemo<CalendarTask[]>(
     () => tasks.filter((task) => task.scheduledStartTime !== null),
     [tasks],
   );
+  // ① インボックス: 予定日なし（真の未計画 / バックログ）。
   const inboxTasks = useMemo<CalendarTask[]>(
-    () => tasks.filter((task) => task.scheduledStartTime === null),
+    () => tasks.filter((task) => task.scheduledDate === null),
     [tasks],
+  );
+  // ② 今日やることリスト: 予定日が今日かつ時刻未確定。
+  const todayListTasks = useMemo<CalendarTask[]>(
+    () =>
+      tasks.filter((task) => task.scheduledDate === todayStr && task.scheduledStartTime === null),
+    [tasks, todayStr],
   );
 
   const weeklyGoal = useMemo<WeeklyGoal>(
@@ -204,6 +212,7 @@ export const TasksPage = () => {
         rangeLabel,
         currentStreak,
         scheduledTasks,
+        todayListTasks,
         sensors,
         onDragEnd: handleDragEnd,
         onChangeViewMode: handleChangeViewMode,
