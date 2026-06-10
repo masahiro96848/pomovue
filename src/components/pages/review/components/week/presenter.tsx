@@ -74,7 +74,7 @@ export const ReviewWeekPresenter = ({
 
     <div className="flex justify-center pb-4">
       <Link
-        to="/tasks"
+        to="/plan"
         className="text-muted-foreground hover:text-primary flex items-center gap-1.5 text-sm font-medium transition-colors"
       >
         来週の計画を立てましょう

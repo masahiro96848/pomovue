@@ -1,0 +1,118 @@
+import { useDroppable } from "@dnd-kit/core";
+import { PiArchiveBold, PiClockCounterClockwiseBold } from "react-icons/pi";
+
+import { cn } from "@shared/lib/utils";
+
+import { PlanTaskCard } from "./PlanTaskCard";
+
+import type { PlanUnscheduleDropData } from "../shared/dnd";
+import type { PlanGoal, PlanTask } from "../shared/task";
+
+type Props = {
+  leftovers: PlanTask[];
+  backlog: PlanTask[];
+  goals: PlanGoal[];
+};
+
+type BacklogGroup = {
+  goal: PlanGoal | null;
+  tasks: PlanTask[];
+};
+
+// バックログをゴール別にグループ化する（ゴール一覧の順 → 末尾に未紐付け）。
+const groupByGoal = (tasks: PlanTask[], goals: PlanGoal[]): BacklogGroup[] => {
+  const groups: BacklogGroup[] = goals.map((goal) => ({
+    goal,
+    tasks: tasks.filter((task) => task.goalId === goal.id),
+  }));
+  const ungrouped = tasks.filter((task) => task.goalId === null);
+  if (ungrouped.length > 0) groups.push({ goal: null, tasks: ungrouped });
+  return groups.filter((group) => group.tasks.length > 0);
+};
+
+const SectionHeader = ({
+  icon,
+  title,
+  count,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  count: number;
+}) => (
+  <div className="flex items-center gap-2 px-3 pt-3 pb-1.5">
+    {icon}
+    <h2 className="text-xs font-bold">{title}</h2>
+    <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
+      {count}
+    </span>
+  </div>
+);
+
+export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
+  const dropData: PlanUnscheduleDropData = { kind: "plan-unschedule" };
+  const { setNodeRef, isOver } = useDroppable({ id: "plan-supply", data: dropData });
+
+  const backlogGroups = groupByGoal(backlog, goals);
+  const isEmpty = leftovers.length === 0 && backlog.length === 0;
+
+  return (
+    <aside
+      ref={setNodeRef}
+      className={cn(
+        "border-border bg-background flex h-full w-72 flex-shrink-0 flex-col overflow-y-auto border-r transition-colors",
+        isOver && "bg-primary/5 ring-primary/40 ring-2 ring-inset",
+      )}
+    >
+      <SectionHeader
+        icon={<PiClockCounterClockwiseBold className="text-muted-foreground size-4" />}
+        title="先週のやり残し"
+        count={leftovers.length}
+      />
+      <div className="flex flex-col gap-1.5 px-3 pb-2">
+        {leftovers.length === 0 ? (
+          <p className="text-muted-foreground py-2 text-center text-[11px]">やり残しはありません</p>
+        ) : (
+          leftovers.map((task) => <PlanTaskCard key={task.id} task={task} idPrefix="leftover" />)
+        )}
+      </div>
+
+      <SectionHeader
+        icon={<PiArchiveBold className="text-muted-foreground size-4" />}
+        title="ゴールから追加"
+        count={backlog.length}
+      />
+      <div className="flex flex-col gap-2 px-3 pb-4">
+        {backlogGroups.length === 0 ? (
+          <p className="text-muted-foreground py-2 text-center text-[11px]">
+            未計画のタスクはありません
+          </p>
+        ) : (
+          backlogGroups.map((group) => (
+            <div key={group.goal?.id ?? "ungrouped"} className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5 px-0.5">
+                <span
+                  className="inline-block size-1.5 flex-shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: group.goal?.color ?? "var(--color-muted-foreground)",
+                  }}
+                />
+                <span className="text-muted-foreground truncate text-[10px] font-semibold">
+                  {group.goal?.name ?? "ゴールなし"}
+                </span>
+              </div>
+              {group.tasks.map((task) => (
+                <PlanTaskCard key={task.id} task={task} idPrefix="backlog" />
+              ))}
+            </div>
+          ))
+        )}
+      </div>
+
+      {isEmpty && (
+        <p className="text-muted-foreground mt-auto px-3 pb-4 text-center text-[11px] leading-relaxed">
+          ゴール画面でタスクを作るか、Today で雑務を追加すると、ここに供給されます。
+        </p>
+      )}
+    </aside>
+  );
+};
