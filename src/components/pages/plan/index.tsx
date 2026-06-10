@@ -52,8 +52,10 @@ export const PlanPage = () => {
     [backlogQuery.data, goalsById],
   );
 
-  // 週グリッドには「対象週に scheduledDate を持つ」タスクのみを日別に並べる
+  // 週グリッドには「対象週に scheduledDate を持つ」タスクを日別に並べる
   // （カレンダー API はインボックスも返すため、ここで週内のものだけに絞る）。
+  // 時刻ブロック済み（scheduledStartTime あり）も負荷・進捗の集計に含めるため残し、
+  // カード側でドラッグ不可にして誤ドラッグで時刻が剥がれる事故を防ぐ。
   const { tasksByDate, weekTasks } = useMemo(() => {
     const weekDateSet = new Set(weekDates);
     const byDate: Record<string, PlanTask[]> = {};

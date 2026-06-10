@@ -14,6 +14,7 @@ const makeTask = (overrides: Partial<PlanTask>): PlanTask => ({
   estimatedPomodoros: null,
   pomodoroCount: 0,
   goal: null,
+  isTimeBlocked: false,
   ...overrides,
 });
 

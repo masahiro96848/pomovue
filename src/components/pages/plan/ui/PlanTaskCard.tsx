@@ -1,4 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
+import { PiClockBold } from "react-icons/pi";
 
 import { cn } from "@shared/lib/utils";
 
@@ -11,13 +12,16 @@ type Props = {
   idPrefix: string;
   // done タスクを淡色 + 取り消し線で表す（週グリッド内の完了表示用）。
   showDone?: boolean;
+  // 時刻ブロック済みカード用。ドラッグを無効化し時計アイコンを表示する
+  // （誤ドラッグで Today の時刻設定が剥がれる事故を防ぐ）。
+  disableDrag?: boolean;
 };
 
 /**
  * 計画ボードで日へドラッグできるタスクカード。
  * 供給レール（やり残し / バックログ）と週グリッドの両方で使う。
  */
-export const PlanTaskCard = ({ task, idPrefix, showDone = false }: Props) => {
+export const PlanTaskCard = ({ task, idPrefix, showDone = false, disableDrag = false }: Props) => {
   const dragData: PlanTaskDragData = {
     kind: "plan-task",
     taskId: task.id,
@@ -26,6 +30,7 @@ export const PlanTaskCard = ({ task, idPrefix, showDone = false }: Props) => {
   const { setNodeRef, attributes, listeners, transform, isDragging } = useDraggable({
     id: `${idPrefix}-${task.id}`,
     data: dragData,
+    disabled: disableDrag,
   });
 
   const dragStyle: CSSProperties = transform
@@ -41,7 +46,10 @@ export const PlanTaskCard = ({ task, idPrefix, showDone = false }: Props) => {
       {...listeners}
       style={dragStyle}
       className={cn(
-        "border-border bg-card hover:border-primary/50 hover:bg-muted/40 flex w-full cursor-grab flex-col gap-1 rounded-lg border px-2.5 py-1.5 text-left transition-colors active:cursor-grabbing",
+        "border-border bg-card flex w-full flex-col gap-1 rounded-lg border px-2.5 py-1.5 text-left transition-colors",
+        disableDrag
+          ? "cursor-default"
+          : "hover:border-primary/50 hover:bg-muted/40 cursor-grab active:cursor-grabbing",
         isDragging && "opacity-50 shadow-lg",
         isDone && "opacity-60",
       )}
@@ -60,6 +68,12 @@ export const PlanTaskCard = ({ task, idPrefix, showDone = false }: Props) => {
         >
           {task.title}
         </span>
+        {disableDrag && (
+          <PiClockBold
+            className="text-muted-foreground size-3 flex-shrink-0"
+            title="Today で時刻設定済み（ここでは移動できません）"
+          />
+        )}
         {task.estimatedPomodoros !== null && (
           <span className="text-muted-foreground flex-shrink-0 text-[10px] font-semibold tabular-nums">
             {task.estimatedPomodoros}🍅
