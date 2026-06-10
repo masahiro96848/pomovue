@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { PiWarningCircleBold } from "react-icons/pi";
+import { PiDeviceMobileBold, PiWarningCircleBold } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { EmptyState } from "@shared/components/shared/EmptyState";
@@ -136,22 +136,34 @@ export const PlanPage = () => {
           やり残しとゴールから、各日にタスクを割り当てましょう（時刻は Today で決めます）。
         </p>
       </div>
-      <WeeklyPlannerPresenter
-        sensors={sensors}
-        onDragEnd={handleDragEnd}
-        leftovers={leftovers}
-        backlog={backlog}
-        goals={goals}
-        weekDates={weekDates}
-        tasksByDate={tasksByDate}
-        todayStr={todayStr}
-        weekLabel={weekLabel}
-        rangeLabel={rangeLabel}
-        canGoPrev={canGoPrev}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        progress={progress}
-      />
+
+      {/* 計画ボードは広い画面前提のため、モバイルでは提供しない（案内のみ表示） */}
+      <div className="flex flex-1 items-start justify-center pt-6 md:hidden">
+        <EmptyState
+          icon={<PiDeviceMobileBold className="text-muted-foreground size-6" />}
+          title="計画は PC でどうぞ"
+          description="週の計画ボードは広い画面に最適化しています。スマホでは Today とカレンダーで今日の実行に集中しましょう。"
+        />
+      </div>
+
+      <div className="hidden min-h-0 flex-1 flex-col md:flex">
+        <WeeklyPlannerPresenter
+          sensors={sensors}
+          onDragEnd={handleDragEnd}
+          leftovers={leftovers}
+          backlog={backlog}
+          goals={goals}
+          weekDates={weekDates}
+          tasksByDate={tasksByDate}
+          todayStr={todayStr}
+          weekLabel={weekLabel}
+          rangeLabel={rangeLabel}
+          canGoPrev={canGoPrev}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          progress={progress}
+        />
+      </div>
     </div>
   );
 };

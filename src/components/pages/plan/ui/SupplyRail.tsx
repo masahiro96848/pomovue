@@ -41,10 +41,10 @@ const SectionHeader = ({
   title: string;
   count: number;
 }) => (
-  <div className="flex items-center gap-2 px-3 pt-3.5 pb-2">
-    <span className={cn("flex size-6 items-center justify-center rounded-lg", iconBg)}>{icon}</span>
-    <h2 className="text-xs font-bold">{title}</h2>
-    <span className="bg-muted text-muted-foreground ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums">
+  <div className="border-border/60 bg-card/90 sticky top-0 z-10 flex items-center gap-2.5 border-y px-3 py-2.5 backdrop-blur-sm first:border-t-0">
+    <span className={cn("flex size-7 items-center justify-center rounded-lg", iconBg)}>{icon}</span>
+    <h2 className="text-foreground text-sm font-bold">{title}</h2>
+    <span className="bg-muted text-muted-foreground ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums">
       {count}
     </span>
   </div>
@@ -61,7 +61,7 @@ export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
     <aside
       ref={setNodeRef}
       className={cn(
-        "border-border bg-muted/20 flex h-full w-72 flex-shrink-0 flex-col overflow-y-auto border-r transition-colors",
+        "border-border flex h-full w-72 flex-shrink-0 flex-col overflow-y-auto border-r bg-[color-mix(in_srgb,var(--muted)_25%,var(--background))] transition-colors",
         isOver && "bg-primary/5 ring-primary/40 ring-2 ring-inset",
       )}
     >
@@ -71,12 +71,12 @@ export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
         </div>
       )}
       <SectionHeader
-        icon={<PiClockCounterClockwiseBold className="size-3.5 text-white" />}
+        icon={<PiClockCounterClockwiseBold className="size-4 text-white" />}
         iconBg="bg-amber-500"
         title="先週のやり残し"
         count={leftovers.length}
       />
-      <div className="flex flex-col gap-1.5 px-3 pb-2">
+      <div className="flex flex-col gap-1.5 px-3 pt-2.5 pb-3">
         {leftovers.length === 0 ? (
           <p className="text-muted-foreground py-2 text-center text-[11px]">やり残しはありません</p>
         ) : (
@@ -85,12 +85,12 @@ export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
       </div>
 
       <SectionHeader
-        icon={<PiArchiveBold className="size-3.5 text-white" />}
+        icon={<PiArchiveBold className="size-4 text-white" />}
         iconBg="bg-orange-500"
         title="ゴールから追加"
         count={backlog.length}
       />
-      <div className="flex flex-col gap-2 px-3 pb-4">
+      <div className="flex flex-col gap-2 px-3 pt-2.5 pb-4">
         {backlogGroups.length === 0 ? (
           <p className="text-muted-foreground py-2 text-center text-[11px]">
             未計画のタスクはありません

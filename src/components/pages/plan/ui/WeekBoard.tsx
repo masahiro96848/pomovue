@@ -10,6 +10,9 @@ import { DayColumn } from "./DayColumn";
 import type { PlanTask } from "../shared/task";
 
 type Props = {
+  // 供給レール。スクロールコンテナの内側に sticky で固定する
+  //（ドラッグ元をコンテナの子孫にすることで dnd-kit の autoScroll を効かせるため）
+  rail: React.ReactNode;
   weekDates: string[];
   tasksByDate: Record<string, PlanTask[]>;
   todayStr: string;
@@ -46,6 +49,7 @@ const NavButton = ({
 );
 
 export const WeekBoard = ({
+  rail,
   weekDates,
   tasksByDate,
   todayStr,
@@ -74,24 +78,31 @@ export const WeekBoard = ({
         </div>
       </div>
 
-      <div className="border-border mx-4 mb-4 grid min-h-0 flex-1 grid-cols-7 overflow-hidden rounded-xl border">
-        {weekDates.map((dateStr) => {
-          const dow = new Date(`${dateStr}T00:00:00`).getDay();
-          const tasks = tasksByDate[dateStr] ?? [];
-          return (
-            <DayColumn
-              key={dateStr}
-              dateStr={dateStr}
-              dayLabel={DAY_LABELS_JA[dow] ?? ""}
-              dayOfMonth={Number(dateStr.slice(8, 10))}
-              tasks={tasks}
-              load={sumLoad(tasks)}
-              capacity={getDayCapacity(dateStr)}
-              isToday={dateStr === todayStr}
-              isWeekend={isWeekend(dow)}
-            />
-          );
-        })}
+      {/* 各列は最小 176px を確保し、収まらない幅では横スクロール。
+          レールはこのスクロールコンテナの内側に sticky left-0 で固定（Trello 型）。
+          ドラッグ元がコンテナの子孫になるため、dnd-kit 標準の autoScroll が
+          端へのドラッグでコンテナを自動スクロールし、画面外の日へもドロップできる。 */}
+      <div className="border-border mx-4 mb-4 flex min-h-0 flex-1 overflow-x-auto rounded-xl border">
+        <div className="sticky left-0 z-20 h-full flex-shrink-0">{rail}</div>
+        <div className="grid h-full min-w-[1232px] flex-1 grid-cols-7">
+          {weekDates.map((dateStr) => {
+            const dow = new Date(`${dateStr}T00:00:00`).getDay();
+            const tasks = tasksByDate[dateStr] ?? [];
+            return (
+              <DayColumn
+                key={dateStr}
+                dateStr={dateStr}
+                dayLabel={DAY_LABELS_JA[dow] ?? ""}
+                dayOfMonth={Number(dateStr.slice(8, 10))}
+                tasks={tasks}
+                load={sumLoad(tasks)}
+                capacity={getDayCapacity(dateStr)}
+                isToday={dateStr === todayStr}
+                isWeekend={isWeekend(dow)}
+              />
+            );
+          })}
+        </div>
       </div>
     </div>
   );
