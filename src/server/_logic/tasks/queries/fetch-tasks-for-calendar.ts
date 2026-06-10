@@ -7,9 +7,10 @@ import type { TaskWithStats } from "../types";
 
 import { fetchTaskStatsByTaskIds } from "./task-stats";
 
-// Today カレンダー表示に必要なタスクだけを返す。
+// Today カレンダー表示に必要なタスクだけを返す（3 レーンの union）。
 //   - 予定済み: scheduledDate が [from, to]（包含）のタスク（全ステータス。完了も当日分は残す）
-//   - インボックス: 未スケジュール（scheduledStartTime=null）かつ status=todo
+//     → 今日やることリスト（時刻なし）+ カレンダー（時刻あり）を含む
+//   - インボックス: 真の未計画（scheduledDate=null）かつ status=todo
 // 全タスク取得を避けることで、続く time_entries の統計集計を返却タスクに限定し読み取り行数を抑える。
 // （scheduledStartTime が非 null のタスクは必ず scheduledDate を持つ不変条件を前提にする）
 export const fetchTasksForCalendar = async (
@@ -26,7 +27,7 @@ export const fetchTasksForCalendar = async (
         eq(tasks.userId, userId),
         or(
           and(gte(tasks.scheduledDate, from), lte(tasks.scheduledDate, to)),
-          and(isNull(tasks.scheduledStartTime), eq(tasks.status, "todo")),
+          and(isNull(tasks.scheduledDate), eq(tasks.status, "todo")),
         ),
       ),
     )

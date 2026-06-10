@@ -72,6 +72,18 @@ describe("fetchTasksForCalendar", () => {
     expect(result.map((t) => t.title)).toEqual(["インボックス todo"]);
   });
 
+  it("予定日あり・時刻なしのタスクは範囲外ならインボックス扱いしない（scheduledDate 基準）", async () => {
+    await ctx.db.insert(tasks).values([
+      // 予定日は範囲外・時刻なし → 旧定義（scheduledStartTime=null）ではインボックスに混入していたが除外する
+      { userId: "user-a", title: "範囲外・時刻なし", status: "todo", scheduledDate: "2026-06-20" },
+      inbox("真の未計画"),
+    ]);
+
+    const result = await fetchTasksForCalendar(ctx.db, "user-a", "2026-06-09", "2026-06-09");
+
+    expect(result.map((t) => t.title)).toEqual(["真の未計画"]);
+  });
+
   it("範囲内予定 + インボックス todo をまとめて返す", async () => {
     await ctx.db
       .insert(tasks)

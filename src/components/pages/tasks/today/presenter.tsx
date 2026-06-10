@@ -3,6 +3,7 @@ import { DndContext } from "@dnd-kit/core";
 import { CalendarHeader } from "./ui/CalendarHeader";
 import { DaysGrid } from "./ui/DaysGrid";
 import { InboxPanel } from "./ui/InboxPanel";
+import { TodayList } from "./ui/TodayList";
 import { WeeklyGoalBanner } from "./ui/WeeklyGoalBanner";
 
 import type { DragEndEvent, SensorDescriptor, SensorOptions } from "@dnd-kit/core";
@@ -22,6 +23,7 @@ export type TasksPresenterProps = {
   rangeLabel: string;
   currentStreak: number;
   scheduledTasks: CalendarTask[];
+  todayListTasks: CalendarTask[];
   sensors: SensorDescriptor<SensorOptions>[];
   onDragEnd: (event: DragEndEvent) => void;
   onChangeViewMode: (mode: CalendarViewMode) => void;
@@ -47,6 +49,7 @@ export const TasksPresenter = ({
   rangeLabel,
   currentStreak,
   scheduledTasks,
+  todayListTasks,
   sensors,
   onDragEnd,
   onChangeViewMode,
@@ -97,6 +100,7 @@ export const TasksPresenter = ({
             </details>
 
             <div className={isTodayView ? "mx-auto w-full md:max-w-3xl" : "w-full"}>
+              {isTodayView && <TodayList tasks={todayListTasks} onTaskClick={onInboxTaskClick} />}
               <DaysGrid
                 dates={visibleDates}
                 todayStr={todayStr}

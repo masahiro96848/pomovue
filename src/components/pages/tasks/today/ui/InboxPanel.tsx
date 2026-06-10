@@ -19,7 +19,7 @@ export type InboxTaskDragData = {
   estimatedPomodoros: number | null;
 };
 
-const InboxTaskCard = ({
+export const InboxTaskCard = ({
   task,
   idPrefix,
   onClick,

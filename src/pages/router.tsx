@@ -1,9 +1,11 @@
 import { createBrowserRouter } from "react-router";
 
 import { AuthedLayout, authedLoader } from "./(authenticated)/_layout";
+import { Calendar } from "./(authenticated)/calendar";
 import { GoalDetail } from "./(authenticated)/goal-detail";
 import { Goals } from "./(authenticated)/goals";
 import { Insights } from "./(authenticated)/insights";
+import { Plan } from "./(authenticated)/plan";
 import { Review } from "./(authenticated)/review";
 import { Settings } from "./(authenticated)/settings";
 import { Tasks } from "./(authenticated)/tasks";
@@ -50,6 +52,8 @@ export const routes: RouteObject[] = [
         errorElement: <AppErrorBoundary />,
         children: [
           { path: "/tasks", element: <Tasks /> },
+          { path: "/calendar", element: <Calendar /> },
+          { path: "/plan", element: <Plan /> },
           { path: "/goals", element: <Goals /> },
           { path: "/goals/:id", element: <GoalDetail /> },
           { path: "/review", element: <Review /> },

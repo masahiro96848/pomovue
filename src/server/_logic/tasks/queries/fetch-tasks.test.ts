@@ -59,6 +59,49 @@ describe("fetchTasksByUser", () => {
     expect(result[0]?.title).toBe("完了");
   });
 
+  it("overdueBefore 指定で予定日が基準日より前のタスクのみに絞り込む", async () => {
+    await ctx.db.insert(tasks).values([
+      { userId: "user-a", title: "昨日まで", scheduledDate: "2026-06-09" },
+      { userId: "user-a", title: "当日（境界・除外）", scheduledDate: "2026-06-10" },
+      { userId: "user-a", title: "明日", scheduledDate: "2026-06-11" },
+      { userId: "user-a", title: "未スケジュール" },
+    ]);
+
+    const result = await fetchTasksByUser(ctx.db, "user-a", { overdueBefore: "2026-06-10" });
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.title).toBe("昨日まで");
+  });
+
+  it("scheduled=none 指定で scheduledDate 未設定のタスクのみに絞り込む", async () => {
+    await ctx.db.insert(tasks).values([
+      { userId: "user-a", title: "予定あり", scheduledDate: "2026-06-11" },
+      { userId: "user-a", title: "未計画-1" },
+      { userId: "user-a", title: "未計画-2" },
+    ]);
+
+    const result = await fetchTasksByUser(ctx.db, "user-a", { scheduled: "none" });
+
+    expect(result).toHaveLength(2);
+    expect(result.every((t) => t.scheduledDate === null)).toBe(true);
+  });
+
+  it("status と overdueBefore を併用して予定日を過ぎた未完のみ返す", async () => {
+    await ctx.db.insert(tasks).values([
+      { userId: "user-a", title: "過ぎた未完", scheduledDate: "2026-06-08", status: "todo" },
+      { userId: "user-a", title: "過ぎた完了", scheduledDate: "2026-06-08", status: "done" },
+      { userId: "user-a", title: "未来の未完", scheduledDate: "2026-06-20", status: "todo" },
+    ]);
+
+    const result = await fetchTasksByUser(ctx.db, "user-a", {
+      status: "todo",
+      overdueBefore: "2026-06-10",
+    });
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.title).toBe("過ぎた未完");
+  });
+
   it("createdAt の降順で返す", async () => {
     await ctx.db.insert(tasks).values([
       { userId: "user-a", title: "古い", createdAt: new Date("2026-01-01") },

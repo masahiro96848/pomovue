@@ -17,10 +17,15 @@ import type { AppEnv } from "../types";
 
 const app = new Hono<AppEnv>();
 
-// GET /api/tasks?goalId=&status=
+// GET /api/tasks?goalId=&status=&overdueBefore=&scheduled=
 app.get("/", vValidator("query", listTasksQuerySchema, validationHook), async (c) => {
-  const { goalId, status } = c.req.valid("query");
-  const data = await fetchTasksByUser(c.get("db"), c.get("userId"), { goalId, status });
+  const { goalId, status, overdueBefore, scheduled } = c.req.valid("query");
+  const data = await fetchTasksByUser(c.get("db"), c.get("userId"), {
+    goalId,
+    status,
+    overdueBefore,
+    scheduled,
+  });
   return c.json({ data });
 });
 

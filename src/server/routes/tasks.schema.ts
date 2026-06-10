@@ -16,6 +16,10 @@ const startBeforeEndMessage = "開始時刻は終了時刻より前にしてく�
 export const listTasksQuerySchema = v.object({
   goalId: v.optional(v.string()),
   status: v.optional(taskStatus),
+  // 予定日がこの日付より前のタスクのみ（やり残し抽出）。判定は scheduledDate < overdueBefore。
+  overdueBefore: v.optional(dateOnly),
+  // none = scheduledDate 未設定（真の未計画 / バックログ）のみ。
+  scheduled: v.optional(v.picklist(["none"])),
 });
 
 export const calendarTasksQuerySchema = v.pipe(
