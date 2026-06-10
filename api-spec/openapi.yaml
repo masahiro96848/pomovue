@@ -737,6 +737,19 @@ paths:
           in: query
           required: false
           schema: { $ref: "#/components/schemas/TaskStatus" }
+        - name: overdueBefore
+          in: query
+          required: false
+          description: |
+            指定日（ISO "YYYY-MM-DD"）より前に scheduledDate を持つタスクのみ返す（やり残し抽出用）。
+            判定は scheduledDate < overdueBefore。status=todo と併用して「予定日を過ぎた未完」を取得する。
+          schema: { type: string, format: date }
+        - name: scheduled
+          in: query
+          required: false
+          description: |
+            スケジュール状態で絞り込む。none = scheduledDate が未設定（真の未計画 / バックログ）のタスクのみ。
+          schema: { type: string, enum: [none] }
       responses:
         "200":
           description: 成功
