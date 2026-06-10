@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { PiCaretLeftBold, PiCaretRightBold } from "react-icons/pi";
 
 import { DAY_LABELS_JA, isWeekend } from "@shared/lib/date";
@@ -59,6 +60,18 @@ export const WeekBoard = ({
   onPrev,
   onNext,
 }: Props) => {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // 今日を含む週を表示したら、今日の列が見える位置まで自動スクロールする
+  //（固定幅 + 横スクロール化で今日が画面外に隠れることがあるため）
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    if (!weekDates.includes(todayStr)) return;
+    const todayColumn = container.querySelector(`[data-date="${todayStr}"]`);
+    todayColumn?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [weekDates, todayStr]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-3 px-4 py-2">
@@ -82,7 +95,10 @@ export const WeekBoard = ({
           レールはこのスクロールコンテナの内側に sticky left-0 で固定（Trello 型）。
           ドラッグ元がコンテナの子孫になるため、dnd-kit 標準の autoScroll が
           端へのドラッグでコンテナを自動スクロールし、画面外の日へもドロップできる。 */}
-      <div className="border-border mx-4 mb-4 flex min-h-0 flex-1 overflow-x-auto rounded-xl border">
+      <div
+        ref={scrollContainerRef}
+        className="border-border mx-4 mb-4 flex min-h-0 flex-1 overflow-x-auto rounded-xl border"
+      >
         <div className="sticky left-0 z-20 h-full flex-shrink-0">{rail}</div>
         <div className="grid h-full min-w-[1232px] flex-1 grid-cols-7">
           {weekDates.map((dateStr) => {

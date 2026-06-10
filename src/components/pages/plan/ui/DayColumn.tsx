@@ -80,6 +80,7 @@ export const DayColumn = ({
   return (
     <div
       ref={setNodeRef}
+      data-date={dateStr}
       className={cn(
         "border-border flex min-h-0 flex-col border-r transition-colors last:border-r-0",
         isWeekend && "bg-muted/30",
