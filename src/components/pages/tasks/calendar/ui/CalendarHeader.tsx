@@ -6,7 +6,6 @@ type Props = {
   monthAnchor: string;
   onPrev: () => void;
   onNext: () => void;
-  onJumpToToday: () => void;
 };
 
 const NavButton = ({
@@ -22,16 +21,17 @@ const NavButton = ({
     type="button"
     onClick={onClick}
     aria-label={label}
-    className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center rounded-md transition-colors"
+    className="text-muted-foreground hover:text-primary flex size-7 items-center justify-center rounded-full transition-colors"
   >
     {children}
   </button>
 );
 
-export const CalendarHeader = ({ monthAnchor, onPrev, onNext, onJumpToToday }: Props) => (
-  <div className="flex items-center gap-3">
-    <h1 className="text-lg font-bold tabular-nums">{formatMonthLabel(monthAnchor)}</h1>
-    <div className="flex items-center gap-1">
+/** 月ラベル + 前後ナビ（PageHeader の action として配置する） */
+export const CalendarHeader = ({ monthAnchor, onPrev, onNext }: Props) => (
+  <div className="border-border bg-card flex items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-4">
+    <span className="text-sm font-bold tabular-nums">{formatMonthLabel(monthAnchor)}</span>
+    <div className="flex items-center gap-0.5">
       <NavButton onClick={onPrev} label="前の月">
         <PiCaretLeftBold className="size-4" />
       </NavButton>
@@ -39,12 +39,5 @@ export const CalendarHeader = ({ monthAnchor, onPrev, onNext, onJumpToToday }: P
         <PiCaretRightBold className="size-4" />
       </NavButton>
     </div>
-    <button
-      type="button"
-      onClick={onJumpToToday}
-      className="border-border text-muted-foreground hover:bg-muted ml-1 rounded-md border px-3 py-1 text-xs font-semibold transition-colors"
-    >
-      今日
-    </button>
   </div>
 );

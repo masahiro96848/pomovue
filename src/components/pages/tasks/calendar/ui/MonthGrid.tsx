@@ -11,11 +11,20 @@ type Props = {
   gridDates: string[];
   tasksByDate: Record<string, CalendarTask[]>;
   todayStr: string;
+  onOpenTask: (task: CalendarTask) => void;
+  onOpenDay: (dateStr: string) => void;
 };
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 
-export const MonthGrid = ({ monthAnchor, gridDates, tasksByDate, todayStr }: Props) => {
+export const MonthGrid = ({
+  monthAnchor,
+  gridDates,
+  tasksByDate,
+  todayStr,
+  onOpenTask,
+  onOpenDay,
+}: Props) => {
   return (
     <div className="border-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
       <div className="border-border grid grid-cols-7 border-b">
@@ -46,6 +55,8 @@ export const MonthGrid = ({ monthAnchor, gridDates, tasksByDate, todayStr }: Pro
               isToday={dateStr === todayStr}
               isCurrentMonth={isSameMonth(dateStr, monthAnchor)}
               isWeekend={dow === 0 || dow === 6}
+              onOpenTask={onOpenTask}
+              onOpenDay={onOpenDay}
             />
           );
         })}

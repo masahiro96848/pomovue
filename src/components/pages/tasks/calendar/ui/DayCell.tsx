@@ -1,5 +1,8 @@
+import { PiTimerBold } from "react-icons/pi";
+
 import { cn } from "@shared/lib/utils";
 
+import type { CSSProperties } from "react";
 import type { CalendarTask } from "../../shared/types";
 
 type Props = {
@@ -9,70 +12,138 @@ type Props = {
   isToday: boolean;
   isCurrentMonth: boolean;
   isWeekend: boolean;
+  onOpenTask: (task: CalendarTask) => void;
+  onOpenDay: (dateStr: string) => void;
 };
 
 const MAX_VISIBLE = 3;
 
-export const DayCell = ({ dayOfMonth, tasks, isToday, isCurrentMonth, isWeekend }: Props) => {
+// ゴール色を面で使うチップ（/plan のカードと同じ color-mix ティント）
+const chipStyleFor = (goalColor: string | null): CSSProperties =>
+  goalColor
+    ? {
+        backgroundColor: `color-mix(in srgb, ${goalColor} 16%, var(--color-card))`,
+        borderColor: `color-mix(in srgb, ${goalColor} 36%, transparent)`,
+      }
+    : {};
+
+const getDayNumberClass = (isToday: boolean, isCurrentMonth: boolean): string => {
+  if (isToday)
+    return "bg-primary text-primary-foreground flex size-5 items-center justify-center rounded-full";
+  if (isCurrentMonth) return "text-foreground";
+  return "text-muted-foreground/40";
+};
+
+const getCellToneClass = (
+  isToday: boolean,
+  isCurrentMonth: boolean,
+  isWeekend: boolean,
+): string => {
+  if (isToday) return "bg-primary/5";
+  if (!isCurrentMonth) return "bg-muted/50";
+  if (isWeekend) return "bg-muted/15";
+  return "";
+};
+
+const CellTaskChip = ({
+  task,
+  isCurrentMonth,
+  onOpenTask,
+}: {
+  task: CalendarTask;
+  isCurrentMonth: boolean;
+  onOpenTask: (task: CalendarTask) => void;
+}) => {
+  const isDone = task.status === "done";
+  const handleClick = (): void => onOpenTask(task);
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      title={task.title}
+      style={chipStyleFor(task.goal?.color ?? null)}
+      className={cn(
+        "border-border/60 bg-card flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-left text-[10px] leading-tight transition-transform active:scale-[0.98]",
+        isDone && "opacity-50",
+        !isCurrentMonth && "opacity-60",
+      )}
+    >
+      <span
+        className={cn(
+          "text-foreground min-w-0 flex-1 truncate font-semibold",
+          isDone && "text-muted-foreground line-through",
+        )}
+      >
+        {task.title}
+      </span>
+    </button>
+  );
+};
+
+export const DayCell = ({
+  dateStr,
+  dayOfMonth,
+  tasks,
+  isToday,
+  isCurrentMonth,
+  isWeekend,
+  onOpenTask,
+  onOpenDay,
+}: Props) => {
   const visible = tasks.slice(0, MAX_VISIBLE);
   const hiddenCount = tasks.length - visible.length;
+  const donePomodoros = tasks.reduce((total, task) => total + task.pomodoroCount, 0);
+
+  const cellToneClass = getCellToneClass(isToday, isCurrentMonth, isWeekend);
+  const dayNumberClass = getDayNumberClass(isToday, isCurrentMonth);
+
+  const handleOpenDay = (): void => onOpenDay(dateStr);
 
   return (
     <div
       className={cn(
-        "border-border flex min-h-0 flex-col gap-1 border-r border-b p-1.5 last:border-r-0",
-        !isCurrentMonth && "bg-muted/30",
-        isWeekend && isCurrentMonth && "bg-muted/10",
+        "border-border flex min-h-0 flex-col gap-1 border-r border-b p-1.5 transition-colors last:border-r-0",
+        cellToneClass,
       )}
     >
       <div className="flex items-center justify-between">
-        <span
+        <button
+          type="button"
+          onClick={handleOpenDay}
+          aria-label="この日の予定を見る"
           className={cn(
-            "text-xs font-semibold tabular-nums",
-            isToday &&
-              "bg-primary text-primary-foreground flex size-5 items-center justify-center rounded-full",
-            !isToday && !isCurrentMonth && "text-muted-foreground/50",
-            !isToday && isCurrentMonth && "text-foreground",
+            "text-xs font-bold tabular-nums transition-opacity hover:opacity-70",
+            dayNumberClass,
           )}
         >
           {dayOfMonth}
-        </span>
-        {tasks.length > 0 && (
-          <span className="text-muted-foreground text-[10px] font-semibold tabular-nums">
-            {tasks.length}
+        </button>
+        {donePomodoros > 0 && (
+          <span className="bg-primary/10 text-primary flex items-center gap-0.5 rounded-full px-1.5 py-px text-[9px] font-bold tabular-nums">
+            <PiTimerBold className="size-2.5" />
+            {donePomodoros}
           </span>
         )}
       </div>
 
       <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden">
         {visible.map((task) => (
-          <div
+          <CellTaskChip
             key={task.id}
-            title={task.title}
-            className={cn(
-              "flex items-center gap-1 rounded px-1 py-0.5 text-[10px] leading-tight",
-              "bg-muted/60",
-              task.status === "done" && "opacity-50",
-            )}
-          >
-            <span
-              className="inline-block size-1.5 flex-shrink-0 rounded-full"
-              style={{ backgroundColor: task.goal?.color ?? "var(--color-muted-foreground)" }}
-            />
-            <span
-              className={cn(
-                "min-w-0 flex-1 truncate font-medium",
-                task.status === "done" && "line-through",
-              )}
-            >
-              {task.title}
-            </span>
-          </div>
+            task={task}
+            isCurrentMonth={isCurrentMonth}
+            onOpenTask={onOpenTask}
+          />
         ))}
         {hiddenCount > 0 && (
-          <span className="text-muted-foreground px-1 text-[10px] font-medium">
+          <button
+            type="button"
+            onClick={handleOpenDay}
+            className="text-muted-foreground hover:text-foreground px-1 text-left text-[10px] font-semibold transition-colors"
+          >
             ほか {hiddenCount} 件
-          </span>
+          </button>
         )}
       </div>
     </div>

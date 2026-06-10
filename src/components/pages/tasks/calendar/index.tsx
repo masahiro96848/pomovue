@@ -13,6 +13,7 @@ import { CalendarPresenter } from "./presenter";
 import { addMonths, buildMonthGrid, getMonthAnchor } from "./shared/month-grid";
 
 import type { CalendarTask } from "../shared/types";
+import type { CalendarDrawerState } from "./ui/CalendarDetailDrawer";
 
 export const CalendarPage = () => {
   const todayStr = useMemo<string>(() => toDateString(new Date()), []);
@@ -44,7 +45,13 @@ export const CalendarPage = () => {
 
   const handlePrev = (): void => setMonthAnchor((prev) => addMonths(prev, -1));
   const handleNext = (): void => setMonthAnchor((prev) => addMonths(prev, 1));
-  const handleJumpToToday = (): void => setMonthAnchor(getMonthAnchor(new Date()));
+
+  // 詳細ドロワー（日リスト ⇄ タスク詳細）。閲覧専用のため state は表示対象のみ
+  const [drawerState, setDrawerState] = useState<CalendarDrawerState>(null);
+  const handleOpenTask = (task: CalendarTask, fromDateStr: string | null): void =>
+    setDrawerState({ kind: "task", task, fromDateStr });
+  const handleOpenDay = (dateStr: string): void => setDrawerState({ kind: "day", dateStr });
+  const handleCloseDrawer = (): void => setDrawerState(null);
 
   if (tasksQuery.isPending) return <PageLoading />;
   if (tasksQuery.isError) {
@@ -66,7 +73,10 @@ export const CalendarPage = () => {
       todayStr={todayStr}
       onPrev={handlePrev}
       onNext={handleNext}
-      onJumpToToday={handleJumpToToday}
+      drawerState={drawerState}
+      onOpenTask={handleOpenTask}
+      onOpenDay={handleOpenDay}
+      onCloseDrawer={handleCloseDrawer}
     />
   );
 };
