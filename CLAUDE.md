@@ -202,7 +202,6 @@ npm run test:ci      # テスト
 | `docs/development/growvie-redesign.html` | Redesign 仕様（HTML ビジュアル版） |
 | `docs/development/growvie-usecase-demo.html` | ユースケースデモ（全画面フロー） |
 | `docs/development/growvie-weekly-plan.md` | 来週の計画（/plan）仕様（#552） |
-| `docs/development/growvie-review-redesign.md` | 振り返り画面リデザイン案（#553） |
 
 ---
 

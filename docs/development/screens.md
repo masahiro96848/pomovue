@@ -573,68 +573,99 @@ landing/
 
 > **スコープ注記**: 新スタック（Phase 3）の `GET /api/weekly-reviews` は「対象週 1 週分」の集計（`review` / `prevWeekSummary` / `stats` / `navigation`）を返す。旧スタックにあった「月別グループ化の一覧」「`/review/[id]` 詳細」「タスク別ポモドーロランキング」「見積もり精度」は新 API が提供しないため実装しない。`start` 省略時はサーバが「直前の完結週」を返す。
 
-コンテナは `max-w-7xl`（ワイド画面でも余白が間延びしない）。ストリークバッジ・サマリーは全幅ヒーロー、その下を 2 カラム（左 = 統計群 / 右 = ひとことメモ）に分け、**メモは `lg:sticky` で追従**する。
+コンテナは `max-w-7xl`（ワイド画面でも余白が間延びしない）。ヘッドライン・成長レーダー hero は全幅、その下を 2 カラム（左 = 4 チャート / 右 = ひとことメモ）に分け、**メモは `lg:sticky` で追従**する。
 
 ```
 +------------------------------------------------------------+
 |  Reviews / 週次振り返り                    ◀ 4/13〜4/19 ▶  |  PageHeader + WeekSelector
 +------------------------------------------------------------+
-|  🔥 今週の最長連続稼働 3 日                                  |  ストリークバッジ（全幅 / maxStreak>0 のみ）
-+------------+------------+------------+------------+
-|  合計       |  合計      | 1日平均    | 1日平均     |  SummaryCards（全幅ヒーロー・先週比バッジ内蔵）
-|  12 回      |  5h 00m   |  1.7 回    |  43m       |
+|  集中時間は先週より +1h 40m。水曜が最も乗っていた一週間。      |  ヘッドライン文（テンプレ生成）
++------------------------------------------------------------+
+|  GROWTH RADAR 88/100   |  今週の読み解き                    |  GrowthRadarSection（hero・Warm Orange グラデ）
+|  [五角形レーダー]        |   集中量 100 …（軸別 5 行の解説）    |    軸名 hover で tooltip（意味・算出式）
+|  （頂点にラベル+スコア）  |   [集中率 85% KPI ミニ]            |
+|  ── band-stats: 合計ポモ / 合計時間 / 最長連続稼働 ──        |    前週比 + スパークライン / 稼働日ドット
 +----------------------------+-------------------------+
 | 曜日別ポモ数  | ゴール別内訳 |                         |
 +-------------+-------------+   ひとことメモ            |  ← 右レール（lg:w-[400px] / lg:sticky 追従）
-| 集中度の分布  | 集中率      |   (textarea + 保存)       |
+| 時間帯別     | 集中度の分布 |   (textarea + 保存)       |
 +-------------+-------------+                         |
-| 時間帯別の集中分布（左カラム内で全幅）|                  |
-+----------------------------+-------------------------+
-|                  来週の計画を立てましょう →                   |  /tasks への導線
+|            来週の計画を立てましょう →（グラデ CTA）           |  /plan への導線
 +------------------------------------------------------------+
 ```
 
 ### 機能
 
 - 週セレクタ（◀ ▶）: `navigation.prevWeekStart` / `nextWeekStart` で前後の週へ。端は disabled
-- サマリーカード（合計ポモドーロ数、合計作業時間、1日平均ポモドーロ、1日平均作業時間）。各カードに先週比バッジ（前週データなし / 同じ / 増減）
-- ストリークバッジ: その週の最長連続稼働日数（`stats.maxStreak > 0` のとき表示）
-- 曜日別ポモドーロ数（CSS バーグラフ、日〜土の固定 7 要素）
-- ゴール別内訳（色ドット + ポモドーロ件数 + 作業時間。未分類は「未分類」）
-- 集中度分布（high/medium/low の割合バー）
-- 集中率（完了/中断数から算出した集中率 + 中断理由別バッジ）
-- 時間帯別の集中分布（朝/昼/夜/深夜・JST。最多スロットを「ゴールデンタイム」表示）
+- **ヘッドライン文**: 前週差分 + 最多曜日からテンプレ生成（`shared/insights.ts` の `generateHeadline`。LLM 不要。前週なし/記録ゼロ週のフォールバックあり）
+- **成長レーダー hero（Issue #553）**: 1 週間を 5 軸（集中量 / 継続 / 集中度 / 安定 / 目標傾注）の 0-100 スコアで一望。レーダー左（Recharts `RadarChart`・頂点に軸ラベル+スコア）+ **今週の読み解き**右（軸別 5 行のテンプレ解説 = `generateAxisInsights`。軸名 hover で意味・算出式の tooltip）+ **集中率 KPI ミニ** + **band-stats**（合計ポモ / 合計時間 / 最長連続稼働。前週比 + スパークライン / 稼働日ドット）。全指標を既存 `WeekSummary` / `WeekStats` から算出（API 変更なし。算出は `shared/radar.ts`。算出式は下記「データ算出仕様」が正）
+- **廃止済み**: サマリーカード（band-stats に統合）/ ストリークバッジ（band-stats に統合）/ 集中率セクション（hero の KPI ミニ + 読み解き「安定」行に統合）— いずれも #553 の重複排除
+- 4 チャート（2×2）: 曜日別ポモドーロ数 / ゴール別内訳 / 時間帯別の集中分布（最多スロット = ゴールデンタイム）/ 集中度分布（現状は CSS バー。Recharts 差し替えは Stage 3）
 - ひとことメモ（`reflectionNote.memo` を編集・保存。`PATCH /api/weekly-reviews` で upsert。週切替で下書きリセット）
 - Empty State: TimeEntry が 1 件も無い（`review === null`）とき「振り返りの旅はここから」
 
 ### デザイン
 
 - 全コンポーネントで "Warm Orange" デザインシステムに統一
-- サマリーカード: グラデ枠（`from-*/15 to-*/10`）+ アイコン（PiLightningBold / PiClockBold / PiTrendUpBold / PiTimerBold）
+- チャートは shadcn Charts 相当の薄いラッパー（`@shared/components/ui/Chart`、Recharts 3 系）+ `--chart-1..5` の data viz パレット（globals.css。`--chart-1` = ブランド orange、dark で明度アップ）。Nivo / Tremor / Chart.js は不採用（追加依存ゼロ）
+- hero バンド: デザインシステム §5-2 のヒーローグラデ（`from-primary/15 via-primary/5 to-background`）。当初の暗色案はユーザーフィードバックで Warm Orange に変更（2026-06-10）
+- ヘッドライン: `border-l-4 border-l-primary` の左アクセントカード
 - 週セレクタ: `border bg-card rounded-full` + `PiCaretLeftBold` / `PiCaretRightBold`
 - SectionCard: `rounded-2xl border bg-card`
-- 集中度分布: `bg-primary` / `bg-primary/60` / `bg-primary/30`
-- レイアウト: コンテナ `max-w-7xl`。本文は `lg:flex-row` の 2 カラム（左 = 統計 `flex-1` / 右 = メモ `lg:w-[400px]`）。メモは `lg:sticky lg:top-8 lg:self-start` でスクロール追従。サマリー・ストリークは 2 カラムの上に全幅で配置
+- CTA: `from-primary to-orange-400` のグラデーション大型ピルボタン（hover で矢印スライド）
+- レイアウト: コンテナ `max-w-7xl`。本文は `lg:flex-row` の 2 カラム（左 = 4 チャート `flex-1` / 右 = メモ `lg:w-[400px]`）。メモは `lg:sticky lg:top-8 lg:self-start` でスクロール追従。ヘッドライン・レーダー hero は 2 カラムの上に全幅で配置
 
 ### コンポーネント構成（index/template/presenter）
 
 ```
 src/components/pages/review/
-├── index.tsx                       # Container: 週 state + useGetWeeklyReview + useUpsertReviewNote
+├── index.tsx                       # Container: 週 state + useAuth（週間目標）+ useGetWeeklyReview + useUpsertReviewNote
 ├── template.tsx                    # Layout: PageHeader + WeekSelector + ローディング/Empty 振り分け（React.memo）
 ├── shared/queryKeys.ts             # reviewKeys（["weekly-reviews", "week", start]）
+├── shared/radar.ts                 # 成長レーダー 5 軸の正規化（純粋関数 + コロケーションテスト）
+├── shared/insights.ts              # ヘッドライン + 軸別読み解きのテンプレ生成（純粋関数 + テスト）
 └── components/
     ├── week/                       # 週ビュー（取得）
-    │   ├── presenter.tsx           #   SummaryCards + 各 Section + MemoSection を集約
+    │   ├── presenter.tsx           #   ヘッドライン + GrowthRadarSection + 4 チャート + MemoSection + CTA を集約
     │   ├── api/weeklyReviews.ts    #   fetchWeeklyReview
     │   ├── hooks/useGetWeeklyReview.ts  # useQuery（keepPreviousData で週切替のちらつき防止）
-    │   └── ui/                     #   WeekSelector, SummaryCards, SectionCard, DailyPomodoroSection,
-    │                               #   GoalBreakdownSection, FocusLevelSection, InterruptionStatsSection,
+    │   └── ui/                     #   WeekSelector, GrowthRadarSection, SectionCard,
+    │                               #   DailyPomodoroSection, GoalBreakdownSection, FocusLevelSection,
     │                               #   TimeOfDaySection, MemoSection
     └── update/                     # メモ upsert（更新）
         ├── api/weeklyReviews.ts    #   upsertReviewNote
         └── hooks/useUpsertReviewNote.ts  # useMutation（成功時 reviewKeys.weeks() を invalidate）
 ```
+
+### データ算出仕様（Source of Truth）
+
+すべて `GET /api/weekly-reviews` の既存データ（`WeekSummary` / `WeekStats`）+ セッションの `weeklyPomodoroGoal` から算出する（**API / DB 変更なし**）。スコアは 0–100 に丸め（`Math.round` + clamp）。実装は `shared/radar.ts`（テスト付き）。
+
+#### 成長レーダー 5 軸
+
+| 軸 | 意味 | 算出式 | 使用データ | エッジケース |
+|---|---|---|---|---|
+| 集中量 | 週の集中の総量が目標に届いたか | `完了ポモ ÷ 週間目標 × 100` | `summary.pomodoroCount`, `user.weeklyPomodoroGoal` | 目標未設定は分母 **25**（`FALLBACK_WEEKLY_GOAL`）。100 超はクランプ |
+| 継続 | 毎日続けられたか | `稼働日数 ÷ 7 × 100` | `summary.activeDays` | — |
+| 集中度 | 集中の質 | `Σ(weight × count) ÷ Σcount`（high=100 / medium=60 / low=30） | `stats.byFocusLevel` | 全 count 0 → 0 |
+| 安定 | 中断されずやり切れたか | `100 − interruptionRate` | `stats.interruptionStats` | セッション 0 件の週は 0（無データを満点にしない） |
+| 目標傾注 | 集中がゴールに向いていたか | `ゴール紐付きポモ ÷ 全ポモ × 100` | `stats.byGoal` | ポモ 0 → 0。未分類判定は `goalName === "未分類" && goalColor === null` |
+
+- **総合スコア** = 5 軸の単純平均（四捨五入）
+- **集中率 KPI** = `100 − interruptionRate`。**「安定」軸と同値**（KPI 側は完了/中断の内訳を添えて文脈を変える）
+- **band-stats** = `summary.pomodoroCount` / `summary.totalMinutes`（前週比 = `prevWeekSummary` との差分）/ `stats.maxStreak`。スパークラインは `byDayOfWeek` の日別値、稼働日ドットは `count > 0` の 7 フラグ
+
+#### 文言生成（テンプレ・LLM 不要。`shared/insights.ts`）
+
+- **ヘッドライン**: 「集中時間は先週より {±Xh Ym}。{最多曜日}曜が最も乗っていた一週間。」前週なし → 初週メッセージ / 記録ゼロ週 → 再スタート文言
+- **読み解き（軸別 5 行）**: 集中量 =「完了 {N} ポモで週間目標（{G}）を達成/まで残り {X}。先週より {±D}」/ 継続 =「{N}/7 日稼働。空白は{曜日}」（空白 4 日以上は省略）/ 集中度 =「high が {P}%。ゴールデンタイムは{朝/昼/夜/深夜}」/ 安定 =「中断は {N} 件（{理由上位2件}）」（0 件は称賛）/ 目標傾注 =「{全}ポモ中 {紐付き} がゴール紐付き（未分類 {N}）」
+- **tooltip**: 軸名 hover で意味 + 算出式（`GrowthRadarSection` の `AXIS_DESCRIPTIONS`。CSS group-hover）
+
+#### 今後（#553 残ステージ）
+
+- **Stage 3**: 4 チャートの Recharts 差し替え + KPI 追加（予定消化率 = 実績ポモ ÷ `scheduledDate` 入りタスクの見積ポモ / 見積り精度 = `100 − avg(|actual−est|/est)`・偏り併記。`estimatedPomodoros IS NULL` は対象外、manual・中断ポモは精度計算から除外。`WeekStats` の薄い拡張が必要なら許容）
+- **Stage 4**: 計画 vs 実績（ゴール別弾丸グラフ。計画 = その週に `scheduledDate` を持つタスクの見積合計、実績 = `time_entries`）+ /insights 導線
+- 推移・比較・累積・AI コーチは `/insights`（#554）のスコープ。主観評価（1–5 自己採点）は不採用（2026-06-10）
 
 ### API
 

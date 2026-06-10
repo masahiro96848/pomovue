@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useAuth } from "@shared/hooks/useAuth";
+
 import { useUpsertReviewNote } from "./components/update/hooks/useUpsertReviewNote";
 import { useGetWeeklyReview } from "./components/week/hooks/useGetWeeklyReview";
 import { ReviewTemplate } from "./template";
@@ -9,6 +11,7 @@ export const ReviewPage = () => {
   // null = 直前の完結週。週移動でナビゲーションの日付をセットする。
   const [weekStart, setWeekStart] = useState<string | null>(null);
 
+  const { user } = useAuth();
   const { data, isPending, isError } = useGetWeeklyReview(weekStart);
   const { mutateAsync, isPending: isSavingMemo } = useUpsertReviewNote();
 
@@ -36,6 +39,7 @@ export const ReviewPage = () => {
   return (
     <ReviewTemplate
       data={data}
+      weeklyPomodoroGoal={user?.weeklyPomodoroGoal ?? null}
       isPending={isPending}
       isError={isError}
       isSavingMemo={isSavingMemo}

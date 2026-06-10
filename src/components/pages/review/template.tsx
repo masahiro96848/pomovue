@@ -15,6 +15,7 @@ type WeeklyReviewData = components["schemas"]["WeeklyReviewData"];
 
 type Props = {
   data: WeeklyReviewData | undefined;
+  weeklyPomodoroGoal: number | null;
   isPending: boolean;
   isError: boolean;
   isSavingMemo: boolean;
@@ -24,7 +25,16 @@ type Props = {
 };
 
 export const ReviewTemplate = memo(
-  ({ data, isPending, isError, isSavingMemo, onPrev, onNext, onSaveMemo }: Props) => {
+  ({
+    data,
+    weeklyPomodoroGoal,
+    isPending,
+    isError,
+    isSavingMemo,
+    onPrev,
+    onNext,
+    onSaveMemo,
+  }: Props) => {
     const review = data?.review ?? null;
 
     const weekSelector = review ? (
@@ -52,6 +62,7 @@ export const ReviewTemplate = memo(
           review={review}
           prevWeekSummary={data?.prevWeekSummary ?? null}
           stats={data?.stats ?? null}
+          weeklyPomodoroGoal={weeklyPomodoroGoal}
           isSavingMemo={isSavingMemo}
           onSaveMemo={onSaveMemo}
         />
