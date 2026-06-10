@@ -136,13 +136,14 @@ Today（ポモドーロ実行）
 | 1 | ランディング | `/` | 実装済み |
 | 2 | ログイン | `/login` | 実装済み |
 | 3 | 新規登録 | `/signup` | 実装済み |
-| 4 | タスク（カレンダー） | `/tasks` | 実装済み |
+| 4 | タスク（Today / カレンダー実行） | `/tasks` | 実装済み |
+| 4b | カレンダー（月表示・閲覧専用） | `/calendar` | 実装済み（Issue #552） |
+| 4c | 来週の計画（週グリッド D&D） | `/plan` | 実装済み（Issue #552） |
 | 5 | ゴール一覧 | `/goals` | 実装済み |
 | 6 | ゴール詳細 | `/goals/[id]` | 実装済み |
 | 7 | 週次レビュー | `/review` | 実装済み |
 | 8 | インサイト | `/insights` | 実装済み |
 | 9 | 設定 | `/settings` | 実装済み |
-| 10 | カレンダー | `/calendar` | 未実装（Redesign で追加予定） |
 | 11 | 利用規約 | `/terms` | 実装済み |
 | 12 | プライバシーポリシー | `/privacy` | 実装済み |
 | 13 | オンボーディング | `/onboarding` | 実装済み（Issue #435） |
@@ -184,6 +185,8 @@ export const router = createBrowserRouter([
     errorElement: <AppErrorBoundary />,  // 認証済みエリアのエラーバウンダリ
     children: [
       { path: "/tasks", element: <TasksPage /> },
+      { path: "/calendar", element: <CalendarPage /> },
+      { path: "/plan", element: <PlanPage /> },
       { path: "/goals", element: <GoalsPage /> },
       { path: "/goals/:id", element: <GoalDetailPage /> },
       { path: "/review", element: <ReviewPage /> },
@@ -363,14 +366,16 @@ landing/
   - 開くとゴール別の完了ポモドーロ内訳（件数降順・ゴール未設定は「未分類」）を表示
   - API: `GET /api/insights/weekly-goal`（per-goal の数値目標は持たず done のみ集計）
 
-### タスク配置ロジック（カレンダー / インボックス）
+### タスク配置ロジック（3 レーン）
 
-表示範囲に限定した `GET /api/tasks/calendar?from=&to=` で取得し、`scheduledStartTime` の有無で振り分ける。サーバ側で「予定（`scheduledDate` が from..to・全ステータス）＋ インボックス（未スケジュール かつ `status=todo`）」だけに絞り、統計（`pomodoroCount` / `totalMinutes`）も返却タスクの `time_entries` のみ集計する（全タスク＋全履歴の読み取りを回避）。
+表示範囲に限定した `GET /api/tasks/calendar?from=&to=` で取得し、**2 段（`scheduledDate` → `scheduledStartTime`）**で 3 レーンに振り分ける（来週の計画＝`/plan` 連携の「インボックス再定義」）。サーバ側で「予定（`scheduledDate` が from..to・全ステータス）＋ インボックス（**`scheduledDate` 未設定** かつ `status=todo`）」だけに絞り、統計（`pomodoroCount` / `totalMinutes`）も返却タスクの `time_entries` のみ集計する（全タスク＋全履歴の読み取りを回避）。
 
-1. `scheduledStartTime !== null` → **カレンダー**に配置。`DaysGrid` が `scheduledDate`（ローカル日付）で表示中の各日カラムへさらに絞り込む
-2. `scheduledStartTime === null` → **インボックス**（未スケジュール）に表示。完了（done）の未スケジュールタスクはサーバ側で除外される
-3. 表示範囲は `getVisibleDates(viewMode, anchorDate)`（Today=1 日 / 3 日=連続 3 日）。`from`/`to` はこの範囲の先頭・末尾で、ナビゲーション（前/次/今日）で範囲が変わると再取得する（`useGetTasks` は `keepPreviousData` で再取得中のちらつきを防ぐ）
-4. 「完了」は `status=done` の明示トグルのみを正とする（予定の経過やポモドーロ消化で自動完了はしない）。当日に完了した予定タスクはカレンダー上に残す
+1. **③ カレンダー** … `scheduledStartTime !== null`（時刻確定）。`DaysGrid` が `scheduledDate`（ローカル日付）で表示中の各日カラムへさらに絞り込む
+2. **② 今日やることリスト** … `scheduledDate === 今日` かつ `scheduledStartTime === null`（今日やる・時刻未定）。Today ビューでカレンダー上部に並べ、右の時間軸へドラッグして段取る起点にする（`TodayList`。3 日ビューでは非表示）
+3. **① インボックス** … `scheduledDate === null`（真の未計画 / バックログ）。`InboxPanel` に表示。完了（done）の未計画タスクはサーバ側で除外される
+4. 「予定日だけ決めて時刻は未定」のタスクは `/plan` で日に割り当てて作る。Today 自身は ② → ③（時刻確定）への昇格に専念し、`scheduledDate` 単独の付与はしない
+5. 表示範囲は `getVisibleDates(viewMode, anchorDate)`（Today=1 日 / 3 日=連続 3 日）。`from`/`to` はこの範囲の先頭・末尾で、ナビゲーション（前/次/今日）で範囲が変わると再取得する（`useGetTasks` は `keepPreviousData` で再取得中のちらつきを防ぐ）
+6. 「完了」は `status=done` の明示トグルのみを正とする（予定の経過やポモドーロ消化で自動完了はしない）。当日に完了した予定タスクはカレンダー上に残す
 
 ### 未移行・今後（旧スタックにあった機能）
 
@@ -382,6 +387,95 @@ landing/
 - 取得・CRUD は `/api/tasks`（`GET` 一覧 / `POST` 作成 / `PATCH /api/tasks/:id` / `DELETE /api/tasks/:id`）
 - DnD の移動・リサイズ・インボックスからの配置はいずれも `PATCH /api/tasks/:id` で `scheduledStartTime` / `scheduledEndTime`（TZ 付き ISO）を更新（楽観的更新）
 - 旧 `GET /api/tasks/kanban` は廃止（かんばん再設計に伴い不要）
+
+---
+
+## 来週の計画（`/plan`）— 実装済み
+
+「いつやるか」を週単位で仕分ける独立ページのプランナー（Issue #552）。やり残し＋ゴールのバックログを 7 日の週グリッドへドラッグし、各日に `scheduledDate` だけを割り当てる（時刻は決めない＝Today の役割）。Today=実行、`/plan`=週の仕分け、と役割を分担する。**サイドナビには出さず**、週次レビュー（`/review`）の末尾に置いた導線リンク（「来週の計画を立てましょう」→ `/plan`）からの遷移を主動線とする（振り返り → 計画の流れ）。
+
+### レイアウト
+
+```
+┌──────────────┬──────────────────────────────────────────────┐
+│ 供給レール    │  [今週] 6/15〜6/21      ‹ 前の週  次の週 ›     │ WeekBoard ヘッダー
+│ (SupplyRail) │  ┌──── 進捗サマリー（ProgressSummary）────┐  │
+│              │  │ 計画消化 / 見積pomo消化 / 手つかず      │  │
+│ 先週のやり残し │  └────────────────────────────────────────┘  │
+│ [カード]      │  月  火  水  木  金  土  日                    │
+│              │  ┌──┬──┬──┬──┬──┬──┬──┐               │
+│ ゴールから追加 │  │負荷│  │  │  │  │  │  │ ← DayColumn   │
+│ [ゴール別]    │  │/容量│  │  │  │  │  │  │   (load/cap🍅) │
+│ [カード]      │  │[card]│  │  │  │  │  │               │
+└──────────────┴──┴──┴──┴──┴──┴──┴──┘               │
+   供給（ドラッグ元 / 戻し先）      7 日グリッド（ドロップ先）
+```
+
+- 左 `SupplyRail`（`w-72`）= 供給源。**先週のやり残し**（`status=todo` かつ `scheduledDate < 今日`）と**ゴールから追加**（`scheduledDate === null` のバックログ。ゴール別にグループ表示）の 2 セクション。レール自体がドロップ先で、週から外したタスクをここへ戻すと未計画化する
+- 右 `WeekBoard` = 対象週の 7 日グリッド（月曜始まり JST）。各 `DayColumn` は曜日・日付・**負荷/容量**（見積 pomo 合計 / 曜日タイプ別容量。平日 4・週末 6）と負荷バーを表示し、超過時は赤＋警告アイコン
+- 上部 `ProgressSummary` = 対象週の進捗（計画タスクの消化 done/計画、見積 pomo の消化 実績/見積、手つかずの計画件数）
+
+### ビュー（対象週）
+
+- 既定は**来週**（`anchorMonday = 今週の月曜 + 7 日`）。「前の週 / 次の週」で移動し、今週より前へは戻れない（`canGoPrev = anchorMonday > 今週の月曜`）
+- 容量は v1 では固定値（曜日タイプ別。`getDayCapacity`）。見積 pomo は `estimatedPomodoros ?? 1` で算出（`getTaskEstimate`）
+
+### ドラッグ&ドロップ（`usePlanDnd` / @dnd-kit）
+
+- **供給レール → 日**: `scheduledDate` をその日に設定し、`scheduledStartTime` / `scheduledEndTime` は `null` に揃える（日単位の計画。時刻は Today で決める）
+- **日 → 別の日**: `scheduledDate` を付け替え（同じ日へのドロップは無視）
+- **日 → 供給レール**: `scheduledDate` / `scheduledStartTime` / `scheduledEndTime` を `null` に戻して未計画化（すでに未計画なら無視）
+- いずれも `PATCH /api/tasks/:id` の楽観的更新（`useUpdateTask`）
+
+### データ取得（API）
+
+- やり残し: `GET /api/tasks?status=todo&overdueBefore=<今日>`（`scheduledDate < 今日` の未完）
+- バックログ: `GET /api/tasks?status=todo&scheduled=none`（`scheduledDate IS NULL`）
+- 週内タスク: `GET /api/tasks/calendar?from=<月>&to=<日>`（対象週の `scheduledDate` で各日カラムへ振り分け）
+- ゴール: `GET /api/goals`（バックログのグループ化用）
+- 画面（domain）間 import 禁止のため、プランナーは plan ドメイン内で**自前の最小ビューモデル**（`PlanTask` / `PlanGoal` と `shared/` の純粋関数）を持つ自己完結構成にし、tasks ドメインの型・ユーティリティは import しない。`queryKey` だけは例外として `taskKeys` / `goalKeys`（定数）を共有し、`useUpdateTask` の楽観的更新が `taskKeys.lists()` を invalidate することで Today / カレンダーとキャッシュ整合を保つ
+
+### 構成
+
+- 配置は `src/components/pages/plan/`。index（Container）/ presenter パターン。モーダルを持たない単一 presenter のため `template` は省略（`DndContext` は presenter で配置）
+- 部品は `ui/`（`SupplyRail` / `WeekBoard` / `DayColumn` / `PlanTaskCard` / `ProgressSummary`）、純粋ロジックは `shared/`（`task`〈ビューモデル + mapper〉/ `date` / `capacity` / `load` / `dnd`）に凝集
+
+---
+
+## カレンダー（`/calendar`）— 実装済み
+
+月単位で予定タスクを俯瞰する**閲覧専用**の月表示グリッド（Issue #552。Google カレンダー風）。タスクの追加・編集はせず、`scheduledDate` を持つタスクを日別に並べて表示するだけ（操作は Today / 振り返り内プランナーに集約）。
+
+### レイアウト
+
+```
+┌──────────────────────────────────────────────┐
+│ 2026年 6月      ‹ 前の月  次の月 ›   [今日]    │ CalendarHeader
+├──┬──┬──┬──┬──┬──┬──┤
+│ 日 │ 月 │ 火 │ 水 │ 木 │ 金 │ 土 │ 曜日ヘッダー（日=赤 / 土=青）
+├──┼──┼──┼──┼──┼──┼──┤
+│  1 │  2 │ …                          │ DayCell（6 行 × 7 列 = 42 セル）
+│ •task                                │   各日: 日付 + 予定タスク最大 3 件
+│ •task                                │   （ゴール色ドット + タイトル）
+│ +ほか N 件                            │   超過分は「+ほか N 件」
+└──┴──┴──┴──┴──┴──┴──┘
+```
+
+- `MonthGrid` = 日曜始まりの 6 行グリッド。`buildMonthGrid(monthAnchor)` が月初の曜日でオフセットして 42 セル（前後の月にはみ出す日も埋める）を生成し、当月外の日は淡色表示（`isSameMonth`）
+- `DayCell` = 日付番号（今日は丸ハイライト）＋予定タスクのチップ（ゴール色ドット + タイトル。done は打ち消し線）。4 件以上は先頭 3 件 +「+ほか N 件」
+- `CalendarHeader` = 「YYYY年 M月」＋前月/次月/今日ボタン
+
+### データ取得（API）
+
+- 月内タスク: `GET /api/tasks/calendar?from=<グリッド先頭>&to=<グリッド末尾>`（既存 API を流用。サーバ変更なし）。グリッドの 42 日範囲を `from`/`to` に渡す
+- ゴール: `GET /api/goals`（ゴール色の解決用）
+- インボックス（`scheduledDate === null`）は API が返すがクライアントで除外し、`scheduledDate` 持ちのみ日別に振り分ける（閲覧専用）
+- 月移動（前/次/今日）で範囲が変わると再取得（`keepPreviousData` でちらつき防止）
+
+### 構成
+
+- 配置は `src/components/pages/tasks/calendar/`（tasks ドメイン）。index（Container）/ presenter パターン
+- 部品は `ui/`（`CalendarHeader` / `MonthGrid` / `DayCell`）、月グリッド算出ロジックは `shared/month-grid.ts`（`getMonthAnchor` / `addMonths` / `buildMonthGrid` / `formatMonthLabel` / `isSameMonth`）に凝集
 
 ---
 
