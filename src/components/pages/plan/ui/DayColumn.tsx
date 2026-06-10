@@ -75,7 +75,13 @@ export const DayColumn = ({
 
       <div className="flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto p-1.5">
         {tasks.map((task) => (
-          <PlanTaskCard key={task.id} task={task} idPrefix={`day-${dateStr}`} showDone />
+          <PlanTaskCard
+            key={task.id}
+            task={task}
+            idPrefix={`day-${dateStr}`}
+            showDone
+            disableDrag={task.isTimeBlocked}
+          />
         ))}
       </div>
     </div>

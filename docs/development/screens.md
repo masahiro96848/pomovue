@@ -425,6 +425,7 @@ landing/
 - **供給レール → 日**: `scheduledDate` をその日に設定し、`scheduledStartTime` / `scheduledEndTime` は `null` に揃える（日単位の計画。時刻は Today で決める）
 - **日 → 別の日**: `scheduledDate` を付け替え（同じ日へのドロップは無視）
 - **日 → 供給レール**: `scheduledDate` / `scheduledStartTime` / `scheduledEndTime` を `null` に戻して未計画化（すでに未計画なら無視）
+- **時刻ブロック済み（`scheduledStartTime` あり）のカードはドラッグ不可**（時計アイコンを表示）。誤ドラッグで Today で設定した時刻が剥がれる事故を防ぐ。週グリッドの表示・負荷・進捗サマリーの集計には含まれる
 - いずれも `PATCH /api/tasks/:id` の楽観的更新（`useUpdateTask`）
 
 ### データ取得（API）

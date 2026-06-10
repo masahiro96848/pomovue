@@ -21,6 +21,8 @@ export type PlanTask = {
   estimatedPomodoros: number | null;
   pomodoroCount: number;
   goal: PlanGoal | null;
+  // Today で時刻ブロック済み（scheduledStartTime あり）。週グリッドではドラッグ不可にする
+  isTimeBlocked: boolean;
 };
 
 /** ゴール一覧を id 引きの PlanGoal マップへ変換する（タスク → ゴールの結合用） */
@@ -43,4 +45,5 @@ export const mapToPlanTask = (
   estimatedPomodoros: task.estimatedPomodoros ?? null,
   pomodoroCount: task.pomodoroCount,
   goal: task.goalId ? (goalsById[task.goalId] ?? null) : null,
+  isTimeBlocked: task.scheduledStartTime != null,
 });
