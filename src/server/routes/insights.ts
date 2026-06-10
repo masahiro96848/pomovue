@@ -1,3 +1,4 @@
+import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
 
 import { addDaysUTC, getMondayJST, getTodayJST, toDateStringJST } from "@shared/lib/date";
@@ -12,7 +13,11 @@ import {
   fetchThisWeekStats,
   fetchWeeklyGoal,
   fetchWeeklyProgress,
+  fetchWeeklyReport,
 } from "../_logic/insights";
+import { validationHook } from "../lib/validation";
+
+import { weeklyReportQuerySchema } from "./insights.schema";
 
 import type { AppEnv } from "../types";
 
@@ -110,5 +115,48 @@ app.get("/weekly-goal", async (c) => {
 
   return c.json({ data: weeklyGoal });
 });
+
+// 週次レポートの最大取得週数（過大範囲によるフルスキャンを防ぐ安全弁。約 2 年分）
+const WEEKLY_REPORT_MAX_WEEKS = 106;
+
+// GET /api/insights/weekly-report — 週次推移レポート（#554）。
+// from..to を週バケット（日曜始まり）に分割し、各週の summary/stats + 予定ポモ合計と
+// ゴール別の累積投資を返す。
+app.get(
+  "/weekly-report",
+  vValidator("query", weeklyReportQuerySchema, validationHook),
+  async (c) => {
+    const { from, to } = c.req.valid("query");
+    const fromDate = new Date(`${from}T00:00:00.000Z`);
+    const toDate = new Date(`${to}T00:00:00.000Z`);
+
+    if (fromDate > toDate) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "from は to 以前の日付を指定してください" } },
+        400,
+      );
+    }
+    const spanWeeks = Math.ceil((toDate.getTime() - fromDate.getTime()) / (7 * 86_400_000)) + 1;
+    if (spanWeeks > WEEKLY_REPORT_MAX_WEEKS) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: `取得範囲が広すぎます（最大 ${WEEKLY_REPORT_MAX_WEEKS} 週）`,
+          },
+        },
+        400,
+      );
+    }
+
+    const report = await fetchWeeklyReport(
+      c.get("db"),
+      c.get("userId"),
+      { from: fromDate, to: toDate },
+      new Date(),
+    );
+    return c.json({ data: report });
+  },
+);
 
 export default app;

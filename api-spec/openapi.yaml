@@ -298,6 +298,49 @@ components:
               percentage: { type: integer }
         maxStreak: { type: integer, description: "最長連続稼働日数" }
 
+    WeeklyReportWeek:
+      type: object
+      required: [weekStartDate, weekEndDate, summary, stats, plannedPomodoros, plannedDonePomodoros]
+      properties:
+        weekStartDate: { type: string, format: date, description: "週開始日（日曜・JST 日付文字列）" }
+        weekEndDate: { type: string, format: date, description: "週終了日（土曜）" }
+        summary: { $ref: "#/components/schemas/WeekSummary" }
+        stats: { $ref: "#/components/schemas/WeekStats" }
+        plannedPomodoros:
+          type: integer
+          description: "その週に scheduledDate を持つタスクの見積ポモ合計（estimatedPomodoros 未設定タスクは対象外）。予定消化率の分母"
+        plannedDonePomodoros:
+          type: integer
+          description: "上記の計画タスクをその週内に実行した完了ポモ数（計画週 = 実行週のみ）。予定消化率の分子"
+
+    GoalInvestment:
+      type: object
+      required: [goalId, goalName, goalColor, estimatedTotalPomodoros, donePomodoros, recentWeeklyPace]
+      properties:
+        goalId: { type: string }
+        goalName: { type: string }
+        goalColor: { type: [string, "null"] }
+        estimatedTotalPomodoros:
+          type: integer
+          description: "ゴール配下タスクの見積ポモ合計（論理削除済みタスクは除外。未設定タスクは 0 扱い）"
+        donePomodoros: { type: integer, description: "ゴール配下の累積完了ポモ" }
+        recentWeeklyPace:
+          type: number
+          description: "直近 4 週（今日を含む 28 日間）の週平均完了ポモ。達成予測 =（見積合計 − 累積完了）÷ pace"
+
+    WeeklyReport:
+      type: object
+      required: [weeks, goals]
+      properties:
+        weeks:
+          type: array
+          description: from..to を覆う週バケット（古い順）
+          items: { $ref: "#/components/schemas/WeeklyReportWeek" }
+        goals:
+          type: array
+          description: ゴール別の累積投資（作成順）
+          items: { $ref: "#/components/schemas/GoalInvestment" }
+
     ReflectionNote:
       type: object
       required: [nextAction, memo]
@@ -1103,6 +1146,41 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/InsightsWeeklyGoal" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/insights/weekly-report:
+    get:
+      operationId: getInsightsWeeklyReport
+      summary: 週次推移レポート取得
+      description: |
+        from..to（JST）を週バケット（日曜始まり・weekly-reviews と同一規則）に分割し、
+        各週の WeekSummary / WeekStats と予定ポモ合計（その週に scheduledDate を持つ
+        タスクの見積合計）を古い順で返す（#554 推移レポート）。
+        併せてゴール別の累積投資（見積合計・累積完了ポモ・直近 4 週ペース）を返す。
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: 取得範囲の開始日（この日を含む週から）
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: 取得範囲の終了日（この日を含む週まで）
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/WeeklyReport" }
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
 

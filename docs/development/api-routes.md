@@ -239,8 +239,10 @@ src/server/_logic/
 │   ├── streak/                     #   GET /api/insights/streak（ストリーク + 週間進捗）
 │   │   ├── fetch-active-days.ts
 │   │   └── fetch-weekly-progress.ts
-│   └── weekly-goal/                #   GET /api/insights/weekly-goal（週間目標 + ゴール別完了内訳）
-│       └── fetch-weekly-goal.ts
+│   ├── weekly-goal/                #   GET /api/insights/weekly-goal（週間目標 + ゴール別完了内訳）
+│   │   └── fetch-weekly-goal.ts
+│   └── weekly-report/              #   GET /api/insights/weekly-report（週次推移レポート #554）
+│       └── fetch-weekly-report.ts  #   週バケット × aggregateWeekStats 再利用 + 予定消化素材 + ゴール別累積
 ├── settings/                       # 設定ドメイン: プロフィール / 週間目標 / アカウント
 │   ├── types.ts
 │   ├── queries/                    #   fetch-profile.ts
@@ -435,8 +437,9 @@ Hono の `cache` middleware（or 自前）で `Cache-Control` ヘッダを設定
 | GET | `/api/insights` | 全期間 / 今週 / 今月 / 直近 6 ヶ月の集計 + ストリーク + ベストデイ | 必要 |
 | GET | `/api/insights/streak` | 現在のストリーク + 今週の週間進捗（軽量版） | 必要 |
 | GET | `/api/insights/weekly-goal` | 週間目標 + 今週の完了ポモドーロ合計 + ゴール別完了内訳（Today バナー用） | 必要 |
+| GET | `/api/insights/weekly-report?from=&to=` | 週次推移レポート（#554）。週バケットごとの summary / stats / 予定消化素材 + ゴール別累積投資 | 必要 |
 
-> 上記は実装済み。`GET /api/insights` はクエリパラメータを取らず、固定の総合サマリーを返す（`totalPomodoros` / `totalMinutes` / `currentStreak` / `longestStreak` / `thisWeek*` / `thisMonth` / `bestDay` / `avgPerDay` / `monthlySummary`）。ポモドーロ数は完了のみ、作業時間・活動日は完了 + 中断を含む（all-time `totalMinutes` は完了のみ）。日別バケットは SQLite がタイムゾーン集計できないため `startedAt` を取得して JST で JS 集計する。`GET /api/insights/streak` は週間目標が未設定なら `weeklyProgress` を `null` で返す。`GET /api/insights/weekly-goal` は Today 画面の週間目標バナー用で、`weeklyPomodoroGoal`（ユーザー単位の目標・未設定は `null`）/ `completedPomodoros`（今週・月曜始まり JST の完了合計）/ `byGoal`（ゴール別の完了数・件数降順・ゴール未設定は `goalName='未分類'`）を返す。完了は `sessionType='pomodoro'` かつ `completed=true`。`time_entries.task_id` は NOT NULL のため `byGoal` の合計は `completedPomodoros` と一致する。
+> 上記は実装済み。`GET /api/insights` はクエリパラメータを取らず、固定の総合サマリーを返す（`totalPomodoros` / `totalMinutes` / `currentStreak` / `longestStreak` / `thisWeek*` / `thisMonth` / `bestDay` / `avgPerDay` / `monthlySummary`）。ポモドーロ数は完了のみ、作業時間・活動日は完了 + 中断を含む（all-time `totalMinutes` は完了のみ）。日別バケットは SQLite がタイムゾーン集計できないため `startedAt` を取得して JST で JS 集計する。`GET /api/insights/streak` は週間目標が未設定なら `weeklyProgress` を `null` で返す。`GET /api/insights/weekly-goal` は Today 画面の週間目標バナー用で、`weeklyPomodoroGoal`（ユーザー単位の目標・未設定は `null`）/ `completedPomodoros`（今週・月曜始まり JST の完了合計）/ `byGoal`（ゴール別の完了数・件数降順・ゴール未設定は `goalName='未分類'`）を返す。完了は `sessionType='pomodoro'` かつ `completed=true`。`time_entries.task_id` は NOT NULL のため `byGoal` の合計は `completedPomodoros` と一致する。`GET /api/insights/weekly-report` は `from`/`to`（YYYY-MM-DD・必須）を週バケット（日曜始まり・weekly-reviews と同一規則）に分割し、各週の `summary`（WeekSummary）/ `stats`（WeekStats）/ `plannedPomodoros`（その週に scheduledDate を持つタスクの見積合計）/ `plannedDonePomodoros`（計画タスクを計画週内に実行した完了ポモ）と、`goals`（アクティブゴール別の見積合計・累積完了・直近 4 週ペース）を返す。範囲は最大 106 週（超過は 400）。週ごとに `aggregateWeekStats` を並列実行するため広範囲はクエリ数が増える（将来の最適化候補）。
 
 ### Push 通知（`/api/push-subscriptions`）
 

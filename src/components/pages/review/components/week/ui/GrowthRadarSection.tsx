@@ -3,14 +3,14 @@ import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "r
 
 import { ChartContainer } from "@shared/components/ui/Chart";
 import { formatMinutes } from "@shared/lib/date";
+import { computeGrowthRadar } from "@shared/lib/radar";
 import { cn } from "@shared/lib/utils";
 
 import { generateAxisInsights } from "../../../shared/insights";
-import { computeGrowthRadar } from "../../../shared/radar";
 
 import type { components } from "@external/api-client/generated/types";
 import type { ChartConfig } from "@shared/components/ui/Chart";
-import type { GrowthRadarAxisKey } from "../../../shared/radar";
+import type { GrowthRadarAxisKey } from "@shared/lib/radar";
 
 type WeekSummary = components["schemas"]["WeekSummary"];
 type WeekStats = components["schemas"]["WeekStats"];

@@ -1,9 +1,8 @@
 import { formatMinutes } from "@shared/lib/date";
-
-import { FALLBACK_WEEKLY_GOAL } from "./radar";
+import { FALLBACK_WEEKLY_GOAL } from "@shared/lib/radar";
 
 import type { components } from "@external/api-client/generated/types";
-import type { GrowthRadarAxisKey } from "./radar";
+import type { GrowthRadarAxisKey } from "@shared/lib/radar";
 
 type WeekSummary = components["schemas"]["WeekSummary"];
 type WeekStats = components["schemas"]["WeekStats"];
