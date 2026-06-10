@@ -34,17 +34,24 @@ const SectionHeader = ({
   icon,
   iconBg,
   title,
+  description,
   count,
 }: {
   icon: React.ReactNode;
   iconBg: string;
   title: string;
+  description: string;
   count: number;
 }) => (
   <div className="border-border/60 bg-card/90 sticky top-0 z-10 flex items-center gap-2.5 border-y px-3 py-2.5 backdrop-blur-sm first:border-t-0">
-    <span className={cn("flex size-7 items-center justify-center rounded-lg", iconBg)}>{icon}</span>
-    <h2 className="text-foreground text-sm font-bold">{title}</h2>
-    <span className="bg-muted text-muted-foreground ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums">
+    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", iconBg)}>
+      {icon}
+    </span>
+    <div className="min-w-0 flex-1">
+      <h2 className="text-foreground text-sm leading-tight font-bold">{title}</h2>
+      <p className="text-muted-foreground truncate text-[10px] leading-tight">{description}</p>
+    </div>
+    <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums">
       {count}
     </span>
   </div>
@@ -74,6 +81,7 @@ export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
         icon={<PiClockCounterClockwiseBold className="size-4 text-white" />}
         iconBg="bg-amber-500"
         title="先週のやり残し"
+        description="予定日を過ぎた未完了タスク"
         count={leftovers.length}
       />
       <div className="flex flex-col gap-1.5 px-3 pt-2.5 pb-3">
@@ -88,6 +96,7 @@ export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
         icon={<PiArchiveBold className="size-4 text-white" />}
         iconBg="bg-orange-500"
         title="ゴールから追加"
+        description="日付がまだ決まっていないバックログ"
         count={backlog.length}
       />
       <div className="flex flex-col gap-2 px-3 pt-2.5 pb-4">

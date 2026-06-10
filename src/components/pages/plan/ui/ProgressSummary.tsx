@@ -15,18 +15,19 @@ type MetricProps = {
   icon: React.ReactNode;
   iconBg: string;
   label: string;
+  description: string;
   value: string;
   sub?: string;
   barPercent?: number;
 };
 
-const Metric = ({ icon, iconBg, label, value, sub, barPercent }: MetricProps) => (
+const Metric = ({ icon, iconBg, label, description, value, sub, barPercent }: MetricProps) => (
   <div className="flex items-center gap-3">
     <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", iconBg)}>
       {icon}
     </div>
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-muted-foreground text-[11px] font-semibold">{label}</span>
+      <span className="text-foreground text-xs font-bold">{label}</span>
       <span className="text-foreground text-lg leading-tight font-bold tabular-nums">
         {value}
         {sub && <span className="text-muted-foreground ml-1 text-xs font-semibold">{sub}</span>}
@@ -39,6 +40,7 @@ const Metric = ({ icon, iconBg, label, value, sub, barPercent }: MetricProps) =>
           />
         </div>
       )}
+      <span className="text-muted-foreground text-[10px] leading-tight">{description}</span>
     </div>
   </div>
 );
@@ -52,14 +54,16 @@ export const ProgressSummary = ({ progress }: Props) => {
       <Metric
         icon={<PiCheckCircleBold className="size-4 text-white" />}
         iconBg="bg-emerald-500"
-        label="計画タスクの消化"
+        label="タスクの完了"
+        description="この週に計画したタスクのうち、完了した数"
         value={`${doneCount}/${plannedCount}`}
         sub={`${percent(doneCount, plannedCount)}%`}
       />
       <Metric
         icon={<PiTimerBold className="size-4 text-white" />}
         iconBg="bg-orange-500"
-        label="見積ポモの消化"
+        label="ポモドーロの進捗"
+        description="実行したポモ / 計画の見積（100% 超 = 見積以上に集中）"
         value={`${actualPomodoros}/${plannedPomodoros}`}
         sub={`${pomodoroPercent}%`}
         barPercent={pomodoroPercent}
@@ -67,7 +71,8 @@ export const ProgressSummary = ({ progress }: Props) => {
       <Metric
         icon={<PiTrayBold className="size-4 text-white" />}
         iconBg="bg-amber-500"
-        label="手つかずの計画"
+        label="手つかずのタスク"
+        description="まだ 1 ポモも着手していない計画"
         value={String(untouchedCount)}
         sub="件"
       />
