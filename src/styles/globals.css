@@ -112,6 +112,13 @@
   --ring: oklch(0.635 0.21 42);
 
   --radius: 0.625rem;
+
+  /* data viz パレット（shadcn Charts / Recharts 用）。--chart-1 をブランド orange に */
+  --chart-1: oklch(0.7 0.19 42); /* orange */
+  --chart-2: oklch(0.72 0.12 180); /* teal   */
+  --chart-3: oklch(0.62 0.2 295); /* violet */
+  --chart-4: oklch(0.62 0.19 250); /* blue   */
+  --chart-5: oklch(0.77 0.16 70); /* amber  */
 }
 
 /* ─── カラートークン（Dark Mode） ──────────────────────────────────────── */
@@ -151,6 +158,13 @@
   --input: oklch(0.3 0.018 260);
 
   --ring: oklch(0.75 0.17 52);
+
+  /* data viz パレット（ダークでは明度を上げて視認性を確保） */
+  --chart-1: oklch(0.75 0.17 52); /* orange */
+  --chart-2: oklch(0.76 0.12 180); /* teal   */
+  --chart-3: oklch(0.7 0.17 295); /* violet */
+  --chart-4: oklch(0.7 0.16 250); /* blue   */
+  --chart-5: oklch(0.8 0.15 70); /* amber  */
 }
 
 /* ─── Tailwind テーママッピング ─────────────────────────────────────────── */
@@ -180,6 +194,11 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
