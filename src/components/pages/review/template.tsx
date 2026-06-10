@@ -62,6 +62,7 @@ export const ReviewTemplate = memo(
           review={review}
           prevWeekSummary={data?.prevWeekSummary ?? null}
           stats={data?.stats ?? null}
+          planSummary={data?.planSummary ?? null}
           weeklyPomodoroGoal={weeklyPomodoroGoal}
           isSavingMemo={isSavingMemo}
           onSaveMemo={onSaveMemo}

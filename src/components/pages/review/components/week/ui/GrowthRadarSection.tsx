@@ -14,11 +14,13 @@ import type { GrowthRadarAxisKey } from "@shared/lib/radar";
 
 type WeekSummary = components["schemas"]["WeekSummary"];
 type WeekStats = components["schemas"]["WeekStats"];
+type WeekPlanSummary = components["schemas"]["WeekPlanSummary"];
 
 type Props = {
   summary: WeekSummary;
   prevWeekSummary: WeekSummary | null;
   stats: WeekStats;
+  planSummary: WeekPlanSummary | null;
   weeklyPomodoroGoal: number | null;
 };
 
@@ -28,6 +30,9 @@ type PolarAngleTickProps = {
   textAnchor?: string;
   payload?: { value?: string | number };
 };
+
+const buildBiasNote = (biasPercent: number): string =>
+  biasPercent >= 0 ? "見積より多く実行" : "見積に未達";
 
 const chartConfig = {
   score: { label: "スコア", color: "var(--chart-1)" },
@@ -101,6 +106,7 @@ export const GrowthRadarSection = ({
   summary,
   prevWeekSummary,
   stats,
+  planSummary,
   weeklyPomodoroGoal,
 }: Props) => {
   const axes = computeGrowthRadar(summary, stats, weeklyPomodoroGoal);
@@ -111,6 +117,15 @@ export const GrowthRadarSection = ({
   const scoreByLabel = new Map(axes.map((axis) => [axis.label, axis.score]));
 
   const focusRate = 100 - stats.interruptionStats.interruptionRate;
+  const plannedRate =
+    planSummary && planSummary.plannedPomodoros > 0
+      ? Math.round((planSummary.plannedDonePomodoros / planSummary.plannedPomodoros) * 100)
+      : null;
+  const estimateAccuracy = planSummary?.estimateAccuracy ?? null;
+  const biasLabel = estimateAccuracy
+    ? `${estimateAccuracy.biasPercent >= 0 ? "+" : "−"}${Math.abs(estimateAccuracy.biasPercent)}%`
+    : null;
+  const biasNote = estimateAccuracy ? buildBiasNote(estimateAccuracy.biasPercent) : null;
   const dayCounts = stats.byDayOfWeek.map((entry) => entry.count);
   const activeDayFlags = stats.byDayOfWeek.map((entry) => entry.count > 0);
   const pomodoroDiff = prevWeekSummary
@@ -201,6 +216,32 @@ export const GrowthRadarSection = ({
               <p className="text-muted-foreground text-[10.5px]">
                 完了 {stats.interruptionStats.completedCount} / 中断{" "}
                 {stats.interruptionStats.interruptedCount}
+              </p>
+            </div>
+            <div className="border-border bg-card min-w-[140px] flex-1 rounded-xl border px-4 py-2.5">
+              <p className="text-muted-foreground text-[10.5px] font-bold">予定消化率</p>
+              <p className="text-foreground text-xl font-bold tabular-nums">
+                {plannedRate === null ? "—" : plannedRate}
+                {plannedRate !== null && (
+                  <span className="text-muted-foreground ml-0.5 text-[11px] font-bold">%</span>
+                )}
+              </p>
+              <p className="text-muted-foreground text-[10.5px]">
+                {planSummary && plannedRate !== null
+                  ? `計画消化 ${planSummary.plannedDonePomodoros} / 見積 ${planSummary.plannedPomodoros} pomo`
+                  : "見積つきの計画なし"}
+              </p>
+            </div>
+            <div className="border-border bg-card min-w-[140px] flex-1 rounded-xl border px-4 py-2.5">
+              <p className="text-muted-foreground text-[10.5px] font-bold">見積り精度</p>
+              <p className="text-foreground text-xl font-bold tabular-nums">
+                {estimateAccuracy ? estimateAccuracy.accuracyScore : "—"}
+                {estimateAccuracy && (
+                  <span className="text-muted-foreground ml-0.5 text-[11px] font-bold">点</span>
+                )}
+              </p>
+              <p className="text-muted-foreground text-[10.5px]">
+                {estimateAccuracy ? `偏り ${biasLabel}（${biasNote}）` : "見積つきの計画なし"}
               </p>
             </div>
           </div>

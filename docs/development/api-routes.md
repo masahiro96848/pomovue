@@ -250,6 +250,7 @@ src/server/_logic/
 └── weekly-reviews/                # 集計ドメイン: 機能 / 操作ごとにファイル
     ├── index.ts                    #   barrel 再エクスポート
     ├── aggregate-week-stats.ts     #   曜日 / ゴール / 集中度 / 中断 / 時間帯 / 連続日数
+    ├── aggregate-plan-summary.ts   #   計画 vs 実績（見積合計 / 計画消化 / 見積り精度 / ゴール別）#553
     ├── aggregate-week-summary.ts   #   件数 / 合計分 / 稼働日数 / 平均（純粋関数 computeWeekSummary 同梱）
     ├── build-navigation.ts         #   前後週の開始日を算出（純粋関数）
     ├── fetch-oldest-week-start.ts  #   最古エントリの属する週（データ有無判定）
