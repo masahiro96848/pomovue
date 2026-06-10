@@ -6,3 +6,4 @@ export * from "./overview/fetch-this-week-stats";
 export * from "./streak/fetch-active-days";
 export * from "./streak/fetch-weekly-progress";
 export * from "./weekly-goal/fetch-weekly-goal";
+export * from "./weekly-report/fetch-weekly-report";

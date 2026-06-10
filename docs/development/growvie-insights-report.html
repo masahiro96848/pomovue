@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Growvie 推移レポート（/insights）— ビジュアルモック (Issue #554)</title>
+    <style>
+      :root {
+        --primary: #f97316;
+        --primary-soft: #fb923c;
+        --primary-light: #fff7ed;
+        --primary-mid: #fed7aa;
+        --bg: #fafaf9;
+        --card: #ffffff;
+        --border: #e7e5e4;
+        --text: #1c1917;
+        --text-muted: #78716c;
+        --text-sub: #a8a29e;
+        --success: #22c55e;
+        --success-light: #f0fdf4;
+        --blue-light: #eff6ff;
+        --chart-1: #f97316;
+        --chart-2: #14b8a6;
+        --chart-3: #8b5cf6;
+        --chart-4: #3b82f6;
+        --chart-5: #eab308;
+        --radius: 12px;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+        --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.04);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+        background: var(--bg); color: var(--text); line-height: 1.6;
+      }
+
+      .doc-hero {
+        background: linear-gradient(135deg, #0c0a09 0%, #1c1917 50%, #292524 100%);
+        color: white; padding: 48px 24px; text-align: center;
+      }
+      .doc-hero h1 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+      .doc-hero .sub { color: #a8a29e; font-size: 13px; max-width: 700px; margin: 0 auto; line-height: 1.8; }
+      .doc-hero .version {
+        display: inline-block; padding: 4px 14px; border-radius: 99px;
+        font-size: 11px; font-weight: 700;
+        background: rgba(249, 115, 22, 0.2); color: #fb923c; margin-bottom: 14px;
+      }
+
+      .page-nav {
+        background: var(--card); border-bottom: 1px solid var(--border);
+        padding: 12px 20px; position: sticky; top: 0; z-index: 100;
+      }
+      .page-nav-inner {
+        max-width: 1060px; margin: 0 auto;
+        display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+      }
+      .page-nav a {
+        padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+        color: var(--text-muted); text-decoration: none; background: #f5f5f4;
+      }
+      .page-nav a:hover { background: var(--primary-light); color: var(--primary); }
+
+      .screen { max-width: 1060px; margin: 36px auto 56px; padding: 0 20px; }
+      .screen-frame {
+        background: var(--bg); border: 1px solid var(--border); border-radius: 20px;
+        box-shadow: var(--shadow-md); overflow: hidden; padding: 32px 36px 40px;
+      }
+
+      /* PageHeader */
+      .ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+      .ph .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--text-sub); }
+      .ph h2 { font-size: 24px; font-weight: 800; line-height: 1.3; }
+      .ph .desc { font-size: 13px; color: var(--text-muted); }
+
+      /* 期間フィルタ */
+      .period-filter { display: inline-flex; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 99px; padding: 4px; }
+      .period-filter span {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--text-muted);
+      }
+      .period-filter span.active { background: var(--primary); color: #fff; }
+      .pro-chip {
+        display: inline-flex; align-items: center;
+        padding: 1px 7px; border-radius: 99px; font-size: 9px; font-weight: 800;
+        background: linear-gradient(90deg, #f97316, #fb923c); color: #fff; letter-spacing: 0.5px;
+      }
+
+      /* セクション見出し（画面内） */
+      .block-head { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; }
+      .block-head h3 { font-size: 15px; font-weight: 800; }
+      .block-head .free-chip {
+        padding: 1px 8px; border-radius: 99px; font-size: 9px; font-weight: 800;
+        background: var(--success-light); color: #15803d; border: 1px solid #bbf7d0;
+      }
+
+      /* ストリーク hero（既存実装の踏襲） */
+      .streak-hero {
+        border: 1px solid rgba(249, 115, 22, 0.2); border-radius: 18px;
+        background: linear-gradient(135deg, rgba(249, 115, 22, 0.15), rgba(249, 115, 22, 0.05), var(--bg));
+        padding: 24px 28px; display: flex; gap: 36px; align-items: center; flex-wrap: wrap;
+      }
+      .streak-hero .big { font-size: 40px; font-weight: 800; line-height: 1.1; }
+      .streak-hero .big small { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+      .streak-hero .label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+      .streak-hero .cheer { margin-left: auto; font-size: 13px; color: var(--text-muted); max-width: 280px; }
+
+      .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media (max-width: 860px) { .grid-4 { grid-template-columns: 1fr 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+
+      .card {
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: 16px; box-shadow: var(--shadow); padding: 18px 20px; position: relative;
+      }
+      .card h4 { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+      .stat-value { font-size: 26px; font-weight: 800; line-height: 1.2; }
+      .stat-value small { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+      .stat-sub { font-size: 11px; color: var(--text-muted); }
+      .up { color: #15803d; font-weight: 700; }
+
+      /* レーダー推移 */
+      .radar-compare { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; }
+      .radar-compare svg.radar { width: 320px; max-width: 100%; height: auto; }
+      .radar-axis-label { font-size: 11px; font-weight: 600; fill: var(--text-muted); }
+      .delta-row { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+      .delta-row:last-of-type { border-bottom: none; }
+      .delta-row .name { width: 64px; font-weight: 700; color: var(--text-muted); }
+      .delta-row .now { width: 36px; text-align: right; font-weight: 800; }
+      .delta-row .delta { font-weight: 800; font-size: 12px; }
+      .delta.up { color: #15803d; }
+      .delta.down { color: #b45309; }
+      .legend { display: flex; gap: 16px; font-size: 11.5px; color: var(--text-muted); margin-top: 8px; }
+      .legend .item { display: flex; align-items: center; gap: 6px; }
+      .legend .line { width: 18px; height: 0; border-top: 2.5px solid var(--chart-1); }
+      .legend .line.prev { border-top-style: dashed; border-color: #a8a29e; }
+
+      /* 折れ線 */
+      .line-chart { width: 100%; height: auto; }
+      .axis-text { font-size: 10px; fill: var(--text-sub); }
+
+      /* 累積 + 予測 */
+      .goal-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
+      .goal-row:last-of-type { border-bottom: none; }
+      .goal-row .top { display: flex; align-items: baseline; gap: 10px; font-size: 13px; margin-bottom: 6px; }
+      .goal-row .top .dot { width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; align-self: center; }
+      .goal-row .top .name { font-weight: 700; }
+      .goal-row .top .nums { margin-left: auto; font-weight: 800; font-size: 13px; }
+      .goal-row .top .nums small { color: var(--text-muted); font-weight: 600; }
+      .goal-row .bar { height: 12px; background: #f5f5f4; border-radius: 5px; overflow: hidden; position: relative; }
+      .goal-row .fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 5px 0 0 5px; }
+      .goal-row .forecast { font-size: 11.5px; color: var(--text-muted); margin-top: 5px; }
+      .goal-row .forecast b { color: var(--primary); }
+
+      /* 履歴テーブル */
+      table.history { width: 100%; border-collapse: collapse; font-size: 13px; }
+      table.history th, table.history td { text-align: right; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+      table.history th:first-child, table.history td:first-child { text-align: left; }
+      table.history th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-sub); }
+      tr.locked td { filter: blur(3.5px); user-select: none; }
+
+      /* ペイウォールオーバーレイ */
+      .paywall-note {
+        margin-top: 10px; text-align: center; font-size: 12px; color: var(--text-muted);
+      }
+      .paywall-note b { color: var(--primary); }
+
+      /* アップグレード CTA */
+      .cta-area { text-align: center; padding: 30px 0 6px; }
+      .cta-button {
+        display: inline-flex; align-items: center; gap: 10px;
+        background: linear-gradient(90deg, #f97316, #fb923c);
+        color: #fff; font-size: 16px; font-weight: 800;
+        padding: 16px 36px; border-radius: 99px; text-decoration: none;
+        box-shadow: 0 10px 24px rgba(249, 115, 22, 0.35); transition: all 0.15s;
+      }
+      .cta-button:hover { filter: brightness(1.05); transform: translateY(-1px); }
+      .cta-sub { display: block; margin-top: 12px; font-size: 12px; color: var(--text-sub); }
+
+      /* 付録 */
+      .appendix { max-width: 1060px; margin: 0 auto 48px; padding: 0 20px; }
+      .appendix .section-label {
+        font-size: 11px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 1.5px; color: var(--primary); margin-bottom: 6px;
+      }
+      .appendix h3 { font-size: 20px; font-weight: 800; margin-bottom: 14px; }
+      table.diff { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+      table.diff th, table.diff td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      table.diff th { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-sub); background: #fafaf9; }
+      .note {
+        padding: 16px; border-radius: var(--radius); font-size: 13px;
+        margin-top: 16px; line-height: 1.8;
+        background: var(--blue-light); border: 1px solid #bfdbfe; color: #1e40af;
+      }
+
+      footer { text-align: center; padding: 32px 20px; color: var(--text-sub); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="doc-hero">
+      <span class="version">Issue #554 ・ 2026-06-10 作成</span>
+      <h1>推移レポート（/insights）— ビジュアルモック</h1>
+      <p class="sub">
+        /review は「今週に集中」（単週・無料）、/insights は「長期で伸びを見る」（時系列・<strong>Pro 主戦場</strong>）。
+        無料 = ストリーク + 直近 4 週、Pro = 推移・累積・達成予測・無制限履歴。配色は Warm Orange（#553 とテーマ統一）。
+      </p>
+    </div>
+
+    <nav class="page-nav">
+      <div class="page-nav-inner">
+        <a href="#free">無料ゾーン</a>
+        <a href="#radar-trend">レーダー推移 (Pro)</a>
+        <a href="#line-trend">予定消化率の推移 (Pro)</a>
+        <a href="#forecast">累積と達成予測 (Pro)</a>
+        <a href="#history">無制限履歴 (Pro)</a>
+        <a href="#appendix">無料/Pro 境界・調査メモ</a>
+      </div>
+    </nav>
+
+    <!-- ═══════════════ 実画面フルページモック ═══════════════ -->
+    <div class="screen">
+      <div class="screen-frame">
+        <!-- PageHeader + 期間フィルタ -->
+        <div class="ph">
+          <div>
+            <div class="eyebrow">Insights</div>
+            <h2>推移レポート</h2>
+            <div class="desc">積み重ねを長期で見る。伸びた軸も、伸びしろも。</div>
+          </div>
+          <div class="period-filter">
+            <span class="active">直近4週</span>
+            <span>3ヶ月 <span class="pro-chip">Pro</span></span>
+            <span>今年 <span class="pro-chip">Pro</span></span>
+            <span>全期間 <span class="pro-chip">Pro</span></span>
+          </div>
+        </div>
+
+        <!-- ═══ 無料: ストリーク hero ═══ -->
+        <div id="free" class="streak-hero">
+          <div>
+            <div class="label">現在の連続記録</div>
+            <div class="big">6 <small>日</small></div>
+          </div>
+          <div>
+            <div class="label">自己ベスト</div>
+            <div class="big">14 <small>日</small></div>
+          </div>
+          <div>
+            <div class="label">累計ポモドーロ</div>
+            <div class="big">312 <small>回</small></div>
+          </div>
+          <div class="cheer">あと 8 日で自己ベスト更新。今週も積み重ねよう。</div>
+        </div>
+
+        <!-- ═══ 無料: 直近4週サマリー ═══ -->
+        <div class="block-head">
+          <h3>直近 4 週のサマリー</h3>
+          <span class="free-chip">無料</span>
+        </div>
+        <div class="grid-4">
+          <div class="card">
+            <h4>合計ポモドーロ</h4>
+            <div class="stat-value">38<small> 回</small></div>
+            <div class="stat-sub"><span class="up">▲ +9</span> 前の4週比</div>
+          </div>
+          <div class="card">
+            <h4>合計集中時間</h4>
+            <div class="stat-value">15<small>h</small> 50<small>m</small></div>
+            <div class="stat-sub"><span class="up">▲ +3h 45m</span> 前の4週比</div>
+          </div>
+          <div class="card">
+            <h4>アクティブ日</h4>
+            <div class="stat-value">21<small> / 28 日</small></div>
+            <div class="stat-sub"><span class="up">▲ +4 日</span> 前の4週比</div>
+          </div>
+          <div class="card">
+            <h4>予定消化率（平均）</h4>
+            <div class="stat-value">72<small>%</small></div>
+            <div class="stat-sub"><span class="up">▲ +8pt</span> 前の4週比</div>
+          </div>
+        </div>
+
+        <!-- ═══ Pro: 成長レーダーの推移 ═══ -->
+        <div class="block-head" id="radar-trend">
+          <h3>成長レーダーの推移</h3>
+          <span class="pro-chip">Pro</span>
+        </div>
+        <div class="card">
+          <div class="radar-compare">
+            <div>
+              <svg class="radar" viewBox="0 0 360 295" role="img" aria-label="レーダー推移">
+                <polygon points="180,48 284.6,124 244.7,247 115.3,247 75.4,124" fill="none" stroke="#e7e5e4" />
+                <polygon points="180,75.5 258.5,132.5 228.5,224.8 131.5,224.8 101.6,132.5" fill="none" stroke="#e7e5e4" />
+                <polygon points="180,103 232.3,141 212.4,202.5 147.7,202.5 127.7,141" fill="none" stroke="#e7e5e4" />
+                <polygon points="180,130.5 206.2,149.5 196.2,180.3 163.8,180.3 153.8,149.5" fill="none" stroke="#e7e5e4" />
+                <line x1="180" y1="158" x2="180" y2="48" stroke="#e7e5e4" />
+                <line x1="180" y1="158" x2="284.6" y2="124" stroke="#e7e5e4" />
+                <line x1="180" y1="158" x2="244.7" y2="247" stroke="#e7e5e4" />
+                <line x1="180" y1="158" x2="115.3" y2="247" stroke="#e7e5e4" />
+                <line x1="180" y1="158" x2="75.4" y2="124" stroke="#e7e5e4" />
+                <!-- 先週（破線グレー） -->
+                <polygon points="180,92 254,134 222,216 122,238 102,133" fill="rgba(168,162,158,0.12)" stroke="#a8a29e" stroke-width="1.8" stroke-dasharray="5 4" />
+                <!-- 今週（オレンジ） -->
+                <polygon points="180,48 270,129 231,228 125,234 85,127" fill="rgba(249,115,22,0.25)" stroke="#f97316" stroke-width="2" />
+                <text x="180" y="32" text-anchor="middle" class="radar-axis-label">集中量</text>
+                <text x="294" y="122" text-anchor="start" class="radar-axis-label">継続</text>
+                <text x="248" y="266" text-anchor="middle" class="radar-axis-label">集中度</text>
+                <text x="112" y="266" text-anchor="middle" class="radar-axis-label">安定</text>
+                <text x="66" y="122" text-anchor="end" class="radar-axis-label">目標傾注</text>
+              </svg>
+              <div class="legend">
+                <span class="item"><span class="line"></span>今週（総合 88）</span>
+                <span class="item"><span class="line prev"></span>先週（総合 72）</span>
+              </div>
+            </div>
+            <div style="flex: 1; min-width: 230px">
+              <div class="delta-row"><span class="name">集中量</span><span class="now">100</span><span class="delta up">▲ +40</span></div>
+              <div class="delta-row"><span class="name">継続</span><span class="now">86</span><span class="delta up">▲ +15</span></div>
+              <div class="delta-row"><span class="name">集中度</span><span class="now">79</span><span class="delta up">▲ +14</span></div>
+              <div class="delta-row"><span class="name">安定</span><span class="now">85</span><span class="delta down">▼ −5</span></div>
+              <div class="delta-row"><span class="name">目標傾注</span><span class="now">91</span><span class="delta up">▲ +16</span></div>
+              <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
+                安定だけ先週から低下。中断の理由は「会議」が最多 — 午前に集中ブロックを寄せるのが有効かも。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ Pro: 予定消化率の推移 ═══ -->
+        <div class="block-head" id="line-trend">
+          <h3>予定消化率の推移（12 週）</h3>
+          <span class="pro-chip">Pro</span>
+        </div>
+        <div class="card">
+          <svg class="line-chart" viewBox="0 0 560 150" preserveAspectRatio="xMidYMid meet">
+            <!-- grid -->
+            <line x1="40" y1="20" x2="540" y2="20" stroke="#f0efee" /><text x="34" y="24" text-anchor="end" class="axis-text">100%</text>
+            <line x1="40" y1="65" x2="540" y2="65" stroke="#f0efee" /><text x="34" y="69" text-anchor="end" class="axis-text">50%</text>
+            <line x1="40" y1="110" x2="540" y2="110" stroke="#e7e5e4" /><text x="34" y="114" text-anchor="end" class="axis-text">0%</text>
+            <!-- line: 40,55,48,62,58,70,66,75,72,80,76,72 -->
+            <polyline
+              points="40,74 85,60.5 130,66.8 175,54.2 220,57.8 265,47 310,50.6 355,42.5 400,45.2 445,38 490,41.6 535,45.2"
+              fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="535" cy="45.2" r="4" fill="#f97316" />
+            <text x="535" y="34" text-anchor="middle" class="axis-text" style="font-weight: 700; fill: #f97316">72%</text>
+            <text x="40" y="128" text-anchor="middle" class="axis-text">12週前</text>
+            <text x="535" y="128" text-anchor="middle" class="axis-text">今週</text>
+          </svg>
+          <p class="paywall-note">計画の質が右肩上がり。<b>無料は直近 4 週まで</b> — それ以前は Pro で解放。</p>
+        </div>
+
+        <!-- ═══ Pro: ゴール別 累積投資と達成予測 ═══ -->
+        <div class="block-head" id="forecast">
+          <h3>ゴール別 累積投資と達成予測</h3>
+          <span class="pro-chip">Pro</span>
+        </div>
+        <div class="card">
+          <div class="goal-row">
+            <div class="top">
+              <span class="dot" style="background: var(--chart-1)"></span>
+              <span class="name">英語学習</span>
+              <span class="nums">84 <small>/ 120 pomo（70%）</small></span>
+            </div>
+            <div class="bar"><div class="fill" style="width: 70%; background: var(--chart-1)"></div></div>
+            <p class="forecast">直近 4 週ペース（9 pomo/週）なら <b>あと 4 週で達成</b></p>
+          </div>
+          <div class="goal-row">
+            <div class="top">
+              <span class="dot" style="background: var(--chart-2)"></span>
+              <span class="name">簿記2級</span>
+              <span class="nums">42 <small>/ 60 pomo（70%）</small></span>
+            </div>
+            <div class="bar"><div class="fill" style="width: 70%; background: var(--chart-2)"></div></div>
+            <p class="forecast">直近 4 週ペース（6 pomo/週）なら <b>あと 3 週で達成</b></p>
+          </div>
+          <div class="goal-row">
+            <div class="top">
+              <span class="dot" style="background: var(--chart-3)"></span>
+              <span class="name">LP 制作</span>
+              <span class="nums">12 <small>/ 80 pomo（15%）</small></span>
+            </div>
+            <div class="bar"><div class="fill" style="width: 15%; background: var(--chart-3)"></div></div>
+            <p class="forecast">直近 4 週の投資ゼロ — <b>ペース未確定</b>。来週の計画に 2 pomo 入れてみては？</p>
+          </div>
+        </div>
+
+        <!-- ═══ Pro: 無制限履歴 ═══ -->
+        <div class="block-head" id="history">
+          <h3>月次サマリー（無制限履歴）</h3>
+          <span class="pro-chip">Pro</span>
+        </div>
+        <div class="card">
+          <table class="history">
+            <tr><th>月</th><th>ポモドーロ</th><th>集中時間</th><th>稼働日</th><th>日平均</th></tr>
+            <tr><td>2026年6月</td><td>38 回</td><td>15h 50m</td><td>21 日</td><td>1.8 回</td></tr>
+            <tr><td>2026年5月</td><td>29 回</td><td>12h 05m</td><td>17 日</td><td>1.7 回</td></tr>
+            <tr class="locked"><td>2026年4月</td><td>31 回</td><td>12h 55m</td><td>19 日</td><td>1.6 回</td></tr>
+            <tr class="locked"><td>2026年3月</td><td>24 回</td><td>10h 00m</td><td>15 日</td><td>1.6 回</td></tr>
+            <tr class="locked"><td>2026年2月</td><td>18 回</td><td>7h 30m</td><td>12 日</td><td>1.5 回</td></tr>
+          </table>
+          <p class="paywall-note">無料は直近 2 ヶ月まで。<b>Pro で全期間 + 年次集計 + CSV エクスポート</b>を解放。</p>
+        </div>
+
+        <!-- ═══ アップグレード CTA ═══ -->
+        <div class="cta-area">
+          <a class="cta-button" href="#history">Pro で成長のすべてを見る →</a>
+          <span class="cta-sub">推移・達成予測・無制限履歴・エクスポートが使えるようになります</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ 付録 ═══════════════ -->
+    <div class="appendix" id="appendix">
+      <div class="section-label">Appendix</div>
+      <h3>無料 / Pro 境界とデータ調査メモ</h3>
+      <table class="diff">
+        <tr><th style="width: 200px">セクション</th><th style="width: 90px">区分</th><th>データ源・実装メモ</th></tr>
+        <tr><td>ストリーク hero</td><td>無料</td><td>実装済み（`GET /api/insights/streak`）。流用</td></tr>
+        <tr><td>直近 4 週サマリー</td><td>無料</td><td>要追加: 週次バケット集計。予定消化率は #553 Stage 3 の算出ロジックを流用</td></tr>
+        <tr><td>成長レーダーの推移</td><td>Pro</td><td>`radar.ts`（#553 実装済み）は週単位の純粋関数 → サーバが「週ごとの WeekStats 配列」を返せばフロントはそのまま適用可</td></tr>
+        <tr><td>予定消化率の推移</td><td>Pro</td><td>週次バケット × Stage 3 算出。折れ線（Recharts LineChart）</td></tr>
+        <tr><td>累積投資 + 達成予測</td><td>Pro</td><td>予測 = （ゴールの見積残）÷（直近 4 週の平均ペース）。`tasks.estimatedPomodoros` + `time_entries`</td></tr>
+        <tr><td>無制限履歴・月次/年次</td><td>Pro</td><td>既存 `monthlySummary` の期間制限を解放 + 年次集計を追加。期間ゲートは API 側で enforce</td></tr>
+        <tr><td>エクスポート / カレンダー同期</td><td>Pro</td><td>新規。優先度低（#554 でも末尾）</td></tr>
+      </table>
+      <div class="note">
+        <strong>実装上の主工数は「週次バケット集計 API」。</strong>現行 `GET /api/insights` は期間パラメータなしの固定集計のため、
+        週ごとの WeekStats 相当を範囲指定で返すエンドポイント（または既存の拡張）が必要。
+        ペイウォールトリガー（#551）: 期間フィルタの Pro 選択時 / /review からの導線着地 / エクスポート操作。
+        実装は本番ユーザー増加後（Review/Insights 高度化の凍結方針どおり）。本モックは設計の置き場。
+      </div>
+    </div>
+
+    <footer>
+      Growvie — 推移レポート ビジュアルモック ・ Issue #554 ・ /review（#553）とテーマ統一（Warm Orange / shadcn Charts）
+    </footer>
+  </body>
+</html>

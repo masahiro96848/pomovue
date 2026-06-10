@@ -4,4 +4,6 @@ export const insightKeys = {
   summary: () => [...insightKeys.all, "summary"] as const,
   weeklyGoal: () => [...insightKeys.all, "weekly-goal"] as const,
   streak: () => [...insightKeys.all, "streak"] as const,
+  weeklyReport: (range: { from: string; to: string }) =>
+    [...insightKeys.all, "weekly-report", range] as const,
 } as const;
