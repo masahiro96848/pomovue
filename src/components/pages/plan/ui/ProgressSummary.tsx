@@ -55,14 +55,14 @@ export const ProgressSummary = ({ progress }: Props) => {
         icon={<PiCheckCircleBold className="size-4 text-white" />}
         iconBg="bg-emerald-500"
         label="タスクの完了"
-        description="この週に計画したタスクのうち、完了した数"
+        description="完了チェックを付けたタスクの数（ポモの消化量とは別）"
         value={`${doneCount}/${plannedCount}`}
         sub={`${percent(doneCount, plannedCount)}%`}
       />
       <Metric
         icon={<PiTimerBold className="size-4 text-white" />}
         iconBg="bg-orange-500"
-        label="ポモドーロの進捗"
+        label="ポモドーロの達成"
         description="実行したポモ / 計画の見積（100% 超 = 見積以上に集中）"
         value={`${actualPomodoros}/${plannedPomodoros}`}
         sub={`${pomodoroPercent}%`}
