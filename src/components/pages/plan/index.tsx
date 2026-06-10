@@ -129,7 +129,7 @@ export const PlanPage = () => {
   }
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-7xl flex-col px-3 py-3 sm:px-6 sm:py-4">
+    <div className="flex h-full w-full flex-col px-3 py-3 sm:px-6 sm:py-4">
       <div className="pb-3">
         <h1 className="text-lg font-bold">来週の計画</h1>
         <p className="text-muted-foreground text-sm">

@@ -39,7 +39,7 @@ const NavButton = ({
     onClick={onClick}
     disabled={disabled}
     aria-label={label}
-    className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+    className="text-muted-foreground border-border bg-card hover:border-primary/40 hover:text-primary flex size-7 items-center justify-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-30"
   >
     {children}
   </button>

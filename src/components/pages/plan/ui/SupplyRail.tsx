@@ -32,17 +32,19 @@ const groupByGoal = (tasks: PlanTask[], goals: PlanGoal[]): BacklogGroup[] => {
 
 const SectionHeader = ({
   icon,
+  iconBg,
   title,
   count,
 }: {
   icon: React.ReactNode;
+  iconBg: string;
   title: string;
   count: number;
 }) => (
-  <div className="flex items-center gap-2 px-3 pt-3 pb-1.5">
-    {icon}
+  <div className="flex items-center gap-2 px-3 pt-3.5 pb-2">
+    <span className={cn("flex size-6 items-center justify-center rounded-lg", iconBg)}>{icon}</span>
     <h2 className="text-xs font-bold">{title}</h2>
-    <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
+    <span className="bg-muted text-muted-foreground ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums">
       {count}
     </span>
   </div>
@@ -59,12 +61,18 @@ export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
     <aside
       ref={setNodeRef}
       className={cn(
-        "border-border bg-background flex h-full w-72 flex-shrink-0 flex-col overflow-y-auto border-r transition-colors",
+        "border-border bg-muted/20 flex h-full w-72 flex-shrink-0 flex-col overflow-y-auto border-r transition-colors",
         isOver && "bg-primary/5 ring-primary/40 ring-2 ring-inset",
       )}
     >
+      {isOver && (
+        <div className="bg-primary/10 text-primary mx-3 mt-3 rounded-lg border border-dashed border-current px-3 py-2 text-center text-[11px] font-bold">
+          ここにドロップして未計画に戻す
+        </div>
+      )}
       <SectionHeader
-        icon={<PiClockCounterClockwiseBold className="text-muted-foreground size-4" />}
+        icon={<PiClockCounterClockwiseBold className="size-3.5 text-white" />}
+        iconBg="bg-amber-500"
         title="先週のやり残し"
         count={leftovers.length}
       />
@@ -77,7 +85,8 @@ export const SupplyRail = ({ leftovers, backlog, goals }: Props) => {
       </div>
 
       <SectionHeader
-        icon={<PiArchiveBold className="text-muted-foreground size-4" />}
+        icon={<PiArchiveBold className="size-3.5 text-white" />}
+        iconBg="bg-orange-500"
         title="ゴールから追加"
         count={backlog.length}
       />
