@@ -180,6 +180,7 @@ npm run test:ci      # テスト
 | `docs/overview/system-architecture.md`  | アーキテクチャ設計書     |
 | `docs/overview/infrastructure.md`       | インフラ設計書           |
 | `docs/overview/guidelines.md`           | 開発ガイドライン         |
+| `docs/overview/monetization.md`         | 有料化設計（Freemium・価格・Stripe。親 issue #551） |
 | `docs/development/architecture.md`      | ディレクトリ設計         |
 | `docs/development/frontend-component-design.md` | フロントエンド コンポーネント設計（index/template/presenter 解説） |
 | `docs/development/coding-standards.md`  | コーディング規約（詳細） |
@@ -202,6 +203,7 @@ npm run test:ci      # テスト
 | `docs/development/growvie-redesign.html` | Redesign 仕様（HTML ビジュアル版） |
 | `docs/development/growvie-usecase-demo.html` | ユースケースデモ（全画面フロー） |
 | `docs/development/growvie-weekly-plan.md` | 来週の計画（/plan）仕様（#552） |
+| `docs/development/growvie-monetization.html` | 有料化戦略（HTML ビジュアル版） |
 
 ---
 
