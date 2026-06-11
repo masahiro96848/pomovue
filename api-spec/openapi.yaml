@@ -371,9 +371,45 @@ components:
         prevWeekStart: { type: [string, "null"], description: "前週へ（YYYY-MM-DD・無ければ null）" }
         nextWeekStart: { type: [string, "null"], description: "次週へ（YYYY-MM-DD・無ければ null）" }
 
+    WeekPlanSummary:
+      type: object
+      description: 対象週の計画（/plan で立てた scheduledDate + 見積）に対する実行のサマリー（#553 Stage 3-4）
+      required: [plannedPomodoros, plannedDonePomodoros, estimateAccuracy, byGoal]
+      properties:
+        plannedPomodoros:
+          type: integer
+          description: "その週に scheduledDate を持つタスクの見積ポモ合計（estimatedPomodoros 未設定は対象外）"
+        plannedDonePomodoros:
+          type: integer
+          description: "計画タスクを計画週内に実行した完了ポモ数（予定消化率の分子）"
+        estimateAccuracy:
+          description: 見積り精度（見積つき計画タスクが 1 件もない週は null）
+          oneOf:
+            - type: object
+              required: [accuracyScore, biasPercent]
+              properties:
+                accuracyScore:
+                  type: integer
+                  description: "100 − avg(|実績 − 見積| ÷ 見積 × 100)（タスク単位・0 未満は 0 にクランプ）"
+                biasPercent:
+                  type: integer
+                  description: "(Σ実績 − Σ見積) ÷ Σ見積 × 100。正 = 過小見積（見積より多く実行）"
+            - type: "null"
+        byGoal:
+          type: array
+          description: ゴール別の計画 vs 実績（見積合計の降順。未紐付けは goalName='未分類'）
+          items:
+            type: object
+            required: [goalName, goalColor, plannedPomodoros, donePomodoros]
+            properties:
+              goalName: { type: string }
+              goalColor: { type: [string, "null"] }
+              plannedPomodoros: { type: integer }
+              donePomodoros: { type: integer }
+
     WeeklyReviewData:
       type: object
-      required: [review, prevWeekSummary, stats, navigation]
+      required: [review, prevWeekSummary, stats, planSummary, navigation]
       properties:
         review:
           oneOf:
@@ -386,6 +422,10 @@ components:
         stats:
           oneOf:
             - { $ref: "#/components/schemas/WeekStats" }
+            - { type: "null" }
+        planSummary:
+          oneOf:
+            - { $ref: "#/components/schemas/WeekPlanSummary" }
             - { type: "null" }
         navigation: { $ref: "#/components/schemas/WeeklyReviewNavigation" }
 

@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { addDaysUTC, getSundayUTC, getWeekEndUTC, toDateStringUTC } from "@shared/lib/date";
 
 import {
+  aggregatePlanSummary,
   aggregateWeekStats,
   aggregateWeekSummary,
   buildNavigation,
@@ -34,10 +35,11 @@ app.get("/", vValidator("query", listWeeklyReviewQuerySchema, validationHook), a
   const prevWeekStart = addDaysUTC(targetWeekStart, -7);
   const prevWeekEnd = getWeekEndUTC(prevWeekStart);
 
-  const [oldestWeekStart, weekStats, prevWeekSummaryRaw, notes] = await Promise.all([
+  const [oldestWeekStart, weekStats, prevWeekSummaryRaw, planSummary, notes] = await Promise.all([
     fetchOldestWeekStart(db, userId),
     aggregateWeekStats(db, userId, targetWeekStart, targetWeekEnd),
     aggregateWeekSummary(db, userId, prevWeekStart, prevWeekEnd),
+    aggregatePlanSummary(db, userId, targetWeekStart, targetWeekEnd),
     fetchReviewNotes(db, userId, toDateStringUTC(targetWeekStart)),
   ]);
 
@@ -48,6 +50,7 @@ app.get("/", vValidator("query", listWeeklyReviewQuerySchema, validationHook), a
         review: null,
         prevWeekSummary: null,
         stats: null,
+        planSummary: null,
         navigation: { prevWeekStart: null, nextWeekStart: null },
       },
     });
@@ -68,6 +71,7 @@ app.get("/", vValidator("query", listWeeklyReviewQuerySchema, validationHook), a
         reflectionNote: notes ? { nextAction: notes.nextAction, memo: notes.memo } : null,
       },
       prevWeekSummary,
+      planSummary,
       stats: {
         byDayOfWeek: weekStats.byDayOfWeek,
         byGoal: weekStats.byGoal,

@@ -1,6 +1,7 @@
 import {
   PiCloudSunDuotone,
   PiMoonDuotone,
+  PiSunBold,
   PiSunDuotone,
   PiSunHorizonDuotone,
 } from "react-icons/pi";
@@ -63,7 +64,12 @@ export const TimeOfDaySection = ({ data }: Props) => {
   const topSlot = total > 0 ? data.reduce((a, b) => (a.count >= b.count ? a : b)) : null;
 
   return (
-    <SectionCard title="時間帯別の集中分布">
+    <SectionCard
+      title="時間帯別の集中分布"
+      description="いつ集中が乗るか（ゴールデンタイム）"
+      icon={<PiSunBold className="size-4 text-white" />}
+      iconBg="bg-amber-500"
+    >
       {total === 0 ? (
         <p className="text-muted-foreground py-4 text-center text-sm">データがありません</p>
       ) : (

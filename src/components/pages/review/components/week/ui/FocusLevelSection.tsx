@@ -1,3 +1,5 @@
+import { PiGaugeBold } from "react-icons/pi";
+
 import { SectionCard } from "./SectionCard";
 
 import type { components } from "@external/api-client/generated/types";
@@ -19,7 +21,12 @@ export const FocusLevelSection = ({ data }: FocusLevelSectionProps) => {
   const total = data.reduce((sum, d) => sum + d.count, 0);
 
   return (
-    <SectionCard title="集中度の分布">
+    <SectionCard
+      title="集中度の分布"
+      description="集中の質（high / 普通 / low の割合）"
+      icon={<PiGaugeBold className="size-4 text-white" />}
+      iconBg="bg-violet-500"
+    >
       {total === 0 ? (
         <p className="text-muted-foreground py-4 text-center text-sm">データがありません</p>
       ) : (

@@ -605,10 +605,12 @@ landing/
 ### 機能
 
 - 週セレクタ（◀ ▶）: `navigation.prevWeekStart` / `nextWeekStart` で前後の週へ。端は disabled
-- **ヘッドライン文**: 前週差分 + 最多曜日からテンプレ生成（`shared/insights.ts` の `generateHeadline`。LLM 不要。前週なし/記録ゼロ週のフォールバックあり）
-- **成長レーダー hero（Issue #553）**: 1 週間を 5 軸（集中量 / 継続 / 集中度 / 安定 / 目標傾注）の 0-100 スコアで一望。レーダー左（Recharts `RadarChart`・頂点に軸ラベル+スコア）+ **今週の読み解き**右（軸別 5 行のテンプレ解説 = `generateAxisInsights`。軸名 hover で意味・算出式の tooltip）+ **集中率 KPI ミニ** + **band-stats**（合計ポモ / 合計時間 / 最長連続稼働。前週比 + スパークライン / 稼働日ドット）。全指標を既存 `WeekSummary` / `WeekStats` から算出（API 変更なし。算出は `shared/radar.ts`。算出式は下記「データ算出仕様」が正）
+- **ヘッドライン文**: 前週差分 + 最多曜日からテンプレ生成（`shared/insights.ts` の `generateHeadline`。LLM 不要。**敬語**「集中時間は先週より 1h 40m 増えました。水曜日が最も集中できた一週間でした。」。前週なし/記録ゼロ週のフォールバックあり）
+- **成長レーダー hero（Issue #553）**: 1 週間を 5 軸（集中量 / 継続 / 集中度 / 安定 / 目標傾注）の 0-100 スコアで一望。レーダー左（Recharts `RadarChart`・頂点に軸ラベル+スコア）+ **今週の読み解き**右（軸別 5 行のテンプレ解説 = `generateAxisInsights`。軸名 hover で意味・算出式の tooltip）+ **KPI ミニ ×3（集中率・予定消化率・見積り精度）** + **band-stats**（合計ポモ / 合計時間 / 最長連続稼働。前週比 + スパークライン / 稼働日ドット）。全指標を既存 `WeekSummary` / `WeekStats` から算出（API 変更なし。算出は `shared/radar.ts`。算出式は下記「データ算出仕様」が正）
 - **廃止済み**: サマリーカード（band-stats に統合）/ ストリークバッジ（band-stats に統合）/ 集中率セクション（hero の KPI ミニ + 読み解き「安定」行に統合）— いずれも #553 の重複排除
-- 4 チャート（2×2）: 曜日別ポモドーロ数 / ゴール別内訳 / 時間帯別の集中分布（最多スロット = ゴールデンタイム）/ 集中度分布（現状は CSS バー。Recharts 差し替えは Stage 3）
+- 4 チャート（2×2）: **曜日別ポモドーロ数 = Recharts BarChart**（軸・グリッド・ツールチップ・ピーク日強調・値ラベル）/ **ゴール別内訳 = Recharts ドーナツ**（中央に合計・ゴール色・凡例）/ 時間帯別の集中分布（CSS ロリポップ維持・最多スロット = ゴールデンタイム）/ 集中度分布（CSS セグメント維持）。各 SectionCard は**色付きアイコンチップ + 説明文付きヘッダー**に統一
+- **計画 vs 実績（PlanVsActualSection・#553 Stage 4）**: ゴール別の弾丸グラフ（実績/計画 + ✓100%↑/△50%↑/✕ の記号）。計画 = その週に scheduledDate を持つ見積つきタスクの見積合計、実績 = 計画タスクを週内に実行した完了ポモ。見積つき計画がない週は /plan への案内
+- **/insights 導線**: CTA 直下に「推移レポート（/insights）で長期の伸びを見る →」リンク
 - ひとことメモ（`reflectionNote.memo` を編集・保存。`PATCH /api/weekly-reviews` で upsert。週切替で下書きリセット）
 - Empty State: TimeEntry が 1 件も無い（`review === null`）とき「振り返りの旅はここから」
 
@@ -663,17 +665,27 @@ src/components/pages/review/
 - **集中率 KPI** = `100 − interruptionRate`。**「安定」軸と同値**（KPI 側は完了/中断の内訳を添えて文脈を変える）
 - **band-stats** = `summary.pomodoroCount` / `summary.totalMinutes`（前週比 = `prevWeekSummary` との差分）/ `stats.maxStreak`。スパークラインは `byDayOfWeek` の日別値、稼働日ドットは `count > 0` の 7 フラグ
 
+#### 計画サマリー（`planSummary`・API: weekly-reviews レスポンスに追加）
+
+| 項目 | 算出 | 備考 |
+|---|---|---|
+| `plannedPomodoros` | その週に `scheduledDate` を持つ**見積つき**タスクの `estimatedPomodoros` 合計 | 見積なしタスクは全項目の対象外 |
+| `plannedDonePomodoros` | 計画タスクを**計画週内に実行**した完了ポモ数 | 予定消化率 = done ÷ planned（hero KPI） |
+| `estimateAccuracy.accuracyScore` | `100 − avg(\|実績 − 見積\| ÷ 見積 × 100)`（タスク単位・0 未満は 0） | 見積つき計画なしは null |
+| `estimateAccuracy.biasPercent` | `(Σ実績 − Σ見積) ÷ Σ見積 × 100` | 正 = 見積より多く実行 / 負 = 見積に未達 |
+| `byGoal` | ゴール別の planned/done（見積合計の降順・未紐付けは「未分類」） | 計画 vs 実績セクションの素材 |
+
+実装: `server/_logic/weekly-reviews/aggregate-plan-summary.ts`（テスト付き）
+
 #### 文言生成（テンプレ・LLM 不要。`shared/insights.ts`）
 
-- **ヘッドライン**: 「集中時間は先週より {±Xh Ym}。{最多曜日}曜が最も乗っていた一週間。」前週なし → 初週メッセージ / 記録ゼロ週 → 再スタート文言
+- **ヘッドライン（敬語）**: 「集中時間は先週より {Xh Ym} 増えました/減りました。{最多曜日}曜日が最も集中できた一週間でした。」前週なし → 初週メッセージ / 記録ゼロ週 → 再スタート文言
 - **読み解き（軸別 5 行）**: 集中量 =「完了 {N} ポモで週間目標（{G}）を達成/まで残り {X}。先週より {±D}」/ 継続 =「{N}/7 日稼働。空白は{曜日}」（空白 4 日以上は省略）/ 集中度 =「high が {P}%。ゴールデンタイムは{朝/昼/夜/深夜}」/ 安定 =「中断は {N} 件（{理由上位2件}）」（0 件は称賛）/ 目標傾注 =「{全}ポモ中 {紐付き} がゴール紐付き（未分類 {N}）」
 - **tooltip**: 軸名 hover で意味 + 算出式（`GrowthRadarSection` の `AXIS_DESCRIPTIONS`。CSS group-hover）
 
-#### 今後（#553 残ステージ）
+#### スコープ外
 
-- **Stage 3**: 4 チャートの Recharts 差し替え + KPI 追加（予定消化率 = 実績ポモ ÷ `scheduledDate` 入りタスクの見積ポモ / 見積り精度 = `100 − avg(|actual−est|/est)`・偏り併記。`estimatedPomodoros IS NULL` は対象外、manual・中断ポモは精度計算から除外。`WeekStats` の薄い拡張が必要なら許容）
-- **Stage 4**: 計画 vs 実績（ゴール別弾丸グラフ。計画 = その週に `scheduledDate` を持つタスクの見積合計、実績 = `time_entries`）+ /insights 導線
-- 推移・比較・累積・AI コーチは `/insights`（#554）のスコープ。主観評価（1–5 自己採点）は不採用（2026-06-10）
+- 推移・比較・累積・AI コーチは `/insights`（#554）のスコープ。主観評価（1–5 自己採点）は不採用（2026-06-10）。時間帯・集中度チャートの Recharts 化は現 CSS デザインで十分なため見送り
 
 ### API
 

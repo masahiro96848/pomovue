@@ -23,30 +23,54 @@ const INTERRUPTION_REASON_LABELS: Record<string, string> = {
 
 const formatSignedCount = (diff: number): string => `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`;
 
-/** ヘッドライン文: 前週差分 + 最多曜日からテンプレ生成（LLM 不要） */
+const buildDiffSegments = (diffMinutes: number): HeadlineSegment[] => {
+  if (diffMinutes === 0) return [plain("集中時間は先週と同じでした。")];
+  if (diffMinutes > 0) {
+    return [
+      plain("集中時間は先週より "),
+      strong(`${formatMinutes(diffMinutes)} 増えました`),
+      plain("。"),
+    ];
+  }
+  return [
+    plain("集中時間は先週より "),
+    strong(`${formatMinutes(Math.abs(diffMinutes))} 減りました`),
+    plain("。"),
+  ];
+};
+
+// ヘッドラインの強調表示用セグメント（emphasized = ブランド色 + 大きめ表示）
+export type HeadlineSegment = { text: string; emphasized: boolean };
+
+const plain = (text: string): HeadlineSegment => ({ text, emphasized: false });
+const strong = (text: string): HeadlineSegment => ({ text, emphasized: true });
+
+/** ヘッドライン文（敬語）: 前週差分 + 最多曜日からテンプレ生成（LLM 不要）。強調部分をセグメントで返す */
 export const generateHeadline = (
   summary: WeekSummary,
   prevWeekSummary: WeekSummary | null,
   byDayOfWeek: WeekStats["byDayOfWeek"],
-): string => {
+): HeadlineSegment[] => {
   if (summary.pomodoroCount === 0) {
-    return "今週は集中の記録がありませんでした。来週の計画から再スタートしましょう。";
+    return [plain("今週は集中の記録がありませんでした。来週の計画から再スタートしましょう。")];
   }
   if (!prevWeekSummary) {
-    return `合計 ${formatMinutes(summary.totalMinutes)} 集中した一週間。最初の記録、おつかれさま。`;
+    return [
+      plain("合計 "),
+      strong(formatMinutes(summary.totalMinutes)),
+      plain(" 集中した一週間でした。最初の記録、おつかれさまでした。"),
+    ];
   }
 
   const diff = summary.totalMinutes - prevWeekSummary.totalMinutes;
-  const diffLabel =
-    diff === 0 ? "先週と同じ" : `先週より ${diff > 0 ? "+" : "−"}${formatMinutes(Math.abs(diff))}`;
-
   const peak = byDayOfWeek.reduce(
     (best, entry) => (entry.count > best.count ? entry : best),
     byDayOfWeek[0] ?? { day: "", count: 0 },
   );
-  const peakLabel = peak.count > 0 ? `${peak.day}曜が最も乗っていた一週間。` : "";
+  const peakSegments: HeadlineSegment[] =
+    peak.count > 0 ? [strong(`${peak.day}曜日`), plain("が最も集中できた一週間でした。")] : [];
 
-  return `集中時間は${diffLabel}。${peakLabel}`;
+  return [...buildDiffSegments(diff), ...peakSegments];
 };
 
 /** hero 右カラム「今週の読み解き」: 軸別 5 行のテンプレ生成 */

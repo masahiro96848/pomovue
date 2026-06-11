@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { generateAxisInsights, generateHeadline } from "./insights";
 
+import type { HeadlineSegment } from "./insights";
+
 import type { components } from "@external/api-client/generated/types";
 
 type WeekSummary = components["schemas"]["WeekSummary"];
@@ -54,25 +56,28 @@ const makeStats = (overrides: Partial<WeekStats> = {}): WeekStats => ({
   ...overrides,
 });
 
+const joinHeadline = (segments: HeadlineSegment[]): string =>
+  segments.map((segment) => segment.text).join("");
+
 describe("generateHeadline", () => {
   it("前週差分 + 最多曜日で生成する", () => {
     const prev = makeSummary({ totalMinutes: 175, pomodoroCount: 7 });
-    expect(generateHeadline(makeSummary(), prev, makeStats().byDayOfWeek)).toBe(
-      "集中時間は先週より +1h 40m。水曜が最も乗っていた一週間。",
+    expect(joinHeadline(generateHeadline(makeSummary(), prev, makeStats().byDayOfWeek))).toBe(
+      "集中時間は先週より 1h 40m 増えました。水曜日が最も集中できた一週間でした。",
     );
   });
 
   it("前週データなしは初週メッセージ", () => {
-    expect(generateHeadline(makeSummary(), null, makeStats().byDayOfWeek)).toBe(
-      "合計 4h 35m 集中した一週間。最初の記録、おつかれさま。",
+    expect(joinHeadline(generateHeadline(makeSummary(), null, makeStats().byDayOfWeek))).toBe(
+      "合計 4h 35m 集中した一週間でした。最初の記録、おつかれさまでした。",
     );
   });
 
   it("記録ゼロの週は再スタートを促す", () => {
     const summary = makeSummary({ pomodoroCount: 0, totalMinutes: 0 });
-    expect(generateHeadline(summary, makeSummary(), makeStats().byDayOfWeek)).toContain(
-      "記録がありませんでした",
-    );
+    expect(
+      joinHeadline(generateHeadline(summary, makeSummary(), makeStats().byDayOfWeek)),
+    ).toContain("記録がありませんでした");
   });
 });
 
